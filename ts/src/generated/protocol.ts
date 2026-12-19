@@ -2,6 +2,10 @@
 
 export type Message = Hello | Welcome | Reject | Request | Response | Error | Cancel | StreamData | StreamEnd | Credit;
 export type Command =
+  | GetLanStatus
+  | CreatePairingOffer
+  | ListTrustedClients
+  | RevokeTrustedClient
   | ListProjects
   | ListRuntimes
   | CreateSession
@@ -18,7 +22,18 @@ export type Command =
   | Delegate;
 export type ApprovalDecision = "allow" | "deny";
 export type CommandResult =
-  ListProjectsResult | ListRuntimesResult | ListSessionsResult | Subscribed | Snapshot | Receipt | Ok | Session | Turn;
+  | LanStatus
+  | PairingOfferResult
+  | ListTrustedClientsResult
+  | ListProjectsResult
+  | ListRuntimesResult
+  | ListSessionsResult
+  | Subscribed
+  | Snapshot
+  | Receipt
+  | Ok
+  | Session
+  | Turn;
 export type Entity = Device | Project | Runtime | Session | Run | Turn;
 export type SessionEvent =
   | SessionCreated
@@ -83,6 +98,19 @@ export interface Request {
   type: "Request";
   requestId: string;
   command: Command;
+}
+export interface GetLanStatus {
+  type: "GetLanStatus";
+}
+export interface CreatePairingOffer {
+  type: "CreatePairingOffer";
+}
+export interface ListTrustedClients {
+  type: "ListTrustedClients";
+}
+export interface RevokeTrustedClient {
+  type: "RevokeTrustedClient";
+  clientId: string;
 }
 export interface ListProjects {
   type: "ListProjects";
@@ -157,6 +185,26 @@ export interface Response {
   type: "Response";
   requestId: string;
   result: CommandResult;
+}
+export interface LanStatus {
+  type: "LanStatus";
+  enabled: boolean;
+  port: number;
+}
+export interface PairingOfferResult {
+  type: "PairingOfferResult";
+  link: string;
+  expiresAt: number;
+}
+export interface ListTrustedClientsResult {
+  type: "ListTrustedClientsResult";
+  clients: TrustedClient[];
+}
+export interface TrustedClient {
+  clientId: string;
+  name: string;
+  publicKey: string;
+  pairedAt: number;
 }
 export interface ListProjectsResult {
   type: "ListProjectsResult";

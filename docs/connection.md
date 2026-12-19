@@ -1,0 +1,57 @@
+# 局域网连接 v1
+
+`@tenonade/protocol/connection` 在 WebSocket 二进制消息上建立双向加密通道。通道内继续用 [v1 的 Hello、Welcome、Reject](compatibility.md#握手) 和原有业务消息。本机 Unix socket 保持原样。
+
+## 身份与发现
+
+daemon 和每个客户端安装各自生成并长期保存一对 X25519 密钥。调用 `generateKeyPair()` 得到 32 字节的 `secretKey` 和 `publicKey`，可用 `publicKeyOf(secretKey)` 恢复公钥。密钥存放和信任库由调用端管理。ID、名称只用于关联和展示。
+
+mDNS 服务类型为 `_tenon._tcp`。TXT 必含 UTF-8 的 `v=1`、`id`（设备 ID）、`name`、`pk`（主机公钥）。每个 `key=value` 最多 255 字节，未知项忽略。`parseMdnsTxt` 接收字符串或字节值，返回 `deviceId`、`name` 和 `advertisedPublicKey`。**发现记录不可信**，只用来寻找地址。重连必须用本地信任库中的公钥，不能从 TXT 新建或更新信任。
+
+## 主动配对
+
+主机用户发起一次 `new PairingOffer({ deviceId, publicKey, addresses })`，把 `offer.link` 通过可信途径传给客户端或展示为二维码。格式如下。
+
+```text
+tenon://pair?v=1&id=<deviceId>&pk=<publicKey>&secret=<secret>&addr=<host:port>&addr=<host:port>
+```
+
+- 查询参数按 UTF-8 表单规则转义。只允许上面五种参数，`addr` 至少一个，其他各一个。不接受片段。地址可以是 DNS 名、IPv4 或方括号括起的 IPv6，端口为十进制 1–65535。见[完整样本](../fixtures/connection/tenon-v1.json)。
+- `pk` 和 `secret` 使用无填充、规范的 base64url，分别解码为 32 字节公钥和 16 字节高熵随机秘密。PSK 为 HKDF-SHA256 的 32 字节输出，IKM 为原始秘密，salt 为空，info 为 UTF-8 的 `tenon/pair/v1`。无需人工比对短码。
+- 所有入站连接共享同一份邀请。主机以签发时间为准，满 300 秒失效。首包认证成功且协议版本相交后，同步占用一次，再保存客户端公钥。失败的认证不会占用机会。保存失败或响应丢失时不回滚占用。
+
+## 两条握手消息
+
+遵循 [Noise 规范 rev 34](https://noiseprotocol.org/noise.html)，套件为 `Noise_IKpsk1_25519_ChaChaPoly_SHA256`（配对）或 `Noise_IK_25519_ChaChaPoly_SHA256`（重连）。每条 Noise 握手消息不超过 65,535 字节，独占一条二进制 WebSocket 消息。
+
+第一条前置两字节 `01 01`（配对）或 `01 00`（重连）。prologue 依次拼接 UTF-8 的 `tenon/connection`、这两字节和仅配对时的 UTF-8 设备 ID。第二条无前缀。预消息为主机静态公钥。加密载荷是 UTF-8 JSON，定义在 [connection.schema.json](../schema/v1/connection.schema.json)。
+
+| 方向 | Noise token | 载荷 |
+| --- | --- | --- |
+| 客户端 → 主机 | `e, es, s, ss`，配对时追加 `psk` | `ClientHello` 含 `clientId`、`name`、`versions` |
+| 主机 → 客户端 | `e, ee, se` | `HostHello` 含 `deviceId`、`name`，或 `ConnectionReject` 含 `reason` |
+
+普通 IK 首包认证后，主机先按客户端静态公钥查询信任。两种握手都检查版本交集，最终版本仍由上层协商。客户端验证第二条消息和预期设备 ID 后才保存主机 ID、公钥。拒绝时双方停止，`ConnectionRejected.reason` 给出原因。
+
+| 原因 | 含义 |
+| --- | --- |
+| `unknown_client` | 客户端公钥未受信或主机拒绝登记 |
+| `pairing_expired` | 邀请已过期 |
+| `pairing_used` | 邀请已被占用 |
+| `version` | 双方的协议版本范围无交集 |
+
+过期或已用邀请仍由主机持有时才能认证并回复对应原因。邀请已撤回、密钥或秘密错误、未知格式或认证失败时直接断开，不发送明文错误，不降级。
+
+## 受保护的帧
+
+一帧是单条协议消息的 UTF-8 字节，无换行分隔符，最多 1 MiB。每帧独占一条二进制 WebSocket 消息。沿用 [Paseo 的记录格式](https://github.com/getpaseo/paseo/blob/4a804306a04afe383eaf65efd27ede24ae298a87/packages/relay/src/protected-records.ts)，仅使用二进制类型。
+
+1. 原始数据每 16 KiB 切片，末片可短，空帧也发一片。每片明文依次为 `kind=0x01`、一字节标志（首片 `0x01`，末片 `0x02`，单片 `0x03`，中间片 `0x00`）、整帧数据长度（u32 大端）和该片数据。
+2. Noise Split 后每方向独立从 nonce 0 开始，每片递增一次，AD 为空。各片按顺序拼接 `密文长度（u16 大端） || 密文（含 16 字节标签）`。每片额外 24 字节，最大线上记录为 1,050,112 字节。
+3. 接收方逐片认证，核对首末标志、长度与边界后交付整帧。任一处出错立即关闭，不交付部分内容。
+
+## 安全边界
+
+防止局域网旁观者读取正文、冒充已固定公钥的主机或篡改、重放、调换传输记录。首条 IK 消息可以重放，不能用它执行命令或判断对端在线，必须等待加密的上层握手。不隐藏地址、mDNS 信息、消息大小与时序，不防拒绝服务、终端失陷或配对链接泄露、替换。持有有效链接的人可以抢先配对。不要记录链接、秘密、PSK 和私钥。
+
+[接入示例](../README.md#局域网直连) · [跨端对拍向量](../fixtures/connection/README.md) · [Paseo 原许可](../ts/PASEO-LICENSE)

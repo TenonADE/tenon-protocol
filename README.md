@@ -1,17 +1,19 @@
 # tenon-protocol
 
-Tenon 的跨端消息以 JSON Schema Draft-07 为准。v1 覆盖单机的握手、请求与响应、会话事件流、委派和能力声明。当前只生成 TypeScript，Dart 留到移动端接入时再做。
+Tenon 的跨端消息以 JSON Schema Draft-07 为准。v1 覆盖单机协议和局域网加密连接，含握手、请求与响应、会话事件流、委派和能力声明。当前只生成 TypeScript，Dart 留到移动端接入时再做。
 
 ## 目录
 
 | 路径 | 内容 |
 | --- | --- |
-| `schema/v1/` | `transport` 定义消息外层，引用 `commands`、`events`、`entities`、`capabilities` |
-| `tools/generate.mjs` | 从传输入口解析全部引用，生成或检查类型 |
-| `ts/src/generated/protocol.ts` | 随仓库提交的 TS 类型 |
+| `schema/v1/` | `transport` 定义协议消息外层，`connection` 定义 Noise 握手载荷 |
+| `tools/generate.mjs` | 分别从两个入口解析引用，生成或检查类型 |
+| `ts/src/generated/` | 随仓库提交的协议与连接类型 |
 | `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
+| `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
 | `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
 | [docs/compatibility.md](docs/compatibility.md) | 版本协商、消息演进、事件续传与委派规则 |
+| [docs/connection.md](docs/connection.md) | 身份、配对链接、mDNS、线上字节格式、拒绝原因与安全边界 |
 
 ## 开发
 
@@ -24,6 +26,8 @@ pnpm gen:check  # 在内存中重新生成并逐字节比较，不改工作树
 pnpm test       # 运行 Vitest
 pnpm build      # tsc 类型检查并输出 ESM、.d.ts 及运行时 Schema 到 ts/dist/
 ```
+
+三个 Noble 包与 Paseo 一致，固定为 2.4.0。TypeScript 7.1.2 检查 `@noble/curves` 的条件类型 `P_F` 时会报 TS2344。[pnpm 补丁](patches/@noble__curves@2.4.0.patch) 只调整这一行声明的类型推断，保留完整类型检查。升级时复核能否移除。
 
 ## 接入 daemon 和 desktop
 
@@ -44,3 +48,43 @@ function handshake(json: string): Welcome | Reject {
 ```
 
 `decodeMessage`、`decodeCommand`、`decodeEntity` 和 `decodeEvent` 接受解析后的 JSON 值。返回 `undefined` 表示应跳过该消息。结构损坏会抛出 `TypeError`，握手区间矛盾会抛出 `RangeError`。未知事件返回保留原序号的 `unknown-event`。
+
+## 局域网直连
+
+daemon 和 desktop 主进程使用独立子路径。渲染层继续只导入根入口。双方各自保存一次生成的 X25519 私钥。以下示例省略密钥存储、信任库与 WebSocket 实现。
+
+```ts
+import { PairingOffer, publicKeyOf, SecureChannel } from "@tenonade/protocol/connection";
+
+// daemon 在用户发起配对时创建并展示 offer.link。所有连接取同一个当前邀请。
+let offer: PairingOffer | undefined;
+function beginPairing(addresses: string[]) {
+  offer = new PairingOffer({ deviceId, publicKey: publicKeyOf(hostSecretKey), addresses });
+  return offer.link;
+}
+
+const server = new SecureChannel(hostTransport, {
+  role: "host", staticSecretKey: hostSecretKey, deviceId, name: hostName,
+  isTrusted: ({ clientId, publicKey }) => matchesSavedKey(clientId, publicKey),
+  pairing: {
+    current: () => offer,
+    remember: ({ clientId, publicKey }) => saveClientKey(clientId, publicKey), // 同步成功返回 true
+  },
+  onReady: awaitHello, onFrame: receiveProtocolFrame, onError: closeHostSocket,
+});
+server.start();
+
+// desktop 首次传 pairingLink，重连改传 trustedHost: { deviceId, publicKey }。
+const client = new SecureChannel(clientTransport, {
+  role: "client", staticSecretKey: clientSecretKey, clientId, name: clientName,
+  pairingLink,
+  onReady(host) {
+    saveHostKey(host.deviceId, host.publicKey);
+    client.sendFrame(helloBytes);
+  },
+  onFrame: forwardToRenderer, onError: closeClientSocket,
+});
+client.start();
+```
+
+适配器的 `send(bytes)` 按序发送单条二进制消息，`onMessage(receive)` 注册整条消息的接收回调并返回取消订阅函数。WebSocket 打开后调用 `start()`，关闭时调用通道的 `close()`。握手成功后用 `sendFrame(bytes)` 和 `onFrame(bytes)` 收发完整协议帧。接收失败走 `onError`，同步启动或发送失败会抛错，均需关闭底层连接。握手超时和 WebSocket 消息大小限制由适配器处理。

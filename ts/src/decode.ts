@@ -68,7 +68,7 @@ function project(value: unknown, schema: Schema, doc: Document): unknown {
   return output;
 }
 
-function decoder<T>(schema: Document) {
+export function decoder<T>(schema: Document) {
   const validate = ajv.compile<T>(schema);
   return (input: unknown): T | undefined => {
     const value = project(input, schema, schema);

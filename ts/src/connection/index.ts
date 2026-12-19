@@ -9,3 +9,13 @@ export {
   MAX_FRAME_BYTES,
   MAX_CHUNK_DATA_BYTES,
 } from "./protected-records.js";
+export {
+  MDNS_SERVICE_TYPE, PairingOffer, derivePairingPsk, encodePairingLink, parsePairingLink, parseMdnsTxt,
+} from "./pairing.js";
+export type { PairingLink } from "./pairing.js";
+export { decodeConnectionPayload } from "./payload.js";
+export type {
+  ClientHello, HostHello, ConnectionPayload, ConnectionReject, ConnectionRejectReason,
+} from "../generated/connection.js";
+export { ConnectionRejected, SecureChannel } from "./secure-channel.js";
+export type { BinaryTransport, ClientOptions, ClientPeer, HostOptions, HostPeer } from "./secure-channel.js";

@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "connection.schema.json",
+  "title": "ConnectionPayload",
+  "oneOf": [
+    {"$ref": "#/definitions/ClientHello"},
+    {"$ref": "#/definitions/HostHello"},
+    {"$ref": "#/definitions/ConnectionReject"}
+  ],
+  "definitions": {
+    "ClientHello": {
+      "title": "ClientHello",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ClientHello"},
+        "clientId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "versions": {"$ref": "transport.schema.json#/definitions/VersionRange"}
+      },
+      "required": ["type", "clientId", "name", "versions"]
+    },
+    "HostHello": {
+      "title": "HostHello",
+      "type": "object",
+      "properties": {
+        "type": {"const": "HostHello"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "deviceId", "name"]
+    },
+    "ConnectionReject": {
+      "title": "ConnectionReject",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ConnectionReject"},
+        "reason": {"$ref": "#/definitions/ConnectionRejectReason"}
+      },
+      "required": ["type", "reason"]
+    },
+    "ConnectionRejectReason": {
+      "title": "ConnectionRejectReason",
+      "type": "string",
+      "enum": ["unknown_client", "pairing_expired", "pairing_used", "version"]
+    }
+  }
+}

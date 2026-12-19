@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import commands from "../../fixtures/valid/commands.json" with { type: "json" };
+import events from "../../fixtures/valid/events.json" with { type: "json" };
+import messages from "../../fixtures/valid/messages.json" with { type: "json" };
+import invalid from "../../fixtures/invalid/messages.json" with { type: "json" };
+import futureCommand from "../../fixtures/unknown/command.json" with { type: "json" };
+import futureEvent from "../../fixtures/unknown/event.json" with { type: "json" };
+import snapshot from "../../fixtures/unknown/snapshot.json" with { type: "json" };
+import {
+  canTransitionDelegation,
+  decodeCommand,
+  decodeEntity,
+  decodeEvent,
+  decodeMessage,
+  negotiateVersion,
+  PROTOCOL_VERSIONS,
+} from "../src/index.js";
+
+describe("v1 消息", () => {
+  it.each(messages)("保留合法消息 $type (%#)", (message) => {
+    expect(decodeMessage(message)).toStrictEqual(message);
+  });
+
+  it.each(commands)("解码命令 $type 及其请求", (command) => {
+    expect(decodeCommand(command)).toStrictEqual(command);
+    const request = { type: "Request", requestId: "r", command };
+    expect(decodeMessage(request)).toStrictEqual(request);
+  });
+
+  it.each(events)("解码事件 $type 及其流消息", (event) => {
+    expect(decodeEvent(event)).toStrictEqual(event);
+    const stream = { type: "StreamData", streamId: "stream1", event };
+    expect(decodeMessage(stream)).toStrictEqual(stream);
+  });
+
+  it.each(invalid)("拒绝非法消息 $type (%#)", (message) => {
+    expect(() => decodeMessage(message)).toThrow();
+  });
+});
+
+describe("向前兼容", () => {
+  it("逐层忽略未知字段，不改动输入，也不扫描未知字段中的标签", () => {
+    const input = {
+      type: "Request",
+      requestId: "r",
+      extra: { type: "Future" },
+      command: { type: "ListProjects", sessionId: "ignored", options: [null] },
+    };
+    expect(decodeMessage(input)).toStrictEqual({
+      type: "Request",
+      requestId: "r",
+      command: { type: "ListProjects" },
+    });
+    expect(input.command.sessionId).toBe("ignored");
+  });
+
+  it("丢弃整个未知消息，以及包含未知命令或枚举值的独立消息", () => {
+    expect(decodeMessage({ type: "Ping" })).toBeUndefined();
+    expect(decodeMessage(futureCommand)).toBeUndefined();
+    expect(decodeCommand(futureCommand.command)).toBeUndefined();
+    expect(decodeMessage({
+      type: "Error",
+      requestId: "r",
+      error: { type: "UnsupportedCapability", runtimeId: "r1", capability: "future" },
+    })).toBeUndefined();
+  });
+
+  it("只移除列表中的未知实体，保留原顺序和未知事件的序号", () => {
+    const result = snapshot.result;
+    expect(decodeMessage(snapshot)).toStrictEqual({
+      ...snapshot,
+      result: {
+        ...result,
+        entities: [result.entities[0], result.entities[2], result.entities[4]],
+        events: [result.events[0], {
+          type: "unknown-event", originalType: "ReasoningDelta", sessionId: "s1", seq: 12,
+        }],
+      },
+    });
+    expect(result.entities).toHaveLength(5);
+    expect(decodeEntity(result.entities[1])).toBeUndefined();
+  });
+
+  it("有未知项时仍拒绝同一列表内损坏的已知项", () => {
+    const entities = [{ type: "Job" }, { type: "Session", id: "s1" }];
+    expect(() => decodeMessage({ ...snapshot, result: { ...snapshot.result, entities } })).toThrow(TypeError);
+  });
+
+  it("按会话保留未知事件的 cursor，不保留未知载荷", () => {
+    const placeholder = { type: "unknown-event", originalType: "ReasoningDelta", sessionId: "s1", seq: 12 };
+    expect(decodeMessage(futureEvent)).toStrictEqual({ ...futureEvent, event: placeholder });
+    expect(decodeEvent(futureEvent.event)).toStrictEqual(placeholder);
+    expect(decodeEvent(placeholder)).toStrictEqual(placeholder);
+    expect(decodeEvent({ ...futureEvent.event, sessionId: "s2" })).toStrictEqual({
+      ...placeholder, sessionId: "s2",
+    });
+  });
+
+  it("事件标签缺失或错型时不生成占位事件", () => {
+    for (const type of [undefined, 42, null, ""]) {
+      expect(() => decodeEvent({ type, sessionId: "s", seq: 1 })).toThrow(TypeError);
+    }
+    expect(() => decodeEvent({ type: "TextDelta", sessionId: "s", seq: 1 })).toThrow(TypeError);
+  });
+});
+
+describe("版本协商", () => {
+  it.each([
+    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 1],
+    [{ min: 1, max: 3 }, { min: 2, max: 4 }, 3],
+    [{ min: 2, max: 3 }, { min: 1, max: 5 }, 3],
+    [{ min: 1, max: 2 }, { min: 2, max: 3 }, 2],
+    [{ min: 1, max: 2 }, { min: 3, max: 4 }, null],
+  ] as const)("对称选择交集的最高版本 %#", (a, b, expected) => {
+    expect(negotiateVersion(a, b)).toBe(expected);
+    expect(negotiateVersion(b, a)).toBe(expected);
+  });
+
+  it("拒绝空区间、非正版本和小数", () => {
+    for (const range of [{ min: 2, max: 1 }, { min: 0, max: 2 }, { min: 1, max: 1.5 }]) {
+      expect(() => negotiateVersion(PROTOCOL_VERSIONS, range)).toThrow(RangeError);
+    }
+  });
+});
+
+describe("委派", () => {
+  it("可以请求输入、恢复、报告和完成，不能越过回执", () => {
+    const path = ["queued", "accepted", "running", "awaiting_input", "running", "reported", "completed"] as const;
+    for (let i = 1; i < path.length; i++) {
+      expect(canTransitionDelegation(path[i - 1], path[i])).toBe(true);
+    }
+    expect(canTransitionDelegation("queued", "running")).toBe(false);
+    expect(canTransitionDelegation("running", "completed")).toBe(false);
+  });
+
+  it("结果不明时可按回执核对，终态不可重启", () => {
+    expect(canTransitionDelegation("running", "unknown")).toBe(true);
+    expect(canTransitionDelegation("unknown", "reported")).toBe(true);
+    for (const state of ["completed", "failed", "cancelled"] as const) {
+      expect(canTransitionDelegation(state, "running")).toBe(false);
+    }
+  });
+});

@@ -1,0 +1,43 @@
+# v1 兼容规则
+
+客户端和 daemon 可以独立升级。一个版本内，旧读端能继续处理它认识的内容，新读端也要接受旧写端产生的数据。
+
+## 握手
+
+1. 客户端在 `Hello.versions` 里给出支持的闭区间 `{ min, max }`。版本号必须是正的安全整数，且 `min <= max`。当前实现支持 `[1, 1]`。
+2. daemon 的下界和客户端的下界取较大值，上界取较小值。若下界大于上界，返回带本方区间和原因的 `Reject`，停止本次连接。交集非空就把交集上界写进 `Welcome.version`，同时返回 daemon 的完整区间。
+3. 客户端用自己发送的区间和返回的区间重新计算，验证所选版本。双方确认前不发业务消息。区间非法或选择不一致时终止握手。单条 `Welcome` 的解码只能核对 daemon 自己声明的范围。
+
+例如客户端支持 1 到 3，daemon 支持 2 到 5，双方使用 3。若 daemon 只支持 4 到 5，握手被拒绝。区间只在端点处相交也能连接。
+
+## 演进与解码
+
+- v1 的现有必填字段是基线。后续新增字段都可选，缺省时维持原行为。保留旧字段的读取能力，不把可选改为必填，不收窄取值范围，不改变既有字段含义。破坏兼容的改动需要新的协议版本。
+- 对象联合用 `oneOf`，各分支在 `definitions` 中命名并提供 `title`，以必填的 `type.const` 区分。同一联合内标签唯一，旧标签不能改作他用。标量的固定取值用 `enum`。
+- 未声明的字段在各层都忽略。遇到陌生的非空字符串标签或枚举值时，跳过最近一层列表中的对应项，保留其他项和顺序。若没有列表可隔离这一项，丢弃整条消息。错型、缺失、空标签或已知分支缺少必填值都属于格式错误。
+- **会话事件是例外**。不认识事件名时，读端生成 `{ type: "unknown-event", originalType, sessionId, seq }`，丢弃未识别的载荷。流和快照都保留这个占位项。仍须校验会话和序号，已知事件损坏不能转换成占位项。发送方使用真实事件名。
+- 新功能需要对方理解才有意义时，发送前检查 Runtime 的能力位。缺失的新能力按不支持处理。没有所需能力的 Runtime 返回 `Error.error` 中的 `UnsupportedCapability`，指明 `runtimeId` 和 `capability`，不静默降级。
+
+## 请求与流
+
+`Request.requestId` 关联一次请求及其 `Response` 或 `Error`。`Cancel` 取消在途请求。`CancelTurn` 作用于具体的会话轮次。命令和成功结果的配对由请求方按 `requestId` 核对。
+
+| 命令 | `Response.result.type` |
+| --- | --- |
+| ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
+| CreateSession / SendTurn | Session / Turn |
+| SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Handoff / Unsubscribe | Ok |
+| Subscribe / GetSnapshot / Delegate | Subscribed / Snapshot / Receipt |
+
+- 每个会话独立分配从 1 开始、严格递增的安全整数 `seq`。事件由 `(sessionId, seq)` 唯一标识。消费端按会话去重，按顺序处理后保存 cursor。占位事件同样推进该会话的 cursor。
+- `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。
+- 每条流初始额度为 0。`Credit.credit` 增加可发送的 `StreamData` 条数，每条携带一个事件并消耗一个额度。无额度时暂停数据发送。控制消息不占额度。`Unsubscribe` 指定流，`StreamEnd` 标记结束。
+- 收到 `SnapshotRequired` 时停止沿旧游标补推，调用 `GetSnapshot`。快照包括该会话相关实体、恢复界面所需的事件和同一时点的 `cursor`。应用快照后用这个 cursor 重新订阅。
+
+## 委派
+
+`Delegate` 从 `sessionId` 发往 `targetSessionId`，以发起会话和 `delegationId` 作为幂等键。重发同一委派返回已有 `Receipt`，不重复执行。回执和 `DelegationStateChanged` 共用委派的状态和递增 `revision`。状态更新按 revision 去重，事件游标仍按会话 seq 推进。
+
+正常路径从 `queued` 经 `accepted` 到 `running`。需要补充输入时进入 `awaiting_input`，收到输入后回到 `running`。运行或等待输入时可以交付报告，进入 `reported`，确认后进入 `completed`。执行期间还可能失败或被取消。`completed`、`failed` 和 `cancelled` 是终态。
+
+结果暂时无法确定时进入 `unknown`，核对权威回执后再恢复对应状态，不自动重跑。`canTransitionDelegation` 只检查相邻状态。幂等、revision 比较、回执核对和事件持久化由 daemon 负责。

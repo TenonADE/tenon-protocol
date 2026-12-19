@@ -1,0 +1,226 @@
+[
+  {
+    "type": "Hello",
+    "versions": {
+      "min": 1,
+      "max": 1
+    }
+  },
+  {
+    "type": "Welcome",
+    "versions": {
+      "min": 1,
+      "max": 1
+    },
+    "version": 1,
+    "device": {
+      "type": "Device",
+      "id": "d1",
+      "name": "Mac mini"
+    }
+  },
+  {
+    "type": "Reject",
+    "versions": {
+      "min": 1,
+      "max": 1
+    },
+    "reason": "no-common-version"
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "ListProjects"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req1",
+    "result": {
+      "type": "ListProjectsResult",
+      "projects": [
+        {
+          "type": "Project",
+          "id": "p1",
+          "deviceId": "d1",
+          "name": "demo",
+          "path": "/projects/demo"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req2",
+    "result": {
+      "type": "ListRuntimesResult",
+      "runtimes": [
+        {
+          "type": "Runtime",
+          "id": "r1",
+          "deviceId": "d1",
+          "harness": "codex",
+          "accountId": "local",
+          "capabilities": {
+            "resume": true,
+            "steer": true,
+            "sessionMcp": false,
+            "disableBuiltinTools": false,
+            "nativeRemoteExec": false,
+            "permissionRequest": true,
+            "subSessions": false,
+            "usageReport": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req3",
+    "result": {
+      "type": "Session",
+      "id": "s1",
+      "projectId": "p1",
+      "runtimeId": "r1",
+      "title": "Smoke"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req4",
+    "result": {
+      "type": "ListSessionsResult",
+      "sessions": [
+        {
+          "type": "Session",
+          "id": "s1",
+          "projectId": "p1",
+          "runtimeId": "r1",
+          "title": "Smoke"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req5",
+    "result": {
+      "type": "Turn",
+      "id": "t1",
+      "runId": "run1",
+      "text": "Read README"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req6",
+    "result": {
+      "type": "Ok"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req7",
+    "result": {
+      "type": "Subscribed",
+      "streamId": "stream1"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req8",
+    "result": {
+      "type": "Receipt",
+      "delegationId": "del1",
+      "revision": 1,
+      "state": "queued"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req9",
+    "result": {
+      "type": "Snapshot",
+      "sessionId": "s1",
+      "cursor": 11,
+      "entities": [
+        {
+          "type": "Session",
+          "id": "s1",
+          "projectId": "p1",
+          "runtimeId": "r1",
+          "title": "Smoke"
+        },
+        {
+          "type": "Run",
+          "id": "run1",
+          "sessionId": "s1",
+          "runtimeId": "r1",
+          "nativeSessionId": "native-1"
+        },
+        {
+          "type": "Turn",
+          "id": "t1",
+          "runId": "run1",
+          "text": "Read README"
+        }
+      ],
+      "events": [
+        {
+          "type": "MessageFinal",
+          "sessionId": "s1",
+          "seq": 11,
+          "turnId": "t1",
+          "messageId": "m1",
+          "role": "assistant",
+          "text": "Tenon"
+        }
+      ]
+    }
+  },
+  {
+    "type": "Error",
+    "requestId": "req10",
+    "error": {
+      "type": "UnsupportedCapability",
+      "runtimeId": "r1",
+      "capability": "sessionMcp"
+    }
+  },
+  {
+    "type": "Error",
+    "requestId": "req11",
+    "error": {
+      "type": "CommandError",
+      "code": "NotFound",
+      "message": "No session"
+    }
+  },
+  {
+    "type": "Cancel",
+    "requestId": "req12"
+  },
+  {
+    "type": "Credit",
+    "streamId": "stream1",
+    "credit": 5
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "TextDelta",
+      "sessionId": "s1",
+      "seq": 10,
+      "turnId": "t1",
+      "messageId": "m1",
+      "delta": "Ten"
+    }
+  },
+  {
+    "type": "StreamEnd",
+    "streamId": "stream1"
+  }
+]

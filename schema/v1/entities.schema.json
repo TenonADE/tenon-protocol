@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "entities.schema.json",
+  "title": "Entity",
+  "oneOf": [
+    {"$ref": "#/definitions/Device"},
+    {"$ref": "#/definitions/Project"},
+    {"$ref": "#/definitions/Runtime"},
+    {"$ref": "#/definitions/Session"},
+    {"$ref": "#/definitions/Run"},
+    {"$ref": "#/definitions/Turn"}
+  ],
+  "definitions": {
+    "Device": {
+      "title": "Device",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Device"},
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "name"]
+    },
+    "Project": {
+      "title": "Project",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Project"},
+        "id": {"type": "string", "minLength": 1},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "deviceId", "name", "path"]
+    },
+    "Runtime": {
+      "title": "Runtime",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Runtime"},
+        "id": {"type": "string", "minLength": 1},
+        "deviceId": {"type": "string", "minLength": 1},
+        "harness": {"type": "string", "minLength": 1},
+        "accountId": {"type": "string", "minLength": 1},
+        "capabilities": {"$ref": "capabilities.schema.json"}
+      },
+      "required": ["type", "id", "deviceId", "harness", "accountId", "capabilities"]
+    },
+    "Session": {
+      "title": "Session",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Session"},
+        "id": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "projectId", "runtimeId"]
+    },
+    "Run": {
+      "title": "Run",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Run"},
+        "id": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "nativeSessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "sessionId", "runtimeId", "nativeSessionId"]
+    },
+    "Turn": {
+      "title": "Turn",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Turn"},
+        "id": {"type": "string", "minLength": 1},
+        "runId": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "runId", "text"]
+    },
+    "ApprovalDecision": {"title": "ApprovalDecision", "type": "string", "enum": ["allow", "deny"]},
+    "DelegationState": {
+      "title": "DelegationState",
+      "type": "string",
+      "enum": ["queued", "accepted", "running", "awaiting_input", "reported", "completed", "failed", "cancelled", "unknown"]
+    }
+  }
+}

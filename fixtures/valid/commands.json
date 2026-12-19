@@ -1,0 +1,70 @@
+[
+  {
+    "type": "ListProjects"
+  },
+  {
+    "type": "ListRuntimes"
+  },
+  {
+    "type": "CreateSession",
+    "projectId": "p1",
+    "runtimeId": "r1"
+  },
+  {
+    "type": "ListSessions",
+    "projectId": "p1"
+  },
+  {
+    "type": "SendTurn",
+    "sessionId": "s1",
+    "text": "Read README"
+  },
+  {
+    "type": "SteerTurn",
+    "sessionId": "s1",
+    "turnId": "t1",
+    "text": "Summarize"
+  },
+  {
+    "type": "CancelTurn",
+    "sessionId": "s1",
+    "turnId": "t1"
+  },
+  {
+    "type": "DecideApproval",
+    "sessionId": "s1",
+    "approvalId": "a1",
+    "decision": "allow"
+  },
+  {
+    "type": "AnswerQuestion",
+    "sessionId": "s1",
+    "questionId": "q1",
+    "answer": "Brief"
+  },
+  {
+    "type": "Handoff",
+    "sessionId": "s1",
+    "toRuntimeId": "r2"
+  },
+  {
+    "type": "Subscribe",
+    "sessionId": "s1",
+    "cursor": 0
+  },
+  {
+    "type": "Unsubscribe",
+    "streamId": "stream1"
+  },
+  {
+    "type": "GetSnapshot",
+    "sessionId": "s1"
+  },
+  {
+    "type": "Delegate",
+    "sessionId": "s1",
+    "targetSessionId": "s2",
+    "delegationId": "del1",
+    "task": "Check links"
+  }
+]

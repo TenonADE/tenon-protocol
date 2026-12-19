@@ -1,3 +1,46 @@
-# protocol
+# tenon-protocol
 
-跨端协议的唯一定义：命令、事件、能力位、版本协商。由它生成 TS 类型（daemon、desktop、relay、CLI 使用）和 Dart 类型（mobile 使用）。
+Tenon 的跨端消息以 JSON Schema Draft-07 为准。v1 覆盖单机的握手、请求与响应、会话事件流、委派和能力声明。当前只生成 TypeScript，Dart 留到移动端接入时再做。
+
+## 目录
+
+| 路径 | 内容 |
+| --- | --- |
+| `schema/v1/` | `transport` 定义消息外层，引用 `commands`、`events`、`entities`、`capabilities` |
+| `tools/generate.mjs` | 从传输入口解析全部引用，生成或检查类型 |
+| `ts/src/generated/protocol.ts` | 随仓库提交的 TS 类型 |
+| `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
+| `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
+| [docs/compatibility.md](docs/compatibility.md) | 版本协商、消息演进、事件续传与委派规则 |
+
+## 开发
+
+使用 Node 24 和 pnpm，在验证机的 protocol 根目录执行。
+
+```sh
+pnpm install
+pnpm gen        # 修改 Schema 后更新类型，提交时带上生成文件
+pnpm gen:check  # 在内存中重新生成并逐字节比较，不改工作树
+pnpm test       # 运行 Vitest
+pnpm build      # tsc 类型检查并输出 ESM、.d.ts 及运行时 Schema 到 ts/dist/
+```
+
+## 接入 daemon 和 desktop
+
+将 protocol 与消费仓库并排检出。先构建 protocol，再在消费仓库的 `dependencies` 中声明 `"@tenonade/protocol": "file:../protocol/ts"` 并执行 `pnpm install`。包内已包含运行时校验所需的 Schema。
+
+```ts
+import { decodeMessage, negotiateVersion, PROTOCOL_VERSIONS } from "@tenonade/protocol";
+import type { Welcome, Reject } from "@tenonade/protocol";
+
+function handshake(json: string): Welcome | Reject {
+  const hello = decodeMessage(JSON.parse(json));
+  if (hello?.type !== "Hello") throw new TypeError("Expected Hello");
+  const version = negotiateVersion(PROTOCOL_VERSIONS, hello.versions);
+  return version === null
+    ? { type: "Reject", versions: PROTOCOL_VERSIONS, reason: "no-common-version" }
+    : { type: "Welcome", versions: PROTOCOL_VERSIONS, version };
+}
+```
+
+`decodeMessage`、`decodeCommand`、`decodeEntity` 和 `decodeEvent` 接受解析后的 JSON 值。返回 `undefined` 表示应跳过该消息。结构损坏会抛出 `TypeError`，握手区间矛盾会抛出 `RangeError`。未知事件返回保留原序号的 `unknown-event`。

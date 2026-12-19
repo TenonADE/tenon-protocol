@@ -1,0 +1,55 @@
+{
+  "type": "Response",
+  "requestId": "req1",
+  "result": {
+    "type": "Snapshot",
+    "sessionId": "s1",
+    "cursor": 12,
+    "entities": [
+      {
+        "type": "Session",
+        "id": "s1",
+        "projectId": "p1",
+        "runtimeId": "r1",
+        "title": "Smoke"
+      },
+      {
+        "type": "Job",
+        "id": "job1"
+      },
+      {
+        "type": "Run",
+        "id": "run1",
+        "sessionId": "s1",
+        "runtimeId": "r1",
+        "nativeSessionId": "native-1"
+      },
+      {
+        "type": "Task",
+        "id": "task1"
+      },
+      {
+        "type": "Turn",
+        "id": "t1",
+        "runId": "run1",
+        "text": "Read README"
+      }
+    ],
+    "events": [
+      {
+        "type": "UsageUpdated",
+        "sessionId": "s1",
+        "seq": 11,
+        "runId": "run1",
+        "inputTokens": 5,
+        "outputTokens": 1
+      },
+      {
+        "type": "ReasoningDelta",
+        "sessionId": "s1",
+        "seq": 12,
+        "delta": "..."
+      }
+    ]
+  }
+}

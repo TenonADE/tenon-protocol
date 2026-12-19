@@ -1,0 +1,16 @@
+{
+  "name": "tenon-protocol",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node tools/generate.mjs",
+    "gen:check": "node tools/generate.mjs --check",
+    "test": "vitest run",
+    "build": "tsc -p ts/tsconfig.json"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

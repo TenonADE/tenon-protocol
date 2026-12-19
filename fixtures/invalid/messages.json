@@ -1,0 +1,223 @@
+[
+  {
+    "type": "Hello",
+    "versions": {
+      "min": 0,
+      "max": 1
+    }
+  },
+  {
+    "type": "Welcome",
+    "versions": {
+      "min": 1,
+      "max": 2
+    },
+    "version": 3
+  },
+  {
+    "type": "Reject",
+    "versions": {
+      "min": 3,
+      "max": 1
+    },
+    "reason": "no-common-version"
+  },
+  {
+    "type": "Request",
+    "command": {
+      "type": "ListProjects"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "SendTurn",
+      "sessionId": "s1"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "Subscribe",
+      "sessionId": "s1",
+      "cursor": -1
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "Subscribe",
+      "sessionId": "s1"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "DecideApproval",
+      "sessionId": "s1",
+      "approvalId": "a1",
+      "decision": 42
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "Delegate",
+      "sessionId": "s1",
+      "targetSessionId": "s2",
+      "task": "Check links"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req1",
+    "result": {
+      "type": "Receipt",
+      "delegationId": "del1",
+      "state": "queued",
+      "revision": 1.5
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req1",
+    "result": {
+      "type": "Snapshot",
+      "sessionId": "s1",
+      "cursor": 12,
+      "entities": [
+        {
+          "type": "Session",
+          "id": "s1"
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req1",
+    "result": {
+      "type": "Snapshot",
+      "sessionId": "s1",
+      "cursor": 12,
+      "entities": [
+        {
+          "id": "s1"
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "req1",
+    "result": {
+      "type": "ListRuntimesResult",
+      "runtimes": [
+        {
+          "type": "Runtime",
+          "id": "r1",
+          "deviceId": "d1",
+          "harness": "codex",
+          "accountId": "local",
+          "capabilities": {
+            "resume": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "type": "Error",
+    "requestId": "req1",
+    "error": {
+      "type": "UnsupportedCapability",
+      "runtimeId": "r1"
+    }
+  },
+  {
+    "type": "Cancel",
+    "requestId": 4
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "TextDelta",
+      "sessionId": "s1",
+      "seq": 2,
+      "turnId": "t1",
+      "messageId": "m1"
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "UsageUpdated",
+      "sessionId": "s1",
+      "seq": 0,
+      "runId": "run1",
+      "inputTokens": 0,
+      "outputTokens": 1
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "FutureEvent",
+      "seq": 12
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "FutureEvent",
+      "sessionId": "s1",
+      "seq": 1.5
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "FutureEvent",
+      "sessionId": "s1",
+      "seq": 9007199254740992
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "type": "",
+      "sessionId": "s1",
+      "seq": 1
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "stream1",
+    "event": {
+      "sessionId": "s1",
+      "seq": 1
+    }
+  },
+  {
+    "type": "Credit",
+    "streamId": "stream1",
+    "credit": 0
+  },
+  {
+    "type": "StreamEnd",
+    "streamId": ""
+  }
+]

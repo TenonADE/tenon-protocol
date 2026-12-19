@@ -1,0 +1,8 @@
+{
+  "type": "Request",
+  "requestId": "req1",
+  "command": {
+    "type": "StartJob",
+    "sessionId": "s1"
+  }
+}

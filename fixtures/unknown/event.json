@@ -1,0 +1,10 @@
+{
+  "type": "StreamData",
+  "streamId": "stream1",
+  "event": {
+    "type": "ReasoningDelta",
+    "sessionId": "s1",
+    "seq": 12,
+    "delta": "..."
+  }
+}

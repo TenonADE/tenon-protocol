@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "capabilities.schema.json",
+  "title": "RuntimeCapabilities",
+  "type": "object",
+  "properties": {
+    "resume": {"type": "boolean"},
+    "steer": {"type": "boolean"},
+    "sessionMcp": {"type": "boolean"},
+    "disableBuiltinTools": {"type": "boolean"},
+    "nativeRemoteExec": {"type": "boolean"},
+    "permissionRequest": {"type": "boolean"},
+    "subSessions": {"type": "boolean"},
+    "usageReport": {"type": "boolean"}
+  },
+  "required": ["resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport"],
+  "definitions": {
+    "Capability": {
+      "title": "Capability",
+      "type": "string",
+      "enum": ["resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport"]
+    },
+    "UnsupportedCapability": {
+      "title": "UnsupportedCapability",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UnsupportedCapability"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "capability": {"$ref": "#/definitions/Capability"},
+        "message": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "runtimeId", "capability"]
+    }
+  }
+}

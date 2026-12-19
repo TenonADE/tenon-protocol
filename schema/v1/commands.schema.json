@@ -1,0 +1,258 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "commands.schema.json",
+  "title": "Command",
+  "oneOf": [
+    {"$ref": "#/definitions/ListProjects"},
+    {"$ref": "#/definitions/ListRuntimes"},
+    {"$ref": "#/definitions/CreateSession"},
+    {"$ref": "#/definitions/ListSessions"},
+    {"$ref": "#/definitions/SendTurn"},
+    {"$ref": "#/definitions/SteerTurn"},
+    {"$ref": "#/definitions/CancelTurn"},
+    {"$ref": "#/definitions/DecideApproval"},
+    {"$ref": "#/definitions/AnswerQuestion"},
+    {"$ref": "#/definitions/Handoff"},
+    {"$ref": "#/definitions/Subscribe"},
+    {"$ref": "#/definitions/Unsubscribe"},
+    {"$ref": "#/definitions/GetSnapshot"},
+    {"$ref": "#/definitions/Delegate"}
+  ],
+  "definitions": {
+    "ListProjects": {
+      "title": "ListProjects",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListProjects"}
+      },
+      "required": ["type"]
+    },
+    "ListRuntimes": {
+      "title": "ListRuntimes",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListRuntimes"}
+      },
+      "required": ["type"]
+    },
+    "CreateSession": {
+      "title": "CreateSession",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CreateSession"},
+        "projectId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "projectId", "runtimeId"]
+    },
+    "ListSessions": {
+      "title": "ListSessions",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListSessions"},
+        "projectId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type"]
+    },
+    "SendTurn": {
+      "title": "SendTurn",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SendTurn"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "text"]
+    },
+    "SteerTurn": {
+      "title": "SteerTurn",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SteerTurn"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "turnId", "text"]
+    },
+    "CancelTurn": {
+      "title": "CancelTurn",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CancelTurn"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "turnId"]
+    },
+    "DecideApproval": {
+      "title": "DecideApproval",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DecideApproval"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "approvalId": {"type": "string", "minLength": 1},
+        "decision": {"$ref": "entities.schema.json#/definitions/ApprovalDecision"}
+      },
+      "required": ["type", "sessionId", "approvalId", "decision"]
+    },
+    "AnswerQuestion": {
+      "title": "AnswerQuestion",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AnswerQuestion"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "questionId": {"type": "string", "minLength": 1},
+        "answer": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "questionId", "answer"]
+    },
+    "Handoff": {
+      "title": "Handoff",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Handoff"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "toRuntimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "toRuntimeId"]
+    },
+    "Subscribe": {
+      "title": "Subscribe",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Subscribe"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "cursor": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "sessionId", "cursor"]
+    },
+    "Unsubscribe": {
+      "title": "Unsubscribe",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Unsubscribe"},
+        "streamId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "streamId"]
+    },
+    "GetSnapshot": {
+      "title": "GetSnapshot",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetSnapshot"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "Delegate": {
+      "title": "Delegate",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Delegate"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "targetSessionId": {"type": "string", "minLength": 1},
+        "delegationId": {"type": "string", "minLength": 1},
+        "task": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "targetSessionId", "delegationId", "task"]
+    },
+    "CommandResult": {
+      "title": "CommandResult",
+      "oneOf": [
+        {"$ref": "#/definitions/ListProjectsResult"},
+        {"$ref": "#/definitions/ListRuntimesResult"},
+        {"$ref": "#/definitions/ListSessionsResult"},
+        {"$ref": "#/definitions/Subscribed"},
+        {"$ref": "#/definitions/Snapshot"},
+        {"$ref": "#/definitions/Receipt"},
+        {"$ref": "#/definitions/Ok"},
+        {"$ref": "entities.schema.json#/definitions/Session"},
+        {"$ref": "entities.schema.json#/definitions/Turn"}
+      ]
+    },
+    "ListProjectsResult": {
+      "title": "ListProjectsResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListProjectsResult"},
+        "projects": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json#/definitions/Project"}
+        }
+      },
+      "required": ["type", "projects"]
+    },
+    "ListRuntimesResult": {
+      "title": "ListRuntimesResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListRuntimesResult"},
+        "runtimes": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json#/definitions/Runtime"}
+        }
+      },
+      "required": ["type", "runtimes"]
+    },
+    "ListSessionsResult": {
+      "title": "ListSessionsResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListSessionsResult"},
+        "sessions": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json#/definitions/Session"}
+        }
+      },
+      "required": ["type", "sessions"]
+    },
+    "Subscribed": {
+      "title": "Subscribed",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Subscribed"},
+        "streamId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "streamId"]
+    },
+    "Snapshot": {
+      "title": "Snapshot",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Snapshot"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "cursor": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "entities": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json"}
+        },
+        "events": {
+          "type": "array",
+          "items": {"$ref": "events.schema.json"}
+        }
+      },
+      "required": ["type", "sessionId", "cursor", "entities", "events"]
+    },
+    "Receipt": {
+      "title": "Receipt",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Receipt"},
+        "delegationId": {"type": "string", "minLength": 1},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "state": {"$ref": "entities.schema.json#/definitions/DelegationState"}
+      },
+      "required": ["type", "delegationId", "revision", "state"]
+    },
+    "Ok": {
+      "title": "Ok",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Ok"}
+      },
+      "required": ["type"]
+    }
+  }
+}

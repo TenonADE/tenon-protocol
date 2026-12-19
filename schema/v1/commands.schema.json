@@ -3,6 +3,10 @@
   "$id": "commands.schema.json",
   "title": "Command",
   "oneOf": [
+    {"$ref": "#/definitions/GetLanStatus"},
+    {"$ref": "#/definitions/CreatePairingOffer"},
+    {"$ref": "#/definitions/ListTrustedClients"},
+    {"$ref": "#/definitions/RevokeTrustedClient"},
     {"$ref": "#/definitions/ListProjects"},
     {"$ref": "#/definitions/ListRuntimes"},
     {"$ref": "#/definitions/CreateSession"},
@@ -19,6 +23,33 @@
     {"$ref": "#/definitions/Delegate"}
   ],
   "definitions": {
+    "GetLanStatus": {
+      "title": "GetLanStatus",
+      "type": "object",
+      "properties": { "type": {"const": "GetLanStatus"} },
+      "required": ["type"]
+    },
+    "CreatePairingOffer": {
+      "title": "CreatePairingOffer",
+      "type": "object",
+      "properties": { "type": {"const": "CreatePairingOffer"} },
+      "required": ["type"]
+    },
+    "ListTrustedClients": {
+      "title": "ListTrustedClients",
+      "type": "object",
+      "properties": { "type": {"const": "ListTrustedClients"} },
+      "required": ["type"]
+    },
+    "RevokeTrustedClient": {
+      "title": "RevokeTrustedClient",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RevokeTrustedClient"},
+        "clientId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "clientId"]
+    },
     "ListProjects": {
       "title": "ListProjects",
       "type": "object",
@@ -161,6 +192,9 @@
     "CommandResult": {
       "title": "CommandResult",
       "oneOf": [
+        {"$ref": "#/definitions/LanStatus"},
+        {"$ref": "#/definitions/PairingOfferResult"},
+        {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
         {"$ref": "#/definitions/ListRuntimesResult"},
         {"$ref": "#/definitions/ListSessionsResult"},
@@ -171,6 +205,46 @@
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"}
       ]
+    },
+    "LanStatus": {
+      "title": "LanStatus",
+      "type": "object",
+      "properties": {
+        "type": {"const": "LanStatus"},
+        "enabled": {"type": "boolean"},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+      },
+      "required": ["type", "enabled", "port"]
+    },
+    "PairingOfferResult": {
+      "title": "PairingOfferResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PairingOfferResult"},
+        "link": {"type": "string", "minLength": 1},
+        "expiresAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "link", "expiresAt"]
+    },
+    "ListTrustedClientsResult": {
+      "title": "ListTrustedClientsResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListTrustedClientsResult"},
+        "clients": {"type": "array", "items": {"$ref": "#/definitions/TrustedClient"}}
+      },
+      "required": ["type", "clients"]
+    },
+    "TrustedClient": {
+      "title": "TrustedClient",
+      "type": "object",
+      "properties": {
+        "clientId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "publicKey": {"type": "string", "pattern": "^[A-Za-z0-9_-]{43}$"},
+        "pairedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["clientId", "name", "publicKey", "pairedAt"]
     },
     "ListProjectsResult": {
       "title": "ListProjectsResult",

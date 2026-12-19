@@ -1,2 +1,4 @@
 packages:
   - ts
+patchedDependencies:
+  '@noble/curves@2.4.0': patches/@noble__curves@2.4.0.patch

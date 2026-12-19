@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@noble/curves@2.4.0': a1324d353d06360e0a5ed1bee2d5a04fbae975f029e11e260b374e4a6a04dc75
+
 importers:
 
   .:
@@ -25,7 +28,7 @@ importers:
         version: 2.4.0
       '@noble/curves':
         specifier: 2.4.0
-        version: 2.4.0
+        version: 2.4.0(patch_hash=a1324d353d06360e0a5ed1bee2d5a04fbae975f029e11e260b374e4a6a04dc75)
       '@noble/hashes':
         specifier: 2.4.0
         version: 2.4.0
@@ -650,7 +653,7 @@ snapshots:
 
   '@noble/ciphers@2.4.0': {}
 
-  '@noble/curves@2.4.0':
+  '@noble/curves@2.4.0(patch_hash=a1324d353d06360e0a5ed1bee2d5a04fbae975f029e11e260b374e4a6a04dc75)':
     dependencies:
       '@noble/hashes': 2.4.0
 

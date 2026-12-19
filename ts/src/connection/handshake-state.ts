@@ -21,7 +21,7 @@ export type HandshakeOptions = {
   ephemeralSecretKey?: Uint8Array;
 } & ({ role: "initiator"; remoteStatic: Uint8Array } | { role: "responder" });
 
-export function generateKeyPair() {
+export function generateKeyPair(): { secretKey: Uint8Array; publicKey: Uint8Array } {
   return x25519.keygen();
 }
 

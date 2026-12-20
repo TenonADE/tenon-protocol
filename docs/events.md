@@ -89,7 +89,9 @@
 
 ### 配置随新一轮生效
 
-`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。模型有 `id`、`label`、`optionDescriptors[]`。描述符共享 `id` 和 `label`，`select` 给出非空 `options: [{id,label}]` 和可选的默认选项 ID `defaultValue`，`boolean` 的 `defaultValue` 是可选布尔值。模型、描述符和选项 ID 在各自列表内唯一。无法列出可选模型时提供空列表，仍可用 harness 默认设置。
+`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。`discoveryStatus` 为 `discovering`（探测中）、`ready`（目录就绪）或 `failed`（探测失败，附单行 `discoveryError`，最多 160 字符）。旧端缺省按 `ready` 读取。探测中或失败时只提供驱动的静态能力和空模型列表，客户端可[订阅目录更新](compatibility.md#请求与流)。查询列表不会重试失败的探测，下次实际使用该 Runtime 时重试。
+
+模型有 `id`、`label`、`optionDescriptors[]`。描述符共享 `id` 和 `label`，`select` 给出非空 `options: [{id,label}]` 和可选的默认选项 ID `defaultValue`，`boolean` 的 `defaultValue` 是可选布尔值。模型、描述符和选项 ID 在各自列表内唯一。无法列出可选模型时提供空列表，仍可用 harness 默认设置。
 
 `CreateSession.config` 和 `SendTurn.config` 共用 `SessionConfig`。示例对应[命令样本](../fixtures/valid/commands.json)和 [Runtime 声明样本](../fixtures/valid/messages.json)。
 

@@ -62,6 +62,7 @@
           "deviceId": "d1",
           "harness": "demo",
           "accountId": "local",
+          "discoveryStatus": "ready",
           "capabilities": {
             "resume": true,
             "steer": true,
@@ -116,6 +117,37 @@
           ]
         }
       ]
+    }
+  },
+  {
+    "type": "RuntimeUpdated",
+    "runtime": {
+      "type": "Runtime",
+      "id": "r2",
+      "deviceId": "d1",
+      "harness": "demo",
+      "accountId": "other",
+      "discoveryStatus": "failed",
+      "discoveryError": "Initialization timed out",
+      "models": [],
+      "capabilities": {
+        "resume": false,
+        "steer": false,
+        "sessionMcp": false,
+        "disableBuiltinTools": false,
+        "nativeRemoteExec": false,
+        "permissionRequest": true,
+        "subSessions": false,
+        "usageReport": false,
+        "reasoning": false,
+        "plan": false,
+        "planMode": false,
+        "subagents": false,
+        "fork": false,
+        "contextCompaction": false,
+        "imageInput": false,
+        "permissionModes": []
+      }
     }
   },
   {

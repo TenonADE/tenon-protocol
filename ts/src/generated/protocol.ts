@@ -1,6 +1,7 @@
 // 由 pnpm gen 根据 schema/v1 生成，请勿手改。
 
-export type Message = Hello | Welcome | Reject | Request | Response | Error | Cancel | StreamData | StreamEnd | Credit;
+export type Message =
+  Hello | Welcome | Reject | Request | Response | Error | Cancel | RuntimeUpdated | StreamData | StreamEnd | Credit;
 export type Command =
   | GetLanStatus
   | CreatePairingOffer
@@ -178,6 +179,7 @@ export interface ListProjects {
 }
 export interface ListRuntimes {
   type: "ListRuntimes";
+  subscribe?: boolean;
 }
 export interface CreateSession {
   type: "CreateSession";
@@ -334,6 +336,8 @@ export interface Runtime {
   deviceId: string;
   harness: string;
   accountId: string;
+  discoveryStatus?: "discovering" | "ready" | "failed";
+  discoveryError?: string;
   models: RuntimeModel[];
   capabilities: RuntimeCapabilities;
 }
@@ -685,6 +689,10 @@ export interface CommandError {
 export interface Cancel {
   type: "Cancel";
   requestId: string;
+}
+export interface RuntimeUpdated {
+  type: "RuntimeUpdated";
+  runtime: Runtime;
 }
 export interface StreamData {
   type: "StreamData";

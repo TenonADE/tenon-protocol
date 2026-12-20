@@ -148,6 +148,24 @@ describe("审批和回答", () => {
 describe("会话配置", () => {
   const runtime = messages.find(message => message.result?.type === "ListRuntimesResult")!.result!.runtimes![0] as Runtime;
 
+  it("探测状态兼容旧目录，只有失败时携带简短原因", () => {
+    const legacy = { ...runtime };
+    delete legacy.discoveryStatus;
+    expect(decodeEntity(legacy)).toStrictEqual(legacy);
+    const pending = { ...runtime, models: [], discoveryStatus: "discovering" };
+    expect(decodeMessage({ type: "RuntimeUpdated", runtime: pending })).toMatchObject({ runtime: pending });
+    for (const invalid of [
+      { ...pending, discoveryStatus: "failed" },
+      { ...pending, discoveryStatus: "failed", discoveryError: "" },
+      { ...pending, discoveryStatus: "failed", discoveryError: "x".repeat(161) },
+      { ...pending, discoveryStatus: "failed", discoveryError: "error\ntrace" },
+      { ...pending, discoveryError: "stale" },
+      { ...runtime, discoveryError: "stale" },
+    ]) {
+      expect(() => decodeMessage({ type: "RuntimeUpdated", runtime: invalid })).toThrow(TypeError);
+    }
+  });
+
   it("拒绝有歧义的模型或不可用的默认选项", () => {
     const [model] = runtime.models;
     const [select] = model.optionDescriptors;
@@ -158,6 +176,7 @@ describe("会话配置", () => {
     ]) {
       const invalid = { ...runtime, models };
       expect(() => decodeEntity(invalid)).toThrow(TypeError);
+      expect(() => decodeMessage({ type: "RuntimeUpdated", runtime: invalid })).toThrow(TypeError);
       const result = { type: "ListRuntimesResult", runtimes: [invalid] };
       expect(() => decodeMessage({ type: "Response", requestId: "req", result })).toThrow(TypeError);
     }

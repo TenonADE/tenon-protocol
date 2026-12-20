@@ -157,6 +157,7 @@ const readMessage = decoder<Message>(transport);
 
 export function decodeMessage(input: unknown): Message | undefined {
   const message = readMessage(input);
+  if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);
   if (message?.type === "Response") {
     const { result } = message;

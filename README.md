@@ -53,7 +53,7 @@ function handshake(json: string): Welcome | Reject {
 
 ## 会话事件 v2
 
-1. 从 `ListRuntimes` 读取各模型的选项、权限档位和能力。创建会话时可传 `CreateSession.config`，后续用 `SendTurn.config` 在轮次边界整体替换。可用 `sessionConfigError` 核对目标 Runtime。
+1. 用 `ListRuntimes` 和 `subscribe: true` 读取当前目录并订阅 `RuntimeUpdated`。目标 Runtime 的 `discoveryStatus` 为 `ready` 后，可用 `sessionConfigError` 核对模型、选项和能力。创建会话时可传 `CreateSession.config`，后续用 `SendTurn.config` 在轮次边界整体替换。
 2. 按会话和 `seq` 顺序消费。`ItemAdded` 插入条目，`ItemUpdated` 在原位替换，`ItemDelta` 通过 `applyItemDelta` 追加原文。审批和问题也是条目，用 `canRespondToItem` 核对回答。原生子 agent 的工作细节存放在单独的只读子会话。
 3. 从 `Snapshot.items` 和 `entities` 恢复当前状态，用 `Snapshot.cursor` 继续订阅。每条 `StreamData` 消耗一份 Credit。详见[会话事件](docs/events.md)和[兼容规则](docs/compatibility.md)。
 

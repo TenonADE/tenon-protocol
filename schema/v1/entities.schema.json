@@ -43,10 +43,15 @@
         "deviceId": {"type": "string", "minLength": 1},
         "harness": {"type": "string", "minLength": 1},
         "accountId": {"type": "string", "minLength": 1},
+        "discoveryStatus": {"type": "string", "enum": ["discovering", "ready", "failed"]},
+        "discoveryError": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\r\\n]+$"},
         "models": {"type": "array", "items": {"$ref": "capabilities.schema.json#/definitions/RuntimeModel"}},
         "capabilities": {"$ref": "capabilities.schema.json"}
       },
-      "required": ["type", "id", "deviceId", "harness", "accountId", "models", "capabilities"]
+      "required": ["type", "id", "deviceId", "harness", "accountId", "models", "capabilities"],
+      "if": {"required": ["discoveryStatus"], "properties": {"discoveryStatus": {"const": "failed"}}},
+      "then": {"required": ["discoveryError"]},
+      "else": {"not": {"required": ["discoveryError"]}}
     },
     "Session": {
       "title": "Session",

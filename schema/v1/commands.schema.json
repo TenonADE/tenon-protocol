@@ -68,7 +68,8 @@
       "title": "ListRuntimes",
       "type": "object",
       "properties": {
-        "type": {"const": "ListRuntimes"}
+        "type": {"const": "ListRuntimes"},
+        "subscribe": {"type": "boolean"}
       },
       "required": ["type"]
     },

@@ -1,0 +1,458 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "peers.schema.json",
+  "title": "PeerDefinitions",
+  "definitions": {
+    "PeerId": {
+      "title": "PeerId",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "not": {"const": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
+    },
+    "PeerAccess": {
+      "title": "PeerAccess",
+      "type": "string",
+      "enum": ["read-only", "collaborate", "full"]
+    },
+    "PeerFeatures": {
+      "title": "PeerFeatures",
+      "type": "object",
+      "properties": {
+        "peerBinding": {"type": "boolean"},
+        "remoteDelegation": {"type": "boolean"},
+        "delegationSync": {"type": "boolean"},
+        "remoteAttention": {"type": "boolean"}
+      },
+      "required": []
+    },
+    "ProjectGrant": {
+      "title": "ProjectGrant",
+      "type": "object",
+      "properties": {"projectId": {"type": "string", "minLength": 1}, "access": {"$ref": "#/definitions/PeerAccess"}},
+      "required": ["projectId", "access"]
+    },
+    "CommitId": {
+      "title": "CommitId",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "DelegationBase": {
+      "title": "DelegationBase",
+      "oneOf": [{"$ref": "#/definitions/Branch"}, {"$ref": "#/definitions/Commit"}]
+    },
+    "Branch": {
+      "title": "Branch",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Branch"},
+        "value": {"type": "string", "minLength": 1},
+        "resolvedCommit": {"$ref": "#/definitions/CommitId"}
+      },
+      "required": ["type", "value"]
+    },
+    "Commit": {
+      "title": "Commit",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Commit"},
+        "value": {"$ref": "#/definitions/CommitId"},
+        "resolvedCommit": {"$ref": "#/definitions/CommitId"}
+      },
+      "required": ["type", "value"]
+    },
+    "RemoteDelegationKey": {
+      "title": "RemoteDelegationKey",
+      "type": "object",
+      "properties": {"parentSessionId": {"type": "string", "minLength": 1}, "delegationId": {"type": "string", "minLength": 1}},
+      "required": ["parentSessionId", "delegationId"]
+    },
+    "SessionRef": {
+      "title": "SessionRef",
+      "type": "object",
+      "properties": {"deviceId": {"type": "string", "minLength": 1}, "sessionId": {"type": "string", "minLength": 1}},
+      "required": ["deviceId", "sessionId"]
+    },
+    "ParentContext": {
+      "title": "ParentContext",
+      "type": "object",
+      "properties": {
+        "rootDeviceId": {"type": "string", "minLength": 1},
+        "rootSessionId": {"type": "string", "minLength": 1},
+        "path": {"type": "array", "items": {"$ref": "#/definitions/SessionRef"}, "minItems": 1, "maxItems": 5, "uniqueItems": true},
+        "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
+        "unattended": {"type": "boolean"},
+        "canSteer": {"type": "boolean"}
+      },
+      "required": ["rootDeviceId", "rootSessionId", "path", "permissionMode", "unattended", "canSteer"]
+    },
+    "AttentionRef": {
+      "title": "AttentionRef",
+      "type": "object",
+      "properties": {
+        "deviceId": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1},
+        "itemId": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "status": {"const": "pending"},
+        "delegationId": {"type": "string", "minLength": 1},
+        "rootSessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["deviceId", "sessionId", "itemId", "turnId", "kind", "status"]
+    },
+    "DelegationTarget": {
+      "title": "DelegationTarget",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "runtime": {"$ref": "entities.schema.json#/definitions/Runtime"},
+        "projectId": {"type": "string", "minLength": 1},
+        "projectName": {"type": "string", "minLength": 1},
+        "match": {"type": "string", "enum": ["repository", "explicit"]},
+        "access": {"$ref": "#/definitions/PeerAccess"}
+      },
+      "required": ["peerId", "deviceId", "runtime", "access"],
+      "dependencies": {"projectName": ["projectId"], "match": ["projectId"]}
+    },
+    "GetPeerIdentity": {
+      "title": "GetPeerIdentity",
+      "type": "object",
+      "properties": {"type": {"const": "GetPeerIdentity"}},
+      "required": ["type"]
+    },
+    "PairPeer": {
+      "title": "PairPeer",
+      "type": "object",
+      "properties": {"type": {"const": "PairPeer"}, "link": {"type": "string", "minLength": 1}},
+      "required": ["type", "link"]
+    },
+    "RegisterPeerTarget": {
+      "title": "RegisterPeerTarget",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RegisterPeerTarget"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "addresses": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+        "pairedClientId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "peerId", "deviceId", "name", "addresses", "pairedClientId"]
+    },
+    "ListPeers": {
+      "title": "ListPeers",
+      "type": "object",
+      "properties": {"type": {"const": "ListPeers"}, "subscribe": {"type": "boolean"}},
+      "required": ["type"]
+    },
+    "SetPeerEnabled": {
+      "title": "SetPeerEnabled",
+      "type": "object",
+      "properties": {"type": {"const": "SetPeerEnabled"}, "peerId": {"$ref": "#/definitions/PeerId"}, "enabled": {"type": "boolean"}},
+      "required": ["type", "peerId", "enabled"]
+    },
+    "GetPeerGrant": {
+      "title": "GetPeerGrant",
+      "type": "object",
+      "properties": {"type": {"const": "GetPeerGrant"}, "peerId": {"$ref": "#/definitions/PeerId"}},
+      "required": ["type", "peerId"]
+    },
+    "SetPeerGrant": {
+      "title": "SetPeerGrant",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetPeerGrant"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "enabled": {"type": "boolean"},
+        "access": {"$ref": "#/definitions/PeerAccess"},
+        "projectOverrides": {"type": "array", "items": {"$ref": "#/definitions/ProjectGrant"}}
+      },
+      "required": ["type", "peerId"],
+      "minProperties": 3
+    },
+    "ForgetPeer": {
+      "title": "ForgetPeer",
+      "type": "object",
+      "properties": {"type": {"const": "ForgetPeer"}, "peerId": {"$ref": "#/definitions/PeerId"}},
+      "required": ["type", "peerId"]
+    },
+    "ListDelegationTargets": {
+      "title": "ListDelegationTargets",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListDelegationTargets"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "peerId": {"$ref": "#/definitions/PeerId"}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "BindDelegationPeer": {
+      "title": "BindDelegationPeer",
+      "type": "object",
+      "properties": {
+        "type": {"const": "BindDelegationPeer"},
+        "daemonPublicKey": {"$ref": "#/definitions/PeerId"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "daemonPublicKey", "deviceId", "name"]
+    },
+    "ResolveDelegationTarget": {
+      "title": "ResolveDelegationTarget",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResolveDelegationTarget"},
+        "targetRuntimeId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "repositoryKey": {"type": "string", "minLength": 1},
+        "base": {"$ref": "#/definitions/DelegationBase"},
+        "fetch": {"type": "boolean", "default": false}
+      },
+      "required": ["type"]
+    },
+    "AcceptRemoteDelegation": {
+      "title": "AcceptRemoteDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AcceptRemoteDelegation"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "targetRuntimeId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "base": {"$ref": "#/definitions/DelegationBase"},
+        "fetch": {"type": "boolean", "default": false},
+        "task": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"},
+        "canDelegate": {"type": "boolean"},
+        "parentContext": {"$ref": "#/definitions/ParentContext"}
+      },
+      "required": ["type", "key", "targetRuntimeId", "projectId", "base", "task", "notification", "canDelegate", "parentContext"]
+    },
+    "WatchRemoteDelegation": {
+      "title": "WatchRemoteDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "WatchRemoteDelegation"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "afterRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "afterChangeSeq": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "key", "afterRevision"]
+    },
+    "GetRemoteDelegation": {
+      "title": "GetRemoteDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetRemoteDelegation"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "afterRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "key", "afterRevision"]
+    },
+    "AckRemoteReceipt": {
+      "title": "AckRemoteReceipt",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AckRemoteReceipt"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "turnId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "key", "revision", "turnId"]
+    },
+    "CancelRemoteDelegation": {
+      "title": "CancelRemoteDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CancelRemoteDelegation"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "cancelId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "key", "cancelId"]
+    },
+    "GetRemoteDelegationTree": {
+      "title": "GetRemoteDelegationTree",
+      "type": "object",
+      "properties": {"type": {"const": "GetRemoteDelegationTree"}, "key": {"$ref": "#/definitions/RemoteDelegationKey"}},
+      "required": ["type", "key"]
+    },
+    "PeerIdentity": {
+      "title": "PeerIdentity",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PeerIdentity"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "peerId", "deviceId", "name"]
+    },
+    "PeerTarget": {
+      "title": "PeerTarget",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PeerTarget"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "state": {"type": "string", "enum": ["disabled", "connecting", "online", "offline", "error"]},
+        "outboundEnabled": {"type": "boolean"},
+        "access": {"$ref": "#/definitions/PeerAccess"},
+        "features": {"$ref": "#/definitions/PeerFeatures"},
+        "error": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "peerId", "deviceId", "name", "state", "outboundEnabled"]
+    },
+    "PeerList": {
+      "title": "PeerList",
+      "type": "object",
+      "properties": {"type": {"const": "PeerList"}, "peers": {"type": "array", "items": {"$ref": "#/definitions/PeerTarget"}}},
+      "required": ["type", "peers"]
+    },
+    "PeerGrant": {
+      "title": "PeerGrant",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PeerGrant"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "enabled": {"type": "boolean"},
+        "access": {"$ref": "#/definitions/PeerAccess"},
+        "projectOverrides": {"type": "array", "items": {"$ref": "#/definitions/ProjectGrant"}},
+        "policyRevision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "peerId", "enabled", "access", "projectOverrides", "policyRevision"]
+    },
+    "DelegationTargets": {
+      "title": "DelegationTargets",
+      "type": "object",
+      "properties": {"type": {"const": "DelegationTargets"}, "targets": {"type": "array", "items": {"$ref": "#/definitions/DelegationTarget"}}},
+      "required": ["type", "targets"]
+    },
+    "PeerBinding": {
+      "title": "PeerBinding",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PeerBinding"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "pairedClientId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "peerId", "pairedClientId"]
+    },
+    "ResolvedTarget": {
+      "title": "ResolvedTarget",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResolvedTarget"},
+        "targets": {"type": "array", "items": {"$ref": "#/definitions/DelegationTarget"}},
+        "base": {"$ref": "#/definitions/DelegationBase"}
+      },
+      "required": ["type", "targets"]
+    },
+    "RemoteDelegationStatus": {
+      "title": "RemoteDelegationStatus",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteDelegationStatus"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "changeSeq": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "delegation": {"$ref": "entities.schema.json#/definitions/Delegation"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "key", "changeSeq", "delegation"]
+    },
+    "RemoteDelegationSubtree": {
+      "title": "RemoteDelegationSubtree",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteDelegationSubtree"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "anchor": {"$ref": "entities.schema.json#/definitions/Delegation"},
+        "delegations": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/Delegation"}}
+      },
+      "required": ["type", "key", "anchor", "delegations"]
+    },
+    "PeerUpdated": {
+      "title": "PeerUpdated",
+      "type": "object",
+      "properties": {"type": {"const": "PeerUpdated"}, "peer": {"$ref": "#/definitions/PeerTarget"}},
+      "required": ["type", "peer"]
+    },
+    "PeerStreamData": {
+      "title": "PeerStreamData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PeerStreamData"},
+        "streamId": {"type": "string", "minLength": 1},
+        "event": {"$ref": "#/definitions/PeerEvent"}
+      },
+      "required": ["type", "streamId", "event"]
+    },
+    "PeerEvent": {
+      "title": "PeerEvent",
+      "oneOf": [
+        {"$ref": "#/definitions/RemoteDelegationChanged"},
+        {"$ref": "#/definitions/RemoteReceipt"},
+        {"$ref": "#/definitions/RemoteTreeChanged"}
+      ]
+    },
+    "RemoteDelegationChanged": {
+      "title": "RemoteDelegationChanged",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteDelegationChanged"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "changeSeq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "state": {"$ref": "entities.schema.json#/definitions/DelegationState"},
+        "childSessionId": {"type": "string", "minLength": 1},
+        "revision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
+        "reason": {"type": "string", "minLength": 1},
+        "pending": {"type": "array", "items": {"$ref": "#/definitions/AttentionRef"}}
+      },
+      "required": ["type", "key", "changeSeq", "state", "revision"],
+      "allOf": [
+        {"if": {"properties": {"state": {"const": "queued"}}}, "then": {"properties": {"childSessionId": false}}},
+        {"if": {"properties": {"state": {"enum": ["queued", "accepted"]}}}, "then": {"properties": {"revision": {"const": 0}}}},
+        {
+          "if": {"properties": {"state": {"enum": ["reported", "completed"]}}},
+          "then": {"properties": {"revision": {"type": "integer", "minimum": 1}}}
+        },
+        {
+          "if": {
+            "anyOf": [
+              {"properties": {"state": {"enum": ["accepted", "running", "awaiting_input"]}}},
+              {"properties": {"revision": {"type": "integer", "minimum": 1}}}
+            ]
+          },
+          "then": {"required": ["childSessionId"]}
+        }
+      ]
+    },
+    "RemoteReceipt": {
+      "title": "RemoteReceipt",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteReceipt"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "changeSeq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "turnId": {"type": "string", "minLength": 1},
+        "receipt": {"$ref": "items.schema.json#/definitions/DelegationReceipt"},
+        "delta": {"$ref": "events.schema.json#/definitions/ItemDelta"}
+      },
+      "required": ["type", "key", "changeSeq", "revision", "turnId"],
+      "not": {"required": ["receipt", "delta"]}
+    },
+    "RemoteTreeChanged": {
+      "title": "RemoteTreeChanged",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteTreeChanged"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "changeSeq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "key", "changeSeq"]
+    }
+  }
+}

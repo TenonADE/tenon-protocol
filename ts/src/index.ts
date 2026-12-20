@@ -3,6 +3,11 @@ export { decodeCommand, decodeEntity, decodeEvent, decodeItem, decodeMessage } f
 export { canRespondToItem, sessionConfigError, unattendedDecision } from "./validation.js";
 export { applyItemDelta } from "./items.js";
 export {
-  canTransitionDelegation, delegationItemStatus, delegationPathError, delegationToolsEnabled, resolveDelegate,
+  canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, delegationToolsEnabled,
+  remoteDelegationPathError, resolveDelegate,
 } from "./delegation.js";
 export { negotiateVersion, PROTOCOL_VERSIONS } from "./version.js";
+export {
+  appendRemoteReceipt, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, effectivePeerAccess, negotiatePeerFeatures,
+  remotePermissionError, remoteReceiptOrder, supportsRemoteDelegation,
+} from "./peers.js";

@@ -1,0 +1,34 @@
+{
+  "type": "PeerStreamData",
+  "streamId": "watch",
+  "event": {
+    "type": "RemoteDelegationChanged",
+    "key": {
+      "parentSessionId": "same",
+      "delegationId": "d"
+    },
+    "changeSeq": 3,
+    "revision": 0,
+    "childSessionId": "same",
+    "state": "awaiting_input",
+    "pending": [
+      {
+        "deviceId": "host-lab",
+        "sessionId": "native",
+        "itemId": "i",
+        "turnId": "t",
+        "kind": "approval",
+        "status": "pending",
+        "delegationId": "d",
+        "rootSessionId": "same",
+        "prompt": "ignored",
+        "question": "ignored",
+        "url": "ignored",
+        "ciphertext": "ignored",
+        "values": {},
+        "extra": 1
+      }
+    ]
+  },
+  "extra": "future"
+}

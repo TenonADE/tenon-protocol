@@ -4,10 +4,13 @@ import commands from "../../schema/v1/commands.schema.json" with { type: "json" 
 import entities from "../../schema/v1/entities.schema.json" with { type: "json" };
 import events from "../../schema/v1/events.schema.json" with { type: "json" };
 import items from "../../schema/v1/items.schema.json" with { type: "json" };
+import peers from "../../schema/v1/peers.schema.json" with { type: "json" };
 import transport from "../../schema/v1/transport.schema.json" with { type: "json" };
-import type { Command, Entity, Message, SessionEvent, SessionItem } from "./generated/protocol.js";
-import { checkDelegation, checkDelegationTree, delegationItemStatus } from "./delegation.js";
+import type { AttentionRef, Command, DelegationTarget, Entity, Message, SessionEvent, SessionItem } from "./generated/protocol.js";
+import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
+import { checkAddress, parsePairingLink } from "./connection/pairing.js";
+import { checkBase, checkProjectGrants, checkRemoteReceipt } from "./peers.js";
 import { checkRange } from "./version.js";
 
 // 这里只读取定位分支和字段所需的关键字。先由 Ajv 校验结构，再核对跨字段关系。
@@ -24,7 +27,7 @@ type Schema = {
 };
 type Document = Schema & { $id: string; title: string; definitions: Record<string, Schema> };
 
-const schemas: Document[] = [transport, commands, entities, events, items, capabilities];
+const schemas: Document[] = [transport, commands, entities, events, items, capabilities, peers];
 const ajv = new Ajv({ schemas, ownProperties: true });
 const skip = Symbol("unknown variant");
 
@@ -39,7 +42,10 @@ function project(value: unknown, schema: Schema, doc: Document): unknown {
 
   if (Array.isArray(value) && schema.items) {
     const items = schema.items;
-    return value.map((item) => project(item, items, doc)).filter((item) => item !== skip);
+    const projected = value.map(item => project(item, items, doc));
+    // 丢掉未知的项目限制可能导致按更宽的机器权限执行。
+    if (items.$ref === "#/definitions/ProjectGrant" && projected.includes(skip)) return skip;
+    return projected.filter(item => item !== skip);
   }
   if (typeof value === "string" && value && schema.enum && !schema.enum.includes(value)) return skip;
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
@@ -101,8 +107,9 @@ function checkIds(values: { id: string }[]) {
 }
 
 function checkEntity(entity: Entity) {
-  if (entity.type === "Session" && entity.delegatedFrom?.sessionId === entity.id) {
-    throw new TypeError("Self-delegated session");
+  if (entity.type === "Session" && entity.delegatedFrom) {
+    const { sessionId, deviceId, peerId } = entity.delegatedFrom;
+    if (peerId ? !deviceId : sessionId === entity.id) throw new TypeError("Invalid delegation source");
   }
   if (entity.type === "Session" && entity.forkedFrom) {
     const { sessionId, replayBudgetTokens, replayedTokens } = entity.forkedFrom;
@@ -131,10 +138,21 @@ function checkEntity(entity: Entity) {
   }
 }
 
+function checkPending(pending: AttentionRef[], delegationId: string, deviceId?: string) {
+  const ids = new Set<string>();
+  for (const ref of pending) {
+    const id = JSON.stringify([ref.deviceId, ref.sessionId, ref.itemId]);
+    if (ids.has(id) || (ref.delegationId && ref.delegationId !== delegationId)
+      || (deviceId && ref.deviceId !== deviceId)) throw new TypeError("Invalid pending reference");
+    ids.add(id);
+  }
+}
+
 function checkItem(item: SessionItem, sessionId?: string) {
   if (item.type === "delegation") {
     const { delegation, receipt } = item;
     checkDelegation(delegation);
+    if (item.pending) checkPending(item.pending, delegation.id, delegation.deviceId);
     if (sessionId && delegation.parentSessionId !== sessionId) throw new TypeError("Delegation outside parent session");
     if (item.status !== delegationItemStatus(delegation.state)) throw new TypeError("Delegation status mismatch");
     if (receipt && (receipt.revision !== delegation.revision
@@ -190,7 +208,29 @@ function checkEvent(event: SessionEvent) {
   if (event.type === "TurnStarted" && event.turn.status !== "running") throw new TypeError("Invalid turn start");
 }
 
-export const decodeCommand = decoder<Command>(commands);
+function checkCommand(command: Command) {
+  if (command.type === "PairPeer") parsePairingLink(command.link);
+  if (command.type === "RegisterPeerTarget") command.addresses.forEach(checkAddress);
+  if (command.type === "SetPeerGrant" && command.projectOverrides) checkProjectGrants(command.projectOverrides);
+  if ("base" in command && command.base) checkBase(command.base, command.type === "AcceptRemoteDelegation");
+  if (command.type === "ResolveDelegationTarget" && command.fetch && !command.base) {
+    throw new TypeError("Fetch requires a base");
+  }
+  if (command.type === "AcceptRemoteDelegation") {
+    const { path, rootDeviceId, rootSessionId, canSteer } = command.parentContext;
+    if (path[0].sessionId !== rootSessionId || path.some(ref => ref.deviceId !== rootDeviceId)
+      || path.at(-1)!.sessionId !== command.key.parentSessionId || (command.notification === "steer" && !canSteer)) {
+      throw new TypeError("Invalid remote parent context");
+    }
+  }
+}
+
+function checkTarget(target: DelegationTarget) {
+  checkEntity(target.runtime);
+  if (target.deviceId !== target.runtime.deviceId) throw new TypeError("Remote Runtime device mismatch");
+}
+
+export const decodeCommand = decoder<Command>(commands, checkCommand);
 export const decodeEntity = decoder<Entity>(entities, checkEntity);
 export const decodeItem = decoder<SessionItem>(items, checkItem);
 export const decodeEvent = decoder<SessionEvent>(events, checkEvent);
@@ -198,6 +238,14 @@ const readMessage = decoder<Message>(transport);
 
 export function decodeMessage(input: unknown): Message | undefined {
   const message = readMessage(input);
+  if (message?.type === "Request") checkCommand(message.command);
+  if (message?.type === "PeerStreamData") {
+    const { event } = message;
+    if (event.type === "RemoteReceipt") checkRemoteReceipt(event);
+    if (event.type === "RemoteDelegationChanged" && event.pending) {
+      checkPending(event.pending, event.key.delegationId);
+    }
+  }
   if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);
   if (message?.type === "Response") {
@@ -208,8 +256,18 @@ export function decodeMessage(input: unknown): Message | undefined {
       throw new TypeError("Runtime already up to date");
     }
     if (result.type === "ListSessionsResult") result.sessions.forEach(checkEntity);
-    if (result.type === "DelegationTree") {
-      const wire = input as { result: { delegations: { childSessionId?: string }[] } };
+    if (result.type === "PeerGrant") checkProjectGrants(result.projectOverrides);
+    if (result.type === "PeerList" && new Set(result.peers.map(p => p.peerId)).size !== result.peers.length) {
+      throw new TypeError("Duplicate peer");
+    }
+    if (result.type === "DelegationTargets" || result.type === "ResolvedTarget") result.targets.forEach(checkTarget);
+    if (result.type === "ResolvedTarget" && result.base) {
+      if (result.targets.length !== 1 || !result.targets[0].projectId) throw new TypeError("Ambiguous base target");
+      checkBase(result.base, true);
+    }
+    if (result.type === "RemoteDelegationStatus") checkRemoteLink(result.key, result.delegation);
+    if (result.type === "DelegationTree" || result.type === "RemoteDelegationSubtree") {
+      const wire = input as { result: { delegations: { deviceId: string; childSessionId?: string }[] } };
       checkDelegationTree(result, wire.result.delegations);
     }
     if (result.type === "SessionInjections") {

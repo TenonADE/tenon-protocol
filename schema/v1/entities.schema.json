@@ -110,7 +110,8 @@
         "parentItemId": {"type": "string", "minLength": 1},
         "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
         "forkedFrom": {"$ref": "#/definitions/ForkedFrom"},
-        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "workspaceId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "id", "projectId", "runtimeId", "kind", "readOnly", "canDelegate", "config"],
       "not": {"required": ["delegatedFrom", "forkedFrom"]},
@@ -197,7 +198,8 @@
       "properties": {
         "sessionId": {"type": "string", "minLength": 1},
         "delegationId": {"type": "string", "minLength": 1},
-        "deviceId": {"type": "string", "minLength": 1}
+        "deviceId": {"type": "string", "minLength": 1},
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"}
       },
       "required": ["sessionId", "delegationId"]
     },
@@ -217,7 +219,13 @@
         "projectId": {"type": "string", "minLength": 1},
         "state": {"$ref": "#/definitions/DelegationState"},
         "permissionMode": {"$ref": "#/definitions/DelegationPermissionMode"},
-        "revision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "revision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "targetPeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "parentDeviceId": {"type": "string", "minLength": 1},
+        "rootDeviceId": {"type": "string", "minLength": 1},
+        "base": {"$ref": "peers.schema.json#/definitions/DelegationBase"},
+        "effectiveAccess": {"$ref": "peers.schema.json#/definitions/PeerAccess"},
+        "cancelPending": {"type": "boolean"}
       },
       "required": ["type", "id", "rootSessionId", "parentSessionId", "depth", "deviceId", "runtimeId", "projectId", "state", "revision"],
       "allOf": [

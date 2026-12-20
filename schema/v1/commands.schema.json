@@ -34,7 +34,24 @@
     {"$ref": "#/definitions/SetDelegationTools"},
     {"$ref": "#/definitions/GetGlobalDelegationTools"},
     {"$ref": "#/definitions/SetGlobalDelegationTools"},
-    {"$ref": "#/definitions/GetSessionInjections"}
+    {"$ref": "#/definitions/GetSessionInjections"},
+    {"$ref": "peers.schema.json#/definitions/GetPeerIdentity"},
+    {"$ref": "peers.schema.json#/definitions/PairPeer"},
+    {"$ref": "peers.schema.json#/definitions/RegisterPeerTarget"},
+    {"$ref": "peers.schema.json#/definitions/ListPeers"},
+    {"$ref": "peers.schema.json#/definitions/SetPeerEnabled"},
+    {"$ref": "peers.schema.json#/definitions/GetPeerGrant"},
+    {"$ref": "peers.schema.json#/definitions/SetPeerGrant"},
+    {"$ref": "peers.schema.json#/definitions/ForgetPeer"},
+    {"$ref": "peers.schema.json#/definitions/ListDelegationTargets"},
+    {"$ref": "peers.schema.json#/definitions/BindDelegationPeer"},
+    {"$ref": "peers.schema.json#/definitions/ResolveDelegationTarget"},
+    {"$ref": "peers.schema.json#/definitions/AcceptRemoteDelegation"},
+    {"$ref": "peers.schema.json#/definitions/WatchRemoteDelegation"},
+    {"$ref": "peers.schema.json#/definitions/GetRemoteDelegation"},
+    {"$ref": "peers.schema.json#/definitions/AckRemoteReceipt"},
+    {"$ref": "peers.schema.json#/definitions/CancelRemoteDelegation"},
+    {"$ref": "peers.schema.json#/definitions/GetRemoteDelegationTree"}
   ],
   "definitions": {
     "GetLanStatus": {
@@ -288,7 +305,10 @@
         "projectId": {"type": "string", "minLength": 1},
         "task": {"type": "string", "minLength": 1},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
-        "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"}
+        "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"},
+        "targetPeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "base": {"$ref": "peers.schema.json#/definitions/DelegationBase"},
+        "fetch": {"type": "boolean", "default": false}
       },
       "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"]
     },
@@ -365,7 +385,16 @@
         {"$ref": "#/definitions/GlobalDelegationTools"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
-        {"$ref": "entities.schema.json#/definitions/Turn"}
+        {"$ref": "entities.schema.json#/definitions/Turn"},
+        {"$ref": "peers.schema.json#/definitions/PeerIdentity"},
+        {"$ref": "peers.schema.json#/definitions/PeerTarget"},
+        {"$ref": "peers.schema.json#/definitions/PeerList"},
+        {"$ref": "peers.schema.json#/definitions/PeerGrant"},
+        {"$ref": "peers.schema.json#/definitions/DelegationTargets"},
+        {"$ref": "peers.schema.json#/definitions/PeerBinding"},
+        {"$ref": "peers.schema.json#/definitions/ResolvedTarget"},
+        {"$ref": "peers.schema.json#/definitions/RemoteDelegationStatus"},
+        {"$ref": "peers.schema.json#/definitions/RemoteDelegationSubtree"}
       ]
     },
     "LanStatus": {
@@ -466,6 +495,7 @@
       "properties": {
         "type": {"const": "Subscribed"},
         "highWater": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "revision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "streamId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "streamId"]
@@ -494,7 +524,8 @@
         "rootSessionId": {"type": "string", "minLength": 1},
         "rootRuntimeId": {"type": "string", "minLength": 1},
         "rootDeviceId": {"type": "string", "minLength": 1},
-        "delegations": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/Delegation"}}
+        "delegations": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/Delegation"}},
+        "incompleteDevices": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
       },
       "required": ["type", "rootSessionId", "rootRuntimeId", "rootDeviceId", "delegations"]
     },

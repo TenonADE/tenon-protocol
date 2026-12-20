@@ -1,0 +1,178 @@
+[
+  {
+    "type": "Request",
+    "requestId": "bind",
+    "command": {
+      "type": "BindDelegationPeer",
+      "daemonPublicKey": "hostname",
+      "deviceId": "workstation",
+      "name": "A"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "grant",
+    "command": {
+      "type": "GetPeerGrant",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEB"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "register",
+    "command": {
+      "type": "RegisterPeerTarget",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+      "deviceId": "host-lab",
+      "name": "Lab",
+      "addresses": [
+        "http://host/"
+      ],
+      "pairedClientId": "c"
+    }
+  },
+  {
+    "type": "PeerStreamData",
+    "streamId": "watch",
+    "event": {
+      "type": "RemoteDelegationChanged",
+      "key": {
+        "parentSessionId": "same",
+        "delegationId": "d"
+      },
+      "changeSeq": 2,
+      "revision": 0,
+      "childSessionId": "same",
+      "state": "completed",
+      "pending": []
+    }
+  },
+  {
+    "type": "PeerStreamData",
+    "streamId": "watch",
+    "event": {
+      "type": "RemoteDelegationChanged",
+      "key": {
+        "parentSessionId": "same",
+        "delegationId": "d"
+      },
+      "changeSeq": 3,
+      "revision": 0,
+      "childSessionId": "same",
+      "state": "queued",
+      "pending": []
+    }
+  },
+  {
+    "type": "PeerStreamData",
+    "streamId": "watch",
+    "event": {
+      "type": "RemoteReceipt",
+      "key": {
+        "parentSessionId": "same",
+        "delegationId": "d"
+      },
+      "changeSeq": 7,
+      "revision": 1,
+      "turnId": "bad",
+      "receipt": {
+        "turnId": "t1",
+        "revision": 1,
+        "status": "completed",
+        "text": "A",
+        "partial": true
+      }
+    }
+  },
+  {
+    "type": "PeerStreamData",
+    "streamId": "watch",
+    "event": {
+      "type": "RemoteReceipt",
+      "key": {
+        "parentSessionId": "same",
+        "delegationId": "d"
+      },
+      "changeSeq": 7,
+      "revision": 2,
+      "turnId": "t1",
+      "receipt": {
+        "turnId": "t1",
+        "revision": 1,
+        "status": "completed",
+        "text": "A",
+        "partial": true
+      }
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "forward",
+    "command": {
+      "type": "AcceptRemoteDelegation",
+      "key": {
+        "parentSessionId": "same",
+        "delegationId": "d"
+      },
+      "targetRuntimeId": "r",
+      "projectId": "p",
+      "fetch": true,
+      "task": "运行测试",
+      "notification": "after_turn",
+      "canDelegate": true,
+      "base": {
+        "type": "Branch",
+        "value": "feature/verify",
+        "resolvedCommit": "0123456789abcdef0123456789abcdef01234567"
+      },
+      "parentContext": {
+        "rootDeviceId": "workstation",
+        "rootSessionId": "same",
+        "path": [
+          {
+            "deviceId": "third",
+            "sessionId": "same"
+          }
+        ],
+        "permissionMode": "auto",
+        "unattended": false,
+        "canSteer": false
+      }
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "status",
+    "result": {
+      "type": "RemoteDelegationStatus",
+      "key": {
+        "parentSessionId": "other",
+        "delegationId": "d"
+      },
+      "changeSeq": 1,
+      "delegation": {
+        "type": "Delegation",
+        "id": "d",
+        "parentDeviceId": "workstation",
+        "parentSessionId": "same",
+        "rootDeviceId": "workstation",
+        "rootSessionId": "same",
+        "deviceId": "host-lab",
+        "depth": 1,
+        "canDelegate": true,
+        "projectId": "p",
+        "runtimeId": "r",
+        "state": "accepted",
+        "revision": 0,
+        "childSessionId": "same",
+        "targetPeerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+        "base": {
+          "type": "Branch",
+          "value": "feature/verify",
+          "resolvedCommit": "0123456789abcdef0123456789abcdef01234567"
+        },
+        "effectiveAccess": "collaborate"
+      }
+    }
+  }
+]

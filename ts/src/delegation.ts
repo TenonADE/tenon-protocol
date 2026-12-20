@@ -1,6 +1,8 @@
 import type {
-  CommandError, Delegate, Delegation, DelegationState, DelegationTree, ItemStatus, Runtime, Session,
+  CommandError, Delegate, Delegation, DelegationState, DelegationTree, ItemStatus, RemoteDelegationKey,
+  RemoteDelegationSubtree, Runtime, Session, SessionRef,
 } from "./generated/protocol.js";
+import { checkBase } from "./peers.js";
 
 const interrupted: DelegationState[] = ["failed", "cancelled", "unknown"];
 const transitions: Record<DelegationState, DelegationState[]> = {
@@ -32,6 +34,7 @@ export function delegationItemStatus(state: DelegationState): ItemStatus {
 // 仅创建受托会话时应用默认值。随后用 sessionConfigError 核对目标 Runtime。
 export function resolveDelegate(command: Delegate, parent: Session, target?: Runtime) {
   if (command.sessionId !== parent.id) throw new TypeError("Delegation parent mismatch");
+  if (command.targetPeerId && !command.projectId) throw new TypeError("Resolve remote project before launch");
   const useDefault = target && !target.capabilities.permissionModes.includes("auto");
   return {
     ...command,
@@ -65,34 +68,87 @@ export function delegationPathError(
   }
 }
 
-export function checkDelegation({ rootSessionId, parentSessionId, childSessionId, depth }: Delegation) {
-  if ((depth === 1) !== (parentSessionId === rootSessionId)
-    || childSessionId === parentSessionId || childSessionId === rootSessionId) {
-    throw new TypeError("Invalid delegation link");
+function node(deviceId: string, sessionId: string) {
+  return JSON.stringify([deviceId, sessionId]);
+}
+
+// 未分配子会话 ID 时也须检查目标设备。路径中最多允许一次设备切换。
+export function remoteDelegationPathError(
+  path: readonly SessionRef[], canDelegate: boolean, targetDeviceId: string, childSessionId?: string,
+): CommandError | undefined {
+  const error = delegationPathError(path.map(ref => node(ref.deviceId, ref.sessionId)), canDelegate,
+    childSessionId === undefined ? undefined : node(targetDeviceId, childSessionId));
+  if (error) return error;
+  const devices = [...path.map(ref => ref.deviceId), targetDeviceId];
+  if (devices.filter((id, i) => i && id !== devices[i - 1]).length > 1) {
+    return { type: "CommandError", code: "PermissionDenied", message: "Cannot forward a remote delegation" };
   }
 }
 
-export function checkDelegationTree({ rootSessionId, delegations }: DelegationTree, wire: { childSessionId?: string }[]) {
-  const depths = new Map([[rootSessionId, 0]]);
+export function checkDelegation(d: Delegation) {
+  const { deviceId, rootDeviceId = deviceId, parentDeviceId = deviceId, childSessionId } = d;
+  const root = node(rootDeviceId, d.rootSessionId);
+  const parent = node(parentDeviceId, d.parentSessionId);
+  const child = childSessionId && node(deviceId, childSessionId);
+  if ((d.depth === 1) !== (parent === root) || child === parent || child === root
+    || (parentDeviceId !== rootDeviceId && parentDeviceId !== deviceId)) {
+    throw new TypeError("Invalid delegation link");
+  }
+  if (d.base) checkBase(d.base);
+}
+
+export function checkRemoteLink(key: RemoteDelegationKey, d: Delegation) {
+  checkDelegation(d);
+  if (d.id !== key.delegationId || d.parentSessionId !== key.parentSessionId
+    || !d.parentDeviceId || d.parentDeviceId !== d.rootDeviceId || d.deviceId === d.parentDeviceId) {
+    throw new TypeError("Invalid remote delegation origin");
+  }
+}
+
+type WireNode = { deviceId: string; childSessionId?: string };
+
+export function checkDelegationTree(
+  tree: DelegationTree | RemoteDelegationSubtree, wire: WireNode[] = tree.delegations,
+) {
+  const { delegations } = tree;
+  const anchor = tree.type === "RemoteDelegationSubtree" ? tree.anchor : undefined;
+  const { rootSessionId, rootDeviceId } = tree.type === "DelegationTree" ? tree : tree.anchor;
+  const depths = new Map<string, number>();
   const leaves = new Set<string>();
   const keys = new Set<string>();
-  for (const delegation of delegations) {
-    checkDelegation(delegation);
-    const { parentSessionId, childSessionId, depth, id } = delegation;
-    const key = JSON.stringify([parentSessionId, id]);
-    if (delegation.rootSessionId !== rootSessionId || keys.has(key)) throw new TypeError("Invalid delegation tree");
+  if (tree.type === "RemoteDelegationSubtree") {
+    checkRemoteLink(tree.key, tree.anchor);
+    const { anchor } = tree;
+    if (!anchor.childSessionId) throw new TypeError("Missing subtree root");
+    const start = node(anchor.deviceId, anchor.childSessionId);
+    depths.set(start, anchor.depth);
+    if (anchor.canDelegate === false) leaves.add(start);
+  } else {
+    depths.set(node(tree.rootDeviceId, rootSessionId), 0);
+  }
+  for (const d of delegations) {
+    checkDelegation(d);
+    const { parentSessionId, childSessionId, deviceId, parentDeviceId = deviceId } = d;
+    const key = JSON.stringify([parentDeviceId, parentSessionId, d.id]);
+    if (d.rootSessionId !== rootSessionId || (d.rootDeviceId ?? deviceId) !== rootDeviceId || keys.has(key)
+      || (anchor && (deviceId !== anchor.deviceId || parentDeviceId !== anchor.deviceId))) {
+      throw new TypeError("Invalid delegation tree");
+    }
     keys.add(key);
     if (childSessionId) {
-      if (depths.has(childSessionId)) throw new TypeError("Duplicate delegated session");
-      depths.set(childSessionId, depth);
-      if (delegation.canDelegate === false) leaves.add(childSessionId);
+      const child = node(deviceId, childSessionId);
+      if (depths.has(child)) throw new TypeError("Duplicate delegated session");
+      depths.set(child, d.depth);
+      if (d.canDelegate === false) leaves.add(child);
     }
   }
-  // 上级可能因陌生状态被跳过，只对线上确实出现过的节点放宽检查。
-  const unfiltered = wire.length === delegations.length ? undefined : new Set(wire.map(node => node.childSessionId));
-  for (const { parentSessionId, depth } of delegations) {
-    if (leaves.has(parentSessionId)) throw new TypeError("Delegation without permission");
-    if (!depths.has(parentSessionId) && unfiltered?.has(parentSessionId)) continue;
-    if (depths.get(parentSessionId) !== depth - 1) throw new TypeError("Invalid delegation depth");
+  // 上级可能因陌生状态被跳过，只对线上确实出现过的同设备节点放宽检查。
+  const unfiltered = wire.length === delegations.length ? undefined
+    : new Set(wire.flatMap(d => d.childSessionId ? [node(d.deviceId, d.childSessionId)] : []));
+  for (const d of delegations) {
+    const parent = node(d.parentDeviceId ?? d.deviceId, d.parentSessionId);
+    if (leaves.has(parent)) throw new TypeError("Delegation without permission");
+    if (!depths.has(parent) && unfiltered?.has(parent)) continue;
+    if (depths.get(parent) !== d.depth - 1) throw new TypeError("Invalid delegation depth");
   }
 }

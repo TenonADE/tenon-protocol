@@ -16,6 +16,17 @@
 
 例如客户端支持 1 到 3，daemon 支持 2 到 5，双方使用 3。若 daemon 只支持 4 到 5，握手被拒绝。区间只在端点处相交也能连接。
 
+### v4 跨机能力
+
+`Hello.features` 与 `Welcome.features` 可选。各位仅在双方显式为 true 时生效，缺省或未知均不启用。用 `negotiatePeerFeatures` 求交集。配对管理和 `BindDelegationPeer` 先检查 `peerBinding`。发起跨机委派前对用户端到 A、A 到 B 的相关连接检查 `supportsRemoteDelegation`，要求同时支持以下四项。
+
+- `peerBinding` 关联已配对客户端与 daemon。
+- `remoteDelegation` 单跳派发与 Git 预检。
+- `delegationSync` 状态、树、回执补推及确认。
+- `remoteAttention` 随状态推送待处理事项引用。
+
+旧 v4 端可继续本机业务。缺能力时在发送方报 `PeerUnsupported`，提示升级。禁止试发新命令或含远端意图的 `Delegate`，旧读端可能忽略整个命令或远端字段。能力不代表授权，也不替代 Runtime 能力。连接层不添加任何字段。见[跨机契约](peers.md)。
+
 ## 演进与解码
 
 - 配对链接、mDNS TXT 的 `v` 和握手前缀的版本标记描述连接格式，独立于上层协议版本。改变握手、密钥派生或记录布局需要新的连接格式版本。连接载荷复用 Schema 和 Ajv 校验，忽略新增字段。未知握手标签、拒绝原因、错误方向和无效格式都终止连接，不能跳过认证或回退到明文。
@@ -44,6 +55,16 @@
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
+| GetPeerIdentity / BindDelegationPeer | PeerIdentity / PeerBinding |
+| PairPeer / RegisterPeerTarget / SetPeerEnabled | PeerTarget |
+| ListPeers | PeerList |
+| GetPeerGrant / SetPeerGrant | PeerGrant |
+| ForgetPeer / AckRemoteReceipt / CancelRemoteDelegation | Ok |
+| ListDelegationTargets / ResolveDelegationTarget | DelegationTargets / ResolvedTarget |
+| AcceptRemoteDelegation / GetRemoteDelegation | RemoteDelegationStatus |
+| WatchRemoteDelegation / GetRemoteDelegationTree | Subscribed / RemoteDelegationSubtree |
+
+`commandResultTypes` 供请求方核对成功结果。授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
 
 - `ListRuntimes` 立即返回当前目录。传 `subscribe: true` 同时订阅本连接的变更，先收列表，再收 `RuntimeUpdated.runtime`，按 ID 替换整个 Runtime。同一连接重复订阅只推一次，传 `false` 取消，省略则保持订阅状态。断线后重新请求列表并订阅。此类通知无需会话，不记日志、不消耗 Credit，写入受阻时可合并同一 Runtime 的更新。
 - 每个会话独立分配从 1 开始、严格递增的安全整数 `seq`。事件由 `(sessionId, seq)` 唯一标识。消费端按会话去重，按顺序处理后保存 cursor。占位事件同样推进该会话的 cursor。
@@ -51,6 +72,8 @@
 - 每条流初始额度为 0。`Credit.credit` 增加可发送的 `StreamData` 条数，每条携带一个事件并消耗一个额度。无额度时暂停数据发送。控制消息不占额度。`Unsubscribe` 指定流，`StreamEnd` 标记结束。
 - `SnapshotRequired` 是占用一份 Credit 的 `StreamData`，随后结束旧流。其 `seq` 仅提示当前水位，不能据此推进已消费的 cursor。调用 `GetSnapshot`，应用完成后用快照的 `cursor` 重新订阅。若快照超过 1 MiB，按原 cursor 继续回放日志。提示发出后 `GetSnapshot` 返回 `FrameTooLarge` 时同样保留原 cursor。
 - 快照保存每个条目的当前值 `items`、实体 `entities` 和可选的最近用量，均截至同一 `cursor`。委派和交接随条目恢复。详见[回放与快照](events.md#回放与快照)。
+
+`ListPeers.subscribe` 和 `PeerUpdated.peer` 沿用 Runtime 目录的连接级订阅规则，按 peerId 替换。跨机流使用独立的 `PeerStreamData`，每帧同样消耗一份 Credit，复用 Unsubscribe 和 StreamEnd。流内水位见[跨机恢复](peers.md#补推与确认)。
 
 ## 委派
 

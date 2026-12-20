@@ -35,7 +35,7 @@ function checkText(text: string): string {
   return text;
 }
 
-function checkAddress(address: string): void {
+export function checkAddress(address: string): void {
   const match = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+):([1-9]\d{0,4})$/i.exec(address);
   if (!match || Number(match[2]) > 65535) throw new TypeError("invalid host:port");
   const host = match[1];

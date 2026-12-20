@@ -223,6 +223,7 @@
         "task": {"type": "string", "minLength": 1},
         "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"},
         "receipt": {"$ref": "#/definitions/DelegationReceipt"},
+        "pending": {"type": "array", "items": {"$ref": "peers.schema.json#/definitions/AttentionRef"}},
         "reason": {"type": "string", "minLength": 1}
       },
       "required": ["type", "id", "status", "delegation", "task", "notification"],

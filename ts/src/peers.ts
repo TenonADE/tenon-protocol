@@ -1,0 +1,171 @@
+import type {
+  Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
+  PeerAccess, PeerFeatures,
+  PermissionMode, ProjectGrant, RemoteReceipt,
+} from "./generated/protocol.js";
+import { appendReceiptText } from "./items.js";
+
+// 解码单条 Response 时尚不知道请求。调用方按 requestId 找回命令后核对。
+export const commandResultTypes = {
+  GetLanStatus: "LanStatus",
+  CreatePairingOffer: "PairingOfferResult",
+  ListTrustedClients: "ListTrustedClientsResult",
+  RevokeTrustedClient: "Ok",
+  ListProjects: "ListProjectsResult",
+  ListRuntimes: "ListRuntimesResult",
+  RefreshRuntime: "Runtime",
+  RefreshQuota: "Runtime",
+  CheckRuntimeUpdate: "RuntimeUpdateInfo",
+  UpdateRuntime: "Runtime",
+  CreateSession: "Session",
+  ForkSession: "Session",
+  SetUnattended: "Session",
+  ListSessions: "ListSessionsResult",
+  SendTurn: "Turn",
+  SteerTurn: "Ok",
+  CancelTurn: "Ok",
+  CancelSession: "Ok",
+  DecideApproval: "Ok",
+  AnswerQuestion: "Ok",
+  Handoff: "Ok",
+  ReadHistory: "HistoryPage",
+  Subscribe: "Subscribed",
+  Unsubscribe: "Ok",
+  GetSnapshot: "Snapshot",
+  Delegate: "Delegation",
+  CancelDelegation: "Ok",
+  GetDelegationTree: "DelegationTree",
+  SetDelegationTools: "SessionInjections",
+  GetGlobalDelegationTools: "GlobalDelegationTools",
+  SetGlobalDelegationTools: "GlobalDelegationTools",
+  GetSessionInjections: "SessionInjections",
+  GetPeerIdentity: "PeerIdentity",
+  PairPeer: "PeerTarget",
+  RegisterPeerTarget: "PeerTarget",
+  ListPeers: "PeerList",
+  SetPeerEnabled: "PeerTarget",
+  GetPeerGrant: "PeerGrant",
+  SetPeerGrant: "PeerGrant",
+  ForgetPeer: "Ok",
+  ListDelegationTargets: "DelegationTargets",
+  BindDelegationPeer: "PeerBinding",
+  ResolveDelegationTarget: "ResolvedTarget",
+  AcceptRemoteDelegation: "RemoteDelegationStatus",
+  WatchRemoteDelegation: "Subscribed",
+  GetRemoteDelegation: "RemoteDelegationStatus",
+  AckRemoteReceipt: "Ok",
+  CancelRemoteDelegation: "Ok",
+  GetRemoteDelegationTree: "RemoteDelegationSubtree",
+} as const satisfies Record<Command["type"], CommandResult["type"]>;
+
+export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeatures): Required<PeerFeatures> {
+  return {
+    peerBinding: local?.peerBinding === true && remote?.peerBinding === true,
+    remoteDelegation: local?.remoteDelegation === true && remote?.remoteDelegation === true,
+    delegationSync: local?.delegationSync === true && remote?.delegationSync === true,
+    remoteAttention: local?.remoteAttention === true && remote?.remoteAttention === true,
+  };
+}
+
+export function supportsRemoteDelegation(features?: PeerFeatures): boolean {
+  return features?.peerBinding === true && features.remoteDelegation === true
+    && features.delegationSync === true && features.remoteAttention === true;
+}
+
+export function checkProjectGrants(overrides: ProjectGrant[]) {
+  if (new Set(overrides.map(grant => grant.projectId)).size !== overrides.length) {
+    throw new TypeError("Duplicate project grant");
+  }
+}
+
+export function effectivePeerAccess(machine: PeerAccess, project?: PeerAccess): PeerAccess {
+  if (machine === "read-only" || project === "read-only") return "read-only";
+  if (machine === "collaborate" || project === "collaborate") return "collaborate";
+  return "full";
+}
+
+// 只判断已认证且启用的 daemon 在当前档位可用的命令。资源归属由持久记录决定。
+export function canUsePeerCommand(access: PeerAccess, command: Command): boolean {
+  switch (command.type) {
+    case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":
+      return true;
+    case "ResolveDelegationTarget":
+      return !command.fetch || access !== "read-only";
+    case "AcceptRemoteDelegation": {
+      const { permissionMode, unattended } = command.parentContext;
+      // 未指定时还需等目标 Runtime 选出候选档位，再复核一次。
+      return !remotePermissionError(access, permissionMode, command.config?.permissionMode, unattended);
+    }
+    case "AckRemoteReceipt": case "CancelRemoteDelegation":
+      return access !== "read-only";
+    default:
+      return false;
+  }
+}
+
+const modes: PermissionMode[] = ["approval-required", "auto-accept-edits", "auto", "full-access"];
+
+// 对候选档位和首轮前复核到的原生实际档位分别调用。越权必须拒绝，不能改写配置。
+export function remotePermissionError(
+  access: PeerAccess, parent: DelegationPermissionMode, target: DelegationPermissionMode | undefined, unattended: boolean,
+): CommandError | undefined {
+  const denied = (message: string): CommandError => ({ type: "CommandError", code: "PermissionDenied", message });
+  if (access === "read-only") return denied("Read-only peers cannot run sessions");
+  if (parent === "runtime-default") return denied("Unknown parent permission mode");
+  if (access === "collaborate" && unattended) return denied("Unattended delegation exceeds collaborative access");
+  if (target === undefined) return;
+  const ceiling = Math.min(modes.indexOf(parent), modes.indexOf(access === "full" ? "full-access" : "auto"));
+  const actual = target === "runtime-default" ? "full-access" : target;
+  if (modes.indexOf(actual) > ceiling) {
+    return denied(actual === "full-access" ? "Full access required" : "Delegation exceeds parent permission");
+  }
+}
+
+export function checkBase(base: DelegationBase, resolved = false) {
+  if (base.type === "Commit") {
+    if (base.resolvedCommit && base.resolvedCommit !== base.value) throw new TypeError("Commit mismatch");
+    return;
+  }
+  const name = base.value;
+  if ((resolved && !base.resolvedCommit) || name === "HEAD" || name === "@" || name.startsWith("-")
+    || name.endsWith(".") || name.includes("..") || name.includes("@{") || /[\x00-\x20\x7f~^:?*\\[]/.test(name)
+    || name.split("/").some(part => !part || part.startsWith(".") || part.endsWith(".lock"))) {
+    throw new TypeError("Invalid branch or missing resolved commit");
+  }
+}
+
+export function remoteReceiptOrder(lastRevision: number, revision: number): "duplicate" | "next" | "gap" {
+  if (revision <= lastRevision) return "duplicate";
+  return revision === lastRevision + 1 ? "next" : "gap";
+}
+
+export function checkRemoteReceipt(
+  { key, revision, turnId, receipt, delta }: RemoteReceipt, notification?: DelegationNotification,
+) {
+  if (receipt && delta) throw new TypeError("Unexpected receipt and delta");
+  if (notification && (notification === "none") !== (!receipt && !delta)) {
+    throw new TypeError("Remote receipt notification mismatch");
+  }
+  if (receipt && (receipt.turnId !== turnId || receipt.revision !== revision || receipt.deliveredToTurnId)) {
+    throw new TypeError("Remote receipt mismatch");
+  }
+  if (delta && (delta.sessionId !== key.parentSessionId || delta.itemId !== key.delegationId || delta.field !== "result")) {
+    throw new TypeError("Invalid remote receipt delta");
+  }
+}
+
+// nextSeq 只存在于接收方的拼接状态。完整后返回可持久化的原始回执。
+export function appendRemoteReceipt(
+  head: RemoteReceipt & { nextSeq?: number }, frame: RemoteReceipt,
+): RemoteReceipt & { nextSeq?: number } {
+  checkRemoteReceipt(head);
+  checkRemoteReceipt(frame);
+  const { nextSeq = 1, ...first } = head;
+  if (!first.receipt?.partial || !frame.delta || frame.delta.seq !== nextSeq
+    || first.revision !== frame.revision || first.turnId !== frame.turnId || first.changeSeq !== frame.changeSeq
+    || first.key.parentSessionId !== frame.key.parentSessionId || first.key.delegationId !== frame.key.delegationId) {
+    throw new TypeError("Unexpected remote receipt fragment");
+  }
+  const receipt = appendReceiptText(first.receipt, frame.delta);
+  return receipt.partial ? { ...first, receipt, nextSeq: nextSeq + 1 } : { ...first, receipt };
+}

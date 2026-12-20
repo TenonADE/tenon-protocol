@@ -1,7 +1,19 @@
 // 由 pnpm gen 根据 schema/v1 生成，请勿手改。
 
 export type Message =
-  Hello | Welcome | Reject | Request | Response | Error | Cancel | RuntimeUpdated | StreamData | StreamEnd | Credit;
+  | Hello
+  | Welcome
+  | Reject
+  | Request
+  | Response
+  | Error
+  | Cancel
+  | RuntimeUpdated
+  | StreamData
+  | StreamEnd
+  | Credit
+  | PeerUpdated
+  | PeerStreamData;
 export type Command =
   | GetLanStatus
   | CreatePairingOffer
@@ -34,11 +46,34 @@ export type Command =
   | SetDelegationTools
   | GetGlobalDelegationTools
   | SetGlobalDelegationTools
-  | GetSessionInjections;
+  | GetSessionInjections
+  | GetPeerIdentity
+  | PairPeer
+  | RegisterPeerTarget
+  | ListPeers
+  | SetPeerEnabled
+  | GetPeerGrant
+  | SetPeerGrant
+  | ForgetPeer
+  | ListDelegationTargets
+  | BindDelegationPeer
+  | ResolveDelegationTarget
+  | AcceptRemoteDelegation
+  | WatchRemoteDelegation
+  | GetRemoteDelegation
+  | AckRemoteReceipt
+  | CancelRemoteDelegation
+  | GetRemoteDelegationTree;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpFormValue = string | number | boolean | string[];
 export type DelegationNotification = "after_turn" | "steer" | "none";
+export type PeerId = string;
+export type DelegationBase = Branch | Commit;
+export type CommitId = string;
+export type PeerAccess = "read-only" | "collaborate" | "full";
+export type DelegationPermissionMode =
+  "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
 export type CommandResult =
   | LanStatus
   | PairingOfferResult
@@ -57,7 +92,16 @@ export type CommandResult =
   | GlobalDelegationTools
   | Ok
   | Session
-  | Turn;
+  | Turn
+  | PeerIdentity
+  | PeerTarget
+  | PeerList
+  | PeerGrant
+  | DelegationTargets
+  | PeerBinding
+  | ResolvedTarget
+  | RemoteDelegationStatus
+  | RemoteDelegationSubtree;
 export type Runtime = {
   type: "Runtime";
   id: string;
@@ -88,11 +132,15 @@ export type Delegation = {
   state: DelegationState;
   permissionMode?: DelegationPermissionMode;
   revision: number;
+  targetPeerId?: PeerId;
+  parentDeviceId?: string;
+  rootDeviceId?: string;
+  base?: DelegationBase;
+  effectiveAccess?: PeerAccess;
+  cancelPending?: boolean;
 };
 export type DelegationState =
   "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
-export type DelegationPermissionMode =
-  "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
 export type SessionItem =
   | UserMessageItem
   | AgentMessageItem
@@ -173,11 +221,24 @@ export type SessionEvent =
   | UsageUpdated
   | SnapshotRequired
   | UnknownEvent;
+export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged;
+export type RemoteDelegationChanged = {
+  type: "RemoteDelegationChanged";
+  key: RemoteDelegationKey;
+  changeSeq: number;
+  state: DelegationState;
+  childSessionId?: string;
+  revision: number;
+  permissionMode?: DelegationPermissionMode;
+  reason?: string;
+  pending?: AttentionRef[];
+};
 
 export interface Hello {
   type: "Hello";
   mcp?: McpContext;
   versions: VersionRange;
+  features?: PeerFeatures;
 }
 export interface McpContext {
   sessionId: string;
@@ -187,11 +248,18 @@ export interface VersionRange {
   min: number;
   max: number;
 }
+export interface PeerFeatures {
+  peerBinding?: boolean;
+  remoteDelegation?: boolean;
+  delegationSync?: boolean;
+  remoteAttention?: boolean;
+}
 export interface Welcome {
   type: "Welcome";
   versions: VersionRange;
   version: number;
   device?: Device;
+  features?: PeerFeatures;
 }
 export interface Device {
   type: "Device";
@@ -357,6 +425,19 @@ export interface Delegate {
   task: string;
   config?: SessionConfig;
   notification?: DelegationNotification;
+  targetPeerId?: PeerId;
+  base?: DelegationBase;
+  fetch?: boolean;
+}
+export interface Branch {
+  type: "Branch";
+  value: string;
+  resolvedCommit?: CommitId;
+}
+export interface Commit {
+  type: "Commit";
+  value: CommitId;
+  resolvedCommit?: CommitId;
 }
 export interface CancelDelegation {
   type: "CancelDelegation";
@@ -382,6 +463,135 @@ export interface SetGlobalDelegationTools {
 export interface GetSessionInjections {
   type: "GetSessionInjections";
   sessionId: string;
+}
+export interface GetPeerIdentity {
+  type: "GetPeerIdentity";
+}
+export interface PairPeer {
+  type: "PairPeer";
+  link: string;
+}
+export interface RegisterPeerTarget {
+  type: "RegisterPeerTarget";
+  peerId: PeerId;
+  deviceId: string;
+  name: string;
+  /**
+   * @minItems 1
+   */
+  addresses: [string, ...string[]];
+  pairedClientId: string;
+}
+export interface ListPeers {
+  type: "ListPeers";
+  subscribe?: boolean;
+}
+export interface SetPeerEnabled {
+  type: "SetPeerEnabled";
+  peerId: PeerId;
+  enabled: boolean;
+}
+export interface GetPeerGrant {
+  type: "GetPeerGrant";
+  peerId: PeerId;
+}
+export interface SetPeerGrant {
+  type: "SetPeerGrant";
+  peerId: PeerId;
+  enabled?: boolean;
+  access?: PeerAccess;
+  projectOverrides?: ProjectGrant[];
+}
+export interface ProjectGrant {
+  projectId: string;
+  access: PeerAccess;
+}
+export interface ForgetPeer {
+  type: "ForgetPeer";
+  peerId: PeerId;
+}
+export interface ListDelegationTargets {
+  type: "ListDelegationTargets";
+  sessionId: string;
+  peerId?: PeerId;
+}
+export interface BindDelegationPeer {
+  type: "BindDelegationPeer";
+  daemonPublicKey: PeerId;
+  deviceId: string;
+  name: string;
+}
+export interface ResolveDelegationTarget {
+  type: "ResolveDelegationTarget";
+  targetRuntimeId?: string;
+  projectId?: string;
+  repositoryKey?: string;
+  base?: DelegationBase;
+  fetch?: boolean;
+}
+export interface AcceptRemoteDelegation {
+  type: "AcceptRemoteDelegation";
+  key: RemoteDelegationKey;
+  targetRuntimeId: string;
+  projectId: string;
+  base: DelegationBase;
+  fetch?: boolean;
+  task: string;
+  config?: SessionConfig;
+  notification: DelegationNotification;
+  canDelegate: boolean;
+  parentContext: ParentContext;
+}
+export interface RemoteDelegationKey {
+  parentSessionId: string;
+  delegationId: string;
+}
+export interface ParentContext {
+  rootDeviceId: string;
+  rootSessionId: string;
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  path:
+    | [SessionRef]
+    | [SessionRef, SessionRef]
+    | [SessionRef, SessionRef, SessionRef]
+    | [SessionRef, SessionRef, SessionRef, SessionRef]
+    | [SessionRef, SessionRef, SessionRef, SessionRef, SessionRef];
+  permissionMode: DelegationPermissionMode;
+  unattended: boolean;
+  canSteer: boolean;
+}
+export interface SessionRef {
+  deviceId: string;
+  sessionId: string;
+}
+export interface WatchRemoteDelegation {
+  type: "WatchRemoteDelegation";
+  key: RemoteDelegationKey;
+  afterRevision: number;
+  afterChangeSeq?: number;
+}
+export interface GetRemoteDelegation {
+  type: "GetRemoteDelegation";
+  key: RemoteDelegationKey;
+  afterRevision: number;
+}
+export interface AckRemoteReceipt {
+  type: "AckRemoteReceipt";
+  key: RemoteDelegationKey;
+  revision: number;
+  turnId: string;
+}
+export interface CancelRemoteDelegation {
+  type: "CancelRemoteDelegation";
+  key: RemoteDelegationKey;
+  cancelId: string;
+}
+export interface GetRemoteDelegationTree {
+  type: "GetRemoteDelegationTree";
+  key: RemoteDelegationKey;
 }
 export interface Response {
   type: "Response";
@@ -514,11 +724,13 @@ export interface Session {
   delegatedFrom?: DelegatedFrom;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
+  workspaceId?: string;
 }
 export interface DelegatedFrom {
   sessionId: string;
   delegationId: string;
   deviceId?: string;
+  peerId?: PeerId;
 }
 export interface ForkedFrom {
   sessionId: string;
@@ -531,6 +743,7 @@ export interface ForkedFrom {
 export interface Subscribed {
   type: "Subscribed";
   highWater?: number;
+  revision?: number;
   streamId: string;
 }
 export interface Snapshot {
@@ -675,6 +888,7 @@ export interface DelegationItem {
   task: string;
   notification: DelegationNotification;
   receipt?: DelegationReceipt;
+  pending?: AttentionRef[];
   reason?: string;
 }
 export interface DelegationReceipt {
@@ -686,6 +900,16 @@ export interface DelegationReceipt {
   permissionMode?: DelegationPermissionMode;
   deliveredToTurnId?: string;
   reason?: string;
+}
+export interface AttentionRef {
+  deviceId: string;
+  sessionId: string;
+  itemId: string;
+  turnId: string;
+  kind: string;
+  status: "pending";
+  delegationId?: string;
+  rootSessionId?: string;
 }
 export interface HandoffItem {
   type: "handoff";
@@ -789,6 +1013,7 @@ export interface DelegationTree {
   rootRuntimeId: string;
   rootDeviceId: string;
   delegations: Delegation[];
+  incompleteDevices?: string[];
 }
 export interface HistoryPage {
   type: "HistoryPage";
@@ -823,6 +1048,71 @@ export interface GlobalDelegationTools {
 }
 export interface Ok {
   type: "Ok";
+}
+export interface PeerIdentity {
+  type: "PeerIdentity";
+  peerId: PeerId;
+  deviceId: string;
+  name: string;
+}
+export interface PeerTarget {
+  type: "PeerTarget";
+  peerId: PeerId;
+  deviceId: string;
+  name: string;
+  state: "disabled" | "connecting" | "online" | "offline" | "error";
+  outboundEnabled: boolean;
+  access?: PeerAccess;
+  features?: PeerFeatures;
+  error?: string;
+}
+export interface PeerList {
+  type: "PeerList";
+  peers: PeerTarget[];
+}
+export interface PeerGrant {
+  type: "PeerGrant";
+  peerId: PeerId;
+  enabled: boolean;
+  access: PeerAccess;
+  projectOverrides: ProjectGrant[];
+  policyRevision: number;
+}
+export interface DelegationTargets {
+  type: "DelegationTargets";
+  targets: DelegationTarget[];
+}
+export interface DelegationTarget {
+  peerId: PeerId;
+  deviceId: string;
+  runtime: Runtime;
+  projectId?: string;
+  projectName?: string;
+  match?: "repository" | "explicit";
+  access: PeerAccess;
+}
+export interface PeerBinding {
+  type: "PeerBinding";
+  peerId: PeerId;
+  pairedClientId: string;
+}
+export interface ResolvedTarget {
+  type: "ResolvedTarget";
+  targets: DelegationTarget[];
+  base?: DelegationBase;
+}
+export interface RemoteDelegationStatus {
+  type: "RemoteDelegationStatus";
+  key: RemoteDelegationKey;
+  changeSeq: number;
+  delegation: Delegation;
+  reason?: string;
+}
+export interface RemoteDelegationSubtree {
+  type: "RemoteDelegationSubtree";
+  key: RemoteDelegationKey;
+  anchor: Delegation;
+  delegations: Delegation[];
 }
 export interface Error {
   type: "Error";
@@ -936,4 +1226,27 @@ export interface Credit {
   type: "Credit";
   streamId: string;
   credit: number;
+}
+export interface PeerUpdated {
+  type: "PeerUpdated";
+  peer: PeerTarget;
+}
+export interface PeerStreamData {
+  type: "PeerStreamData";
+  streamId: string;
+  event: PeerEvent;
+}
+export interface RemoteReceipt {
+  type: "RemoteReceipt";
+  key: RemoteDelegationKey;
+  changeSeq: number;
+  revision: number;
+  turnId: string;
+  receipt?: DelegationReceipt;
+  delta?: ItemDelta;
+}
+export interface RemoteTreeChanged {
+  type: "RemoteTreeChanged";
+  key: RemoteDelegationKey;
+  changeSeq: number;
 }

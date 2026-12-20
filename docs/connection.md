@@ -1,6 +1,6 @@
 # 局域网连接 v1
 
-`@tenonade/protocol/connection` 在 WebSocket 二进制消息上建立双向加密通道。通道内继续用 [v1 的 Hello、Welcome、Reject](compatibility.md#握手) 和原有业务消息。本机 Unix socket 保持原样。
+`@tenonade/protocol/connection` 在 WebSocket 二进制消息上建立双向加密通道。通道内继续用 [业务 v4 的 Hello、Welcome、Reject](compatibility.md#握手) 和原有业务消息。本机 Unix socket 保持原样。
 
 ## 身份与发现
 
@@ -19,6 +19,14 @@ tenon://pair?v=1&id=<deviceId>&pk=<publicKey>&secret=<secret>&addr=<host:port>&a
 - 查询参数按 UTF-8 表单规则转义。只允许上面五种参数，`addr` 至少一个，其他各一个。不接受片段。地址可以是 DNS 名、IPv4 或方括号括起的 IPv6，端口为十进制 1–65535。见[完整样本](../fixtures/connection/tenon-v1.json)。
 - `pk` 和 `secret` 使用无填充、规范的 base64url，分别解码为 32 字节公钥和 16 字节高熵随机秘密。PSK 为 HKDF-SHA256 的 32 字节输出，IKM 为原始秘密，salt 为空，info 为 UTF-8 的 `tenon/pair/v1`。无需人工比对短码。
 - 所有入站连接共享同一份邀请。主机以签发时间为准，满 300 秒失效。首包认证成功且协议版本相交后，同步占用一次，再保存客户端公钥。失败的认证不会占用机会。保存失败或响应丢失时不回滚占用。
+
+## 关联 daemon
+
+跨机委派复用上述连接格式。desktop 和 A daemon 各自保管 X25519 静态私钥。配对并完成加密业务握手后，客户端从 A 的 `GetPeerIdentity` 取得公开身份，通过自己与 B 的已配对连接调用 `BindDelegationPeer`。B 从连接取用户身份，将 `daemonPublicKey` 绑定到该记录，返回 `PeerBinding`。客户端再向 A 提交 `RegisterPeerTarget`，登记 B 已核验的公钥、设备信息、连接地址及 `pairedClientId`。CLI 的 `PairPeer.link` 在本机完成相同流程，邀请保密规则相同。旧配对可补绑，无需第二份邀请。
+
+`peerId` 直接用 daemon 的 32 字节固定公钥（规范无填充 base64url），用于寻址、连接池和授权。设备名、主机名、地址、mDNS 均不能替代公钥。每份客户端配对只关联一个有效 daemon 身份。换钥须明确重新绑定，撤销配对同步撤销关联授权并断开相关连接。用户和 daemon 的公钥及用途分开。
+
+A 主动以自己的主机密钥通过普通 IK 证明身份，复用一条到 B 的出站连接，可关闭入站监听。B 按认证公钥与信任库区分用户和 daemon，禁止从 Hello 自报角色、MCP 上下文或请求体推断授权。握手和[能力协商](compatibility.md#v4-跨机能力)完成前禁止业务调用。B 通过原连接返回状态与回执。详见[双端开关与授权](peers.md)。
 
 ## 两条握手消息
 

@@ -22,7 +22,7 @@
 ```
 
 1. 发起会话必须可写且 `Session.canDelegate = true`。`Delegate.canDelegate` 是给**新子会话**的授权，必须显式传布尔值。`(sessionId, delegationId)` 是持久幂等键。`requestId` 只关联一次请求。相同键、相同委派参数重发，返回已保存的 `Delegation` 当前值，不再开会话、发首轮或唤醒。相同键改授权、任务、目标、配置或通知方式，报 `DelegationConflict`。先查重，再按首次请求的上下文处理默认值。
-2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。`projectId` 默认取发起会话的项目。`config` 沿用 `SessionConfig`，受托会话缺省优先用 `auto`，目标不支持时省略配置中的权限，沿用该 Runtime 原生默认值。TS 端调用 `resolveDelegate(command, parent, runtime)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。显式指定不支持的档位仍返回 `UnsupportedCapability`。普通 `CreateSession` 的默认权限维持原样。委派记录的 `permissionMode` 和每轮回执的同名字段分别标明当前与当轮实际档位。优先取原生会话确认值、显式配置或 `capabilities.defaultPermissionMode`。原生默认值不能映射时明确写 `runtime-default`，禁止猜测或模拟。
+2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。同机 `projectId` 默认取发起会话的项目。跨机先按[目标和基线](peers.md#目标和基线)分流，禁止继承 A 的目录。`config` 沿用 `SessionConfig`，受托会话缺省优先用 `auto`，目标不支持时省略配置中的权限，沿用该 Runtime 原生默认值。TS 端调用 `resolveDelegate(command, parent, runtime)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。显式指定不支持的档位仍返回 `UnsupportedCapability`。普通 `CreateSession` 的默认权限维持原样。委派记录的 `permissionMode` 和每轮回执的同名字段分别标明当前与当轮实际档位。优先取原生会话确认值、显式配置或 `capabilities.defaultPermissionMode`。原生默认值不能映射时明确写 `runtime-default`，禁止猜测或模拟。
 3. 从可信的父链接追溯到根，根深度为 0，第一层委派为 1，硬上限 **5**。`delegationPathError(path, parent.canDelegate, childSessionId?)` 接受从根到发起会话的 ID 列表（含发起会话）。受理前只传前两个参数，绑定时传入新子会话 ID 再检查自己和所有祖先，禁止成环。不要传 Runtime ID，同一 Runtime 可以承载不同会话。客户端不能指定已有会话作为受托人，也不提供根、层数或上游链作为授权依据。
 4. `Delegate` 返回 `Delegation`，`id` 就是 `delegationId`。发起会话写一次 `ItemAdded`，条目类型为 `delegation`，包含这条记录、完整 `task`、生效的 `notification` 和可选的 `reason`。CLI 可在轮次外发起，此时省略条目的 `turnId`。后续每次 `ItemUpdated` 整条替换同一张卡，保留原条目 ID 和发起轮次。快照只在 `items` 保留最新卡片，无需在 `entities` 再存一份。
 5. 受理后分配 `childSessionId`，实际创建 `kind: "main"`、`readOnly: false` 的普通会话。`Session.delegatedFrom` 包含直接上级 `sessionId` 和 `delegationId`，跨设备时附发起设备 `deviceId`。首轮输入是 `task` 原文。之后向该会话 `SendTurn` 即可续聊。harness 自带的 `kind: "subagent"` 仍只读，使用原有 `parentSessionId / parentItemId`，不能带 `delegatedFrom`，不计委派层数。
@@ -63,9 +63,9 @@
 
 ## 委派树、取消与失联
 
-- 根会话用 `GetDelegationTree { sessionId }` 读取 `DelegationTree`。根由 `rootSessionId / rootRuntimeId / rootDeviceId` 标识，根自身没有入边。`delegations[]` 是扁平的各层记录，按 `parentSessionId → childSessionId` 建树，顺序不作保证。各节点带 Runtime、设备、状态、深度和 revision。未受理的记录可以没有子会话。树中不传任务、回执正文、子会话历史或待答密文。查看子会话仍需单独授权。
+- 根会话用 `GetDelegationTree { sessionId }` 读取 `DelegationTree`。根由 `rootSessionId / rootRuntimeId / rootDeviceId` 标识，根自身没有入边。`delegations[]` 是扁平的各层记录，按 `(parentDeviceId, parentSessionId) → (deviceId, childSessionId)` 建树，同机省略的设备取本机，顺序不作保证。各节点带 Runtime、设备、状态、深度和 revision。未受理的记录可以没有子会话。树中不传任务、回执正文、子会话历史或待答密文。查看子会话仍需单独授权。
 - `CancelDelegation { sessionId, delegationId }` 从发起会话的一条委派向下取消。`CancelSession { sessionId }` 停止该会话及它派出的所有分支。逐层停止排队和活跃工作，即使中间会话已空闲也要检查后代。不要取消兄弟分支。`Ok` 表示已受理，结果以事件和树为准。重复取消不重发回执。级联取消中仍记录已结束的轮次，但不唤醒正在取消的上级。`CancelTurn` 仅针对指定轮次，传输层 `Cancel` 仅取消在途请求。
-- 跨机默认关闭。本版只定义可指向其他设备的字段和行为约束。目标机保存实际会话，发起机只保存委派记录和回执。派出前离线直接报错，不排队。已派出后失联进入 `unknown`，重连后按原幂等键和最后确认的 revision 向目标核对，补齐缺失回执并恢复已证实的状态。核对不清继续保持 `unknown`，绝不自动重跑。层数规则不授予经另一台机器转发的权限。daemon 互连、代码同步和插件策略不在本协议改动中。
+- 跨机两端默认关闭。远端失联的树保留已知节点并列出 `incompleteDevices`。派出后失联记为 `unknown`，按原键核对并补推，禁止重跑。跨机卡片还可携带 `pending` 引用快照。见[跨机委派](peers.md)的权限、取消、恢复与分帧规则。
 
 ## 手动交接与历史回读
 
@@ -102,7 +102,7 @@
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
 | `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话 |
-| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，先检查自动审批档位 |
+| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets` |
 | `list_sessions` | `ListSessions` | 可按项目筛选，保留上游链接 |
 | `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 默认只返回主线及子任务卡片，不递归展开子会话。显式指定子会话时重新授权 |
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |

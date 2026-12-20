@@ -1,0 +1,15 @@
+{"type":"Request","requestId":"lookup","command":{"type":"GetRemoteDelegation","key":{"parentSessionId":"same","delegationId":"d"},"afterRevision":0}}
+{"type":"Response","requestId":"lookup","result":{"type":"RemoteDelegationStatus","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":8,"delegation":{"type":"Delegation","id":"d","parentDeviceId":"workstation","parentSessionId":"same","rootDeviceId":"workstation","rootSessionId":"same","deviceId":"host-lab","depth":1,"canDelegate":true,"projectId":"p","runtimeId":"r","state":"reported","revision":2,"childSessionId":"same","targetPeerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","base":{"type":"Branch","value":"feature/verify","resolvedCommit":"0123456789abcdef0123456789abcdef01234567"},"effectiveAccess":"collaborate"}}}
+{"type":"Request","requestId":"reconnect","command":{"type":"WatchRemoteDelegation","key":{"parentSessionId":"same","delegationId":"d"},"afterRevision":0,"afterChangeSeq":5}}
+{"type":"Response","requestId":"reconnect","result":{"type":"Subscribed","streamId":"watch","highWater":8,"revision":2}}
+{"type":"Credit","streamId":"watch","credit":10}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":8,"revision":2,"turnId":"t2","receipt":{"turnId":"t2","revision":2,"status":"completed","text":"B"}}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":7,"revision":1,"turnId":"t1","receipt":{"turnId":"t1","revision":1,"status":"completed","text":"A","partial":true}}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":7,"revision":1,"turnId":"t1","delta":{"type":"ItemDelta","sessionId":"same","itemId":"d","seq":1,"field":"result","delta":"中"}}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":7,"revision":1,"turnId":"t1","delta":{"type":"ItemDelta","sessionId":"same","itemId":"d","seq":2,"field":"result","delta":"文","endStatus":"completed"}}}
+{"type":"Request","requestId":"ack1","command":{"type":"AckRemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"revision":1,"turnId":"t1"}}
+{"type":"Response","requestId":"ack1","result":{"type":"Ok"}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":8,"revision":2,"turnId":"t2","receipt":{"turnId":"t2","revision":2,"status":"completed","text":"B"}}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"changeSeq":8,"revision":2,"turnId":"t2","receipt":{"turnId":"t2","revision":2,"status":"completed","text":"B"}}}
+{"type":"Request","requestId":"ack2","command":{"type":"AckRemoteReceipt","key":{"parentSessionId":"same","delegationId":"d"},"revision":2,"turnId":"t2"}}
+{"type":"Response","requestId":"ack2","result":{"type":"Ok"}}

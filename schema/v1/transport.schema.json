@@ -13,7 +13,9 @@
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/StreamData"},
     {"$ref": "#/definitions/StreamEnd"},
-    {"$ref": "#/definitions/Credit"}
+    {"$ref": "#/definitions/Credit"},
+    {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
+    {"$ref": "peers.schema.json#/definitions/PeerStreamData"}
   ],
   "definitions": {
     "Hello": {
@@ -22,7 +24,8 @@
       "properties": {
         "type": {"const": "Hello"},
         "mcp": {"$ref": "#/definitions/McpContext"},
-        "versions": {"$ref": "#/definitions/VersionRange"}
+        "versions": {"$ref": "#/definitions/VersionRange"},
+        "features": {"$ref": "peers.schema.json#/definitions/PeerFeatures"}
       },
       "required": ["type", "versions"]
     },
@@ -42,7 +45,8 @@
         "type": {"const": "Welcome"},
         "versions": {"$ref": "#/definitions/VersionRange"},
         "version": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "device": {"$ref": "entities.schema.json#/definitions/Device"}
+        "device": {"$ref": "entities.schema.json#/definitions/Device"},
+        "features": {"$ref": "peers.schema.json#/definitions/PeerFeatures"}
       },
       "required": ["type", "versions", "version"]
     },

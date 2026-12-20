@@ -2,8 +2,17 @@ import type { ItemDelta, SessionItem } from "./generated/protocol.js";
 
 // 调用前按 (sessionId, seq) 去重。末段可直接收尾，避免把整份长输出再塞回单帧。
 export function applyItemDelta(item: SessionItem, event: ItemDelta): SessionItem {
-  if (item.id !== event.itemId || item.status !== "running") throw new TypeError("Invalid delta target");
+  if (item.id !== event.itemId) throw new TypeError("Invalid delta target");
   const { field, delta, endStatus, exitCode } = event;
+  // 完整回执过大时，委派状态已知，只有这一版回执的原文仍在传输。
+  if (item.type === "delegation" && field === "result" && item.receipt?.partial) {
+    if (item.delegation.parentSessionId !== event.sessionId) throw new TypeError("Receipt outside parent session");
+    const receipt = { ...item.receipt, text: item.receipt.text + delta };
+    if (endStatus && endStatus !== receipt.status) throw new TypeError("Receipt status mismatch");
+    if (endStatus) delete receipt.partial;
+    return { ...item, receipt };
+  }
+  if (item.status !== "running") throw new TypeError("Invalid delta target");
   const status = endStatus ?? item.status;
   if (field === "text" && (item.type === "agentMessage" || item.type === "reasoning" || item.type === "plan")) {
     return { ...item, status, text: (item.text ?? "") + delta };

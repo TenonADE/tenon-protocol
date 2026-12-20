@@ -1,0 +1,8 @@
+{"type":"Request","requestId":"native","command":{"type":"Handoff","sessionId":"s-move","toRuntimeId":"r2"}}
+{"type":"Response","requestId":"native","result":{"type":"Ok"}}
+{"type":"Request","requestId":"replay","command":{"type":"Handoff","sessionId":"s-move","toRuntimeId":"r3","replayBudgetTokens":16}}
+{"type":"Response","requestId":"replay","result":{"type":"Ok"}}
+{"type":"Request","requestId":"read","command":{"type":"ReadHistory","sessionId":"s-move"}}
+{"type":"Response","requestId":"read","result":{"type":"HistoryPage","sessionId":"s-move","messages":[{"itemId":"u-t1","role":"user","text":"整理发布检查表，先核对测试，再核对构建。"}],"nextCursor":"page2"}}
+{"type":"Request","requestId":"more","command":{"type":"ReadHistory","sessionId":"s-move","cursor":"page2"}}
+{"type":"Response","requestId":"more","result":{"type":"HistoryPage","sessionId":"s-move","messages":[{"itemId":"m-t1","role":"assistant","text":"测试已通过，剩余工作是核对构建。"}]}}

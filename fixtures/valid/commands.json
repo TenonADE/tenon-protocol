@@ -87,8 +87,41 @@
   {
     "type": "Delegate",
     "sessionId": "s1",
-    "targetSessionId": "s2",
     "delegationId": "del1",
-    "task": "Check links"
+    "targetRuntimeId": "r2",
+    "targetDeviceId": "d2",
+    "projectId": "p2",
+    "task": "Check links",
+    "config": {
+      "permissionMode": "auto",
+      "modelId": "demo"
+    },
+    "notification": "after_turn"
+  },
+  {
+    "type": "CancelDelegation",
+    "sessionId": "s1",
+    "delegationId": "del1"
+  },
+  {
+    "type": "CancelSession",
+    "sessionId": "s1"
+  },
+  {
+    "type": "GetDelegationTree",
+    "sessionId": "s1"
+  },
+  {
+    "type": "SetDelegationTools",
+    "sessionId": "s1",
+    "enabled": true
+  },
+  {
+    "type": "GetSessionInjections",
+    "sessionId": "s1"
+  },
+  {
+    "type": "ReadHistory",
+    "sessionId": "s1"
   }
 ]

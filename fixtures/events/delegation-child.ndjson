@@ -1,0 +1,11 @@
+{"type":"SessionCreated","sessionId":"s-worker","seq":1,"session":{"type":"Session","id":"s-worker","projectId":"p1","runtimeId":"r2","kind":"main","readOnly":false,"config":{"permissionMode":"auto"},"delegatedFrom":{"sessionId":"s-root","delegationId":"d1"}}}
+{"type":"RunStarted","sessionId":"s-worker","seq":2,"run":{"type":"Run","id":"run-child","sessionId":"s-worker","runtimeId":"r2","nativeSessionId":"native-run-child","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-worker","seq":3,"turn":{"type":"Turn","id":"c1","runId":"run-child","text":"核对 README 中的测试命令。\n保留命令原文。","config":{"permissionMode":"auto"},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-worker","seq":4,"item":{"type":"userMessage","id":"u-c1","turnId":"c1","status":"completed","text":"核对 README 中的测试命令。\n保留命令原文。"}}
+{"type":"ItemAdded","sessionId":"s-worker","seq":5,"item":{"type":"agentMessage","id":"m-c1","turnId":"c1","status":"completed","text":"测试命令是 `pnpm test`。\n"}}
+{"type":"TurnEnded","sessionId":"s-worker","seq":6,"turnId":"c1","status":"completed"}
+{"type":"TurnStarted","sessionId":"s-worker","seq":7,"turn":{"type":"Turn","id":"c2","runId":"run-child","text":"再查一下构建命令。","config":{"permissionMode":"auto"},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-worker","seq":8,"item":{"type":"userMessage","id":"u-c2","turnId":"c2","status":"completed","text":"再查一下构建命令。"}}
+{"type":"ItemAdded","sessionId":"s-worker","seq":9,"item":{"type":"agentMessage","id":"m-c2","turnId":"c2","status":"completed","text":"构建命令是 `pnpm build`。"}}
+{"type":"TurnEnded","sessionId":"s-worker","seq":10,"turnId":"c2","status":"completed"}
+{"type":"RunEnded","sessionId":"s-worker","seq":11,"runId":"run-child","status":"completed"}

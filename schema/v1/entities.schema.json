@@ -8,7 +8,8 @@
     {"$ref": "#/definitions/Runtime"},
     {"$ref": "#/definitions/Session"},
     {"$ref": "#/definitions/Run"},
-    {"$ref": "#/definitions/Turn"}
+    {"$ref": "#/definitions/Turn"},
+    {"$ref": "#/definitions/Delegation"}
   ],
   "definitions": {
     "Device": {
@@ -60,12 +61,13 @@
         "readOnly": {"type": "boolean"},
         "parentSessionId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},
+        "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
       "required": ["type", "id", "projectId", "runtimeId", "kind", "readOnly", "config"],
       "if": {"properties": {"kind": {"const": "subagent"}}},
       "then": {
-        "properties": {"readOnly": {"const": true}},
+        "properties": {"readOnly": {"const": true}, "delegatedFrom": false},
         "required": ["parentSessionId", "parentItemId"]
       },
       "else": {"properties": {"readOnly": {"const": false}, "parentSessionId": false, "parentItemId": false}}
@@ -102,6 +104,61 @@
       "title": "ExecutionStatus",
       "type": "string",
       "enum": ["running", "completed", "failed", "cancelled"]
+    },
+    "EndStatus": {"title": "EndStatus", "type": "string", "enum": ["completed", "cancelled", "failed"]},
+    "DelegatedFrom": {
+      "title": "DelegatedFrom",
+      "type": "object",
+      "properties": {
+        "sessionId": {"type": "string", "minLength": 1},
+        "delegationId": {"type": "string", "minLength": 1},
+        "deviceId": {"type": "string", "minLength": 1}
+      },
+      "required": ["sessionId", "delegationId"]
+    },
+    "Delegation": {
+      "title": "Delegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Delegation"},
+        "id": {"type": "string", "minLength": 1},
+        "rootSessionId": {"type": "string", "minLength": 1},
+        "parentSessionId": {"type": "string", "minLength": 1},
+        "childSessionId": {"type": "string", "minLength": 1},
+        "depth": {"type": "integer", "minimum": 1, "maximum": 3},
+        "deviceId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "state": {"$ref": "#/definitions/DelegationState"},
+        "revision": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "rootSessionId", "parentSessionId", "depth", "deviceId", "runtimeId", "projectId", "state", "revision"],
+      "allOf": [
+        {
+          "if": {"properties": {"state": {"const": "queued"}}},
+          "then": {"properties": {"childSessionId": false}}
+        },
+        {
+          "if": {"properties": {"state": {"enum": ["queued", "accepted"]}}},
+          "then": {"properties": {"revision": {"const": 0}}}
+        },
+        {
+          "if": {"properties": {"state": {"enum": ["reported", "completed"]}}},
+          "then": {"properties": {"revision": {"type": "integer", "minimum": 1}}}
+        },
+        {
+          "if": {"anyOf": [
+            {"properties": {"state": {"enum": ["accepted", "running", "awaiting_input"]}}},
+            {"properties": {"revision": {"type": "integer", "minimum": 1}}}
+          ]},
+          "then": {"required": ["childSessionId"]}
+        }
+      ]
+    },
+    "DelegationNotification": {
+      "title": "DelegationNotification",
+      "type": "string",
+      "enum": ["after_turn", "steer", "none"]
     },
     "DelegationState": {
       "title": "DelegationState",

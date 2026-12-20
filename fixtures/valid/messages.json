@@ -2,17 +2,17 @@
   {
     "type": "Hello",
     "versions": {
-      "min": 2,
-      "max": 2
+      "min": 3,
+      "max": 3
     }
   },
   {
     "type": "Welcome",
     "versions": {
-      "min": 2,
-      "max": 2
+      "min": 3,
+      "max": 3
     },
-    "version": 2,
+    "version": 3,
     "device": {
       "type": "Device",
       "id": "d1",
@@ -22,8 +22,8 @@
   {
     "type": "Reject",
     "versions": {
-      "min": 2,
-      "max": 2
+      "min": 3,
+      "max": 3
     },
     "reason": "no-common-version"
   },
@@ -206,10 +206,16 @@
     "type": "Response",
     "requestId": "req8",
     "result": {
-      "type": "Receipt",
-      "delegationId": "del1",
-      "revision": 1,
-      "state": "queued"
+      "type": "Delegation",
+      "id": "del1",
+      "rootSessionId": "s1",
+      "parentSessionId": "s1",
+      "depth": 1,
+      "deviceId": "d2",
+      "runtimeId": "r2",
+      "projectId": "p2",
+      "state": "queued",
+      "revision": 0
     }
   },
   {
@@ -277,6 +283,26 @@
           "turnId": "t1",
           "status": "completed",
           "text": "Tenon"
+        },
+        {
+          "type": "delegation",
+          "id": "d-card",
+          "turnId": "t1",
+          "status": "pending",
+          "delegation": {
+            "type": "Delegation",
+            "id": "del1",
+            "rootSessionId": "s1",
+            "parentSessionId": "s1",
+            "depth": 1,
+            "deviceId": "d2",
+            "runtimeId": "r2",
+            "projectId": "p2",
+            "state": "queued",
+            "revision": 0
+          },
+          "task": "Check links",
+          "notification": "after_turn"
         }
       ],
       "usage": {
@@ -288,17 +314,7 @@
         "outputTokens": 2,
         "contextUsedTokens": 14,
         "contextLimitTokens": 128000
-      },
-      "delegations": [
-        {
-          "type": "DelegationStateChanged",
-          "sessionId": "s1",
-          "seq": 9,
-          "delegationId": "del1",
-          "revision": 1,
-          "state": "queued"
-        }
-      ]
+      }
     }
   },
   {

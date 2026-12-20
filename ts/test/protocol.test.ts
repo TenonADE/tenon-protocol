@@ -16,7 +16,7 @@ import {
   PROTOCOL_VERSIONS,
 } from "../src/index.js";
 
-describe("v2 消息", () => {
+describe("v3 消息", () => {
   it.each(messages)("保留合法消息 $type (%#)", (message) => {
     expect(decodeMessage(message)).toStrictEqual(message);
   });
@@ -119,8 +119,8 @@ describe("向前兼容", () => {
 
 describe("版本协商", () => {
   it.each([
-    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 2],
-    [PROTOCOL_VERSIONS, { min: 1, max: 1 }, null],
+    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 3],
+    [PROTOCOL_VERSIONS, { min: 1, max: 2 }, null],
     [{ min: 1, max: 3 }, { min: 2, max: 4 }, 3],
     [{ min: 2, max: 3 }, { min: 1, max: 5 }, 3],
     [{ min: 1, max: 2 }, { min: 2, max: 3 }, 2],
@@ -147,11 +147,13 @@ describe("委派", () => {
     expect(canTransitionDelegation("running", "completed")).toBe(false);
   });
 
-  it("结果不明时可按回执核对，终态不可重启", () => {
+  it("断线后按原委派核对，核对和续聊均不重新入队", () => {
     expect(canTransitionDelegation("running", "unknown")).toBe(true);
     expect(canTransitionDelegation("unknown", "reported")).toBe(true);
+    expect(canTransitionDelegation("unknown", "queued")).toBe(false);
     for (const state of ["completed", "failed", "cancelled"] as const) {
-      expect(canTransitionDelegation(state, "running")).toBe(false);
+      expect(canTransitionDelegation(state, "running")).toBe(true);
+      expect(canTransitionDelegation(state, "queued")).toBe(false);
     }
   });
 });

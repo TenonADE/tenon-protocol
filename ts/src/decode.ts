@@ -6,6 +6,7 @@ import events from "../../schema/v1/events.schema.json" with { type: "json" };
 import items from "../../schema/v1/items.schema.json" with { type: "json" };
 import transport from "../../schema/v1/transport.schema.json" with { type: "json" };
 import type { Command, Entity, Message, SessionEvent, SessionItem } from "./generated/protocol.js";
+import { checkDelegation, checkDelegationTree, delegationItemStatus } from "./delegation.js";
 import { isValidQuestionAnswer } from "./validation.js";
 import { checkRange } from "./version.js";
 
@@ -17,7 +18,7 @@ type Schema = {
   anyOf?: Schema[]; // JSON 原始输入和选项值由 Ajv 直接校验，保留所有键。
   properties?: Record<string, Schema>;
   items?: Schema;
-  const?: string;
+  const?: string | boolean;
   enum?: string[];
 };
 type Document = Schema & { $id: string; title: string; definitions: Record<string, Schema> };
@@ -89,6 +90,10 @@ function checkIds(values: { id: string }[]) {
 }
 
 function checkEntity(entity: Entity) {
+  if (entity.type === "Session" && entity.delegatedFrom?.sessionId === entity.id) {
+    throw new TypeError("Self-delegated session");
+  }
+  if (entity.type === "Delegation") checkDelegation(entity);
   if (entity.type !== "Runtime") return;
   checkIds(entity.models);
   for (const model of entity.models) {
@@ -103,7 +108,24 @@ function checkEntity(entity: Entity) {
   }
 }
 
-function checkItem(item: SessionItem) {
+function checkItem(item: SessionItem, sessionId?: string) {
+  if (item.type === "delegation") {
+    const { delegation, receipt } = item;
+    checkDelegation(delegation);
+    if (sessionId && delegation.parentSessionId !== sessionId) throw new TypeError("Delegation outside parent session");
+    if (item.status !== delegationItemStatus(delegation.state)) throw new TypeError("Delegation status mismatch");
+    if (receipt && (receipt.revision !== delegation.revision
+      || (["completed", "failed", "cancelled"].includes(delegation.state) && delegation.state !== receipt.status))) {
+      throw new TypeError("Delegation receipt mismatch");
+    }
+    if (receipt?.deliveredToTurnId && item.notification === "after_turn" && receipt.deliveredToTurnId === item.turnId) {
+      throw new TypeError("Deferred receipt delivered to the initiating turn");
+    }
+  }
+  if (item.type === "handoff" && (item.fromRuntimeId === item.toRuntimeId
+    || (item.replayBudgetTokens !== undefined && item.replayedTokens > item.replayBudgetTokens))) {
+    throw new TypeError("Invalid handoff target or replay budget");
+  }
   if (item.type === "approval" && item.decision && !item.options.includes(item.decision)) {
     throw new TypeError("Decision not offered by approval");
   }
@@ -116,8 +138,11 @@ function checkItem(item: SessionItem) {
 }
 
 function checkEvent(event: SessionEvent) {
-  if (event.type === "ItemAdded" || event.type === "ItemUpdated") checkItem(event.item);
-  if (event.type === "SessionCreated" && event.session.id !== event.sessionId) throw new TypeError("Session ID mismatch");
+  if (event.type === "ItemAdded" || event.type === "ItemUpdated") checkItem(event.item, event.sessionId);
+  if (event.type === "SessionCreated") {
+    if (event.session.id !== event.sessionId) throw new TypeError("Session ID mismatch");
+    checkEntity(event.session);
+  }
   if (event.type === "RunStarted" && (event.run.sessionId !== event.sessionId || event.run.status !== "running")) {
     throw new TypeError("Invalid run start");
   }
@@ -136,12 +161,22 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "Response") {
     const { result } = message;
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
+    if (result.type === "Session" || result.type === "Delegation") checkEntity(result);
+    if (result.type === "ListSessionsResult") result.sessions.forEach(checkEntity);
+    if (result.type === "DelegationTree") {
+      const wire = input as { result: { delegations: { childSessionId?: string }[] } };
+      checkDelegationTree(result, wire.result.delegations);
+    }
+    if (result.type === "SessionInjections") {
+      const total = result.items.reduce((sum, item) => sum + item.estimatedTokens, 0);
+      if (result.totalEstimatedTokens !== total) throw new TypeError("Injection total mismatch");
+    }
     if (result.type === "Snapshot") {
       checkIds(result.items);
-      result.items.forEach(checkItem);
+      checkIds(result.items.flatMap(item => item.type === "delegation" ? [item.delegation] : []));
+      for (const item of result.items) checkItem(item, result.sessionId);
       result.entities.forEach(checkEntity);
-      const outside = (event: SessionEvent) => event.sessionId !== result.sessionId || event.seq > result.cursor;
-      if ((result.usage && outside(result.usage)) || result.delegations?.some(outside)) {
+      if (result.usage && (result.usage.sessionId !== result.sessionId || result.usage.seq > result.cursor)) {
         throw new TypeError("Event outside snapshot");
       }
     }

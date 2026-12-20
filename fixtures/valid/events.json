@@ -111,12 +111,29 @@
     "contextLimitTokens": 128000
   },
   {
-    "type": "DelegationStateChanged",
+    "type": "ItemAdded",
     "sessionId": "s1",
     "seq": 9,
-    "delegationId": "del1",
-    "revision": 1,
-    "state": "queued"
+    "item": {
+      "type": "delegation",
+      "id": "d-card",
+      "turnId": "t1",
+      "status": "pending",
+      "delegation": {
+        "type": "Delegation",
+        "id": "del1",
+        "rootSessionId": "s1",
+        "parentSessionId": "s1",
+        "depth": 1,
+        "deviceId": "d2",
+        "runtimeId": "r2",
+        "projectId": "p2",
+        "state": "queued",
+        "revision": 0
+      },
+      "task": "Check links",
+      "notification": "after_turn"
+    }
   },
   {
     "type": "TurnEnded",
@@ -126,25 +143,39 @@
     "status": "completed"
   },
   {
-    "type": "HandoffStarted",
-    "sessionId": "s1",
-    "seq": 11,
-    "fromRunId": "run1",
-    "toRuntimeId": "r2"
-  },
-  {
     "type": "RunEnded",
     "sessionId": "s1",
-    "seq": 12,
+    "seq": 11,
     "runId": "run1",
     "status": "completed"
   },
   {
-    "type": "HandoffCompleted",
+    "type": "RunStarted",
+    "sessionId": "s1",
+    "seq": 12,
+    "run": {
+      "type": "Run",
+      "id": "run2",
+      "sessionId": "s1",
+      "runtimeId": "r3",
+      "nativeSessionId": "native-run2",
+      "status": "running"
+    }
+  },
+  {
+    "type": "ItemAdded",
     "sessionId": "s1",
     "seq": 13,
-    "fromRunId": "run1",
-    "toRunId": "run2"
+    "item": {
+      "type": "handoff",
+      "id": "move",
+      "status": "completed",
+      "fromRuntimeId": "r1",
+      "toRuntimeId": "r3",
+      "method": "replay",
+      "replayBudgetTokens": 16000,
+      "replayedTokens": 14
+    }
   },
   {
     "type": "SnapshotRequired",

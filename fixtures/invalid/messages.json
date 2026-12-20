@@ -70,15 +70,22 @@
       "type": "Delegate",
       "sessionId": "s1",
       "targetSessionId": "s2",
-      "task": "Check links"
+      "task": "Check links",
+      "delegationId": "del1"
     }
   },
   {
     "type": "Response",
     "requestId": "req1",
     "result": {
-      "type": "Receipt",
-      "delegationId": "del1",
+      "type": "Delegation",
+      "id": "del1",
+      "rootSessionId": "s1",
+      "parentSessionId": "s1",
+      "depth": 1,
+      "deviceId": "d2",
+      "runtimeId": "r2",
+      "projectId": "p2",
       "state": "queued",
       "revision": 1.5
     }

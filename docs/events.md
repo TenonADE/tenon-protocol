@@ -1,5 +1,7 @@
 # 会话事件 v2
 
+业务协议 v3 沿用这一条目模型。[委派、回执与手动交接](delegation.md)也使用本页的新增、替换和追加事件。
+
 一个会话一份只追加的日志。界面按条目首次出现的顺序展示，每个条目只占一个位置。同一个工具从等待审批到运行、结束，始终使用同一个条目 ID。协议定义见 [items](../schema/v1/items.schema.json)、[events](../schema/v1/events.schema.json) 和 [commands](../schema/v1/commands.schema.json)。
 
 ## 回放与快照
@@ -15,8 +17,8 @@
 
 1. 按 `(sessionId, seq)` 去重、依序处理，同一会话内用 `item.id` 找条目。`ItemAdded.item` 首次插入，已经结束的条目也可以一次写入。
 2. `ItemUpdated.item` 在原位置**整条替换**，包括正文、内容块、步骤等。没有传回的可选字段消失。`id`、`type`、`turnId` 和 `parentItemId` 保持不变。原生终稿可以修正已发的增量。上例最终只显示一条回复。
-3. `ItemDelta` 只对同会话已存在且 `running` 的 `itemId` 有效。按 `field` 把 `delta` 原样接到末尾，保留空格、换行和 Unicode。可合批相邻的同条目、同字段增量，不能跨越更新或其他事件重排。TS 端在解码和去重后可调用 `applyItemDelta(item, event)`，返回新条目，目标不符会抛错。
-4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。`delegations` 按委派 ID 各存最高 revision 的 `DelegationStateChanged`。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
+3. `ItemDelta` 只对同会话已存在的 `itemId` 有效，通常要求 `running`。委派回执的分段传输以 `receipt.partial` 为准。按 `field` 把 `delta` 原样接到末尾，保留空格、换行和 Unicode。可合批相邻的同条目、同字段增量，不能跨越更新或其他事件重排。TS 端在解码和去重后可调用 `applyItemDelta(item, event)`，返回新条目，目标不符会抛错。
+4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。每个委派在 `items` 中只有一张最新卡片，含当前状态和最新收到的回执。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
 5. `SnapshotRequired` 是流控制提示，消耗一份 Credit。应用快照前保留原 cursor。快照超过帧上限时从原 cursor 逐条补推。详见[兼容规则](compatibility.md#请求与流)。
 
 ### 增量字段与大输出
@@ -26,13 +28,15 @@
 | `text` | `agentMessage`、`reasoning`、`plan` 的正文 | 空字符串或已收到的前缀 |
 | `output` | `tool.kind = execute` 的命令输出 | `output` |
 | `task` | `subagent` 的完整任务 | 首段任务原文 |
-| `result` | `subagent` 的完整结果 | 没有结果时从空串开始 |
+| `result` | `subagent.result` 或 `delegation.receipt.text` | 子 agent 没有结果时从空串开始，委派从分段回执的正文前缀开始 |
 
 通常用 `ItemUpdated` 写终稿。若重发完整条目会超过 1 MiB，按**编码后的整帧字节数**拆开原文，在最后一个 `ItemDelta` 带 `endStatus`（`completed / failed / cancelled`）直接落终态。末段可带最后一段文字，文字已发完时才允许空 `delta`。`exitCode` 只随 `output` 终态传。任务追加完成不代表子 agent 完成，成功时必须已有结果，用 `result` 收尾。终态和此前增量都要持久化，后续回放不依赖内存缓存。
 
+委派回执过大时，按[大回执的分段规则](delegation.md#大回执)传输，末段只结束回执原文的追加。
+
 ## 条目字段
 
-`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。压缩、错误、提示可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
+`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。压缩、错误、提示、委派和交接可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
@@ -42,6 +46,8 @@
 | `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
 | `tool` | `kind`、`title`、`rawInput`、`locations[]`、`content[]`，执行字段见下表 | 一般状态，一个调用一个条目 |
 | `subagent` | `childSessionId`、`task`、`result?`、`reason?` | 一般状态。成功时必须有 `result`，原文不得裁剪。只有 `failed` 且给出 `reason` 时才允许空任务 |
+| `delegation` | `delegation`、`task`、`notification`、`receipt?`、`reason?` | 一般状态，细分状态在 `delegation.state`。多次回执更新同一条目 |
+| `handoff` | `fromRuntimeId`、`toRuntimeId`、`method`、`replayedTokens`、`replayBudgetTokens?` | `completed`。原生续接回放量为 0，回放时记录预算 |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
@@ -63,10 +69,10 @@
 
 ### 原生子 agent
 
-普通顶层 Session 为 `kind: "main"`、`readOnly: false`。每个原生子 agent 建一个 `kind: "subagent"`、`readOnly: true` 的 Session，带 `parentSessionId` 和父卡片的 `parentItemId`。父卡片的 `childSessionId` 反向指回子会话。嵌套时取直接父会话。
+普通 Session（含 Tenon 委派会话）为 `kind: "main"`、`readOnly: false`。每个原生子 agent 建一个 `kind: "subagent"`、`readOnly: true` 的 Session，带 `parentSessionId` 和父卡片的 `parentItemId`。父卡片的 `childSessionId` 反向指回子会话。嵌套时取直接父会话。
 
 - 父日志只保存主线和带完整 `task`、`result` 的卡片。子会话单独分配 `seq`，保存工作细节并独立使用快照、订阅和 Credit。打开卡片时按子会话 ID 读取。
-- 原生子会话由 harness 驱动。无独立原生线程 ID 时，`Run.nativeSessionId` 记录承载它的原生会话，另用父工具 ID 区分子任务。daemon 必须拒绝对它单独发起 `SendTurn`、`SteerTurn`、续聊、交接等写入，建议使用 `CommandError.code = ReadOnlySession`。`CreateSession` 只创建普通会话。跨机 `Delegate` 仍按委派和回执处理。
+- 原生子会话由 harness 驱动。无独立原生线程 ID 时，`Run.nativeSessionId` 记录承载它的原生会话，另用父工具 ID 区分子任务。daemon 必须拒绝对它单独发起 `SendTurn`、`SteerTurn`、续聊、交接等写入，建议使用 `CommandError.code = ReadOnlySession`。`CreateSession` 只创建普通会话。`Delegate` 创建带 `delegatedFrom` 链接的普通会话。
 - 原生任务完成信号可能早于结果正文。先按子线程或工具 ID 取回原文，再写成功终态。回读原生历史仍无法取得时，卡片标为 `failed`，用 `reason` 写明原因。缺任务时传 `task: ""`，缺结果时省略 `result`，不能用摘要、任务标题或占位符代替原文。
 
 ### 审批和问答
@@ -79,7 +85,7 @@
 
 ## 会话、轮次与能力
 
-`SessionCreated.session` 是初始状态。`RunStarted.run` 和 `TurnStarted.turn` 的 `status` 从 `running` 开始，分别以 `RunEnded`、`TurnEnded` 的 `status`（`completed / failed / cancelled`）和可选 `reason` 更新对应实体。`Turn.text` 保存本轮输入，供驱动执行。时间线只从 `userMessage` 渲染首条消息和引导，避免从 `TurnStarted` 重建第二份气泡。中断时先关闭未完成的条目、将待答请求标记为 `expired`，再结束轮次。`HandoffStarted / HandoffCompleted` 和 `DelegationStateChanged` 继续独立传递。
+`SessionCreated.session` 是初始状态。`RunStarted.run` 和 `TurnStarted.turn` 的 `status` 从 `running` 开始，分别以 `RunEnded`、`TurnEnded` 的 `status`（`completed / failed / cancelled`）和可选 `reason` 更新对应实体。`Turn.text` 保存本轮输入，供驱动执行。时间线只从 `userMessage` 渲染首条消息和引导，避免从 `TurnStarted` 重建第二份气泡。中断时先关闭未完成的条目、将待答请求标记为 `expired`，再结束轮次。委派随回执原位更新，交接成功后以新 `RunStarted.run.runtimeId` 更新 `Session.runtimeId` 并新增交接条目。
 
 ### 配置随新一轮生效
 
@@ -113,7 +119,7 @@
 
 ## 可回放样例
 
-[fixtures/events/](../fixtures/events/) 每行一个 `SessionEvent`，无 `StreamData` 外壳。各文件独立从 `seq = 1` 开始。可逐行 `JSON.parse` 后用 `decodeEvent` 校验，也可以包入 `StreamData.event` 测试传输层。[回放测试](../ts/test/events.test.ts) 演示了断点续传。
+[fixtures/events/](../fixtures/events/) 顶层的 NDJSON 每行一个 `SessionEvent`，无 `StreamData` 外壳。各文件独立从 `seq = 1` 开始。可逐行 `JSON.parse` 后用 `decodeEvent` 校验，也可以包入 `StreamData.event` 测试传输层。[回放测试](../ts/test/events.test.ts) 演示了断点续传。
 
 | 样例 | 检查点 |
 | --- | --- |
@@ -127,6 +133,11 @@
 | [secret](../fixtures/events/secret.ndjson) | 只允许自填的密文提问，确认回答后只保留状态 |
 | [compaction](../fixtures/events/compaction.ndjson) | 压缩事件记录摘要，使用量从 97000 降到 2600，累计计数仍独立更新 |
 | [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
+| [delegation-parent](../fixtures/events/delegation-parent.ndjson) 与 [delegation-child](../fixtures/events/delegation-child.ndjson) | 主线中一张委派卡，子会话两轮，逐轮回执 |
+| [delegation-steer](../fixtures/events/delegation-steer.ndjson) | 上级仍在执行时收到回执，不另开一轮 |
+| [handoff](../fixtures/events/handoff.ndjson) | 同一个 Session 先原生续接，再按预算回放 |
+
+[exchanges/](../fixtures/events/exchanges/) 子目录每行是一个完整的 `Message`，包含请求、响应、错误或流消息，使用 `decodeMessage`。详见[示例讲解](delegation.md#示例讲解)。
 
 ## 原生事件 → v2 条目
 

@@ -14,13 +14,19 @@
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/SteerTurn"},
     {"$ref": "#/definitions/CancelTurn"},
+    {"$ref": "#/definitions/CancelSession"},
     {"$ref": "#/definitions/DecideApproval"},
     {"$ref": "#/definitions/AnswerQuestion"},
     {"$ref": "#/definitions/Handoff"},
+    {"$ref": "#/definitions/ReadHistory"},
     {"$ref": "#/definitions/Subscribe"},
     {"$ref": "#/definitions/Unsubscribe"},
     {"$ref": "#/definitions/GetSnapshot"},
-    {"$ref": "#/definitions/Delegate"}
+    {"$ref": "#/definitions/Delegate"},
+    {"$ref": "#/definitions/CancelDelegation"},
+    {"$ref": "#/definitions/GetDelegationTree"},
+    {"$ref": "#/definitions/SetDelegationTools"},
+    {"$ref": "#/definitions/GetSessionInjections"}
   ],
   "definitions": {
     "GetLanStatus": {
@@ -119,6 +125,15 @@
       },
       "required": ["type", "sessionId", "turnId"]
     },
+    "CancelSession": {
+      "title": "CancelSession",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CancelSession"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
     "DecideApproval": {
       "title": "DecideApproval",
       "type": "object",
@@ -147,9 +162,20 @@
       "properties": {
         "type": {"const": "Handoff"},
         "sessionId": {"type": "string", "minLength": 1},
-        "toRuntimeId": {"type": "string", "minLength": 1}
+        "toRuntimeId": {"type": "string", "minLength": 1},
+        "replayBudgetTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "default": 16000}
       },
       "required": ["type", "sessionId", "toRuntimeId"]
+    },
+    "ReadHistory": {
+      "title": "ReadHistory",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadHistory"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "cursor": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
     },
     "Subscribe": {
       "title": "Subscribe",
@@ -185,11 +211,53 @@
       "properties": {
         "type": {"const": "Delegate"},
         "sessionId": {"type": "string", "minLength": 1},
-        "targetSessionId": {"type": "string", "minLength": 1},
         "delegationId": {"type": "string", "minLength": 1},
-        "task": {"type": "string", "minLength": 1}
+        "targetRuntimeId": {"type": "string", "minLength": 1},
+        "targetDeviceId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "task": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"}
       },
-      "required": ["type", "sessionId", "targetSessionId", "delegationId", "task"]
+      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "task"]
+    },
+    "CancelDelegation": {
+      "title": "CancelDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CancelDelegation"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "delegationId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "delegationId"]
+    },
+    "GetDelegationTree": {
+      "title": "GetDelegationTree",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetDelegationTree"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "SetDelegationTools": {
+      "title": "SetDelegationTools",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetDelegationTools"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "sessionId", "enabled"]
+    },
+    "GetSessionInjections": {
+      "title": "GetSessionInjections",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetSessionInjections"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
     },
     "CommandResult": {
       "title": "CommandResult",
@@ -202,7 +270,10 @@
         {"$ref": "#/definitions/ListSessionsResult"},
         {"$ref": "#/definitions/Subscribed"},
         {"$ref": "#/definitions/Snapshot"},
-        {"$ref": "#/definitions/Receipt"},
+        {"$ref": "entities.schema.json#/definitions/Delegation"},
+        {"$ref": "#/definitions/DelegationTree"},
+        {"$ref": "#/definitions/HistoryPage"},
+        {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"}
@@ -305,21 +376,66 @@
           "items": {"$ref": "entities.schema.json"}
         },
         "items": {"type": "array", "items": {"$ref": "items.schema.json"}},
-        "usage": {"$ref": "events.schema.json#/definitions/UsageUpdated"},
-        "delegations": {"type": "array", "items": {"$ref": "events.schema.json#/definitions/DelegationStateChanged"}}
+        "usage": {"$ref": "events.schema.json#/definitions/UsageUpdated"}
       },
       "required": ["type", "sessionId", "cursor", "entities", "items"]
     },
-    "Receipt": {
-      "title": "Receipt",
+    "DelegationTree": {
+      "title": "DelegationTree",
       "type": "object",
       "properties": {
-        "type": {"const": "Receipt"},
-        "delegationId": {"type": "string", "minLength": 1},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "state": {"$ref": "entities.schema.json#/definitions/DelegationState"}
+        "type": {"const": "DelegationTree"},
+        "rootSessionId": {"type": "string", "minLength": 1},
+        "rootRuntimeId": {"type": "string", "minLength": 1},
+        "rootDeviceId": {"type": "string", "minLength": 1},
+        "delegations": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/Delegation"}}
       },
-      "required": ["type", "delegationId", "revision", "state"]
+      "required": ["type", "rootSessionId", "rootRuntimeId", "rootDeviceId", "delegations"]
+    },
+    "HistoryPage": {
+      "title": "HistoryPage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "HistoryPage"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "messages": {"type": "array", "items": {"$ref": "#/definitions/HistoryMessage"}},
+        "nextCursor": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "messages"]
+    },
+    "HistoryMessage": {
+      "title": "HistoryMessage",
+      "type": "object",
+      "properties": {
+        "itemId": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "enum": ["user", "assistant"]},
+        "text": {"type": "string"}
+      },
+      "required": ["itemId", "role", "text"]
+    },
+    "SessionInjections": {
+      "title": "SessionInjections",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SessionInjections"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "delegationToolsEnabled": {"type": "boolean"},
+        "estimated": {"const": true},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/Injection"}},
+        "totalEstimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "sessionId", "delegationToolsEnabled", "estimated", "items", "totalEstimatedTokens"]
+    },
+    "Injection": {
+      "title": "Injection",
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["kind", "source", "name", "estimatedTokens"]
     },
     "Ok": {
       "title": "Ok",

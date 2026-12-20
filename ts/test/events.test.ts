@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyItemDelta, decodeEvent, decodeItem, decodeMessage } from "../src/index.js";
-import type { SessionEvent, SessionItem } from "../src/index.js";
+import type { Run, SessionEvent, SessionItem, Turn } from "../src/index.js";
 
 const directory = new URL("../../fixtures/events/", import.meta.url);
 const files = readdirSync(directory).filter(file => file.endsWith(".ndjson"));
@@ -18,7 +18,11 @@ function replay(events: SessionEvent[], initial: SessionItem[] = []) {
       const { item } = event;
       const previous = items.get(item.id);
       if (event.type === "ItemAdded") expect(previous).toBeUndefined();
-      else expect(previous).toMatchObject({ type: item.type, turnId: item.turnId });
+      else {
+        expect(previous?.type).toBe(item.type);
+        expect(previous?.turnId).toBe(item.turnId);
+        expect(previous?.parentItemId).toBe(item.parentItemId);
+      }
       if (item.type === "approval" || item.type === "question") {
         expect(items.get(item.parentItemId)?.type).toBe("tool");
       }
@@ -42,31 +46,54 @@ describe("NDJSON 会话日志", () => {
     const sessionId = created.session.id;
     expect(started.run.sessionId).toBe(sessionId);
     expect(turn.turn.runId).toBe(started.run.id);
-    expect(events.at(-2)).toMatchObject({ type: "TurnEnded", turnId: turn.turn.id });
-    expect(events.at(-1)).toMatchObject({ type: "RunEnded", runId: started.run.id });
+    const runs = new Map<string, Run>();
+    const turns = new Map<string, Turn>();
+    const session = { ...created.session };
+    // 从最后一次替换前续传。只有新增时取日志中点。
+    const lastUpdate = events.findLastIndex(event => event.type === "ItemUpdated");
+    const cursor = lastUpdate < 0 ? Math.floor(events.length / 2) : lastUpdate;
     for (const [index, event] of events.entries()) {
       expect(event).toMatchObject({ sessionId, seq: index + 1 });
       expect(decodeEvent(event)).toStrictEqual(event);
       const stream = { type: "StreamData", streamId: "sub", event };
       expect(decodeMessage(stream)).toStrictEqual(stream);
-      if ("item" in event) {
+      if (event.type === "RunStarted") {
+        expect(runs.has(event.run.id)).toBe(false);
+        runs.set(event.run.id, event.run);
+        session.runtimeId = event.run.runtimeId;
+      } else if (event.type === "TurnStarted") {
+        expect(runs.get(event.turn.runId)?.status).toBe("running");
+        expect(turns.has(event.turn.id)).toBe(false);
+        turns.set(event.turn.id, event.turn);
+        session.config = event.turn.config;
+      } else if (event.type === "TurnEnded") {
+        const current = turns.get(event.turnId)!;
+        expect(current.status).toBe("running");
+        turns.set(current.id, { ...current, status: event.status });
+      } else if (event.type === "RunEnded") {
+        const current = runs.get(event.runId)!;
+        expect(current.status).toBe("running");
+        expect([...turns.values()].some(t => t.runId === current.id && t.status === "running")).toBe(false);
+        runs.set(current.id, { ...current, status: event.status });
+      } else if ("item" in event) {
         expect(decodeItem(event.item)).toStrictEqual(event.item);
-        expect(event.item.turnId).toBe(turn.turn.id);
+        if (event.item.turnId) expect(turns.has(event.item.turnId)).toBe(true);
+      }
+      if (event.seq === cursor) {
+        const result = {
+          type: "Snapshot", sessionId, cursor, items: replay(events.slice(0, cursor)),
+          entities: [session, ...runs.values(), ...turns.values()],
+        };
+        const response = { type: "Response", requestId: "snapshot", result };
+        expect(decodeMessage(response)).toStrictEqual(response);
+        expect(replay(events.slice(cursor), result.items)).toStrictEqual(replay(events));
       }
     }
-
+    expect(events.at(-1)?.type).toBe("RunEnded");
+    expect([...runs.values()].some(run => run.status === "running")).toBe(false);
     const items = replay(events);
     expect(items[0]).toMatchObject({ type: "userMessage", text: turn.turn.text });
     expect(items.some(item => ["pending", "running"].includes(item.status))).toBe(false);
-    // 在最终更新前断线，从快照水位续传，不能重放前半段。
-    const cursor = events.findLastIndex(event => event.type === "ItemUpdated");
-    const result = {
-      type: "Snapshot", sessionId, cursor, items: replay(events.slice(0, cursor)),
-      entities: [{ ...created.session, config: turn.turn.config }, started.run, turn.turn],
-    };
-    const response = { type: "Response", requestId: "snapshot", result };
-    expect(decodeMessage(response)).toStrictEqual(response);
-    expect(replay(events.filter(event => event.seq > cursor), result.items)).toStrictEqual(items);
   });
 
   it("文本和命令输出在终态到达前已经可读，保留空格和换行", () => {

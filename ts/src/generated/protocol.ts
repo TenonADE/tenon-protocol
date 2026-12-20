@@ -13,15 +13,22 @@ export type Command =
   | SendTurn
   | SteerTurn
   | CancelTurn
+  | CancelSession
   | DecideApproval
   | AnswerQuestion
   | Handoff
+  | ReadHistory
   | Subscribe
   | Unsubscribe
   | GetSnapshot
-  | Delegate;
+  | Delegate
+  | CancelDelegation
+  | GetDelegationTree
+  | SetDelegationTools
+  | GetSessionInjections;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+export type DelegationNotification = "after_turn" | "steer" | "none";
 export type CommandResult =
   | LanStatus
   | PairingOfferResult
@@ -31,13 +38,31 @@ export type CommandResult =
   | ListSessionsResult
   | Subscribed
   | Snapshot
-  | Receipt
+  | Delegation
+  | DelegationTree
+  | HistoryPage
+  | SessionInjections
   | Ok
   | Session
   | Turn;
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
-export type Entity = Device | Project | Runtime | Session | Run | Turn;
+export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
+export type Delegation = {
+  type: "Delegation";
+  id: string;
+  rootSessionId: string;
+  parentSessionId: string;
+  childSessionId?: string;
+  depth: number;
+  deviceId: string;
+  runtimeId: string;
+  projectId: string;
+  state: DelegationState;
+  revision: number;
+};
+export type DelegationState =
+  "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
 export type SessionItem =
   | UserMessageItem
   | AgentMessageItem
@@ -45,6 +70,8 @@ export type SessionItem =
   | PlanItem
   | ToolItem
   | SubagentItem
+  | DelegationItem
+  | HandoffItem
   | CompactionItem
   | ErrorItem
   | NoticeItem
@@ -63,9 +90,8 @@ export type JsonValue =
       [k: string]: JsonValue;
     };
 export type ToolContent = MarkdownContent | DiffContent | RefContent;
+export type EndStatus = "completed" | "cancelled" | "failed";
 export type RequestStatus = "pending" | "answered" | "expired";
-export type DelegationState =
-  "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
 export type ProtocolError = UnsupportedCapability | CommandError;
 export type Capability =
   | "resume"
@@ -93,13 +119,9 @@ export type SessionEvent =
   | ItemAdded
   | ItemUpdated
   | ItemDelta
-  | HandoffStarted
-  | HandoffCompleted
   | UsageUpdated
   | SnapshotRequired
-  | DelegationStateChanged
   | UnknownEvent;
-export type EndStatus = "completed" | "cancelled" | "failed";
 
 export interface Hello {
   type: "Hello";
@@ -185,6 +207,10 @@ export interface CancelTurn {
   sessionId: string;
   turnId: string;
 }
+export interface CancelSession {
+  type: "CancelSession";
+  sessionId: string;
+}
 export interface DecideApproval {
   type: "DecideApproval";
   sessionId: string;
@@ -205,6 +231,12 @@ export interface Handoff {
   type: "Handoff";
   sessionId: string;
   toRuntimeId: string;
+  replayBudgetTokens?: number;
+}
+export interface ReadHistory {
+  type: "ReadHistory";
+  sessionId: string;
+  cursor?: string;
 }
 export interface Subscribe {
   type: "Subscribe";
@@ -222,9 +254,31 @@ export interface GetSnapshot {
 export interface Delegate {
   type: "Delegate";
   sessionId: string;
-  targetSessionId: string;
   delegationId: string;
+  targetRuntimeId: string;
+  targetDeviceId?: string;
+  projectId?: string;
   task: string;
+  config?: SessionConfig;
+  notification?: DelegationNotification;
+}
+export interface CancelDelegation {
+  type: "CancelDelegation";
+  sessionId: string;
+  delegationId: string;
+}
+export interface GetDelegationTree {
+  type: "GetDelegationTree";
+  sessionId: string;
+}
+export interface SetDelegationTools {
+  type: "SetDelegationTools";
+  sessionId: string;
+  enabled: boolean;
+}
+export interface GetSessionInjections {
+  type: "GetSessionInjections";
+  sessionId: string;
 }
 export interface Response {
   type: "Response";
@@ -332,7 +386,13 @@ export interface Session {
   readOnly: boolean;
   parentSessionId?: string;
   parentItemId?: string;
+  delegatedFrom?: DelegatedFrom;
   config: SessionConfig;
+}
+export interface DelegatedFrom {
+  sessionId: string;
+  delegationId: string;
+  deviceId?: string;
 }
 export interface Subscribed {
   type: "Subscribed";
@@ -345,7 +405,6 @@ export interface Snapshot {
   entities: Entity[];
   items: SessionItem[];
   usage?: UsageUpdated;
-  delegations?: DelegationStateChanged[];
 }
 export interface Run {
   type: "Run";
@@ -459,6 +518,39 @@ export interface SubagentItem {
   reason?: string;
   result?: string;
 }
+export interface DelegationItem {
+  type: "delegation";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  delegation: Delegation;
+  task: string;
+  notification: DelegationNotification;
+  receipt?: DelegationReceipt;
+  reason?: string;
+}
+export interface DelegationReceipt {
+  turnId: string;
+  revision: number;
+  status: EndStatus;
+  text: string;
+  partial?: true;
+  deliveredToTurnId?: string;
+  reason?: string;
+}
+export interface HandoffItem {
+  type: "handoff";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: "completed";
+  fromRuntimeId: string;
+  toRuntimeId: string;
+  method: "native" | "replay";
+  replayBudgetTokens?: number;
+  replayedTokens: number;
+}
 export interface CompactionItem {
   type: "compaction";
   id: string;
@@ -527,20 +619,37 @@ export interface UsageUpdated {
   contextUsedTokens?: number;
   contextLimitTokens?: number;
 }
-export interface DelegationStateChanged {
-  type: "DelegationStateChanged";
-  sessionId: string;
-  seq: number;
-  delegationId: string;
-  revision: number;
-  state: DelegationState;
-  report?: string;
+export interface DelegationTree {
+  type: "DelegationTree";
+  rootSessionId: string;
+  rootRuntimeId: string;
+  rootDeviceId: string;
+  delegations: Delegation[];
 }
-export interface Receipt {
-  type: "Receipt";
-  delegationId: string;
-  revision: number;
-  state: DelegationState;
+export interface HistoryPage {
+  type: "HistoryPage";
+  sessionId: string;
+  messages: HistoryMessage[];
+  nextCursor?: string;
+}
+export interface HistoryMessage {
+  itemId: string;
+  role: "user" | "assistant";
+  text: string;
+}
+export interface SessionInjections {
+  type: "SessionInjections";
+  sessionId: string;
+  delegationToolsEnabled: boolean;
+  estimated: true;
+  items: Injection[];
+  totalEstimatedTokens: number;
+}
+export interface Injection {
+  kind: string;
+  source: string;
+  name: string;
+  estimatedTokens: number;
 }
 export interface Ok {
   type: "Ok";
@@ -626,20 +735,6 @@ export interface ItemDelta {
   delta: string;
   endStatus?: EndStatus;
   exitCode?: number;
-}
-export interface HandoffStarted {
-  type: "HandoffStarted";
-  sessionId: string;
-  seq: number;
-  fromRunId: string;
-  toRuntimeId: string;
-}
-export interface HandoffCompleted {
-  type: "HandoffCompleted";
-  sessionId: string;
-  seq: number;
-  fromRunId: string;
-  toRunId: string;
 }
 export interface SnapshotRequired {
   type: "SnapshotRequired";

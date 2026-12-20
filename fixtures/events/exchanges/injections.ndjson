@@ -1,0 +1,10 @@
+{"type":"Request","requestId":"before","command":{"type":"GetSessionInjections","sessionId":"s-root"}}
+{"type":"Response","requestId":"before","result":{"type":"SessionInjections","sessionId":"s-root","delegationToolsEnabled":false,"estimated":true,"items":[],"totalEstimatedTokens":0}}
+{"type":"Request","requestId":"enable","command":{"type":"SetDelegationTools","sessionId":"s-root","enabled":true}}
+{"type":"Response","requestId":"enable","result":{"type":"SessionInjections","sessionId":"s-root","delegationToolsEnabled":true,"estimated":true,"items":[{"kind":"mcpTool","source":"tenon","name":"delegate","estimatedTokens":145},{"kind":"mcpTool","source":"tenon","name":"list_runtimes","estimatedTokens":38}],"totalEstimatedTokens":183}}
+{"type":"Request","requestId":"inspect","command":{"type":"GetSessionInjections","sessionId":"s-root"}}
+{"type":"Response","requestId":"inspect","result":{"type":"SessionInjections","sessionId":"s-root","delegationToolsEnabled":true,"estimated":true,"items":[{"kind":"mcpTool","source":"tenon","name":"delegate","estimatedTokens":145},{"kind":"mcpTool","source":"tenon","name":"list_runtimes","estimatedTokens":38},{"kind":"prompt","source":"plugin:review","name":"审查范围","estimatedTokens":23},{"kind":"skill","source":"plugin:review","name":"review","estimatedTokens":96}],"totalEstimatedTokens":302}}
+{"type":"Request","requestId":"disable","command":{"type":"SetDelegationTools","sessionId":"s-root","enabled":false}}
+{"type":"Response","requestId":"disable","result":{"type":"SessionInjections","sessionId":"s-root","delegationToolsEnabled":false,"estimated":true,"items":[{"kind":"prompt","source":"plugin:review","name":"审查范围","estimatedTokens":23},{"kind":"skill","source":"plugin:review","name":"review","estimatedTokens":96}],"totalEstimatedTokens":119}}
+{"type":"Request","requestId":"moved","command":{"type":"GetSessionInjections","sessionId":"s-move"}}
+{"type":"Response","requestId":"moved","result":{"type":"SessionInjections","sessionId":"s-move","delegationToolsEnabled":false,"estimated":true,"items":[{"kind":"mcpTool","source":"tenon","name":"read_history","estimatedTokens":62}],"totalEstimatedTokens":62}}

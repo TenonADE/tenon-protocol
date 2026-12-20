@@ -86,14 +86,13 @@ describe("条目约束", () => {
     expect(() => decodeEvent({ ...usage, contextLimitTokens: 0 })).toThrow();
   });
 
-  it("不接受同一条目的多个版本或超出快照范围的用量和委派", () => {
+  it("不接受同一条目的多个版本或超出快照范围的用量", () => {
     const result = { type: "Snapshot", sessionId: "s", cursor: 1, entities: [], items: [tool] };
     const usage = { ...event, type: "UsageUpdated", runId: "r", inputTokens: 5, outputTokens: 1 };
-    const delegation = { ...event, type: "DelegationStateChanged", delegationId: "d", revision: 1, state: "running" };
     for (const invalid of [
       { items: [tool, { ...tool, status: "completed" }] },
       { usage: { ...usage, seq: 2 } },
-      { delegations: [{ ...delegation, sessionId: "else" }] },
+      { usage: { ...usage, sessionId: "else" } },
     ]) {
       expect(() => decodeMessage({ type: "Response", requestId: "req", result: { ...result, ...invalid } })).toThrow(TypeError);
     }

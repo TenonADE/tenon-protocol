@@ -11,11 +11,8 @@
     {"$ref": "#/definitions/ItemAdded"},
     {"$ref": "#/definitions/ItemUpdated"},
     {"$ref": "#/definitions/ItemDelta"},
-    {"$ref": "#/definitions/HandoffStarted"},
-    {"$ref": "#/definitions/HandoffCompleted"},
     {"$ref": "#/definitions/UsageUpdated"},
     {"$ref": "#/definitions/SnapshotRequired"},
-    {"$ref": "#/definitions/DelegationStateChanged"},
     {"$ref": "#/definitions/UnknownEvent"}
   ],
   "definitions": {
@@ -49,7 +46,7 @@
         "sessionId": {"type": "string", "minLength": 1},
         "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "runId": {"type": "string", "minLength": 1},
-        "status": {"$ref": "#/definitions/EndStatus"},
+        "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
         "reason": {"type": "string", "minLength": 1}
       },
       "required": ["type", "sessionId", "seq", "runId", "status"]
@@ -73,7 +70,7 @@
         "sessionId": {"type": "string", "minLength": 1},
         "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "turnId": {"type": "string", "minLength": 1},
-        "status": {"$ref": "#/definitions/EndStatus"},
+        "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
         "reason": {"type": "string", "minLength": 1}
       },
       "required": ["type", "sessionId", "seq", "turnId", "status"]
@@ -110,7 +107,7 @@
         "itemId": {"type": "string", "minLength": 1},
         "field": {"type": "string", "enum": ["text", "output", "task", "result"]},
         "delta": {"type": "string"},
-        "endStatus": {"$ref": "#/definitions/EndStatus"},
+        "endStatus": {"$ref": "entities.schema.json#/definitions/EndStatus"},
         "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
       },
       "required": ["type", "sessionId", "seq", "itemId", "field", "delta"],
@@ -120,30 +117,6 @@
         "exitCode": {"required": ["endStatus"], "properties": {"field": {"const": "output"}}}
       },
       "not": {"required": ["endStatus"], "properties": {"field": {"const": "task"}, "endStatus": {"const": "completed"}}}
-    },
-    "HandoffStarted": {
-      "title": "HandoffStarted",
-      "type": "object",
-      "properties": {
-        "type": {"const": "HandoffStarted"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "fromRunId": {"type": "string", "minLength": 1},
-        "toRuntimeId": {"type": "string", "minLength": 1}
-      },
-      "required": ["type", "sessionId", "seq", "fromRunId", "toRuntimeId"]
-    },
-    "HandoffCompleted": {
-      "title": "HandoffCompleted",
-      "type": "object",
-      "properties": {
-        "type": {"const": "HandoffCompleted"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "fromRunId": {"type": "string", "minLength": 1},
-        "toRunId": {"type": "string", "minLength": 1}
-      },
-      "required": ["type", "sessionId", "seq", "fromRunId", "toRunId"]
     },
     "UsageUpdated": {
       "title": "UsageUpdated",
@@ -170,20 +143,6 @@
       },
       "required": ["type", "sessionId", "seq"]
     },
-    "DelegationStateChanged": {
-      "title": "DelegationStateChanged",
-      "type": "object",
-      "properties": {
-        "type": {"const": "DelegationStateChanged"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "delegationId": {"type": "string", "minLength": 1},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "state": {"$ref": "entities.schema.json#/definitions/DelegationState"},
-        "report": {"type": "string", "minLength": 1}
-      },
-      "required": ["type", "sessionId", "seq", "delegationId", "revision", "state"]
-    },
     "UnknownEvent": {
       "title": "UnknownEvent",
       "type": "object",
@@ -194,7 +153,6 @@
         "originalType": {"type": "string", "minLength": 1}
       },
       "required": ["type", "sessionId", "seq", "originalType"]
-    },
-    "EndStatus": {"title": "EndStatus", "type": "string", "enum": ["completed", "cancelled", "failed"]}
+    }
   }
 }

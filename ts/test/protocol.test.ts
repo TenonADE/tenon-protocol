@@ -16,7 +16,7 @@ import {
   PROTOCOL_VERSIONS,
 } from "../src/index.js";
 
-describe("v1 消息", () => {
+describe("v2 消息", () => {
   it.each(messages)("保留合法消息 $type (%#)", (message) => {
     expect(decodeMessage(message)).toStrictEqual(message);
   });
@@ -65,16 +65,14 @@ describe("向前兼容", () => {
     })).toBeUndefined();
   });
 
-  it("只移除列表中的未知实体，保留原顺序和未知事件的序号", () => {
+  it("快照只移除未知实体和条目，保留原顺序及水位", () => {
     const result = snapshot.result;
     expect(decodeMessage(snapshot)).toStrictEqual({
       ...snapshot,
       result: {
         ...result,
         entities: [result.entities[0], result.entities[2], result.entities[4]],
-        events: [result.events[0], {
-          type: "unknown-event", originalType: "ReasoningDelta", sessionId: "s1", seq: 12,
-        }],
+        items: [result.items[0], result.items[2]],
       },
     });
     expect(result.entities).toHaveLength(5);
@@ -100,13 +98,29 @@ describe("向前兼容", () => {
     for (const type of [undefined, 42, null, ""]) {
       expect(() => decodeEvent({ type, sessionId: "s", seq: 1 })).toThrow(TypeError);
     }
-    expect(() => decodeEvent({ type: "TextDelta", sessionId: "s", seq: 1 })).toThrow(TypeError);
+    expect(() => decodeEvent({ type: "ItemDelta", sessionId: "s", seq: 1 })).toThrow(TypeError);
+  });
+
+  it("流里未知条目或追加字段保留序号，已知条目损坏仍报错", () => {
+    const base = { sessionId: "s", seq: 5 };
+    for (const event of [
+      { ...base, type: "ItemAdded", item: { type: "FutureItem" } },
+      { ...base, type: "ItemUpdated", item: { type: "FutureItem" } },
+      { ...base, type: "ItemDelta", itemId: "i", field: "future", delta: "..." },
+    ]) {
+      const stream = { type: "StreamData", streamId: "st", event };
+      const placeholder = { ...base, type: "unknown-event", originalType: event.type };
+      expect(decodeEvent(event)).toStrictEqual(placeholder);
+      expect(decodeMessage(stream)).toStrictEqual({ ...stream, event: placeholder });
+    }
+    expect(() => decodeEvent({ ...base, type: "ItemAdded", item: { type: "tool" } })).toThrow(TypeError);
   });
 });
 
 describe("版本协商", () => {
   it.each([
-    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 1],
+    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 2],
+    [PROTOCOL_VERSIONS, { min: 1, max: 1 }, null],
     [{ min: 1, max: 3 }, { min: 2, max: 4 }, 3],
     [{ min: 2, max: 3 }, { min: 1, max: 5 }, 3],
     [{ min: 1, max: 2 }, { min: 2, max: 3 }, 2],

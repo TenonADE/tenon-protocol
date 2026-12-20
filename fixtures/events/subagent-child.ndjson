@@ -1,0 +1,9 @@
+{"type":"SessionCreated","sessionId":"s-child","seq":1,"session":{"type":"Session","id":"s-child","projectId":"p1","runtimeId":"r1","kind":"subagent","readOnly":true,"config":{},"parentSessionId":"s-parent","parentItemId":"child1"}}
+{"type":"RunStarted","sessionId":"s-child","seq":2,"run":{"type":"Run","id":"run-subagent-child","sessionId":"s-child","runtimeId":"r1","nativeSessionId":"native-run-subagent-child","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-child","seq":3,"turn":{"type":"Turn","id":"turn-subagent-child","runId":"run-subagent-child","text":"只读检查 README.md 中的测试命令。\n请返回命令原文和所在行。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-child","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-subagent-child","status":"completed","text":"只读检查 README.md 中的测试命令。\n请返回命令原文和所在行。"}}
+{"type":"ItemAdded","sessionId":"s-child","seq":5,"item":{"type":"tool","id":"read1","turnId":"turn-subagent-child","status":"running","kind":"read","title":"读取 README.md","rawInput":{"path":"README.md"},"locations":[{"path":"README.md","line":11}],"content":[]}}
+{"type":"ItemUpdated","sessionId":"s-child","seq":6,"item":{"type":"tool","id":"read1","turnId":"turn-subagent-child","status":"completed","kind":"read","title":"读取 README.md","rawInput":{"path":"README.md"},"locations":[{"path":"README.md","line":11}],"content":[{"type":"markdown","text":"`pnpm test`"}]}}
+{"type":"ItemAdded","sessionId":"s-child","seq":7,"item":{"type":"agentMessage","id":"m1","turnId":"turn-subagent-child","status":"completed","text":"第 11 行的测试命令为 `pnpm test`。\n未修改文件。"}}
+{"type":"TurnEnded","sessionId":"s-child","seq":8,"turnId":"turn-subagent-child","status":"completed"}
+{"type":"RunEnded","sessionId":"s-child","seq":9,"runId":"run-subagent-child","status":"completed"}

@@ -1,0 +1,12 @@
+{"type":"SessionCreated","sessionId":"s-interrupted","seq":1,"session":{"type":"Session","id":"s-interrupted","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"RunStarted","sessionId":"s-interrupted","seq":2,"run":{"type":"Run","id":"run-interrupted","sessionId":"s-interrupted","runtimeId":"r1","nativeSessionId":"native-run-interrupted","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-interrupted","seq":3,"turn":{"type":"Turn","id":"turn-interrupted","runId":"run-interrupted","text":"读取测试配置。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-interrupted","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-interrupted","status":"completed","text":"读取测试配置。"}}
+{"type":"ItemAdded","sessionId":"s-interrupted","seq":5,"item":{"type":"notice","id":"note","turnId":"turn-interrupted","status":"completed","text":"需要人工确认。"}}
+{"type":"ItemAdded","sessionId":"s-interrupted","seq":6,"item":{"type":"tool","id":"read1","turnId":"turn-interrupted","status":"pending","kind":"read","title":"读取测试配置","rawInput":{"path":"config.json"},"locations":[{"path":"config.json"}],"content":[]}}
+{"type":"ItemAdded","sessionId":"s-interrupted","seq":7,"item":{"type":"approval","id":"a1","turnId":"turn-interrupted","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"]}}
+{"type":"ItemUpdated","sessionId":"s-interrupted","seq":8,"item":{"type":"approval","id":"a1","turnId":"turn-interrupted","status":"expired","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"]}}
+{"type":"ItemUpdated","sessionId":"s-interrupted","seq":9,"item":{"type":"tool","id":"read1","turnId":"turn-interrupted","status":"cancelled","kind":"read","title":"读取测试配置","rawInput":{"path":"config.json"},"locations":[{"path":"config.json"}],"content":[]}}
+{"type":"ItemAdded","sessionId":"s-interrupted","seq":10,"item":{"type":"error","id":"err1","turnId":"turn-interrupted","status":"failed","message":"原生进程已退出。","retryable":true}}
+{"type":"TurnEnded","sessionId":"s-interrupted","seq":11,"turnId":"turn-interrupted","status":"failed","reason":"原生进程已退出。"}
+{"type":"RunEnded","sessionId":"s-interrupted","seq":12,"runId":"run-interrupted","status":"failed","reason":"原生进程已退出。"}

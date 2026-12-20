@@ -2,17 +2,17 @@
   {
     "type": "Hello",
     "versions": {
-      "min": 1,
-      "max": 1
+      "min": 2,
+      "max": 2
     }
   },
   {
     "type": "Welcome",
     "versions": {
-      "min": 1,
-      "max": 1
+      "min": 2,
+      "max": 2
     },
-    "version": 1,
+    "version": 2,
     "device": {
       "type": "Device",
       "id": "d1",
@@ -22,8 +22,8 @@
   {
     "type": "Reject",
     "versions": {
-      "min": 1,
-      "max": 1
+      "min": 2,
+      "max": 2
     },
     "reason": "no-common-version"
   },
@@ -60,7 +60,7 @@
           "type": "Runtime",
           "id": "r1",
           "deviceId": "d1",
-          "harness": "codex",
+          "harness": "demo",
           "accountId": "local",
           "capabilities": {
             "resume": true,
@@ -69,9 +69,51 @@
             "disableBuiltinTools": false,
             "nativeRemoteExec": false,
             "permissionRequest": true,
-            "subSessions": false,
-            "usageReport": true
-          }
+            "subSessions": true,
+            "usageReport": true,
+            "reasoning": true,
+            "plan": true,
+            "planMode": true,
+            "subagents": true,
+            "fork": false,
+            "contextCompaction": true,
+            "imageInput": false,
+            "permissionModes": [
+              "approval-required",
+              "auto-accept-edits",
+              "full-access"
+            ]
+          },
+          "models": [
+            {
+              "id": "demo",
+              "label": "Demo",
+              "optionDescriptors": [
+                {
+                  "type": "select",
+                  "id": "effort",
+                  "label": "推理强度",
+                  "options": [
+                    {
+                      "id": "low",
+                      "label": "低"
+                    },
+                    {
+                      "id": "high",
+                      "label": "高"
+                    }
+                  ],
+                  "defaultValue": "low"
+                },
+                {
+                  "type": "boolean",
+                  "id": "fast",
+                  "label": "快速回复",
+                  "defaultValue": false
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -84,6 +126,17 @@
       "id": "s1",
       "projectId": "p1",
       "runtimeId": "r1",
+      "kind": "main",
+      "readOnly": false,
+      "config": {
+        "modelId": "demo",
+        "options": {
+          "effort": "high",
+          "fast": false
+        },
+        "permissionMode": "approval-required",
+        "planMode": false
+      },
       "title": "Smoke"
     }
   },
@@ -98,6 +151,17 @@
           "id": "s1",
           "projectId": "p1",
           "runtimeId": "r1",
+          "kind": "main",
+          "readOnly": false,
+          "config": {
+            "modelId": "demo",
+            "options": {
+              "effort": "high",
+              "fast": false
+            },
+            "permissionMode": "approval-required",
+            "planMode": false
+          },
           "title": "Smoke"
         }
       ]
@@ -110,7 +174,17 @@
       "type": "Turn",
       "id": "t1",
       "runId": "run1",
-      "text": "Read README"
+      "text": "Read README",
+      "config": {
+        "modelId": "demo",
+        "options": {
+          "effort": "high",
+          "fast": false
+        },
+        "permissionMode": "approval-required",
+        "planMode": true
+      },
+      "status": "running"
     }
   },
   {
@@ -144,13 +218,24 @@
     "result": {
       "type": "Snapshot",
       "sessionId": "s1",
-      "cursor": 11,
+      "cursor": 10,
       "entities": [
         {
           "type": "Session",
           "id": "s1",
           "projectId": "p1",
           "runtimeId": "r1",
+          "kind": "main",
+          "readOnly": false,
+          "config": {
+            "modelId": "demo",
+            "options": {
+              "effort": "high",
+              "fast": false
+            },
+            "permissionMode": "approval-required",
+            "planMode": true
+          },
           "title": "Smoke"
         },
         {
@@ -158,24 +243,60 @@
           "id": "run1",
           "sessionId": "s1",
           "runtimeId": "r1",
-          "nativeSessionId": "native-1"
+          "nativeSessionId": "native-run1",
+          "status": "running"
         },
         {
           "type": "Turn",
           "id": "t1",
           "runId": "run1",
-          "text": "Read README"
+          "text": "Read README",
+          "config": {
+            "modelId": "demo",
+            "options": {
+              "effort": "high",
+              "fast": false
+            },
+            "permissionMode": "approval-required",
+            "planMode": true
+          },
+          "status": "completed"
         }
       ],
-      "events": [
+      "items": [
         {
-          "type": "MessageFinal",
-          "sessionId": "s1",
-          "seq": 11,
+          "type": "userMessage",
+          "id": "u1",
           "turnId": "t1",
-          "messageId": "m1",
-          "role": "assistant",
+          "status": "completed",
+          "text": "Read README"
+        },
+        {
+          "type": "agentMessage",
+          "id": "m1",
+          "turnId": "t1",
+          "status": "completed",
           "text": "Tenon"
+        }
+      ],
+      "usage": {
+        "type": "UsageUpdated",
+        "sessionId": "s1",
+        "seq": 8,
+        "runId": "run1",
+        "inputTokens": 12,
+        "outputTokens": 2,
+        "contextUsedTokens": 14,
+        "contextLimitTokens": 128000
+      },
+      "delegations": [
+        {
+          "type": "DelegationStateChanged",
+          "sessionId": "s1",
+          "seq": 9,
+          "delegationId": "del1",
+          "revision": 1,
+          "state": "queued"
         }
       ]
     }
@@ -211,16 +332,26 @@
     "type": "StreamData",
     "streamId": "stream1",
     "event": {
-      "type": "TextDelta",
+      "type": "ItemDelta",
       "sessionId": "s1",
-      "seq": 10,
-      "turnId": "t1",
-      "messageId": "m1",
+      "seq": 6,
+      "itemId": "m1",
+      "field": "text",
       "delta": "Ten"
     }
   },
   {
     "type": "StreamEnd",
     "streamId": "stream1"
+  },
+  {
+    "type": "Error",
+    "requestId": "req13",
+    "error": {
+      "type": "UnsupportedCapability",
+      "runtimeId": "r1",
+      "capability": "permissionModes",
+      "permissionMode": "auto"
+    }
   }
 ]

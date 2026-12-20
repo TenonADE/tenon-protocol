@@ -96,7 +96,7 @@
           "id": "s1"
         }
       ],
-      "events": []
+      "items": []
     }
   },
   {
@@ -111,7 +111,7 @@
           "id": "s1"
         }
       ],
-      "events": []
+      "items": []
     }
   },
   {
@@ -149,11 +149,11 @@
     "type": "StreamData",
     "streamId": "stream1",
     "event": {
-      "type": "TextDelta",
+      "type": "ItemDelta",
       "sessionId": "s1",
       "seq": 2,
-      "turnId": "t1",
-      "messageId": "m1"
+      "itemId": "m1",
+      "field": "text"
     }
   },
   {
@@ -219,5 +219,54 @@
   {
     "type": "StreamEnd",
     "streamId": ""
+  },
+  {
+    "type": "Response",
+    "requestId": "req1",
+    "result": {
+      "type": "Snapshot",
+      "sessionId": "s1",
+      "cursor": 12,
+      "entities": [
+        {
+          "type": "Session",
+          "id": "s1",
+          "projectId": "p1",
+          "runtimeId": "r1",
+          "kind": "main",
+          "readOnly": false,
+          "config": {
+            "modelId": "demo",
+            "options": {
+              "effort": "high",
+              "fast": false
+            },
+            "permissionMode": "approval-required",
+            "planMode": false
+          },
+          "title": "Smoke"
+        }
+      ],
+      "events": []
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "req1",
+    "command": {
+      "type": "AnswerQuestion",
+      "sessionId": "s1",
+      "questionId": "q1",
+      "answer": "v1"
+    }
+  },
+  {
+    "type": "Error",
+    "requestId": "req1",
+    "error": {
+      "type": "UnsupportedCapability",
+      "runtimeId": "r1",
+      "capability": "permissionModes"
+    }
   }
 ]

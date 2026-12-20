@@ -1,0 +1,323 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "items.schema.json",
+  "title": "SessionItem",
+  "oneOf": [
+    {"$ref": "#/definitions/UserMessageItem"},
+    {"$ref": "#/definitions/AgentMessageItem"},
+    {"$ref": "#/definitions/ReasoningItem"},
+    {"$ref": "#/definitions/PlanItem"},
+    {"$ref": "#/definitions/ToolItem"},
+    {"$ref": "#/definitions/SubagentItem"},
+    {"$ref": "#/definitions/CompactionItem"},
+    {"$ref": "#/definitions/ErrorItem"},
+    {"$ref": "#/definitions/NoticeItem"},
+    {"$ref": "#/definitions/ApprovalItem"},
+    {"$ref": "#/definitions/QuestionItem"}
+  ],
+  "definitions": {
+    "ItemStatus": {
+      "title": "ItemStatus",
+      "type": "string",
+      "enum": ["pending", "running", "completed", "failed", "cancelled"]
+    },
+    "UserMessageItem": {
+      "title": "UserMessageItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "userMessage"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"const": "completed"},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "turnId", "status", "text"]
+    },
+    "AgentMessageItem": {
+      "title": "AgentMessageItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "agentMessage"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"},
+        "text": {"type": "string"}
+      },
+      "required": ["type", "id", "turnId", "status", "text"]
+    },
+    "ReasoningItem": {
+      "title": "ReasoningItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "reasoning"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"},
+        "text": {"type": "string"}
+      },
+      "required": ["type", "id", "turnId", "status", "text"]
+    },
+    "PlanItem": {
+      "title": "PlanItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "plan"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"},
+        "text": {"type": "string"},
+        "steps": {"type": "array", "items": {"$ref": "#/definitions/PlanStep"}}
+      },
+      "required": ["type", "id", "turnId", "status", "steps"]
+    },
+    "PlanStep": {
+      "title": "PlanStep",
+      "type": "object",
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"}
+      },
+      "required": ["text", "status"]
+    },
+    "ToolItem": {
+      "title": "ToolItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "tool"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"},
+        "kind": {"$ref": "#/definitions/ToolKind"},
+        "title": {"type": "string", "minLength": 1},
+        "rawInput": {"$ref": "#/definitions/JsonValue"},
+        "locations": {"type": "array", "items": {"$ref": "#/definitions/ToolLocation"}},
+        "content": {"type": "array", "items": {"$ref": "#/definitions/ToolContent"}},
+        "command": {"type": "string", "minLength": 1},
+        "cwd": {"type": "string", "minLength": 1},
+        "output": {"type": "string"},
+        "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "turnId", "status", "kind", "title", "rawInput", "locations", "content"],
+      "if": {"properties": {"kind": {"const": "execute"}}},
+      "then": {"required": ["command", "output"]},
+      "else": {"properties": {"command": false, "cwd": false, "output": false, "exitCode": false}}
+    },
+    "ToolKind": {
+      "title": "ToolKind",
+      "type": "string",
+      "enum": ["read", "edit", "delete", "move", "search", "execute", "think", "fetch", "switch_mode", "other"]
+    },
+    "JsonValue": {
+      "title": "JsonValue",
+      "anyOf": [
+        {"type": "string"},
+        {"type": "number"},
+        {"type": "boolean"},
+        {"type": "null"},
+        {"type": "array", "items": {"$ref": "#/definitions/JsonValue"}},
+        {"type": "object", "additionalProperties": {"$ref": "#/definitions/JsonValue"}}
+      ]
+    },
+    "ToolLocation": {
+      "title": "ToolLocation",
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "line": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["path"]
+    },
+    "ToolContent": {
+      "title": "ToolContent",
+      "oneOf": [
+        {"$ref": "#/definitions/MarkdownContent"},
+        {"$ref": "#/definitions/DiffContent"},
+        {"$ref": "#/definitions/RefContent"}
+      ]
+    },
+    "MarkdownContent": {
+      "title": "MarkdownContent",
+      "type": "object",
+      "properties": {
+        "type": {"const": "markdown"},
+        "text": {"type": "string"}
+      },
+      "required": ["type", "text"]
+    },
+    "DiffContent": {
+      "title": "DiffContent",
+      "type": "object",
+      "properties": {
+        "type": {"const": "diff"},
+        "path": {"type": "string", "minLength": 1},
+        "oldText": {"type": "string"},
+        "newText": {"type": "string"},
+        "hunks": {"type": "array", "items": {"$ref": "#/definitions/DiffHunk"}},
+        "additions": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "deletions": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "truncated": {"type": "boolean"}
+      },
+      "required": ["type", "path", "hunks", "additions", "deletions", "truncated"]
+    },
+    "DiffHunk": {
+      "title": "DiffHunk",
+      "type": "object",
+      "properties": {
+        "oldStart": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "newStart": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "oldText": {"type": "string"},
+        "newText": {"type": "string"}
+      },
+      "required": ["oldStart", "newStart", "oldText", "newText"]
+    },
+    "RefContent": {
+      "title": "RefContent",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ref"},
+        "uri": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"},
+        "mimeType": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "uri", "mimeType", "title"]
+    },
+    "SubagentItem": {
+      "title": "SubagentItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "subagent"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"},
+        "childSessionId": {"type": "string", "minLength": 1},
+        "task": {"type": "string", "minLength": 1},
+        "result": {"type": "string"}
+      },
+      "required": ["type", "id", "turnId", "status", "childSessionId", "task"],
+      "if": {"properties": {"status": {"const": "completed"}}},
+      "then": {"required": ["result"]}
+    },
+    "CompactionItem": {
+      "title": "CompactionItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "compaction"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ItemStatus"},
+        "summary": {"type": "string"},
+        "beforeTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "afterTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "status"]
+    },
+    "ErrorItem": {
+      "title": "ErrorItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "error"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"const": "failed"},
+        "message": {"type": "string", "minLength": 1},
+        "retryable": {"type": "boolean"}
+      },
+      "required": ["type", "id", "status", "message", "retryable"]
+    },
+    "NoticeItem": {
+      "title": "NoticeItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "notice"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"const": "completed"},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "status", "text"]
+    },
+    "RequestStatus": {
+      "title": "RequestStatus",
+      "type": "string",
+      "enum": ["pending", "answered", "expired"]
+    },
+    "ApprovalDecision": {
+      "title": "ApprovalDecision",
+      "type": "string",
+      "enum": ["allowOnce", "allowSession", "allowAlways", "deny", "cancel"]
+    },
+    "ApprovalItem": {
+      "title": "ApprovalItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "approval"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/RequestStatus"},
+        "prompt": {"type": "string", "minLength": 1},
+        "options": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"$ref": "#/definitions/ApprovalDecision"}
+        },
+        "decision": {"$ref": "#/definitions/ApprovalDecision"}
+      },
+      "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options"],
+      "if": {"properties": {"status": {"const": "answered"}}},
+      "then": {"required": ["decision"]},
+      "else": {"properties": {"decision": false}}
+    },
+    "QuestionItem": {
+      "title": "QuestionItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "question"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/RequestStatus"},
+        "prompt": {"type": "string", "minLength": 1},
+        "options": {"type": "array", "items": {"$ref": "#/definitions/QuestionOption"}},
+        "multiSelect": {"type": "boolean"},
+        "allowFreeText": {"type": "boolean"},
+        "secret": {"type": "boolean"},
+        "answer": {"$ref": "#/definitions/QuestionAnswer"}
+      },
+      "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options", "multiSelect", "allowFreeText", "secret"],
+      "if": {"properties": {"status": {"const": "answered"}, "secret": {"const": false}}},
+      "then": {"required": ["answer"]},
+      "else": {"properties": {"answer": false}},
+      "not": {"properties": {"allowFreeText": {"const": false}, "options": {"type": "array", "maxItems": 0}}}
+    },
+    "QuestionOption": {
+      "title": "QuestionOption",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "description": {"type": "string"}
+      },
+      "required": ["id", "label"]
+    },
+    "QuestionAnswer": {
+      "title": "QuestionAnswer",
+      "type": "object",
+      "properties": {
+        "selected": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "text": {"type": "string"}
+      },
+      "required": ["selected", "text"],
+      "if": {"properties": {"selected": {"type": "array", "maxItems": 0}}},
+      "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
+    }
+  }
+}

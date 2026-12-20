@@ -55,12 +55,13 @@ function connect(setup: ReturnType<typeof hostSetup>, options: {
   host?: Pick<HostPeer, "deviceId" | "publicKey">;
   clientSecret?: Uint8Array;
   versions?: { min: number; max: number };
+  hostVersions?: { min: number; max: number };
 } = {}) {
   const host = { ...endpoint(), onReady: vi.fn<(client: ClientPeer) => void>() };
   const client = { ...endpoint(), onReady: vi.fn<(host: HostPeer) => void>() };
   const server = new SecureChannel(host.transport, {
     role: "host", deviceId: vector.deviceId, name: "主机", staticSecretKey: fromHex(vector.hostStaticSecretHex),
-    pairing: setup, isTrusted: setup.isTrusted,
+    pairing: setup, isTrusted: setup.isTrusted, versions: options.hostVersions,
     onFrame: host.onFrame, onReady: host.onReady, onError: host.onError,
   });
   const desktop = new SecureChannel(client.transport, {
@@ -101,7 +102,9 @@ describe("Tenon 固定向量", () => {
     expect(setup.offer.link).toBe(vector.link);
     if (!pairing) setup.saved.set("client-01", clientKey);
     nextSecret(v.clientEphemeralSecretHex);
-    const c = connect(setup, pairing ? { link: vector.link } : {});
+    // 连接格式向量固定了当时载荷里的业务版本，不随当前支持区间改变。
+    const { versions } = JSON.parse(vector.clientPayload);
+    const c = connect(setup, { link: pairing ? vector.link : undefined, versions, hostVersions: versions });
     nextSecret(v.hostEphemeralSecretHex);
     c.handshake();
     expect(hex(c.client.sent[0])).toBe(v.firstWireHex);
@@ -230,7 +233,7 @@ describe("SecureChannel", () => {
   it("拒绝无交集的协议版本，不建立信任也不消耗配对机会", () => {
     const setup = hostSetup();
     const link = setup.offer.link;
-    const c = connect(setup, { link, versions: { min: 2, max: 3 } });
+    const c = connect(setup, { link, versions: { min: 1, max: 1 } });
     c.handshake();
     expect(c.client.onError).toHaveBeenCalledWith(new ConnectionRejected("version"));
     expect(setup.saved.size).toBe(0);

@@ -8,7 +8,16 @@
   {
     "type": "CreateSession",
     "projectId": "p1",
-    "runtimeId": "r1"
+    "runtimeId": "r1",
+    "config": {
+      "modelId": "demo",
+      "options": {
+        "effort": "high",
+        "fast": false
+      },
+      "permissionMode": "approval-required",
+      "planMode": false
+    }
   },
   {
     "type": "ListSessions",
@@ -17,7 +26,16 @@
   {
     "type": "SendTurn",
     "sessionId": "s1",
-    "text": "Read README"
+    "text": "Read README",
+    "config": {
+      "modelId": "demo",
+      "options": {
+        "effort": "high",
+        "fast": false
+      },
+      "permissionMode": "approval-required",
+      "planMode": true
+    }
   },
   {
     "type": "SteerTurn",
@@ -32,15 +50,21 @@
   },
   {
     "type": "DecideApproval",
-    "sessionId": "s1",
+    "sessionId": "s-approval",
     "approvalId": "a1",
-    "decision": "allow"
+    "decision": "allowOnce"
   },
   {
     "type": "AnswerQuestion",
-    "sessionId": "s1",
+    "sessionId": "s-question",
     "questionId": "q1",
-    "answer": "Brief"
+    "answer": {
+      "selected": [
+        "summary",
+        "links"
+      ],
+      "text": "再附上测试命令。"
+    }
   },
   {
     "type": "Handoff",

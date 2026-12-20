@@ -1,0 +1,9 @@
+{"type":"SessionCreated","sessionId":"s-plan","seq":1,"session":{"type":"Session","id":"s-plan","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{"planMode":true}}}
+{"type":"RunStarted","sessionId":"s-plan","seq":2,"run":{"type":"Run","id":"run-plan","sessionId":"s-plan","runtimeId":"r1","nativeSessionId":"native-run-plan","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-plan","seq":3,"turn":{"type":"Turn","id":"turn-plan","runId":"run-plan","text":"核对开发流程。","config":{"planMode":true},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-plan","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-plan","status":"completed","text":"核对开发流程。"}}
+{"type":"ItemAdded","sessionId":"s-plan","seq":5,"item":{"type":"plan","id":"plan1","turnId":"turn-plan","status":"running","text":"核对开发流程","steps":[{"text":"查看项目说明","status":"running"},{"text":"检查测试命令","status":"pending"}]}}
+{"type":"ItemUpdated","sessionId":"s-plan","seq":6,"item":{"type":"plan","id":"plan1","turnId":"turn-plan","status":"running","text":"核对开发流程","steps":[{"text":"查看项目说明","status":"completed"},{"text":"检查测试命令","status":"running"}]}}
+{"type":"ItemUpdated","sessionId":"s-plan","seq":7,"item":{"type":"plan","id":"plan1","turnId":"turn-plan","status":"completed","text":"核对开发流程","steps":[{"text":"查看项目说明","status":"completed"},{"text":"检查测试命令","status":"completed"}]}}
+{"type":"TurnEnded","sessionId":"s-plan","seq":8,"turnId":"turn-plan","status":"completed"}
+{"type":"RunEnded","sessionId":"s-plan","seq":9,"runId":"run-plan","status":"completed"}

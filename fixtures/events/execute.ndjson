@@ -1,0 +1,10 @@
+{"type":"SessionCreated","sessionId":"s-exec","seq":1,"session":{"type":"Session","id":"s-exec","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"RunStarted","sessionId":"s-exec","seq":2,"run":{"type":"Run","id":"run-execute","sessionId":"s-exec","runtimeId":"r1","nativeSessionId":"native-run-execute","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-exec","seq":3,"turn":{"type":"Turn","id":"turn-execute","runId":"run-execute","text":"运行测试。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-exec","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-execute","status":"completed","text":"运行测试。"}}
+{"type":"ItemAdded","sessionId":"s-exec","seq":5,"item":{"type":"tool","id":"cmd","turnId":"turn-execute","status":"running","kind":"execute","title":"运行测试","rawInput":{"command":"pnpm test"},"locations":[],"content":[],"command":"pnpm test","cwd":"/projects/demo","output":""}}
+{"type":"ItemDelta","sessionId":"s-exec","seq":6,"itemId":"cmd","field":"output","delta":"Running tests\n"}
+{"type":"ItemDelta","sessionId":"s-exec","seq":7,"itemId":"cmd","field":"output","delta":"2 passed\n"}
+{"type":"ItemUpdated","sessionId":"s-exec","seq":8,"item":{"type":"tool","id":"cmd","turnId":"turn-execute","status":"completed","kind":"execute","title":"运行测试","rawInput":{"command":"pnpm test"},"locations":[],"content":[{"type":"ref","uri":"file:///projects/demo/report.html","mimeType":"text/html","title":"测试报告"}],"command":"pnpm test","cwd":"/projects/demo","output":"Running tests\n2 passed\n","exitCode":0}}
+{"type":"TurnEnded","sessionId":"s-exec","seq":9,"turnId":"turn-execute","status":"completed"}
+{"type":"RunEnded","sessionId":"s-exec","seq":10,"runId":"run-execute","status":"completed"}

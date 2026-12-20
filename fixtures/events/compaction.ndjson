@@ -1,0 +1,10 @@
+{"type":"SessionCreated","sessionId":"s-compact","seq":1,"session":{"type":"Session","id":"s-compact","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"RunStarted","sessionId":"s-compact","seq":2,"run":{"type":"Run","id":"run-compaction","sessionId":"s-compact","runtimeId":"r1","nativeSessionId":"native-run-compaction","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-compact","seq":3,"turn":{"type":"Turn","id":"turn-compaction","runId":"run-compaction","text":"整理现有上下文。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-compact","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-compaction","status":"completed","text":"整理现有上下文。"}}
+{"type":"UsageUpdated","sessionId":"s-compact","seq":5,"runId":"run-compaction","inputTokens":100000,"outputTokens":3000,"contextUsedTokens":97000,"contextLimitTokens":128000}
+{"type":"ItemAdded","sessionId":"s-compact","seq":6,"item":{"type":"compaction","id":"compact1","turnId":"turn-compaction","status":"running","beforeTokens":97000}}
+{"type":"ItemUpdated","sessionId":"s-compact","seq":7,"item":{"type":"compaction","id":"compact1","turnId":"turn-compaction","status":"completed","beforeTokens":97000,"summary":"已完成测试，待更新文档。","afterTokens":2600}}
+{"type":"UsageUpdated","sessionId":"s-compact","seq":8,"runId":"run-compaction","inputTokens":100000,"outputTokens":3200,"contextUsedTokens":2600,"contextLimitTokens":128000}
+{"type":"TurnEnded","sessionId":"s-compact","seq":9,"turnId":"turn-compaction","status":"completed"}
+{"type":"RunEnded","sessionId":"s-compact","seq":10,"runId":"run-compaction","status":"completed"}

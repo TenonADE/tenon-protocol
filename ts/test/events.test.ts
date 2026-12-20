@@ -1,0 +1,148 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { applyItemDelta, decodeEvent, decodeItem, decodeMessage } from "../src/index.js";
+import type { SessionEvent, SessionItem } from "../src/index.js";
+
+const directory = new URL("../../fixtures/events/", import.meta.url);
+const files = readdirSync(directory).filter(file => file.endsWith(".ndjson"));
+
+function log(file: string): SessionEvent[] {
+  return readFileSync(new URL(file, directory), "utf8").trimEnd().split("\n").map(line => JSON.parse(line));
+}
+
+// 以客户端的顺序回放样例。更新替换同一位置的整条内容，增量只追加一次。
+function replay(events: SessionEvent[], initial: SessionItem[] = []) {
+  const items = new Map(initial.map(item => [item.id, item]));
+  for (const event of events) {
+    if (event.type === "ItemAdded" || event.type === "ItemUpdated") {
+      const { item } = event;
+      const previous = items.get(item.id);
+      if (event.type === "ItemAdded") expect(previous).toBeUndefined();
+      else expect(previous).toMatchObject({ type: item.type, turnId: item.turnId });
+      if (item.type === "approval" || item.type === "question") {
+        expect(items.get(item.parentItemId)?.type).toBe("tool");
+      }
+      items.set(item.id, item);
+    } else if (event.type === "ItemDelta") {
+      const item = items.get(event.itemId);
+      if (!item) throw new Error("缺少增量目标");
+      items.set(item.id, applyItemDelta(item, event));
+    }
+  }
+  return [...items.values()];
+}
+
+describe("NDJSON 会话日志", () => {
+  it.each(files)("%s 可独立校验、按序回放并生成快照", file => {
+    const events = log(file);
+    const [created, started, turn] = events;
+    if (created.type !== "SessionCreated" || started.type !== "RunStarted" || turn.type !== "TurnStarted") {
+      throw new Error("缺少会话、运行或轮次起点");
+    }
+    const sessionId = created.session.id;
+    expect(started.run.sessionId).toBe(sessionId);
+    expect(turn.turn.runId).toBe(started.run.id);
+    expect(events.at(-2)).toMatchObject({ type: "TurnEnded", turnId: turn.turn.id });
+    expect(events.at(-1)).toMatchObject({ type: "RunEnded", runId: started.run.id });
+    for (const [index, event] of events.entries()) {
+      expect(event).toMatchObject({ sessionId, seq: index + 1 });
+      expect(decodeEvent(event)).toStrictEqual(event);
+      const stream = { type: "StreamData", streamId: "sub", event };
+      expect(decodeMessage(stream)).toStrictEqual(stream);
+      if ("item" in event) {
+        expect(decodeItem(event.item)).toStrictEqual(event.item);
+        expect(event.item.turnId).toBe(turn.turn.id);
+      }
+    }
+
+    const items = replay(events);
+    expect(items[0]).toMatchObject({ type: "userMessage", text: turn.turn.text });
+    expect(items.some(item => ["pending", "running"].includes(item.status))).toBe(false);
+    // 在最终更新前断线，从快照水位续传，不能重放前半段。
+    const cursor = events.findLastIndex(event => event.type === "ItemUpdated");
+    const result = {
+      type: "Snapshot", sessionId, cursor, items: replay(events.slice(0, cursor)),
+      entities: [{ ...created.session, config: turn.turn.config }, started.run, turn.turn],
+    };
+    const response = { type: "Response", requestId: "snapshot", result };
+    expect(decodeMessage(response)).toStrictEqual(response);
+    expect(replay(events.filter(event => event.seq > cursor), result.items)).toStrictEqual(items);
+  });
+
+  it("文本和命令输出在终态到达前已经可读，保留空格和换行", () => {
+    const stream = log("streaming.ndjson");
+    expect(replay(stream.slice(0, 9)).at(-1)).toMatchObject({ text: "Tenon " });
+    expect(replay(stream.slice(0, 10))).toStrictEqual([
+      expect.objectContaining({ type: "userMessage" }),
+      expect.objectContaining({ type: "reasoning", text: "先确认项目用途。" }),
+      expect.objectContaining({ type: "agentMessage", text: "Tenon 管理跨设备会话。" }),
+    ]);
+    const command = log("execute.ndjson");
+    const output = "Running tests\n2 passed\n";
+    expect(replay(command.slice(0, 7)).at(-1)).toMatchObject({ output });
+    expect(replay(command).at(-1)).toMatchObject({ output, exitCode: 0 });
+  });
+
+  it("多段 diff 保留行号和文本，计划更新不产生重复卡片", () => {
+    const edit = replay(log("edit.ndjson")).at(-1);
+    expect(edit).toMatchObject({ content: [{
+      type: "diff", additions: 3, deletions: 2, truncated: false,
+      hunks: [{ oldStart: 1, newText: "# Tenon\n\n" }, { oldStart: 11, newStart: 12 }],
+    }] });
+    const plans = replay(log("plan.ndjson")).filter(item => item.type === "plan");
+    expect(plans).toMatchObject([{ steps: [{ status: "completed" }, { status: "completed" }] }]);
+  });
+
+  it.each([
+    ["execute.ndjson", "output"], ["subagent-parent.ndjson", "result"],
+  ] as const)("%s 的长原文可以在单帧上限内分段收尾", (file, field) => {
+    const events = log(file).slice(0, 5);
+    const initial = replay(events).at(-1)!;
+    const chunk = "一行输出。\n".repeat(24000);
+    const fullText = chunk.repeat(4);
+    const terminal = field === "output" ? { exitCode: 0 } : {};
+    expect(Buffer.byteLength(fullText)).toBeGreaterThan(1024 * 1024);
+    for (let i = 0; i < 5; i++) {
+      const event = {
+        type: "ItemDelta", sessionId: events[0].sessionId, seq: events.length + 1, itemId: initial.id, field,
+        ...(i < 4 ? { delta: chunk } : { delta: "", endStatus: "completed", ...terminal }),
+      };
+      const frame = { type: "StreamData", streamId: "st", event };
+      expect(Buffer.byteLength(JSON.stringify(frame))).toBeLessThan(1024 * 1024);
+      const message = decodeMessage(frame);
+      if (message?.type !== "StreamData") throw new Error("增量丢失");
+      events.push(message.event);
+    }
+    const final = replay(events).at(-1);
+    expect(decodeItem(final)).toStrictEqual({ ...initial, status: "completed", [field]: fullText, ...terminal });
+  });
+
+  it("子任务原文也能分段追加，拒绝错条目、错字段或终态后的增量", () => {
+    const start = replay(log("subagent-parent.ndjson").slice(0, 5)).at(-1)!;
+    const event = { type: "ItemDelta", sessionId: "s-parent", seq: 6, itemId: start.id, field: "task", delta: "补充" } as const;
+    if (start.type !== "subagent") throw new Error("缺少子任务");
+    expect(applyItemDelta(start, event)).toMatchObject({ task: start.task + "补充" });
+    expect(() => applyItemDelta(start, { ...event, itemId: "unknown" })).toThrow();
+    expect(() => applyItemDelta(start, { ...event, field: "output" })).toThrow();
+    expect(() => applyItemDelta({ ...start, status: "failed" }, event)).toThrow();
+    expect(() => decodeEvent({ ...event, endStatus: "completed" })).toThrow();
+    expect(() => decodeEvent({ ...event, exitCode: 0 })).toThrow();
+    expect(() => decodeEvent({ ...event, field: "text", endStatus: "completed", exitCode: 0 })).toThrow();
+  });
+
+  it("子会话独立计数，父卡片保留完整任务、结果和双向链接，工具只在子日志", () => {
+    const parent = log("subagent-parent.ndjson");
+    const child = log("subagent-child.ndjson");
+    const main = replay(parent);
+    const details = replay(child);
+    expect(main.map(item => item.type)).toEqual(["userMessage", "subagent", "agentMessage"]);
+    expect(details.map(item => item.type)).toEqual(["userMessage", "tool", "agentMessage"]);
+    expect(child[0]).toMatchObject({ seq: 1, session: {
+      kind: "subagent", readOnly: true, parentSessionId: parent[0].sessionId, parentItemId: main[1].id,
+    } });
+    if (details[0].type !== "userMessage" || details[2].type !== "agentMessage") throw new Error("子会话消息缺失");
+    expect(main[1]).toMatchObject({
+      childSessionId: child[0].sessionId, task: details[0].text, result: details[2].text, status: "completed",
+    });
+  });
+});

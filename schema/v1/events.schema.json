@@ -8,14 +8,9 @@
     {"$ref": "#/definitions/RunEnded"},
     {"$ref": "#/definitions/TurnStarted"},
     {"$ref": "#/definitions/TurnEnded"},
-    {"$ref": "#/definitions/TextDelta"},
-    {"$ref": "#/definitions/MessageFinal"},
-    {"$ref": "#/definitions/ToolStarted"},
-    {"$ref": "#/definitions/ToolFinished"},
-    {"$ref": "#/definitions/ApprovalRequested"},
-    {"$ref": "#/definitions/ApprovalDecided"},
-    {"$ref": "#/definitions/QuestionAsked"},
-    {"$ref": "#/definitions/QuestionAnswered"},
+    {"$ref": "#/definitions/ItemAdded"},
+    {"$ref": "#/definitions/ItemUpdated"},
+    {"$ref": "#/definitions/ItemDelta"},
     {"$ref": "#/definitions/HandoffStarted"},
     {"$ref": "#/definitions/HandoffCompleted"},
     {"$ref": "#/definitions/UsageUpdated"},
@@ -83,115 +78,48 @@
       },
       "required": ["type", "sessionId", "seq", "turnId", "status"]
     },
-    "TextDelta": {
-      "title": "TextDelta",
+    "ItemAdded": {
+      "title": "ItemAdded",
       "type": "object",
       "properties": {
-        "type": {"const": "TextDelta"},
+        "type": {"const": "ItemAdded"},
         "sessionId": {"type": "string", "minLength": 1},
         "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "turnId": {"type": "string", "minLength": 1},
-        "messageId": {"type": "string", "minLength": 1},
-        "delta": {"type": "string", "minLength": 1}
+        "item": {"$ref": "items.schema.json"}
       },
-      "required": ["type", "sessionId", "seq", "turnId", "messageId", "delta"]
+      "required": ["type", "sessionId", "seq", "item"]
     },
-    "MessageFinal": {
-      "title": "MessageFinal",
+    "ItemUpdated": {
+      "title": "ItemUpdated",
       "type": "object",
       "properties": {
-        "type": {"const": "MessageFinal"},
+        "type": {"const": "ItemUpdated"},
         "sessionId": {"type": "string", "minLength": 1},
         "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "turnId": {"type": "string", "minLength": 1},
-        "messageId": {"type": "string", "minLength": 1},
-        "role": {"$ref": "#/definitions/MessageRole"},
-        "text": {"type": "string"}
+        "item": {"$ref": "items.schema.json"}
       },
-      "required": ["type", "sessionId", "seq", "turnId", "messageId", "role", "text"]
+      "required": ["type", "sessionId", "seq", "item"]
     },
-    "ToolStarted": {
-      "title": "ToolStarted",
+    "ItemDelta": {
+      "title": "ItemDelta",
       "type": "object",
       "properties": {
-        "type": {"const": "ToolStarted"},
+        "type": {"const": "ItemDelta"},
         "sessionId": {"type": "string", "minLength": 1},
         "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "turnId": {"type": "string", "minLength": 1},
-        "toolCallId": {"type": "string", "minLength": 1},
-        "name": {"type": "string", "minLength": 1},
-        "input": {"type": "string"}
+        "itemId": {"type": "string", "minLength": 1},
+        "field": {"type": "string", "enum": ["text", "output", "task", "result"]},
+        "delta": {"type": "string"},
+        "endStatus": {"$ref": "#/definitions/EndStatus"},
+        "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
       },
-      "required": ["type", "sessionId", "seq", "turnId", "toolCallId", "name"]
-    },
-    "ToolFinished": {
-      "title": "ToolFinished",
-      "type": "object",
-      "properties": {
-        "type": {"const": "ToolFinished"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "turnId": {"type": "string", "minLength": 1},
-        "toolCallId": {"type": "string", "minLength": 1},
-        "success": {"type": "boolean"},
-        "output": {"type": "string"}
+      "required": ["type", "sessionId", "seq", "itemId", "field", "delta"],
+      "if": {"properties": {"delta": {"const": ""}}},
+      "then": {"required": ["endStatus"]},
+      "dependencies": {
+        "exitCode": {"required": ["endStatus"], "properties": {"field": {"const": "output"}}}
       },
-      "required": ["type", "sessionId", "seq", "turnId", "toolCallId", "success"]
-    },
-    "ApprovalRequested": {
-      "title": "ApprovalRequested",
-      "type": "object",
-      "properties": {
-        "type": {"const": "ApprovalRequested"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "turnId": {"type": "string", "minLength": 1},
-        "approvalId": {"type": "string", "minLength": 1},
-        "prompt": {"type": "string", "minLength": 1},
-        "toolCallId": {"type": "string", "minLength": 1}
-      },
-      "required": ["type", "sessionId", "seq", "turnId", "approvalId", "prompt"]
-    },
-    "ApprovalDecided": {
-      "title": "ApprovalDecided",
-      "type": "object",
-      "properties": {
-        "type": {"const": "ApprovalDecided"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "approvalId": {"type": "string", "minLength": 1},
-        "decision": {"$ref": "entities.schema.json#/definitions/ApprovalDecision"}
-      },
-      "required": ["type", "sessionId", "seq", "approvalId", "decision"]
-    },
-    "QuestionAsked": {
-      "title": "QuestionAsked",
-      "type": "object",
-      "properties": {
-        "type": {"const": "QuestionAsked"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "turnId": {"type": "string", "minLength": 1},
-        "questionId": {"type": "string", "minLength": 1},
-        "prompt": {"type": "string", "minLength": 1},
-        "options": {
-          "type": "array",
-          "items": {"type": "string", "minLength": 1}
-        }
-      },
-      "required": ["type", "sessionId", "seq", "turnId", "questionId", "prompt"]
-    },
-    "QuestionAnswered": {
-      "title": "QuestionAnswered",
-      "type": "object",
-      "properties": {
-        "type": {"const": "QuestionAnswered"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "questionId": {"type": "string", "minLength": 1},
-        "answer": {"type": "string", "minLength": 1}
-      },
-      "required": ["type", "sessionId", "seq", "questionId", "answer"]
+      "not": {"required": ["endStatus"], "properties": {"field": {"const": "task"}, "endStatus": {"const": "completed"}}}
     },
     "HandoffStarted": {
       "title": "HandoffStarted",
@@ -226,7 +154,9 @@
         "seq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "runId": {"type": "string", "minLength": 1},
         "inputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "outputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "outputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "contextUsedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "contextLimitTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
       },
       "required": ["type", "sessionId", "seq", "runId", "inputTokens", "outputTokens"]
     },
@@ -265,7 +195,6 @@
       },
       "required": ["type", "sessionId", "seq", "originalType"]
     },
-    "EndStatus": {"title": "EndStatus", "type": "string", "enum": ["completed", "cancelled", "failed"]},
-    "MessageRole": {"title": "MessageRole", "type": "string", "enum": ["user", "assistant"]}
+    "EndStatus": {"title": "EndStatus", "type": "string", "enum": ["completed", "cancelled", "failed"]}
   }
 }

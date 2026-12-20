@@ -1,0 +1,10 @@
+{"type":"SessionCreated","sessionId":"s-question","seq":1,"session":{"type":"Session","id":"s-question","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"RunStarted","sessionId":"s-question","seq":2,"run":{"type":"Run","id":"run-question","sessionId":"s-question","runtimeId":"r1","nativeSessionId":"native-run-question","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-question","seq":3,"turn":{"type":"Turn","id":"turn-question","runId":"run-question","text":"准备报告。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-question","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-question","status":"completed","text":"准备报告。"}}
+{"type":"ItemAdded","sessionId":"s-question","seq":5,"item":{"type":"tool","id":"ask1","turnId":"turn-question","status":"running","kind":"other","title":"确认输出格式","rawInput":null,"locations":[],"content":[]}}
+{"type":"ItemAdded","sessionId":"s-question","seq":6,"item":{"type":"question","id":"q1","turnId":"turn-question","status":"pending","parentItemId":"ask1","prompt":"需要哪些内容？","options":[{"id":"summary","label":"摘要","description":"简述执行结果"},{"id":"links","label":"链接"}],"multiSelect":true,"allowFreeText":true,"secret":false}}
+{"type":"ItemUpdated","sessionId":"s-question","seq":7,"item":{"type":"question","id":"q1","turnId":"turn-question","status":"answered","parentItemId":"ask1","prompt":"需要哪些内容？","options":[{"id":"summary","label":"摘要","description":"简述执行结果"},{"id":"links","label":"链接"}],"multiSelect":true,"allowFreeText":true,"secret":false,"answer":{"selected":["summary","links"],"text":"再附上测试命令。"}}}
+{"type":"ItemUpdated","sessionId":"s-question","seq":8,"item":{"type":"tool","id":"ask1","turnId":"turn-question","status":"completed","kind":"other","title":"确认输出格式","rawInput":null,"locations":[],"content":[]}}
+{"type":"TurnEnded","sessionId":"s-question","seq":9,"turnId":"turn-question","status":"completed"}
+{"type":"RunEnded","sessionId":"s-question","seq":10,"runId":"run-question","status":"completed"}

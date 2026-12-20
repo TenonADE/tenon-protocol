@@ -1,0 +1,9 @@
+{"type":"SessionCreated","sessionId":"s-parent","seq":1,"session":{"type":"Session","id":"s-parent","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"RunStarted","sessionId":"s-parent","seq":2,"run":{"type":"Run","id":"run-subagent-parent","sessionId":"s-parent","runtimeId":"r1","nativeSessionId":"native-run-subagent-parent","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-parent","seq":3,"turn":{"type":"Turn","id":"turn-subagent-parent","runId":"run-subagent-parent","text":"请子 agent 核对测试命令。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-parent","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-subagent-parent","status":"completed","text":"请子 agent 核对测试命令。"}}
+{"type":"ItemAdded","sessionId":"s-parent","seq":5,"item":{"type":"subagent","id":"child1","turnId":"turn-subagent-parent","status":"running","childSessionId":"s-child","task":"只读检查 README.md 中的测试命令。\n请返回命令原文和所在行。"}}
+{"type":"ItemUpdated","sessionId":"s-parent","seq":6,"item":{"type":"subagent","id":"child1","turnId":"turn-subagent-parent","status":"completed","childSessionId":"s-child","task":"只读检查 README.md 中的测试命令。\n请返回命令原文和所在行。","result":"第 11 行的测试命令为 `pnpm test`。\n未修改文件。"}}
+{"type":"ItemAdded","sessionId":"s-parent","seq":7,"item":{"type":"agentMessage","id":"m1","turnId":"turn-subagent-parent","status":"completed","text":"子 agent 已确认测试命令。"}}
+{"type":"TurnEnded","sessionId":"s-parent","seq":8,"turnId":"turn-subagent-parent","status":"completed"}
+{"type":"RunEnded","sessionId":"s-parent","seq":9,"runId":"run-subagent-parent","status":"completed"}

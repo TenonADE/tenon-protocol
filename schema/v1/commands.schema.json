@@ -73,7 +73,8 @@
         "type": {"const": "CreateSession"},
         "projectId": {"type": "string", "minLength": 1},
         "runtimeId": {"type": "string", "minLength": 1},
-        "title": {"type": "string", "minLength": 1}
+        "title": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
       "required": ["type", "projectId", "runtimeId"]
     },
@@ -92,7 +93,8 @@
       "properties": {
         "type": {"const": "SendTurn"},
         "sessionId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1}
+        "text": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
       "required": ["type", "sessionId", "text"]
     },
@@ -124,7 +126,7 @@
         "type": {"const": "DecideApproval"},
         "sessionId": {"type": "string", "minLength": 1},
         "approvalId": {"type": "string", "minLength": 1},
-        "decision": {"$ref": "entities.schema.json#/definitions/ApprovalDecision"}
+        "decision": {"$ref": "items.schema.json#/definitions/ApprovalDecision"}
       },
       "required": ["type", "sessionId", "approvalId", "decision"]
     },
@@ -135,7 +137,7 @@
         "type": {"const": "AnswerQuestion"},
         "sessionId": {"type": "string", "minLength": 1},
         "questionId": {"type": "string", "minLength": 1},
-        "answer": {"type": "string", "minLength": 1}
+        "answer": {"$ref": "items.schema.json#/definitions/QuestionAnswer"}
       },
       "required": ["type", "sessionId", "questionId", "answer"]
     },
@@ -302,12 +304,11 @@
           "type": "array",
           "items": {"$ref": "entities.schema.json"}
         },
-        "events": {
-          "type": "array",
-          "items": {"$ref": "events.schema.json"}
-        }
+        "items": {"type": "array", "items": {"$ref": "items.schema.json"}},
+        "usage": {"$ref": "events.schema.json#/definitions/UsageUpdated"},
+        "delegations": {"type": "array", "items": {"$ref": "events.schema.json#/definitions/DelegationStateChanged"}}
       },
-      "required": ["type", "sessionId", "cursor", "entities", "events"]
+      "required": ["type", "sessionId", "cursor", "entities", "items"]
     },
     "Receipt": {
       "title": "Receipt",

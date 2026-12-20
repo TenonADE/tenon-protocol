@@ -42,9 +42,10 @@
         "deviceId": {"type": "string", "minLength": 1},
         "harness": {"type": "string", "minLength": 1},
         "accountId": {"type": "string", "minLength": 1},
+        "models": {"type": "array", "items": {"$ref": "capabilities.schema.json#/definitions/RuntimeModel"}},
         "capabilities": {"$ref": "capabilities.schema.json"}
       },
-      "required": ["type", "id", "deviceId", "harness", "accountId", "capabilities"]
+      "required": ["type", "id", "deviceId", "harness", "accountId", "models", "capabilities"]
     },
     "Session": {
       "title": "Session",
@@ -54,9 +55,20 @@
         "id": {"type": "string", "minLength": 1},
         "projectId": {"type": "string", "minLength": 1},
         "runtimeId": {"type": "string", "minLength": 1},
-        "title": {"type": "string", "minLength": 1}
+        "title": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "enum": ["main", "subagent"]},
+        "readOnly": {"type": "boolean"},
+        "parentSessionId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
-      "required": ["type", "id", "projectId", "runtimeId"]
+      "required": ["type", "id", "projectId", "runtimeId", "kind", "readOnly", "config"],
+      "if": {"properties": {"kind": {"const": "subagent"}}},
+      "then": {
+        "properties": {"readOnly": {"const": true}},
+        "required": ["parentSessionId", "parentItemId"]
+      },
+      "else": {"properties": {"readOnly": {"const": false}, "parentSessionId": false, "parentItemId": false}}
     },
     "Run": {
       "title": "Run",
@@ -66,9 +78,11 @@
         "id": {"type": "string", "minLength": 1},
         "sessionId": {"type": "string", "minLength": 1},
         "runtimeId": {"type": "string", "minLength": 1},
-        "nativeSessionId": {"type": "string", "minLength": 1}
+        "nativeSessionId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ExecutionStatus"},
+        "reason": {"type": "string", "minLength": 1}
       },
-      "required": ["type", "id", "sessionId", "runtimeId", "nativeSessionId"]
+      "required": ["type", "id", "sessionId", "runtimeId", "nativeSessionId", "status"]
     },
     "Turn": {
       "title": "Turn",
@@ -77,11 +91,18 @@
         "type": {"const": "Turn"},
         "id": {"type": "string", "minLength": 1},
         "runId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1}
+        "text": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "status": {"$ref": "#/definitions/ExecutionStatus"},
+        "reason": {"type": "string", "minLength": 1}
       },
-      "required": ["type", "id", "runId", "text"]
+      "required": ["type", "id", "runId", "text", "config", "status"]
     },
-    "ApprovalDecision": {"title": "ApprovalDecision", "type": "string", "enum": ["allow", "deny"]},
+    "ExecutionStatus": {
+      "title": "ExecutionStatus",
+      "type": "string",
+      "enum": ["running", "completed", "failed", "cancelled"]
+    },
     "DelegationState": {
       "title": "DelegationState",
       "type": "string",

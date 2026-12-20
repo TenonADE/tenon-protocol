@@ -8,6 +8,17 @@
       "id": "s1",
       "projectId": "p1",
       "runtimeId": "r1",
+      "kind": "main",
+      "readOnly": false,
+      "config": {
+        "modelId": "demo",
+        "options": {
+          "effort": "high",
+          "fast": false
+        },
+        "permissionMode": "approval-required",
+        "planMode": false
+      },
       "title": "Smoke"
     }
   },
@@ -20,7 +31,8 @@
       "id": "run1",
       "sessionId": "s1",
       "runtimeId": "r1",
-      "nativeSessionId": "native-1"
+      "nativeSessionId": "native-run1",
+      "status": "running"
     }
   },
   {
@@ -31,90 +43,77 @@
       "type": "Turn",
       "id": "t1",
       "runId": "run1",
+      "text": "Read README",
+      "config": {
+        "modelId": "demo",
+        "options": {
+          "effort": "high",
+          "fast": false
+        },
+        "permissionMode": "approval-required",
+        "planMode": true
+      },
+      "status": "running"
+    }
+  },
+  {
+    "type": "ItemAdded",
+    "sessionId": "s1",
+    "seq": 4,
+    "item": {
+      "type": "userMessage",
+      "id": "u1",
+      "turnId": "t1",
+      "status": "completed",
       "text": "Read README"
     }
   },
   {
-    "type": "QuestionAsked",
-    "sessionId": "s1",
-    "seq": 4,
-    "turnId": "t1",
-    "questionId": "q1",
-    "prompt": "Format?",
-    "options": [
-      "Brief",
-      "Full"
-    ]
-  },
-  {
-    "type": "QuestionAnswered",
+    "type": "ItemAdded",
     "sessionId": "s1",
     "seq": 5,
-    "questionId": "q1",
-    "answer": "Brief"
+    "item": {
+      "type": "agentMessage",
+      "id": "m1",
+      "turnId": "t1",
+      "status": "running",
+      "text": ""
+    }
   },
   {
-    "type": "ApprovalRequested",
+    "type": "ItemDelta",
     "sessionId": "s1",
     "seq": 6,
-    "turnId": "t1",
-    "approvalId": "a1",
-    "prompt": "Read README?"
-  },
-  {
-    "type": "ApprovalDecided",
-    "sessionId": "s1",
-    "seq": 7,
-    "approvalId": "a1",
-    "decision": "allow"
-  },
-  {
-    "type": "ToolStarted",
-    "sessionId": "s1",
-    "seq": 8,
-    "turnId": "t1",
-    "toolCallId": "call1",
-    "name": "read",
-    "input": "README.md"
-  },
-  {
-    "type": "ToolFinished",
-    "sessionId": "s1",
-    "seq": 9,
-    "turnId": "t1",
-    "toolCallId": "call1",
-    "success": true,
-    "output": "Tenon"
-  },
-  {
-    "type": "TextDelta",
-    "sessionId": "s1",
-    "seq": 10,
-    "turnId": "t1",
-    "messageId": "m1",
+    "itemId": "m1",
+    "field": "text",
     "delta": "Ten"
   },
   {
-    "type": "MessageFinal",
+    "type": "ItemUpdated",
     "sessionId": "s1",
-    "seq": 11,
-    "turnId": "t1",
-    "messageId": "m1",
-    "role": "assistant",
-    "text": "Tenon"
+    "seq": 7,
+    "item": {
+      "type": "agentMessage",
+      "id": "m1",
+      "turnId": "t1",
+      "status": "completed",
+      "text": "Tenon"
+    }
   },
   {
     "type": "UsageUpdated",
     "sessionId": "s1",
-    "seq": 12,
+    "seq": 8,
     "runId": "run1",
     "inputTokens": 12,
-    "outputTokens": 2
+    "outputTokens": 2,
+    "contextUsedTokens": 14,
+    "contextLimitTokens": 128000
   },
   {
     "type": "DelegationStateChanged",
     "sessionId": "s1",
-    "seq": 13,
+    "seq": 9,
     "delegationId": "del1",
     "revision": 1,
     "state": "queued"
@@ -122,34 +121,34 @@
   {
     "type": "TurnEnded",
     "sessionId": "s1",
-    "seq": 14,
+    "seq": 10,
     "turnId": "t1",
     "status": "completed"
   },
   {
     "type": "HandoffStarted",
     "sessionId": "s1",
-    "seq": 15,
+    "seq": 11,
     "fromRunId": "run1",
     "toRuntimeId": "r2"
   },
   {
     "type": "RunEnded",
     "sessionId": "s1",
-    "seq": 16,
+    "seq": 12,
     "runId": "run1",
     "status": "completed"
   },
   {
     "type": "HandoffCompleted",
     "sessionId": "s1",
-    "seq": 17,
+    "seq": 13,
     "fromRunId": "run1",
     "toRunId": "run2"
   },
   {
     "type": "SnapshotRequired",
     "sessionId": "s1",
-    "seq": 18
+    "seq": 14
   }
 ]

@@ -11,14 +11,36 @@
     "nativeRemoteExec": {"type": "boolean"},
     "permissionRequest": {"type": "boolean"},
     "subSessions": {"type": "boolean"},
-    "usageReport": {"type": "boolean"}
+    "usageReport": {"type": "boolean"},
+    "reasoning": {"type": "boolean"},
+    "plan": {"type": "boolean"},
+    "planMode": {"type": "boolean"},
+    "subagents": {"type": "boolean"},
+    "fork": {"type": "boolean"},
+    "contextCompaction": {"type": "boolean"},
+    "imageInput": {"type": "boolean"},
+    "permissionModes": {
+      "type": "array", "uniqueItems": true,
+      "items": {"$ref": "#/definitions/PermissionMode"}
+    }
   },
-  "required": ["resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport"],
+  "required": [
+    "resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport",
+    "reasoning", "plan", "planMode", "subagents", "fork", "contextCompaction", "imageInput", "permissionModes"
+  ],
   "definitions": {
+    "PermissionMode": {
+      "title": "PermissionMode",
+      "type": "string",
+      "enum": ["approval-required", "auto-accept-edits", "auto", "full-access"]
+    },
     "Capability": {
       "title": "Capability",
       "type": "string",
-      "enum": ["resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport"]
+      "enum": [
+        "resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport",
+        "reasoning", "plan", "planMode", "subagents", "fork", "contextCompaction", "imageInput", "permissionModes"
+      ]
     },
     "UnsupportedCapability": {
       "title": "UnsupportedCapability",
@@ -27,9 +49,77 @@
         "type": {"const": "UnsupportedCapability"},
         "runtimeId": {"type": "string", "minLength": 1},
         "capability": {"$ref": "#/definitions/Capability"},
+        "permissionMode": {"$ref": "#/definitions/PermissionMode"},
         "message": {"type": "string", "minLength": 1}
       },
-      "required": ["type", "runtimeId", "capability"]
+      "required": ["type", "runtimeId", "capability"],
+      "if": {"properties": {"capability": {"const": "permissionModes"}}},
+      "then": {"required": ["permissionMode"]},
+      "else": {"properties": {"permissionMode": false}}
+    },
+    "RuntimeModel": {
+      "title": "RuntimeModel",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "optionDescriptors": {"type": "array", "items": {"$ref": "#/definitions/ModelOptionDescriptor"}}
+      },
+      "required": ["id", "label", "optionDescriptors"]
+    },
+    "ModelOptionDescriptor": {
+      "title": "ModelOptionDescriptor",
+      "oneOf": [
+        {"$ref": "#/definitions/SelectOptionDescriptor"},
+        {"$ref": "#/definitions/BooleanOptionDescriptor"}
+      ]
+    },
+    "SelectOptionDescriptor": {
+      "title": "SelectOptionDescriptor",
+      "type": "object",
+      "properties": {
+        "type": {"const": "select"},
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "options": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/ModelOptionChoice"}},
+        "defaultValue": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "label", "options"]
+    },
+    "ModelOptionChoice": {
+      "title": "ModelOptionChoice",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1}
+      },
+      "required": ["id", "label"]
+    },
+    "BooleanOptionDescriptor": {
+      "title": "BooleanOptionDescriptor",
+      "type": "object",
+      "properties": {
+        "type": {"const": "boolean"},
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "defaultValue": {"type": "boolean"}
+      },
+      "required": ["type", "id", "label"]
+    },
+    "SessionConfig": {
+      "title": "SessionConfig",
+      "type": "object",
+      "properties": {
+        "modelId": {"type": "string", "minLength": 1},
+        "options": {
+          "type": "object",
+          "propertyNames": {"minLength": 1},
+          "additionalProperties": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "boolean"}]}
+        },
+        "permissionMode": {"$ref": "#/definitions/PermissionMode"},
+        "planMode": {"type": "boolean"}
+      },
+      "dependencies": {"options": ["modelId"]}
     }
   }
 }

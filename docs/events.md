@@ -1,0 +1,161 @@
+# 会话事件 v2
+
+一个会话一份只追加的日志。界面按条目首次出现的顺序展示，每个条目只占一个位置。同一个工具从等待审批到运行、结束，始终使用同一个条目 ID。协议定义见 [items](../schema/v1/items.schema.json)、[events](../schema/v1/events.schema.json) 和 [commands](../schema/v1/commands.schema.json)。
+
+## 回放与快照
+
+以 [流式回复](../fixtures/events/streaming.ndjson) 的第 8 至 11 条为例，先创建正在输出的回复，追加两段正文，最后用完整回复收尾。
+
+```jsonl
+{"type":"ItemAdded","sessionId":"s-stream","seq":8,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"running","text":""}}
+{"type":"ItemDelta","sessionId":"s-stream","seq":9,"itemId":"m1","field":"text","delta":"Tenon "}
+{"type":"ItemDelta","sessionId":"s-stream","seq":10,"itemId":"m1","field":"text","delta":"管理跨设备会话。"}
+{"type":"ItemUpdated","sessionId":"s-stream","seq":11,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"completed","text":"Tenon 管理跨设备会话。"}}
+```
+
+1. 按 `(sessionId, seq)` 去重、依序处理，同一会话内用 `item.id` 找条目。`ItemAdded.item` 首次插入，已经结束的条目也可以一次写入。
+2. `ItemUpdated.item` 在原位置**整条替换**，包括正文、内容块、步骤等。没有传回的可选字段消失。`id`、`type`、`turnId` 和 `parentItemId` 保持不变。原生终稿可以修正已发的增量。上例最终只显示一条回复。
+3. `ItemDelta` 只对同会话已存在且 `running` 的 `itemId` 有效。按 `field` 把 `delta` 原样接到末尾，保留空格、换行和 Unicode。可合批相邻的同条目、同字段增量，不能跨越更新或其他事件重排。TS 端在解码和去重后可调用 `applyItemDelta(item, event)`，返回新条目，目标不符会抛错。
+4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。`delegations` 按委派 ID 各存最高 revision 的 `DelegationStateChanged`。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
+5. `SnapshotRequired` 是流控制提示，消耗一份 Credit。应用快照前保留原 cursor。快照超过帧上限时从原 cursor 逐条补推。详见[兼容规则](compatibility.md#请求与流)。
+
+### 增量字段与大输出
+
+| `field` | 目标 | 初值 |
+| --- | --- | --- |
+| `text` | `agentMessage`、`reasoning`、`plan` 的正文 | 空字符串或已收到的前缀 |
+| `output` | `tool.kind = execute` 的命令输出 | `output` |
+| `task` | `subagent` 的完整任务 | 首段任务原文 |
+| `result` | `subagent` 的完整结果 | 没有结果时从空串开始 |
+
+通常用 `ItemUpdated` 写终稿。若重发完整条目会超过 1 MiB，按**编码后的整帧字节数**拆开原文，在最后一个 `ItemDelta` 带 `endStatus`（`completed / failed / cancelled`）直接落终态。末段可带最后一段文字，文字已发完时才允许空 `delta`。`exitCode` 只随 `output` 终态传。任务追加完成不代表子 agent 完成，成功时必须已有结果，用 `result` 收尾。终态和此前增量都要持久化，后续回放不依赖内存缓存。
+
+## 条目字段
+
+`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。压缩、错误、提示可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
+
+| 条目 | 内容 | 状态与约束 |
+| --- | --- | --- |
+| `userMessage` | `text` | `completed`。初始输入和确认送达的引导各写一次 |
+| `agentMessage` | `text` | 一般状态，支持流式回复 |
+| `reasoning` | `text` | 一般状态，只记录 harness 提供的可展示思考 |
+| `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
+| `tool` | `kind`、`title`、`rawInput`、`locations[]`、`content[]`，执行字段见下表 | 一般状态，一个调用一个条目 |
+| `subagent` | `childSessionId`、`task`、`result?` | 一般状态。成功时必须有 `result`，原文不得裁剪 |
+| `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
+| `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
+| `notice` | `text` | `completed`，用于信息提示 |
+| `approval` | `prompt`、`options[]`、`decision?` | `pending / answered / expired`，仅已回答时必带决策 |
+| `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?` | `pending / answered / expired`，仅已回答的非密文问题带答案 |
+
+### 工具与内容块
+
+`kind` 使用 ACP 分类 `read`、`edit`、`delete`、`move`、`search`、`execute`、`think`、`fetch`、`switch_mode`、`other`。标题给人阅读。`rawInput` 保存 JSON 值，包括对象、数组、标量及 `null`，缺少原生输入时用 `null`，不要再序列化成字符串。每个位置有 `path` 和可选的 `line`（从 1 开始）。没有定位或内容时传空数组。
+
+| 位置 | 字段 | 含义 |
+| --- | --- | --- |
+| `tool` 上仅 `execute` 使用 | `command`、`cwd?`、`output`、`exitCode?` | 命令、工作目录、原样累计输出、退出码。初始输出用空串，原生端没给退出码时省略 |
+| `content[].type = markdown` | `text` | 格式化说明和文本结果。避免重复渲染已有的 `output` |
+| `content[].type = diff` | `path`、`oldText?`、`newText?`、`hunks[]`、`additions`、`deletions`、`truncated` | 每个文件一个块。可带整文件前后文本，只有片段时省略整文件字段。没有分段信息时传空数组。增删行计数不含上下文，展示有删减时标明截断 |
+| `content[].type = ref` | `uri`、`mimeType`、`title` | 引用图片、链接等资源。URI 是展示数据，客户端自行检查访问权限 |
+
+每个 `DiffHunk` 包含 `oldStart`、`newStart`、`oldText`、`newText`。起始行从 1 计，按文件顺序排列，彼此不重叠。保留文本原有行尾。新增或删除时空的一侧用空串，文件开头零行范围归一到第 1 行。`truncated` 仅指 diff 展示内容。
+
+### 原生子 agent
+
+普通顶层 Session 为 `kind: "main"`、`readOnly: false`。每个原生子 agent 建一个 `kind: "subagent"`、`readOnly: true` 的 Session，带 `parentSessionId` 和父卡片的 `parentItemId`。父卡片的 `childSessionId` 反向指回子会话。嵌套时取直接父会话。
+
+- 父日志只保存主线和带完整 `task`、`result` 的卡片。子会话单独分配 `seq`，保存工作细节并独立使用快照、订阅和 Credit。打开卡片时按子会话 ID 读取。
+- 原生子会话由 harness 驱动。无独立原生线程 ID 时，`Run.nativeSessionId` 记录承载它的原生会话，另用父工具 ID 区分子任务。daemon 必须拒绝对它单独发起 `SendTurn`、`SteerTurn`、续聊、交接等写入，建议使用 `CommandError.code = ReadOnlySession`。`CreateSession` 只创建普通会话。跨机 `Delegate` 仍按委派和回执处理。
+- 原生任务完成信号可能早于结果正文。先按子线程或工具 ID 取回原文，再写成功终态。无法取得时明确报错，不能用摘要、任务标题或占位符代替原文。
+
+### 审批和问答
+
+先记录工具，再创建挂在工具下的请求。原生回调先到时可先写 `pending` 工具，后续按同一 ID 补全。一个工具可有多个请求，每个请求分配单独的条目 ID。在对应会话中查找待处理条目，TS 可用 `canRespondToItem(item, command)` 检查 ID、种类、状态和允许的回答。daemon 在接受答案时再次核对，原子写入 `ItemUpdated`。请求因撤回、中断、重启而失效时写 `expired`，禁止重复回答。
+
+- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，持久授权仅在原生端提供明确规则且用户选择后执行。用户主动选 `cancel` 记作已回答。
+- `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。
+- `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
+
+## 会话、轮次与能力
+
+`SessionCreated.session` 是初始状态。`RunStarted.run` 和 `TurnStarted.turn` 的 `status` 从 `running` 开始，分别以 `RunEnded`、`TurnEnded` 的 `status`（`completed / failed / cancelled`）和可选 `reason` 更新对应实体。`Turn.text` 保存本轮输入，供驱动执行。时间线只从 `userMessage` 渲染首条消息和引导，避免从 `TurnStarted` 重建第二份气泡。中断时先关闭未完成的条目、将待答请求标记为 `expired`，再结束轮次。`HandoffStarted / HandoffCompleted` 和 `DelegationStateChanged` 继续独立传递。
+
+### 配置随新一轮生效
+
+`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。模型有 `id`、`label`、`optionDescriptors[]`。描述符共享 `id` 和 `label`，`select` 给出非空 `options: [{id,label}]` 和可选的默认选项 ID `defaultValue`，`boolean` 的 `defaultValue` 是可选布尔值。模型、描述符和选项 ID 在各自列表内唯一。无法列出可选模型时提供空列表，仍可用 harness 默认设置。
+
+`CreateSession.config` 和 `SendTurn.config` 共用 `SessionConfig`。示例对应[命令样本](../fixtures/valid/commands.json)和 [Runtime 声明样本](../fixtures/valid/messages.json)。
+
+```json
+{
+  "type": "SendTurn",
+  "sessionId": "s1",
+  "text": "Read README",
+  "config": {
+    "modelId": "demo",
+    "options": { "effort": "high", "fast": false },
+    "permissionMode": "approval-required",
+    "planMode": true
+  }
+}
+```
+
+- 配置只记录显式选择。创建时省略等于 `{}`，沿用 harness 默认值。`SendTurn` 省略配置时沿用 `Session.config`，传入时**整份替换**，`{}` 清空选择。只改一项时客户端带上其余仍要保留的字段。更换模型时不要带旧模型的选项。`options` 要求同时指定 `modelId`，键是描述符 ID，值是选项 ID 或布尔值。
+- daemon 先核对目标 Runtime 和当前原生会话实际能力，再接受配置和输入。成功时在同一事务保存 `Session.config` 和 `TurnStarted.turn.config`，后者也是该轮历史值。订阅者据此更新会话，失败保留旧值。`SteerTurn` 不改运行中的配置。把配置和输入放在一个命令中，可消除先改配置、后发消息之间的竞态，也无需增加一个配置命令或事件。
+- `capabilities.permissionModes` 列出支持的 `approval-required`（需要审批）、`auto-accept-edits`（自动接受编辑）、`auto`（原生自动审批）、`full-access`（完全放开）子集。`planMode` 独立于四档权限。不要用“全部允许”模拟 `auto`，也不要靠客户端记住答案模拟会话级授权。
+- `sessionConfigError(runtime, config)` 检查模型、选项和值、权限列表和计划开关。档位不支持时返回 `UnsupportedCapability`，含 `runtimeId`、`capability: "permissionModes"` 和请求的 `permissionMode`。不支持开启计划模式时报告 `capability: "planMode"`。无效模型和选项返回 `CommandError`，`code` 为 `InvalidSessionConfig`。daemon 通过 `Error.error` 返回错误，不能悄悄改选。
+- 保留原有八个能力位。`reasoning` 表示能推送思考，`plan` 表示推送计划或待办，`planMode` 表示能切换计划模式，`subagents` 表示能呈现原生子 agent，`subSessions` 是一般子会话能力。`fork`、`contextCompaction`、`imageInput` 分别声明派生会话、上下文压缩和图片输入能力。能力声明本身不新增启动命令。
+
+### 用量
+
+`UsageUpdated` 按 `runId` 报告最新 `inputTokens`、`outputTokens`，可带 `contextUsedTokens`、`contextLimitTokens`。同一 Run 后报的计数覆盖前值，客户端不累加各帧。只有原生端提供单次增量时才由驱动在去重后累计。上下文占用是当前值，压缩后可下降，不能用累计输入输出相加推算。未知的上下文数值省略，零用量和未知值有区别。
+
+## 可回放样例
+
+[fixtures/events/](../fixtures/events/) 每行一个 `SessionEvent`，无 `StreamData` 外壳。各文件独立从 `seq = 1` 开始。可逐行 `JSON.parse` 后用 `decodeEvent` 校验，也可以包入 `StreamData.event` 测试传输层。[回放测试](../ts/test/events.test.ts) 演示了断点续传。
+
+| 样例 | 检查点 |
+| --- | --- |
+| [streaming](../fixtures/events/streaming.ndjson) | 先追加思考，再分两段追加回复。更新后各保留一个条目，轮次携带新的模型配置 |
+| [execute](../fixtures/events/execute.ndjson) | 第 6、7 条拼接含换行的输出，第 8 条补齐退出码和报告链接 |
+| [edit](../fixtures/events/edit.ndjson) | README 两处不相邻修改。第一处多一行，第二处起点从 11 移到 12 |
+| [plan](../fixtures/events/plan.ndjson) | 同一个 `plan1` 先运行第一步，再运行第二步，最后两步均完成 |
+| [subagent-parent](../fixtures/events/subagent-parent.ndjson) 和 [subagent-child](../fixtures/events/subagent-child.ndjson) | 用 `child1` 和 `s-child` 双向核对。只有子会话包含读取文件的工具条目 |
+| [approval](../fixtures/events/approval.ndjson) | 读取工具先等待，选择 `allowOnce` 后开始执行。未提供 `allowAlways` |
+| [question](../fixtures/events/question.ndjson) | 同时选择两项并补充文字。命令样本的 `questionId` 对应条目 `q1` |
+| [secret](../fixtures/events/secret.ndjson) | 只允许自填的密文提问，确认回答后只保留状态 |
+| [compaction](../fixtures/events/compaction.ndjson) | 压缩事件记录摘要，使用量从 97000 降到 2600，累计计数仍独立更新 |
+| [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
+
+## 原生事件 → v2 条目
+
+下表给 daemon 驱动提供映射建议。原生事件可能早到、分段或只有终稿。用原生会话、轮次、条目或内容块的组合键关联，Tenon 内核负责分配会话内唯一的条目 ID 和 `seq`。同一原生 ID 第二次出现应更新原条目。没有开始帧时在首个增量前补 `ItemAdded`，只有终稿时可以直接新增终态。审批和回答的状态由内核掌握。
+
+| 来源 | 原生事件或回调 | 建议映射 |
+| --- | --- | --- |
+| Claude Agent SDK | `stream_event` 中 `content_block_delta` 的 `delta.type = text_delta`、`assistant` 的 `text` | 按消息 ID 和块索引创建 `agentMessage`，`delta.text` 追加到 `text`，完整块更新终稿。同一个 message 可能分多帧到达 |
+| Claude | `stream_event` 中 `content_block_delta` 的 `delta.type = thinking_delta`、`assistant` 的 `thinking` | 独立 `reasoning`，追加 `delta.thinking`。只转发可显示内容，跳过签名和被遮蔽的块 |
+| Claude | `assistant` 的 `tool_use` | 按 `block.id` 关联工具。`Read → read`，`Edit / Write → edit`，`Grep / Glob → search`，`Bash → execute`，`WebFetch → fetch`。用 `block.input` 填 `rawInput`，提取路径、命令和可用的工作目录 |
+| Claude | `user` 的 `tool_result` | 按 `tool_use_id` 回到原条目。`is_error` 决定失败，普通文本和资源转 `markdown / ref`，补丁转 `diff`。命令正文进 `output`。不要生成用户气泡 |
+| Claude | `TodoWrite` | 把 `input.todos` 转为同一份 `plan.steps`，`in_progress` 转 `running`。整表替换，用工具 ID 关联结果，避免再显示一份相同的工具正文 |
+| Claude | `Task / Agent`、`parent_tool_use_id` | 取 `input.prompt` 全文建父卡片和只读子会话，登记工具 ID 到子会话的映射。先路由带父 ID 的帧，再处理正文、工具或审批。用最终 `tool_result` 或真实异步完成结果回填 `result`，启动回执不能当作结果 |
+| Claude | `system` 的 `compact_boundary` | 写 `compaction`，取 `compact_metadata.pre_tokens / post_tokens`，能关联到真实压缩摘要时再填 `summary` |
+| Claude | `canUseTool` | 按 `toolUseID` 关联工具，新建 `approval`。将当前回调确实支持的许可操作映射成选项，收到 `DecideApproval` 后回传原生决定 |
+| Claude | `AskUserQuestion` | 在工具下为 `questions[]` 各建一个 `question`，保留题面、选项说明、`multiSelect` 和允许自填的规则。按原生选项还原标签，按完整题面汇总到 `updatedInput.answers` |
+| Claude | `result` | 补齐未收尾的回复。已有 `assistant` 正文时不再重复 `result.result`。从 `usage.input_tokens / output_tokens` 更新用量。失败写 `error`。有排队引导且 `queued_turn_count` 仍为正时继续读取，最后一段才发 `TurnEnded` |
+| Codex app-server | `item/started`、`item/agentMessage/delta`、`item/completed` 的 `agentMessage` | 用 `threadId / turnId / itemId` 关联 `agentMessage`，追加 `delta`，用完成帧的 `text` 校正终稿 |
+| Codex | `reasoning`、`item/reasoning/summaryTextDelta`、`item/reasoning/textDelta` | 按 `summaryIndex / contentIndex` 分段，只选一份可展示的来源，避免摘要和正文重复。完成时按相同来源校正 `reasoning.text` |
+| Codex | `commandExecution`、`item/commandExecution/outputDelta` | `tool.kind = execute`，填 `command / cwd`，分段追加 `output`。终稿优先用 `aggregatedOutput`，没有则保留累计内容。保留 `exitCode`，中断对应 `cancelled` |
+| Codex | `fileChange`、`item/fileChange/patchUpdated`、`turn/diff/updated` | 按工具 ID 和文件路径将 `changes` 规范成 `edit / delete / move` 工具与多段 `diff`。`patchUpdated` 替换该调用的变更。turn diff 是整轮视图，只在缺少细分变更时按轮补一份，不能把同一补丁再算一次 |
+| Codex | `mcpToolCall` | 用服务名和工具名生成标题，`arguments` 保持 JSON。按实际操作分类，不确定时 `other`。结果转 `markdown / ref / diff`，核对 `status` 和 `error` |
+| Codex | `webSearch` | `tool.kind = search`，保留 `query / action`，可打开的结果用 `ref`，说明用 `markdown` |
+| Codex | `turn/plan/updated`、`item/plan/delta`、`plan` | 按轮替换 `plan.steps`，将 `inProgress` 转 `running`。有独立计划正文时按原生条目 ID 追加 `text`，不要把正文作为待办项重复计数 |
+| Codex | `contextCompaction` | 开始和结束更新同一个 `compaction`。只有 ID 时只记状态，不编造摘要和计数 |
+| Codex | `collabAgentToolCall`、`subAgentActivity` | `spawnAgent` 按 `receiverThreadIds` 每个线程建一张父卡片，保留 `prompt`。用 `agentThreadId` 关联活动与子日志，结合 `agentsStates` 和子线程终稿取回完整结果。`wait / sendInput` 不重复建卡。仅有活动通知时先回读原生线程补全任务 |
+| Codex | `item/commandExecution/requestApproval`、`item/fileChange/requestApproval` | `itemId` 定位工具，每次 RPC 独立分配审批 ID。`accept / acceptForSession / decline / cancel` 对应 `allowOnce / allowSession / deny / cancel`。只有具备明确、唯一的持久授权提议（如 `proposedExecpolicyAmendment`）时才提供 `allowAlways`。保留原生请求 ID 等待回传，不阻塞中断 |
+| Codex | `item/tool/requestUserInput` | 一题一个 `question`，保留原生问题 ID 映射，`isOther` 或无选项的文本题允许自填，`isSecret` 对应 `secret`。按题目 ID 组合 `answers`，选项 ID 转回原生标签 |
+| Codex | `thread/tokenUsage/updated` | `tokenUsage.total.inputTokens / outputTokens` 更新累计计数。用 `last.totalTokens` 表示近期上下文占用，`modelContextWindow` 为可选上限。不要将 `total.totalTokens` 当作当前上下文 |
+| Codex | `turn/completed`、`error` | 先收尾未关闭的工具和请求。`interrupted` 转 `cancelled`，明确失败时发 `error` 和失败的 `TurnEnded`。`willRetry` 表示驱动正在重试时，避免过早结束轮次 |
+
+两端的 `SteerTurn` 都要等原生送达凭据再写 `userMessage`。Claude 关联用户消息 UUID，Codex 核对同一线程、同一轮次的 `userMessage.clientId`。单独的 RPC 成功响应只能证明请求已受理。

@@ -1,17 +1,18 @@
 # tenon-protocol
 
-Tenon 的跨端消息以 JSON Schema Draft-07 为准。v1 覆盖单机协议和局域网加密连接，含握手、请求与响应、会话事件流、委派和能力声明。当前只生成 TypeScript，Dart 留到移动端接入时再做。
+Tenon 的跨端消息以 JSON Schema Draft-07 为准。业务协议 v2 直接替换 v1，覆盖握手、请求与响应、条目式会话事件、委派和 Runtime 能力声明。局域网连接格式仍为 v1。当前只生成 TypeScript，Dart 留到移动端接入时再做。
 
 ## 目录
 
 | 路径 | 内容 |
 | --- | --- |
-| `schema/v1/` | `transport` 定义协议消息外层，`connection` 定义 Noise 握手载荷 |
+| `schema/v1/` | 保留原目录名。`transport` 定义消息外层，`items` 和 `events` 定义 v2 会话内容，`connection` 定义 Noise 握手载荷 |
 | `tools/generate.mjs` | 分别从两个入口解析引用，生成或检查类型 |
 | `ts/src/generated/` | 随仓库提交的协议与连接类型 |
 | `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
 | `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
 | `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
+| [docs/events.md](docs/events.md) | 条目、快照、模型和权限配置、原生事件映射及可回放的 [NDJSON 样例](fixtures/events/) |
 | [docs/compatibility.md](docs/compatibility.md) | 版本协商、消息演进、事件续传与委派规则 |
 | [docs/connection.md](docs/connection.md) | 身份、配对链接、mDNS、线上字节格式、拒绝原因与安全边界 |
 
@@ -47,7 +48,13 @@ function handshake(json: string): Welcome | Reject {
 }
 ```
 
-`decodeMessage`、`decodeCommand`、`decodeEntity` 和 `decodeEvent` 接受解析后的 JSON 值。返回 `undefined` 表示应跳过该消息。结构损坏会抛出 `TypeError`，握手区间矛盾会抛出 `RangeError`。未知事件返回保留原序号的 `unknown-event`。
+`decodeMessage`、`decodeCommand`、`decodeEntity`、`decodeItem` 和 `decodeEvent` 接受解析后的 JSON 值。返回 `undefined` 表示应跳过该消息。结构损坏会抛出 `TypeError`，握手区间矛盾会抛出 `RangeError`。未知事件返回保留原序号的 `unknown-event`。
+
+## 会话事件 v2
+
+1. 从 `ListRuntimes` 读取各模型的选项、权限档位和能力。创建会话时可传 `CreateSession.config`，后续用 `SendTurn.config` 在轮次边界整体替换。可用 `sessionConfigError` 核对目标 Runtime。
+2. 按会话和 `seq` 顺序消费。`ItemAdded` 插入条目，`ItemUpdated` 在原位替换，`ItemDelta` 通过 `applyItemDelta` 追加原文。审批和问题也是条目，用 `canRespondToItem` 核对回答。原生子 agent 的工作细节存放在单独的只读子会话。
+3. 从 `Snapshot.items` 和 `entities` 恢复当前状态，用 `Snapshot.cursor` 继续订阅。每条 `StreamData` 消耗一份 Credit。详见[会话事件](docs/events.md)和[兼容规则](docs/compatibility.md)。
 
 ## 局域网直连
 

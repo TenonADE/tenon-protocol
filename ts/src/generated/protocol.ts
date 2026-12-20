@@ -20,7 +20,8 @@ export type Command =
   | Unsubscribe
   | GetSnapshot
   | Delegate;
-export type ApprovalDecision = "allow" | "deny";
+export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type CommandResult =
   | LanStatus
   | PairingOfferResult
@@ -34,29 +35,35 @@ export type CommandResult =
   | Ok
   | Session
   | Turn;
+export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
 export type Entity = Device | Project | Runtime | Session | Run | Turn;
-export type SessionEvent =
-  | SessionCreated
-  | RunStarted
-  | RunEnded
-  | TurnStarted
-  | TurnEnded
-  | TextDelta
-  | MessageFinal
-  | ToolStarted
-  | ToolFinished
-  | ApprovalRequested
-  | ApprovalDecided
-  | QuestionAsked
-  | QuestionAnswered
-  | HandoffStarted
-  | HandoffCompleted
-  | UsageUpdated
-  | SnapshotRequired
-  | DelegationStateChanged
-  | UnknownEvent;
-export type EndStatus = "completed" | "cancelled" | "failed";
-export type MessageRole = "user" | "assistant";
+export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
+export type SessionItem =
+  | UserMessageItem
+  | AgentMessageItem
+  | ReasoningItem
+  | PlanItem
+  | ToolItem
+  | SubagentItem
+  | CompactionItem
+  | ErrorItem
+  | NoticeItem
+  | ApprovalItem
+  | QuestionItem;
+export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
+export type ToolKind =
+  "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | {
+      [k: string]: JsonValue;
+    };
+export type ToolContent = MarkdownContent | DiffContent | RefContent;
+export type RequestStatus = "pending" | "answered" | "expired";
 export type DelegationState =
   "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
 export type ProtocolError = UnsupportedCapability | CommandError;
@@ -68,7 +75,31 @@ export type Capability =
   | "nativeRemoteExec"
   | "permissionRequest"
   | "subSessions"
-  | "usageReport";
+  | "usageReport"
+  | "reasoning"
+  | "plan"
+  | "planMode"
+  | "subagents"
+  | "fork"
+  | "contextCompaction"
+  | "imageInput"
+  | "permissionModes";
+export type SessionEvent =
+  | SessionCreated
+  | RunStarted
+  | RunEnded
+  | TurnStarted
+  | TurnEnded
+  | ItemAdded
+  | ItemUpdated
+  | ItemDelta
+  | HandoffStarted
+  | HandoffCompleted
+  | UsageUpdated
+  | SnapshotRequired
+  | DelegationStateChanged
+  | UnknownEvent;
+export type EndStatus = "completed" | "cancelled" | "failed";
 
 export interface Hello {
   type: "Hello";
@@ -123,6 +154,15 @@ export interface CreateSession {
   projectId: string;
   runtimeId: string;
   title?: string;
+  config?: SessionConfig;
+}
+export interface SessionConfig {
+  modelId?: string;
+  options?: {
+    [k: string]: string | boolean;
+  };
+  permissionMode?: PermissionMode;
+  planMode?: boolean;
 }
 export interface ListSessions {
   type: "ListSessions";
@@ -132,6 +172,7 @@ export interface SendTurn {
   type: "SendTurn";
   sessionId: string;
   text: string;
+  config?: SessionConfig;
 }
 export interface SteerTurn {
   type: "SteerTurn";
@@ -154,7 +195,11 @@ export interface AnswerQuestion {
   type: "AnswerQuestion";
   sessionId: string;
   questionId: string;
-  answer: string;
+  answer: QuestionAnswer;
+}
+export interface QuestionAnswer {
+  selected: string[];
+  text: string;
 }
 export interface Handoff {
   type: "Handoff";
@@ -227,7 +272,33 @@ export interface Runtime {
   deviceId: string;
   harness: string;
   accountId: string;
+  models: RuntimeModel[];
   capabilities: RuntimeCapabilities;
+}
+export interface RuntimeModel {
+  id: string;
+  label: string;
+  optionDescriptors: ModelOptionDescriptor[];
+}
+export interface SelectOptionDescriptor {
+  type: "select";
+  id: string;
+  label: string;
+  /**
+   * @minItems 1
+   */
+  options: [ModelOptionChoice, ...ModelOptionChoice[]];
+  defaultValue?: string;
+}
+export interface ModelOptionChoice {
+  id: string;
+  label: string;
+}
+export interface BooleanOptionDescriptor {
+  type: "boolean";
+  id: string;
+  label: string;
+  defaultValue?: boolean;
 }
 export interface RuntimeCapabilities {
   resume: boolean;
@@ -238,6 +309,14 @@ export interface RuntimeCapabilities {
   permissionRequest: boolean;
   subSessions: boolean;
   usageReport: boolean;
+  reasoning: boolean;
+  plan: boolean;
+  planMode: boolean;
+  subagents: boolean;
+  fork: boolean;
+  contextCompaction: boolean;
+  imageInput: boolean;
+  permissionModes: PermissionMode[];
 }
 export interface ListSessionsResult {
   type: "ListSessionsResult";
@@ -249,6 +328,11 @@ export interface Session {
   projectId: string;
   runtimeId: string;
   title?: string;
+  kind: "main" | "subagent";
+  readOnly: boolean;
+  parentSessionId?: string;
+  parentItemId?: string;
+  config: SessionConfig;
 }
 export interface Subscribed {
   type: "Subscribed";
@@ -259,7 +343,9 @@ export interface Snapshot {
   sessionId: string;
   cursor: number;
   entities: Entity[];
-  events: SessionEvent[];
+  items: SessionItem[];
+  usage?: UsageUpdated;
+  delegations?: DelegationStateChanged[];
 }
 export interface Run {
   type: "Run";
@@ -267,12 +353,222 @@ export interface Run {
   sessionId: string;
   runtimeId: string;
   nativeSessionId: string;
+  status: ExecutionStatus;
+  reason?: string;
 }
 export interface Turn {
   type: "Turn";
   id: string;
   runId: string;
   text: string;
+  config: SessionConfig;
+  status: ExecutionStatus;
+  reason?: string;
+}
+export interface UserMessageItem {
+  type: "userMessage";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: "completed";
+  text: string;
+}
+export interface AgentMessageItem {
+  type: "agentMessage";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  text: string;
+}
+export interface ReasoningItem {
+  type: "reasoning";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  text: string;
+}
+export interface PlanItem {
+  type: "plan";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  text?: string;
+  steps: PlanStep[];
+}
+export interface PlanStep {
+  text: string;
+  status: ItemStatus;
+}
+export interface ToolItem {
+  type: "tool";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  kind: ToolKind;
+  title: string;
+  rawInput: JsonValue;
+  locations: ToolLocation[];
+  content: ToolContent[];
+  command?: string;
+  cwd?: string;
+  output?: string;
+  exitCode?: number;
+}
+export interface ToolLocation {
+  path: string;
+  line?: number;
+}
+export interface MarkdownContent {
+  type: "markdown";
+  text: string;
+}
+export interface DiffContent {
+  type: "diff";
+  path: string;
+  oldText?: string;
+  newText?: string;
+  hunks: DiffHunk[];
+  additions: number;
+  deletions: number;
+  truncated: boolean;
+}
+export interface DiffHunk {
+  oldStart: number;
+  newStart: number;
+  oldText: string;
+  newText: string;
+}
+export interface RefContent {
+  type: "ref";
+  uri: string;
+  mimeType: string;
+  title: string;
+}
+export interface SubagentItem {
+  type: "subagent";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  childSessionId: string;
+  task: string;
+  result?: string;
+}
+export interface CompactionItem {
+  type: "compaction";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  summary?: string;
+  beforeTokens?: number;
+  afterTokens?: number;
+}
+export interface ErrorItem {
+  type: "error";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: "failed";
+  message: string;
+  retryable: boolean;
+}
+export interface NoticeItem {
+  type: "notice";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: "completed";
+  text: string;
+}
+export interface ApprovalItem {
+  type: "approval";
+  id: string;
+  turnId: string;
+  parentItemId: string;
+  status: RequestStatus;
+  prompt: string;
+  /**
+   * @minItems 1
+   */
+  options: [ApprovalDecision, ...ApprovalDecision[]];
+  decision?: ApprovalDecision;
+}
+export interface QuestionItem {
+  type: "question";
+  id: string;
+  turnId: string;
+  parentItemId: string;
+  status: RequestStatus;
+  prompt: string;
+  options: QuestionOption[];
+  multiSelect: boolean;
+  allowFreeText: boolean;
+  secret: boolean;
+  answer?: QuestionAnswer;
+}
+export interface QuestionOption {
+  id: string;
+  label: string;
+  description?: string;
+}
+export interface UsageUpdated {
+  type: "UsageUpdated";
+  sessionId: string;
+  seq: number;
+  runId: string;
+  inputTokens: number;
+  outputTokens: number;
+  contextUsedTokens?: number;
+  contextLimitTokens?: number;
+}
+export interface DelegationStateChanged {
+  type: "DelegationStateChanged";
+  sessionId: string;
+  seq: number;
+  delegationId: string;
+  revision: number;
+  state: DelegationState;
+  report?: string;
+}
+export interface Receipt {
+  type: "Receipt";
+  delegationId: string;
+  revision: number;
+  state: DelegationState;
+}
+export interface Ok {
+  type: "Ok";
+}
+export interface Error {
+  type: "Error";
+  requestId: string;
+  error: ProtocolError;
+}
+export interface UnsupportedCapability {
+  type: "UnsupportedCapability";
+  runtimeId: string;
+  capability: Capability;
+  permissionMode?: PermissionMode;
+  message?: string;
+}
+export interface CommandError {
+  type: "CommandError";
+  code: string;
+  message: string;
+}
+export interface Cancel {
+  type: "Cancel";
+  requestId: string;
+}
+export interface StreamData {
+  type: "StreamData";
+  streamId: string;
+  event: SessionEvent;
 }
 export interface SessionCreated {
   type: "SessionCreated";
@@ -308,72 +604,27 @@ export interface TurnEnded {
   status: EndStatus;
   reason?: string;
 }
-export interface TextDelta {
-  type: "TextDelta";
+export interface ItemAdded {
+  type: "ItemAdded";
   sessionId: string;
   seq: number;
-  turnId: string;
-  messageId: string;
+  item: SessionItem;
+}
+export interface ItemUpdated {
+  type: "ItemUpdated";
+  sessionId: string;
+  seq: number;
+  item: SessionItem;
+}
+export interface ItemDelta {
+  type: "ItemDelta";
+  sessionId: string;
+  seq: number;
+  itemId: string;
+  field: "text" | "output" | "task" | "result";
   delta: string;
-}
-export interface MessageFinal {
-  type: "MessageFinal";
-  sessionId: string;
-  seq: number;
-  turnId: string;
-  messageId: string;
-  role: MessageRole;
-  text: string;
-}
-export interface ToolStarted {
-  type: "ToolStarted";
-  sessionId: string;
-  seq: number;
-  turnId: string;
-  toolCallId: string;
-  name: string;
-  input?: string;
-}
-export interface ToolFinished {
-  type: "ToolFinished";
-  sessionId: string;
-  seq: number;
-  turnId: string;
-  toolCallId: string;
-  success: boolean;
-  output?: string;
-}
-export interface ApprovalRequested {
-  type: "ApprovalRequested";
-  sessionId: string;
-  seq: number;
-  turnId: string;
-  approvalId: string;
-  prompt: string;
-  toolCallId?: string;
-}
-export interface ApprovalDecided {
-  type: "ApprovalDecided";
-  sessionId: string;
-  seq: number;
-  approvalId: string;
-  decision: ApprovalDecision;
-}
-export interface QuestionAsked {
-  type: "QuestionAsked";
-  sessionId: string;
-  seq: number;
-  turnId: string;
-  questionId: string;
-  prompt: string;
-  options?: string[];
-}
-export interface QuestionAnswered {
-  type: "QuestionAnswered";
-  sessionId: string;
-  seq: number;
-  questionId: string;
-  answer: string;
+  endStatus?: EndStatus;
+  exitCode?: number;
 }
 export interface HandoffStarted {
   type: "HandoffStarted";
@@ -389,67 +640,16 @@ export interface HandoffCompleted {
   fromRunId: string;
   toRunId: string;
 }
-export interface UsageUpdated {
-  type: "UsageUpdated";
-  sessionId: string;
-  seq: number;
-  runId: string;
-  inputTokens: number;
-  outputTokens: number;
-}
 export interface SnapshotRequired {
   type: "SnapshotRequired";
   sessionId: string;
   seq: number;
-}
-export interface DelegationStateChanged {
-  type: "DelegationStateChanged";
-  sessionId: string;
-  seq: number;
-  delegationId: string;
-  revision: number;
-  state: DelegationState;
-  report?: string;
 }
 export interface UnknownEvent {
   type: "unknown-event";
   sessionId: string;
   seq: number;
   originalType: string;
-}
-export interface Receipt {
-  type: "Receipt";
-  delegationId: string;
-  revision: number;
-  state: DelegationState;
-}
-export interface Ok {
-  type: "Ok";
-}
-export interface Error {
-  type: "Error";
-  requestId: string;
-  error: ProtocolError;
-}
-export interface UnsupportedCapability {
-  type: "UnsupportedCapability";
-  runtimeId: string;
-  capability: Capability;
-  message?: string;
-}
-export interface CommandError {
-  type: "CommandError";
-  code: string;
-  message: string;
-}
-export interface Cancel {
-  type: "Cancel";
-  requestId: string;
-}
-export interface StreamData {
-  type: "StreamData";
-  streamId: string;
-  event: SessionEvent;
 }
 export interface StreamEnd {
   type: "StreamEnd";

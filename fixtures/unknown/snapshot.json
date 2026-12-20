@@ -11,7 +11,9 @@
         "id": "s1",
         "projectId": "p1",
         "runtimeId": "r1",
-        "title": "Smoke"
+        "kind": "main",
+        "readOnly": false,
+        "config": {}
       },
       {
         "type": "Job",
@@ -22,7 +24,8 @@
         "id": "run1",
         "sessionId": "s1",
         "runtimeId": "r1",
-        "nativeSessionId": "native-1"
+        "nativeSessionId": "native-run1",
+        "status": "running"
       },
       {
         "type": "Task",
@@ -32,23 +35,37 @@
         "type": "Turn",
         "id": "t1",
         "runId": "run1",
-        "text": "Read README"
+        "text": "Read README",
+        "config": {
+          "modelId": "demo",
+          "options": {
+            "effort": "high",
+            "fast": false
+          },
+          "permissionMode": "approval-required",
+          "planMode": true
+        },
+        "status": "running"
       }
     ],
-    "events": [
+    "items": [
       {
-        "type": "UsageUpdated",
-        "sessionId": "s1",
-        "seq": 11,
-        "runId": "run1",
-        "inputTokens": 5,
-        "outputTokens": 1
+        "type": "userMessage",
+        "id": "u1",
+        "turnId": "t1",
+        "status": "completed",
+        "text": "Read README"
       },
       {
-        "type": "ReasoningDelta",
-        "sessionId": "s1",
-        "seq": 12,
-        "delta": "..."
+        "type": "FutureItem",
+        "id": "future"
+      },
+      {
+        "type": "agentMessage",
+        "id": "m1",
+        "turnId": "t1",
+        "status": "completed",
+        "text": "Tenon"
       }
     ]
   }

@@ -456,6 +456,7 @@ export interface SubagentItem {
   status: ItemStatus;
   childSessionId: string;
   task: string;
+  reason?: string;
   result?: string;
 }
 export interface CompactionItem {

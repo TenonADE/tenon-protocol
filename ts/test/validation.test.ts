@@ -37,6 +37,9 @@ describe("条目约束", () => {
     ], additions: 1, deletions: 0, truncated: false }] },
     { type: "subagent", status: "completed", task: "Read", childSessionId: "sub" },
     { type: "subagent", status: "running", task: "Read" },
+    { type: "subagent", status: "running", task: "", childSessionId: "sub", reason: "Unavailable" },
+    { type: "subagent", status: "failed", task: "", childSessionId: "sub" },
+    { type: "subagent", status: "completed", task: "", childSessionId: "sub", result: "OK" },
     { type: "compaction", status: "completed", afterTokens: -1 },
     { type: "error", status: "failed", message: "bad" },
     { type: "notice", status: "completed", text: "" },
@@ -69,6 +72,11 @@ describe("条目约束", () => {
       expect(decodeItem({ ...item, content: [{ type: "Future" }] })).toStrictEqual(item);
     },
   );
+
+  it("回读失败时允许明确标记任务缺失，原因与结果原文分开", () => {
+    const item = { ...base, type: "subagent", status: "failed", task: "", childSessionId: "sub", reason: "任务原文不可用" };
+    expect(decodeItem(item)).toEqual(item);
+  });
 
   it("拒绝空增量和非法用量", () => {
     expect(() => decodeEvent({ ...event, type: "ItemDelta", itemId: "i", field: "text", delta: "" })).toThrow();

@@ -41,7 +41,7 @@
 | `reasoning` | `text` | 一般状态，只记录 harness 提供的可展示思考 |
 | `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
 | `tool` | `kind`、`title`、`rawInput`、`locations[]`、`content[]`，执行字段见下表 | 一般状态，一个调用一个条目 |
-| `subagent` | `childSessionId`、`task`、`result?` | 一般状态。成功时必须有 `result`，原文不得裁剪 |
+| `subagent` | `childSessionId`、`task`、`result?`、`reason?` | 一般状态。成功时必须有 `result`，原文不得裁剪。只有 `failed` 且给出 `reason` 时才允许空任务 |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
@@ -67,7 +67,7 @@
 
 - 父日志只保存主线和带完整 `task`、`result` 的卡片。子会话单独分配 `seq`，保存工作细节并独立使用快照、订阅和 Credit。打开卡片时按子会话 ID 读取。
 - 原生子会话由 harness 驱动。无独立原生线程 ID 时，`Run.nativeSessionId` 记录承载它的原生会话，另用父工具 ID 区分子任务。daemon 必须拒绝对它单独发起 `SendTurn`、`SteerTurn`、续聊、交接等写入，建议使用 `CommandError.code = ReadOnlySession`。`CreateSession` 只创建普通会话。跨机 `Delegate` 仍按委派和回执处理。
-- 原生任务完成信号可能早于结果正文。先按子线程或工具 ID 取回原文，再写成功终态。无法取得时明确报错，不能用摘要、任务标题或占位符代替原文。
+- 原生任务完成信号可能早于结果正文。先按子线程或工具 ID 取回原文，再写成功终态。回读原生历史仍无法取得时，卡片标为 `failed`，用 `reason` 写明原因。缺任务时传 `task: ""`，缺结果时省略 `result`，不能用摘要、任务标题或占位符代替原文。
 
 ### 审批和问答
 

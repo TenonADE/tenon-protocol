@@ -196,12 +196,17 @@
         "parentItemId": {"type": "string", "minLength": 1},
         "status": {"$ref": "#/definitions/ItemStatus"},
         "childSessionId": {"type": "string", "minLength": 1},
-        "task": {"type": "string", "minLength": 1},
+        "task": {"type": "string"},
+        "reason": {"type": "string", "minLength": 1},
         "result": {"type": "string"}
       },
       "required": ["type", "id", "turnId", "status", "childSessionId", "task"],
       "if": {"properties": {"status": {"const": "completed"}}},
-      "then": {"required": ["result"]}
+      "then": {"properties": {"task": {"type": "string", "minLength": 1}}, "required": ["result"]},
+      "else": {
+        "if": {"properties": {"task": {"const": ""}}},
+        "then": {"properties": {"status": {"const": "failed"}}, "required": ["reason"]}
+      }
     },
     "CompactionItem": {
       "title": "CompactionItem",

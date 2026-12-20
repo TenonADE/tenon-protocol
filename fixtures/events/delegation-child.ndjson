@@ -1,4 +1,4 @@
-{"type":"SessionCreated","sessionId":"s-worker","seq":1,"session":{"type":"Session","id":"s-worker","projectId":"p1","runtimeId":"r2","kind":"main","readOnly":false,"config":{"permissionMode":"auto"},"delegatedFrom":{"sessionId":"s-root","delegationId":"d1"},"title":"核对 README 中的测试命令。"}}
+{"type":"SessionCreated","sessionId":"s-worker","seq":1,"session":{"type":"Session","id":"s-worker","projectId":"p1","runtimeId":"r2","kind":"main","readOnly":false,"config":{"permissionMode":"auto"},"delegatedFrom":{"sessionId":"s-root","delegationId":"d1"},"title":"核对 README 中的测试命令。","canDelegate":false,"unattended":true}}
 {"type":"RunStarted","sessionId":"s-worker","seq":2,"run":{"type":"Run","id":"run-child","sessionId":"s-worker","runtimeId":"r2","nativeSessionId":"native-run-child","status":"running"}}
 {"type":"TurnStarted","sessionId":"s-worker","seq":3,"turn":{"type":"Turn","id":"c1","runId":"run-child","text":"核对 README 中的测试命令。\n保留命令原文。","config":{"permissionMode":"auto"},"status":"running"}}
 {"type":"ItemAdded","sessionId":"s-worker","seq":4,"item":{"type":"userMessage","id":"u-c1","turnId":"c1","status":"completed","text":"核对 README 中的测试命令。\n保留命令原文。"}}

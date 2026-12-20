@@ -1,0 +1,14 @@
+{"type":"Request","requestId":"get","command":{"type":"GetGlobalDelegationTools"}}
+{"type":"Response","requestId":"get","result":{"type":"GlobalDelegationTools","enabled":true}}
+{"type":"Request","requestId":"off","command":{"type":"SetGlobalDelegationTools","enabled":false}}
+{"type":"Response","requestId":"off","result":{"type":"GlobalDelegationTools","enabled":false}}
+{"type":"Request","requestId":"inject","command":{"type":"GetSessionInjections","sessionId":"s-mcp"}}
+{"type":"Response","requestId":"inject","result":{"type":"SessionInjections","sessionId":"s-mcp","sessionDelegationTools":true,"globalDelegationTools":false,"delegationToolsEnabled":false,"estimated":true,"items":[],"totalEstimatedTokens":0}}
+{"type":"Request","requestId":"on","command":{"type":"SetUnattended","sessionId":"s-mcp","enabled":true}}
+{"type":"Response","requestId":"on","result":{"type":"Session","id":"s-mcp","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"unattended":true}}
+{"type":"Request","requestId":"form","command":{"type":"AnswerQuestion","sessionId":"s-mcp","questionId":"form","answer":{"selected":["accept"],"text":"","mcpContent":{"title":"汇总","count":2,"share":false,"scale":0,"format":"pdf","parts":["summary","data"]}}}}
+{"type":"Response","requestId":"form","result":{"type":"Ok"}}
+{"type":"Request","requestId":"url","command":{"type":"AnswerQuestion","sessionId":"s-mcp","questionId":"url","answer":{"selected":["decline"],"text":""}}}
+{"type":"Response","requestId":"url","result":{"type":"Ok"}}
+{"type":"Request","requestId":"restore","command":{"type":"SetUnattended","sessionId":"s-mcp","enabled":false}}
+{"type":"Response","requestId":"restore","result":{"type":"Session","id":"s-mcp","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"unattended":false}}

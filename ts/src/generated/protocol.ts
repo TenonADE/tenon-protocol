@@ -9,7 +9,13 @@ export type Command =
   | RevokeTrustedClient
   | ListProjects
   | ListRuntimes
+  | RefreshRuntime
+  | RefreshQuota
+  | CheckRuntimeUpdate
+  | UpdateRuntime
   | CreateSession
+  | ForkSession
+  | SetUnattended
   | ListSessions
   | SendTurn
   | SteerTurn
@@ -26,9 +32,12 @@ export type Command =
   | CancelDelegation
   | GetDelegationTree
   | SetDelegationTools
+  | GetGlobalDelegationTools
+  | SetGlobalDelegationTools
   | GetSessionInjections;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+export type McpFormValue = string | number | boolean | string[];
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type CommandResult =
   | LanStatus
@@ -36,6 +45,8 @@ export type CommandResult =
   | ListTrustedClientsResult
   | ListProjectsResult
   | ListRuntimesResult
+  | Runtime
+  | RuntimeUpdateInfo
   | ListSessionsResult
   | Subscribed
   | Snapshot
@@ -43,9 +54,23 @@ export type CommandResult =
   | DelegationTree
   | HistoryPage
   | SessionInjections
+  | GlobalDelegationTools
   | Ok
   | Session
   | Turn;
+export type Runtime = {
+  type: "Runtime";
+  id: string;
+  deviceId: string;
+  harness: string;
+  accountId: string;
+  discoveryStatus?: "discovering" | "ready" | "failed" | "not-installed" | "not-logged-in";
+  cliVersion?: string;
+  quota?: QuotaSnapshot;
+  discoveryError?: string;
+  models: RuntimeModel[];
+  capabilities: RuntimeCapabilities;
+};
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
@@ -56,6 +81,7 @@ export type Delegation = {
   parentSessionId: string;
   childSessionId?: string;
   depth: number;
+  canDelegate?: boolean;
   deviceId: string;
   runtimeId: string;
   projectId: string;
@@ -95,7 +121,23 @@ export type JsonValue =
     };
 export type ToolContent = MarkdownContent | DiffContent | RefContent;
 export type EndStatus = "completed" | "cancelled" | "failed";
+export type ApprovalItem = {
+  type: "approval";
+  id: string;
+  turnId: string;
+  parentItemId: string;
+  status: RequestStatus;
+  prompt: string;
+  /**
+   * @minItems 1
+   */
+  options: [ApprovalDecision, ...ApprovalDecision[]];
+  decision?: ApprovalDecision;
+  decidedBy?: "user" | "unattended";
+  mcpServerName?: string;
+};
 export type RequestStatus = "pending" | "answered" | "expired";
+export type McpElicitation = McpForm | McpUrl;
 export type ProtocolError = UnsupportedCapability | CommandError;
 export type Capability =
   | "resume"
@@ -106,6 +148,10 @@ export type Capability =
   | "permissionRequest"
   | "subSessions"
   | "usageReport"
+  | "quotaReport"
+  | "refreshQuota"
+  | "checkCliUpdate"
+  | "updateCli"
   | "reasoning"
   | "plan"
   | "planMode"
@@ -116,6 +162,7 @@ export type Capability =
   | "permissionModes";
 export type SessionEvent =
   | SessionCreated
+  | UnattendedChanged
   | RunStarted
   | RunEnded
   | TurnStarted
@@ -181,10 +228,29 @@ export interface ListRuntimes {
   type: "ListRuntimes";
   subscribe?: boolean;
 }
+export interface RefreshRuntime {
+  type: "RefreshRuntime";
+  runtimeId: string;
+}
+export interface RefreshQuota {
+  type: "RefreshQuota";
+  runtimeId: string;
+}
+export interface CheckRuntimeUpdate {
+  type: "CheckRuntimeUpdate";
+  runtimeId: string;
+}
+export interface UpdateRuntime {
+  type: "UpdateRuntime";
+  runtimeId: string;
+}
 export interface CreateSession {
   type: "CreateSession";
-  projectId: string;
+  projectId?: string;
   runtimeId: string;
+  canDelegate?: boolean;
+  delegationTools?: boolean;
+  unattended?: boolean;
   title?: string;
   config?: SessionConfig;
 }
@@ -195,6 +261,22 @@ export interface SessionConfig {
   };
   permissionMode?: PermissionMode;
   planMode?: boolean;
+}
+export interface ForkSession {
+  type: "ForkSession";
+  sessionId: string;
+  at: ForkPoint;
+  title?: string;
+  replayBudgetTokens?: number;
+}
+export interface ForkPoint {
+  kind: "turn" | "item";
+  id: string;
+}
+export interface SetUnattended {
+  type: "SetUnattended";
+  sessionId: string;
+  enabled: boolean;
 }
 export interface ListSessions {
   type: "ListSessions";
@@ -236,6 +318,9 @@ export interface AnswerQuestion {
 export interface QuestionAnswer {
   selected: string[];
   text: string;
+  mcpContent?: {
+    [k: string]: McpFormValue;
+  };
 }
 export interface Handoff {
   type: "Handoff";
@@ -266,6 +351,7 @@ export interface Delegate {
   sessionId: string;
   delegationId: string;
   targetRuntimeId: string;
+  canDelegate: boolean;
   targetDeviceId?: string;
   projectId?: string;
   task: string;
@@ -284,6 +370,13 @@ export interface GetDelegationTree {
 export interface SetDelegationTools {
   type: "SetDelegationTools";
   sessionId: string;
+  enabled: boolean;
+}
+export interface GetGlobalDelegationTools {
+  type: "GetGlobalDelegationTools";
+}
+export interface SetGlobalDelegationTools {
+  type: "SetGlobalDelegationTools";
   enabled: boolean;
 }
 export interface GetSessionInjections {
@@ -321,6 +414,7 @@ export interface ListProjectsResult {
 }
 export interface Project {
   type: "Project";
+  kind?: "project" | "scratch";
   id: string;
   deviceId: string;
   name: string;
@@ -330,16 +424,19 @@ export interface ListRuntimesResult {
   type: "ListRuntimesResult";
   runtimes: Runtime[];
 }
-export interface Runtime {
-  type: "Runtime";
+export interface QuotaSnapshot {
+  windows: QuotaWindow[];
+}
+export interface QuotaWindow {
   id: string;
-  deviceId: string;
-  harness: string;
-  accountId: string;
-  discoveryStatus?: "discovering" | "ready" | "failed";
-  discoveryError?: string;
-  models: RuntimeModel[];
-  capabilities: RuntimeCapabilities;
+  label: string;
+  durationMinutes?: number;
+  usedRatio?: number;
+  remaining?: number;
+  unit?: string;
+  resetsAt?: number;
+  source: "response" | "query";
+  updatedAt: number;
 }
 export interface RuntimeModel {
   id: string;
@@ -375,6 +472,10 @@ export interface RuntimeCapabilities {
   permissionRequest: boolean;
   subSessions: boolean;
   usageReport: boolean;
+  quotaReport?: boolean;
+  refreshQuota?: boolean;
+  checkCliUpdate?: boolean;
+  updateCli?: boolean;
   reasoning: boolean;
   plan: boolean;
   planMode: boolean;
@@ -384,6 +485,15 @@ export interface RuntimeCapabilities {
   imageInput: boolean;
   defaultPermissionMode?: PermissionMode;
   permissionModes: PermissionMode[];
+}
+export interface RuntimeUpdateInfo {
+  type: "RuntimeUpdateInfo";
+  runtimeId: string;
+  currentVersion: string;
+  latestVersion: string;
+  canUpdate: boolean;
+  method: "native" | "manual";
+  instructions?: string;
 }
 export interface ListSessionsResult {
   type: "ListSessionsResult";
@@ -397,15 +507,26 @@ export interface Session {
   title?: string;
   kind: "main" | "subagent";
   readOnly: boolean;
+  canDelegate: boolean;
+  unattended?: boolean;
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
+  forkedFrom?: ForkedFrom;
   config: SessionConfig;
 }
 export interface DelegatedFrom {
   sessionId: string;
   delegationId: string;
   deviceId?: string;
+}
+export interface ForkedFrom {
+  sessionId: string;
+  at: ForkPoint;
+  throughSeq: number;
+  method: "native" | "replay";
+  replayedTokens: number;
+  replayBudgetTokens?: number;
 }
 export interface Subscribed {
   type: "Subscribed";
@@ -436,7 +557,19 @@ export interface Turn {
   text: string;
   config: SessionConfig;
   status: ExecutionStatus;
+  error?: TurnError;
   reason?: string;
+}
+export interface TurnError {
+  kind:
+    | "quota_exhausted"
+    | "rate_limited"
+    | "authentication_failed"
+    | "model_not_found"
+    | "overloaded"
+    | "transport"
+    | "other";
+  retryAt?: number;
 }
 export interface UserMessageItem {
   type: "userMessage";
@@ -593,19 +726,6 @@ export interface NoticeItem {
   status: "completed";
   text: string;
 }
-export interface ApprovalItem {
-  type: "approval";
-  id: string;
-  turnId: string;
-  parentItemId: string;
-  status: RequestStatus;
-  prompt: string;
-  /**
-   * @minItems 1
-   */
-  options: [ApprovalDecision, ...ApprovalDecision[]];
-  decision?: ApprovalDecision;
-}
 export interface QuestionItem {
   type: "question";
   id: string;
@@ -617,12 +737,41 @@ export interface QuestionItem {
   multiSelect: boolean;
   allowFreeText: boolean;
   secret: boolean;
+  elicitation?: McpElicitation;
   answer?: QuestionAnswer;
 }
 export interface QuestionOption {
   id: string;
   label: string;
   description?: string;
+}
+export interface McpForm {
+  type: "form";
+  serverName: string;
+  fields: {
+    [k: string]: McpFormField;
+  };
+}
+export interface McpFormField {
+  kind: "string" | "number" | "integer" | "boolean" | "select" | "multiSelect";
+  label: string;
+  description?: string;
+  required?: boolean;
+  /**
+   * @minItems 1
+   */
+  options?: [QuestionOption, ...QuestionOption[]];
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
+}
+export interface McpUrl {
+  type: "url";
+  serverName: string;
+  url: string;
 }
 export interface UsageUpdated {
   type: "UsageUpdated";
@@ -656,6 +805,8 @@ export interface SessionInjections {
   type: "SessionInjections";
   sessionId: string;
   delegationToolsEnabled: boolean;
+  sessionDelegationTools?: boolean;
+  globalDelegationTools?: boolean;
   estimated: true;
   items: Injection[];
   totalEstimatedTokens: number;
@@ -665,6 +816,10 @@ export interface Injection {
   source: string;
   name: string;
   estimatedTokens: number;
+}
+export interface GlobalDelegationTools {
+  type: "GlobalDelegationTools";
+  enabled: boolean;
 }
 export interface Ok {
   type: "Ok";
@@ -705,6 +860,12 @@ export interface SessionCreated {
   seq: number;
   session: Session;
 }
+export interface UnattendedChanged {
+  type: "UnattendedChanged";
+  sessionId: string;
+  seq: number;
+  enabled: boolean;
+}
 export interface RunStarted {
   type: "RunStarted";
   sessionId: string;
@@ -731,6 +892,7 @@ export interface TurnEnded {
   seq: number;
   turnId: string;
   status: EndStatus;
+  error?: TurnError;
   reason?: string;
 }
 export interface ItemAdded {

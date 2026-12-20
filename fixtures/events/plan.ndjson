@@ -1,4 +1,4 @@
-{"type":"SessionCreated","sessionId":"s-plan","seq":1,"session":{"type":"Session","id":"s-plan","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{"planMode":true}}}
+{"type":"SessionCreated","sessionId":"s-plan","seq":1,"session":{"type":"Session","id":"s-plan","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{"planMode":true},"canDelegate":true}}
 {"type":"RunStarted","sessionId":"s-plan","seq":2,"run":{"type":"Run","id":"run-plan","sessionId":"s-plan","runtimeId":"r1","nativeSessionId":"native-run-plan","status":"running"}}
 {"type":"TurnStarted","sessionId":"s-plan","seq":3,"turn":{"type":"Turn","id":"turn-plan","runId":"run-plan","text":"核对开发流程。","config":{"planMode":true},"status":"running"}}
 {"type":"ItemAdded","sessionId":"s-plan","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-plan","status":"completed","text":"核对开发流程。"}}

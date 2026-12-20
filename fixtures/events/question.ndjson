@@ -1,4 +1,4 @@
-{"type":"SessionCreated","sessionId":"s-question","seq":1,"session":{"type":"Session","id":"s-question","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"SessionCreated","sessionId":"s-question","seq":1,"session":{"type":"Session","id":"s-question","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{},"canDelegate":true}}
 {"type":"RunStarted","sessionId":"s-question","seq":2,"run":{"type":"Run","id":"run-question","sessionId":"s-question","runtimeId":"r1","nativeSessionId":"native-run-question","status":"running"}}
 {"type":"TurnStarted","sessionId":"s-question","seq":3,"turn":{"type":"Turn","id":"turn-question","runId":"run-question","text":"准备报告。","config":{},"status":"running"}}
 {"type":"ItemAdded","sessionId":"s-question","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-question","status":"completed","text":"准备报告。"}}

@@ -1,0 +1,8 @@
+{"type":"SessionCreated","sessionId":"s-quota","seq":1,"session":{"type":"Session","id":"s-quota","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{}}}
+{"type":"RunStarted","sessionId":"s-quota","seq":2,"run":{"type":"Run","id":"run-s-quota","sessionId":"s-quota","runtimeId":"r1","nativeSessionId":"native-s-quota","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-quota","seq":3,"turn":{"type":"Turn","id":"turn-s-quota","runId":"run-s-quota","text":"继续核对。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-quota","seq":4,"item":{"type":"userMessage","id":"u","turnId":"turn-s-quota","status":"completed","text":"继续核对。"}}
+{"type":"ItemAdded","sessionId":"s-quota","seq":5,"item":{"type":"notice","id":"retry","turnId":"turn-s-quota","status":"completed","text":"原生端将在 2 秒后第 1 次重试。"}}
+{"type":"ItemAdded","sessionId":"s-quota","seq":6,"item":{"type":"error","id":"error","turnId":"turn-s-quota","status":"failed","message":"Weekly limit reached","retryable":true}}
+{"type":"TurnEnded","sessionId":"s-quota","seq":7,"turnId":"turn-s-quota","status":"failed","reason":"Weekly limit reached","error":{"kind":"quota_exhausted","retryAt":1800604800000}}
+{"type":"RunEnded","sessionId":"s-quota","seq":8,"runId":"run-s-quota","status":"failed","reason":"Weekly limit reached"}

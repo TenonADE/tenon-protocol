@@ -100,7 +100,8 @@
       "permissionMode": "auto",
       "modelId": "demo"
     },
-    "notification": "after_turn"
+    "notification": "after_turn",
+    "canDelegate": false
   },
   {
     "type": "CancelDelegation",
@@ -127,5 +128,58 @@
   {
     "type": "ReadHistory",
     "sessionId": "s1"
+  },
+  {
+    "type": "CreateSession",
+    "runtimeId": "r1",
+    "canDelegate": false,
+    "delegationTools": false,
+    "unattended": true
+  },
+  {
+    "type": "SetUnattended",
+    "sessionId": "s1",
+    "enabled": true
+  },
+  {
+    "type": "GetGlobalDelegationTools"
+  },
+  {
+    "type": "SetGlobalDelegationTools",
+    "enabled": false
+  },
+  {
+    "type": "ForkSession",
+    "sessionId": "s1",
+    "at": {
+      "kind": "turn",
+      "id": "t1"
+    }
+  },
+  {
+    "type": "ForkSession",
+    "sessionId": "s1",
+    "at": {
+      "kind": "item",
+      "id": "m1"
+    },
+    "title": "分叉",
+    "replayBudgetTokens": 8000
+  },
+  {
+    "type": "RefreshRuntime",
+    "runtimeId": "r1"
+  },
+  {
+    "type": "RefreshQuota",
+    "runtimeId": "r1"
+  },
+  {
+    "type": "CheckRuntimeUpdate",
+    "runtimeId": "r1"
+  },
+  {
+    "type": "UpdateRuntime",
+    "runtimeId": "r1"
   }
 ]

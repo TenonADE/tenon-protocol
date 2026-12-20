@@ -1,8 +1,8 @@
-{"type":"Request","requestId":"start","command":{"type":"Delegate","sessionId":"s-root","delegationId":"d1","targetRuntimeId":"r2","task":"核对 README 中的测试命令。\n保留命令原文。"}}
-{"type":"Response","requestId":"start","result":{"type":"Delegation","id":"d1","rootSessionId":"s-root","parentSessionId":"s-root","depth":1,"deviceId":"dev1","runtimeId":"r2","projectId":"p1","state":"queued","revision":0,"permissionMode":"auto"}}
-{"type":"Request","requestId":"retry","command":{"type":"Delegate","sessionId":"s-root","delegationId":"d1","targetRuntimeId":"r2","task":"核对 README 中的测试命令。\n保留命令原文。"}}
-{"type":"Response","requestId":"retry","result":{"type":"Delegation","id":"d1","rootSessionId":"s-root","parentSessionId":"s-root","childSessionId":"s-worker","depth":1,"deviceId":"dev1","runtimeId":"r2","projectId":"p1","state":"running","revision":0,"permissionMode":"auto"}}
+{"type":"Request","requestId":"start","command":{"type":"Delegate","sessionId":"s-root","delegationId":"d1","targetRuntimeId":"r2","task":"核对 README 中的测试命令。\n保留命令原文。","canDelegate":false}}
+{"type":"Response","requestId":"start","result":{"type":"Delegation","id":"d1","rootSessionId":"s-root","parentSessionId":"s-root","depth":1,"deviceId":"dev1","runtimeId":"r2","projectId":"p1","state":"queued","revision":0,"permissionMode":"auto","canDelegate":false}}
+{"type":"Request","requestId":"retry","command":{"type":"Delegate","sessionId":"s-root","delegationId":"d1","targetRuntimeId":"r2","task":"核对 README 中的测试命令。\n保留命令原文。","canDelegate":false}}
+{"type":"Response","requestId":"retry","result":{"type":"Delegation","id":"d1","rootSessionId":"s-root","parentSessionId":"s-root","childSessionId":"s-worker","depth":1,"deviceId":"dev1","runtimeId":"r2","projectId":"p1","state":"running","revision":0,"permissionMode":"auto","canDelegate":false}}
 {"type":"Request","requestId":"follow","command":{"type":"SendTurn","sessionId":"s-worker","text":"再查一下构建命令。"}}
 {"type":"Response","requestId":"follow","result":{"type":"Turn","id":"c2","runId":"run-child","text":"再查一下构建命令。","config":{"permissionMode":"auto"},"status":"running"}}
-{"type":"Request","requestId":"steer","command":{"type":"Delegate","sessionId":"s-steer","delegationId":"d2","targetRuntimeId":"r2","task":"检查链接。","notification":"steer"}}
-{"type":"Response","requestId":"steer","result":{"type":"Delegation","id":"d2","rootSessionId":"s-steer","parentSessionId":"s-steer","depth":1,"deviceId":"dev1","runtimeId":"r2","projectId":"p1","state":"queued","revision":0}}
+{"type":"Request","requestId":"steer","command":{"type":"Delegate","sessionId":"s-steer","delegationId":"d2","targetRuntimeId":"r2","task":"检查链接。","notification":"steer","canDelegate":false}}
+{"type":"Response","requestId":"steer","result":{"type":"Delegation","id":"d2","rootSessionId":"s-steer","parentSessionId":"s-steer","depth":1,"deviceId":"dev1","runtimeId":"r2","projectId":"p1","state":"queued","revision":0,"canDelegate":false}}

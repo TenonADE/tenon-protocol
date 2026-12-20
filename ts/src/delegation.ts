@@ -36,23 +36,32 @@ export function resolveDelegate(command: Delegate, parent: Session, target?: Run
   return {
     ...command,
     projectId: command.projectId ?? parent.projectId,
+    unattended: parent.unattended ?? false,
     notification: command.notification ?? "after_turn",
     config: { ...(useDefault ? {} : { permissionMode: "auto" as const }), ...command.config },
   } as const;
 }
 
-// path 来自 daemon 保存的链接，从根到发起会话（含）。根发起时长度为 1。
+// 两级开关都只能收起工具，不能授权。回读工具单独计算。
+export function delegationToolsEnabled(
+  session: Pick<Session, "canDelegate" | "readOnly">, globalEnabled = true, sessionEnabled = true,
+): boolean {
+  return !session.readOnly && session.canDelegate && globalEnabled && sessionEnabled;
+}
+
+// path 来自 daemon 保存的链接，从根到发起会话（含）。长度就是下一层的深度。
 export function delegationPathError(
-  path: readonly string[], childSessionId?: string, maxDepth = 2,
+  path: readonly string[], canDelegate: boolean, childSessionId?: string,
 ): CommandError | undefined {
-  if (!path.length || !Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 3) {
-    throw new RangeError("Invalid delegation path or depth limit");
+  if (!path.length) throw new RangeError("Empty delegation path");
+  if (canDelegate !== true) {
+    return { type: "CommandError", code: "DelegationNotAllowed", message: "Session cannot delegate" };
   }
   if ((childSessionId !== undefined && path.includes(childSessionId)) || new Set(path).size !== path.length) {
     return { type: "CommandError", code: "DelegationCycle", message: "Cannot delegate to an ancestor or self" };
   }
-  if (path.length > maxDepth) {
-    return { type: "CommandError", code: "DelegationDepthExceeded", message: `Delegation depth limit is ${maxDepth}` };
+  if (path.length > 5) {
+    return { type: "CommandError", code: "DelegationDepthExceeded", message: "Delegation depth limit is 5" };
   }
 }
 
@@ -65,6 +74,7 @@ export function checkDelegation({ rootSessionId, parentSessionId, childSessionId
 
 export function checkDelegationTree({ rootSessionId, delegations }: DelegationTree, wire: { childSessionId?: string }[]) {
   const depths = new Map([[rootSessionId, 0]]);
+  const leaves = new Set<string>();
   const keys = new Set<string>();
   for (const delegation of delegations) {
     checkDelegation(delegation);
@@ -75,11 +85,13 @@ export function checkDelegationTree({ rootSessionId, delegations }: DelegationTr
     if (childSessionId) {
       if (depths.has(childSessionId)) throw new TypeError("Duplicate delegated session");
       depths.set(childSessionId, depth);
+      if (delegation.canDelegate === false) leaves.add(childSessionId);
     }
   }
   // 上级可能因陌生状态被跳过，只对线上确实出现过的节点放宽检查。
   const unfiltered = wire.length === delegations.length ? undefined : new Set(wire.map(node => node.childSessionId));
   for (const { parentSessionId, depth } of delegations) {
+    if (leaves.has(parentSessionId)) throw new TypeError("Delegation without permission");
     if (!depths.has(parentSessionId) && unfiltered?.has(parentSessionId)) continue;
     if (depths.get(parentSessionId) !== depth - 1) throw new TypeError("Invalid delegation depth");
   }

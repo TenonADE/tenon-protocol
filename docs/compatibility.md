@@ -1,6 +1,6 @@
-# 业务协议 v3 兼容规则
+# 业务协议 v4 兼容规则
 
-业务协议只协商 **v3**。原 v2 的 `Delegate` 要求 `targetSessionId`，返回 `Receipt`。现在要求 `targetRuntimeId`，新开会话并返回 `Delegation`。旧读端无法理解新响应，新读端也不能按原意执行旧请求。删除 `DelegationStateChanged`、`HandoffStarted`、`HandoffCompleted` 和 `Snapshot.delegations` 后，单靠旧事件无法恢复新条目。按下文的演进规则升号。项目尚未发布，旧端同步升级，不提供双读或迁移。
+业务协议只协商 **v4**。v3 的 `Delegate` 缺少必填的子会话授权 `canDelegate`，无法推断发起方的选择。v4 的 `Session` 也必须返回实际授权，`CreateSession` 可省略项目。按下文的演进规则升号。项目尚未发布，旧端同步升级，不提供双读或迁移。字段、状态和执行边界见 [v4 契约](v4.md)。
 
 会话沿用[事件 v2 的条目模型](events.md)，连接格式继续使用 v1。`schema/v1/` 是物理目录名，保留它以稳定引用和包内路径。两者都不决定业务协商版本。
 
@@ -10,7 +10,7 @@
 
 本机 Unix socket 直接从 `Hello` 开始。局域网先按[连接层 v1](connection.md)认证身份，`ClientHello.versions` 复用相同的协议版本区间，交集为空时返回 `ConnectionReject` 且 `reason` 为 `version`。认证成功后仍在加密通道内完成以下握手。
 
-1. 客户端在 `Hello.versions` 里给出支持的闭区间 `{ min, max }`。版本号必须是正的安全整数，且 `min <= max`。当前实现支持 `[3, 3]`。
+1. 客户端在 `Hello.versions` 里给出支持的闭区间 `{ min, max }`。版本号必须是正的安全整数，且 `min <= max`。当前实现支持 `[4, 4]`。
 2. daemon 的下界和客户端的下界取较大值，上界取较小值。若下界大于上界，返回带本方区间和原因的 `Reject`，停止本次连接。交集非空就把交集上界写进 `Welcome.version`，同时返回 daemon 的完整区间。
 3. 客户端用自己发送的区间和返回的区间重新计算，验证所选版本。双方确认前不发业务消息。区间非法或选择不一致时终止握手。单条 `Welcome` 的解码只能核对 daemon 自己声明的范围。
 
@@ -19,7 +19,7 @@
 ## 演进与解码
 
 - 配对链接、mDNS TXT 的 `v` 和握手前缀的版本标记描述连接格式，独立于上层协议版本。改变握手、密钥派生或记录布局需要新的连接格式版本。连接载荷复用 Schema 和 Ajv 校验，忽略新增字段。未知握手标签、拒绝原因、错误方向和无效格式都终止连接，不能跳过认证或回退到明文。
-- v3 的现有必填字段是基线。后续新增字段都可选，缺省时维持原行为。保留旧字段的读取能力，不把可选改为必填，不收窄取值范围，不改变既有字段含义。破坏兼容的改动需要新的协议版本。
+- v4 的现有必填字段是基线。后续新增字段都可选，缺省时维持原行为。保留旧字段的读取能力，不把可选改为必填，不收窄取值范围，不改变既有字段含义。破坏兼容的改动需要新的协议版本。
 - 对象联合用 `oneOf`，各分支在 `definitions` 中命名并提供 `title`，以必填的 `type.const` 区分。同一联合内标签唯一，旧标签不能改作他用。标量的固定取值用 `enum`。
 - 未声明的字段在各层都忽略。遇到陌生的非空字符串标签或枚举值时，跳过最近一层列表中的对应项，保留其他项和顺序。若没有列表可隔离这一项，丢弃整条消息。错型、缺失、空标签或已知分支缺少必填值都属于格式错误。
 - **会话事件是例外**。不认识事件名，或遇到使整条事件无法解读的新条目类型、枚举值时，读端生成 `{ type: "unknown-event", originalType, sessionId, seq }`，保留外层事件名和序号，丢弃未识别的载荷。仍须校验会话和序号，已知事件的格式错误必须拒绝。发送方使用真实事件名。快照的 `items` 列表跳过未知条目，保留水位。工具的 `rawInput` 是原始 JSON，内部字段和标签原样保留。
@@ -33,13 +33,17 @@
 | --- | --- |
 | GetLanStatus / CreatePairingOffer / ListTrustedClients | LanStatus / PairingOfferResult / ListTrustedClientsResult |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
-| CreateSession / SendTurn | Session / Turn |
+| RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |
+| CheckRuntimeUpdate | RuntimeUpdateInfo |
+| CreateSession / ForkSession / SetUnattended | Session |
+| SendTurn | Turn |
 | SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / GetDelegationTree | Delegation / DelegationTree |
 | CancelDelegation / CancelSession / Handoff | Ok |
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |
+| GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
 
 - `ListRuntimes` 立即返回当前目录。传 `subscribe: true` 同时订阅本连接的变更，先收列表，再收 `RuntimeUpdated.runtime`，按 ID 替换整个 Runtime。同一连接重复订阅只推一次，传 `false` 取消，省略则保持订阅状态。断线后重新请求列表并订阅。此类通知无需会话，不记日志、不消耗 Credit，写入受阻时可合并同一 Runtime 的更新。
 - 每个会话独立分配从 1 开始、严格递增的安全整数 `seq`。事件由 `(sessionId, seq)` 唯一标识。消费端按会话去重，按顺序处理后保存 cursor。占位事件同样推进该会话的 cursor。

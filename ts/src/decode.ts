@@ -7,7 +7,7 @@ import items from "../../schema/v1/items.schema.json" with { type: "json" };
 import transport from "../../schema/v1/transport.schema.json" with { type: "json" };
 import type { Command, Entity, Message, SessionEvent, SessionItem } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, delegationItemStatus } from "./delegation.js";
-import { isValidQuestionAnswer } from "./validation.js";
+import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
 import { checkRange } from "./version.js";
 
 // 这里只读取定位分支和字段所需的关键字。先由 Ajv 校验结构，再核对跨字段关系。
@@ -17,6 +17,7 @@ type Schema = {
   oneOf?: { $ref: string }[];
   anyOf?: Schema[]; // JSON 原始输入和选项值由 Ajv 直接校验，保留所有键。
   properties?: Record<string, Schema>;
+  additionalProperties?: Schema;
   items?: Schema;
   const?: string | boolean;
   enum?: string[];
@@ -61,6 +62,16 @@ function project(value: unknown, schema: Schema, doc: Document): unknown {
     return skip;
   }
 
+  // 表单是按原生字段名索引的对象。保留键，未知字段类型使整份表单不可答。
+  if (schema.additionalProperties?.$ref) {
+    const fields: [string, unknown][] = [];
+    for (const [key, field] of Object.entries(input)) {
+      const item = project(field, schema.additionalProperties, doc);
+      if (item === skip) return skip;
+      fields.push([key, item]);
+    }
+    return Object.fromEntries(fields);
+  }
   if (!schema.properties) return value;
   const tag = schema.properties.type?.const;
   if (tag && typeof input.type === "string" && input.type && input.type !== tag) return skip;
@@ -93,8 +104,20 @@ function checkEntity(entity: Entity) {
   if (entity.type === "Session" && entity.delegatedFrom?.sessionId === entity.id) {
     throw new TypeError("Self-delegated session");
   }
+  if (entity.type === "Session" && entity.forkedFrom) {
+    const { sessionId, replayBudgetTokens, replayedTokens } = entity.forkedFrom;
+    if (sessionId === entity.id || (replayBudgetTokens !== undefined && replayedTokens > replayBudgetTokens)) {
+      throw new TypeError("Invalid fork source or replay budget");
+    }
+  }
   if (entity.type === "Delegation") checkDelegation(entity);
   if (entity.type !== "Runtime") return;
+  if (entity.quota) {
+    const { quotaReport, refreshQuota } = entity.capabilities;
+    checkIds(entity.quota.windows);
+    if ((!quotaReport && !refreshQuota) || entity.quota.windows.some(window =>
+      window.source === "query" ? !refreshQuota : !quotaReport)) throw new TypeError("Unsupported quota source");
+  }
   checkIds(entity.models);
   for (const model of entity.models) {
     checkIds(model.optionDescriptors);
@@ -126,11 +149,29 @@ function checkItem(item: SessionItem, sessionId?: string) {
     || (item.replayBudgetTokens !== undefined && item.replayedTokens > item.replayBudgetTokens))) {
     throw new TypeError("Invalid handoff target or replay budget");
   }
-  if (item.type === "approval" && item.decision && !item.options.includes(item.decision)) {
-    throw new TypeError("Decision not offered by approval");
+  if (item.type === "approval" && item.decision) {
+    if (!item.options.includes(item.decision)) throw new TypeError("Decision not offered by approval");
+    if (item.decidedBy === "unattended" && item.decision !== unattendedDecision(item.options)) {
+      throw new TypeError("Invalid unattended approval");
+    }
   }
   if (item.type === "question") {
     checkIds(item.options);
+    if (item.elicitation?.type === "url") {
+      const target = new URL(item.elicitation.url);
+      if (target.username || target.password) throw new TypeError("Unexpected credentials in elicitation URL");
+    }
+    if (item.elicitation?.type === "form") {
+      for (const field of Object.values(item.elicitation.fields)) {
+        if (field.options) checkIds(field.options);
+        if ((field.minimum !== undefined && field.maximum !== undefined && field.minimum > field.maximum)
+          || (field.minLength !== undefined && field.maxLength !== undefined && field.minLength > field.maxLength)
+          || (field.options && field.minItems !== undefined
+            && field.minItems > Math.min(field.maxItems ?? Infinity, field.options.length))) {
+          throw new TypeError("Invalid form field bounds");
+        }
+      }
+    }
     if (item.answer && !isValidQuestionAnswer(item, item.answer)) {
       throw new TypeError("Answer does not match question");
     }
@@ -162,13 +203,19 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "Response") {
     const { result } = message;
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
-    if (result.type === "Session" || result.type === "Delegation") checkEntity(result);
+    if (result.type === "Session" || result.type === "Delegation" || result.type === "Runtime") checkEntity(result);
+    if (result.type === "RuntimeUpdateInfo" && result.canUpdate && result.currentVersion === result.latestVersion) {
+      throw new TypeError("Runtime already up to date");
+    }
     if (result.type === "ListSessionsResult") result.sessions.forEach(checkEntity);
     if (result.type === "DelegationTree") {
       const wire = input as { result: { delegations: { childSessionId?: string }[] } };
       checkDelegationTree(result, wire.result.delegations);
     }
     if (result.type === "SessionInjections") {
+      if (result.delegationToolsEnabled && (result.globalDelegationTools === false || result.sessionDelegationTools === false)) {
+        throw new TypeError("Delegation tools disabled");
+      }
       const total = result.items.reduce((sum, item) => sum + item.estimatedTokens, 0);
       if (result.totalEstimatedTokens !== total) throw new TypeError("Injection total mismatch");
     }

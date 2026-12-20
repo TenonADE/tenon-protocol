@@ -1,30 +1,13 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { exchange, log } from "./fixtures.js";
 import messages from "../../fixtures/valid/messages.json" with { type: "json" };
 import {
   applyItemDelta, canTransitionDelegation, decodeCommand, decodeEntity, decodeEvent, decodeItem, decodeMessage,
-  delegationPathError, resolveDelegate, sessionConfigError,
+  delegationPathError, delegationToolsEnabled, PROTOCOL_VERSIONS, resolveDelegate, sessionConfigError,
 } from "../src/index.js";
 import type {
   Delegate, DelegationItem, DelegationTree, Message, Runtime, Session, SessionEvent,
 } from "../src/index.js";
-
-function log<T>(name: string): T[] {
-  const file = new URL(`../../fixtures/events/${name}.ndjson`, import.meta.url);
-  return readFileSync(file, "utf8").trimEnd().split("\n").map(line => JSON.parse(line));
-}
-
-function exchange(name: string) {
-  const frames = log<Message>(`exchanges/${name}`);
-  const pending = new Set<string>();
-  for (const frame of frames) {
-    expect(decodeMessage(frame)).toStrictEqual(frame);
-    if (frame.type === "Request") pending.add(frame.requestId);
-    if (frame.type === "Response" || frame.type === "Error") expect(pending.delete(frame.requestId)).toBe(true);
-  }
-  expect(pending.size).toBe(0);
-  return frames;
-}
 
 function cards(events: SessionEvent[]): DelegationItem[] {
   return events.flatMap(event => "item" in event && event.item.type === "delegation" ? [event.item] : []);
@@ -46,10 +29,14 @@ describe("从委派到多轮回执", () => {
     expect(queued).toMatchObject({ result: cards(parent)[0].delegation });
     expect(running).toMatchObject({ result: cards(parent)[2].delegation });
     const resolved = resolveDelegate(command, parent[0].session);
-    expect(resolved).toMatchObject({ projectId: "p1", notification: "after_turn", config: { permissionMode: "auto" } });
+    expect(resolved).toMatchObject({
+      projectId: "p1", notification: "after_turn", config: { permissionMode: "auto" }, canDelegate: false, unattended: true,
+    });
+    expect(completed.delegation.canDelegate).toBe(command.canDelegate);
     expect(child[0]).toMatchObject({ session: {
       id: completed.delegation.childSessionId, projectId: resolved.projectId, runtimeId: command.targetRuntimeId,
       kind: "main", readOnly: false, config: resolved.config, title: command.task.split("\n")[0],
+      canDelegate: resolved.canDelegate, unattended: resolved.unattended,
       delegatedFrom: { sessionId: command.sessionId, delegationId: command.delegationId },
     } });
     expect(child[2]).toMatchObject({ turn: { text: command.task } });
@@ -58,8 +45,12 @@ describe("从委派到多轮回执", () => {
 
   it("不支持 auto 时缺省走原生默认档，显式指定仍校验，保留委派与回执的实际档位", () => {
     const runtime = messages.find(m => m.result?.type === "ListRuntimesResult")!.result!.runtimes![0] as Runtime;
-    const session = { type: "Session", id: "s", projectId: "p", runtimeId: "r", kind: "main", readOnly: false, config: {} } as const;
-    const command: Delegate = { type: "Delegate", sessionId: "s", targetRuntimeId: runtime.id, delegationId: "d", task: "核对" };
+    const session = {
+      type: "Session", id: "s", projectId: "p", runtimeId: "r", kind: "main", readOnly: false, canDelegate: true, config: {},
+    } as const;
+    const command: Delegate = {
+      type: "Delegate", sessionId: "s", targetRuntimeId: runtime.id, delegationId: "d", task: "核对", canDelegate: true,
+    };
     expect(resolveDelegate({ ...command, config: { modelId: "demo" } }, session, runtime).config)
       .toEqual({ modelId: "demo" });
     const resolved = resolveDelegate({ ...command, config: { modelId: "demo", permissionMode: "auto" } }, session, runtime);
@@ -68,7 +59,7 @@ describe("从委派到多轮回执", () => {
       type: "UnsupportedCapability", runtimeId: runtime.id, capability: "permissionModes", permissionMode: "auto",
     });
     const explicit = { ...command, projectId: "p2", notification: "none", config: { permissionMode: "approval-required" } } as const;
-    expect(resolveDelegate(explicit, session)).toEqual(explicit);
+    expect(resolveDelegate(explicit, session)).toEqual({ ...explicit, unattended: false });
     expect(() => resolveDelegate(command, { ...session, id: "other" })).toThrow(TypeError);
     const card = { ...completed, delegation: { ...completed.delegation, permissionMode: "approval-required" },
       receipt: { ...completed.receipt, permissionMode: "runtime-default" } };
@@ -78,7 +69,7 @@ describe("从委派到多轮回执", () => {
   });
 
   it("本机 MCP 绑定会话和 Run，单次回读能确定订阅水位", () => {
-    const hello = { type: "Hello", versions: { min: 3, max: 3 }, mcp: { sessionId: "s", runId: "r" } };
+    const hello = { type: "Hello", versions: PROTOCOL_VERSIONS, mcp: { sessionId: "s", runId: "r" } };
     expect(decodeMessage(hello)).toEqual(hello);
     expect(() => decodeMessage({ ...hello, mcp: { runId: "r" } })).toThrow(TypeError);
     expect(response({ type: "Subscribed", streamId: "a", highWater: 51 })).toMatchObject({ result: { highWater: 51 } });
@@ -118,14 +109,30 @@ describe("从委派到多轮回执", () => {
 });
 
 describe("委派树与取消", () => {
-  it("第三层默认拒绝，可调至三层，任何层都不能派回自己或祖先", () => {
-    const path = ["root", "build-session", "test-session"];
-    expect(delegationPathError(path.slice(0, 2), path[2])).toBeUndefined();
-    expect(delegationPathError(path)).toMatchObject({ code: "DelegationDepthExceeded" });
-    expect(delegationPathError(path, "new", 3)).toBeUndefined();
-    expect(delegationPathError([...path, "new"], "fourth", 3)).toMatchObject({ code: "DelegationDepthExceeded" });
-    for (const id of path) expect(delegationPathError(path, id, 3)).toMatchObject({ code: "DelegationCycle" });
-    for (const limit of [0, 1.5, 4]) expect(() => delegationPathError(path, "new", limit)).toThrow(RangeError);
+  it("逐层检查发起授权，最多五层，禁止派回自己或任意祖先", () => {
+    const path = ["root", "one", "two", "three", "four", "five"];
+    for (let depth = 1; depth <= 5; depth++) {
+      const parents = path.slice(0, depth);
+      expect(delegationPathError(parents, true)).toBeUndefined();
+      expect(delegationPathError(parents, true, path[depth])).toBeUndefined();
+      expect(delegationPathError(parents, false)).toMatchObject({ code: "DelegationNotAllowed" });
+      for (const id of parents) expect(delegationPathError(parents, true, id)).toMatchObject({ code: "DelegationCycle" });
+    }
+    expect(delegationPathError(path, true)).toMatchObject({ code: "DelegationDepthExceeded" });
+    expect(delegationPathError(["root", "one", "root"], true)).toMatchObject({ code: "DelegationCycle" });
+    expect(() => delegationPathError([], true)).toThrow(RangeError);
+  });
+
+  it("树和单条记录的硬上限一致，不能从未授权节点继续派发", () => {
+    const [, result, , failure] = exchange("depth");
+    if (result.type !== "Response" || result.result.type !== "DelegationTree") throw new Error("缺少五层委派树");
+    const tree = result.result;
+    const { delegations } = tree;
+    const path = [tree.rootSessionId, ...delegations.map(d => d.childSessionId!)];
+    expect(failure).toMatchObject({ error: delegationPathError(path, true) });
+    expect(() => decodeEntity({ ...delegations[4], depth: 6 })).toThrow(TypeError);
+    delegations[2].canDelegate = false;
+    expect(() => response(tree)).toThrow(TypeError);
   });
 
   it("根会话取消后两层依次收尾，不上送孙级正文，none 不回执", () => {
@@ -136,7 +143,7 @@ describe("委派树与取消", () => {
       { depth: 2, parentSessionId: "build-session", childSessionId: "test-session", state: "running", revision: 0 },
     ]);
     expect(frames.find(f => f.type === "Error")).toMatchObject({
-      requestId: "deep", error: delegationPathError(["root", "build-session", "test-session"], "lint"),
+      requestId: "deep", error: delegationPathError(["root", "build-session", "test-session"], false),
     });
     const stop = frames.findIndex(f => f.type === "Request" && f.command.type === "CancelSession");
     expect(stop).toBeGreaterThan(0);
@@ -171,7 +178,7 @@ describe("委派树与取消", () => {
 describe("委派数据校验", () => {
   it("会话链接只能指向另一会话，原生只读子会话不能冒充委派", () => {
     const session: Session = {
-      type: "Session", id: "s", kind: "main", readOnly: false, projectId: "p", runtimeId: "r", config: {},
+      type: "Session", id: "s", kind: "main", readOnly: false, canDelegate: false, projectId: "p", runtimeId: "r", config: {},
       delegatedFrom: { sessionId: "parent", delegationId: "d", deviceId: "dev2" },
     };
     expect(decodeEntity(session)).toEqual(session);
@@ -185,7 +192,11 @@ describe("委派数据校验", () => {
   });
 
   it("委派需要幂等键、目标 Runtime 和任务，配置与创建会话共用规则", () => {
-    const command = { type: "Delegate", sessionId: "p", delegationId: "d", targetRuntimeId: "r", task: "检查" };
+    const command = { type: "Delegate", sessionId: "p", delegationId: "d", targetRuntimeId: "r", task: "检查", canDelegate: false };
+    expect(decodeCommand(command)).toStrictEqual(command);
+    expect(decodeCommand({ ...command, unattended: true, maxDepth: 9, targetSessionId: "root" })).toStrictEqual(command);
+    expect(decodeCommand({ type: "SendTurn", sessionId: "p", text: "hi", config: { canDelegate: true, unattended: true } }))
+      .toStrictEqual({ type: "SendTurn", sessionId: "p", text: "hi", config: {} });
     for (const fields of [
       { delegationId: "" }, { targetRuntimeId: "" }, { task: "" }, { config: { options: {} } }, { notification: true },
     ]) expect(() => decodeCommand({ ...command, ...fields })).toThrow(TypeError);
@@ -243,7 +254,7 @@ describe("委派数据校验", () => {
     const unknown = { ...initial, state: "unknown" };
     expect(decodeEntity(unknown)).toEqual(unknown);
     for (const change of [
-      { depth: 0 }, { depth: 4 }, { depth: 2 }, { state: "queued" }, { state: "reported" }, { state: "completed" },
+      { depth: 0 }, { depth: 6 }, { depth: 2 }, { state: "queued" }, { state: "reported" }, { state: "completed" },
       { state: "accepted", revision: 1 }, { state: "running", childSessionId: undefined },
       { state: "unknown", revision: 1, childSessionId: undefined },
     ]) expect(() => decodeEntity({ ...initial, ...change })).toThrow(TypeError);
@@ -251,6 +262,15 @@ describe("委派数据校验", () => {
 });
 
 describe("交接与注入量", () => {
+  it("注入默认随授权，用户的全局和单会话开关都不能提权", () => {
+    const session = { canDelegate: true, readOnly: false };
+    expect(delegationToolsEnabled(session)).toBe(true);
+    expect(delegationToolsEnabled(session, false, true)).toBe(false);
+    expect(delegationToolsEnabled(session, true, false)).toBe(false);
+    expect(delegationToolsEnabled({ ...session, canDelegate: false }, true, true)).toBe(false);
+    expect(delegationToolsEnabled({ ...session, readOnly: true })).toBe(false);
+  });
+
   it("原生续接沿用线程，回放创建新线程，省略的主线可用游标回读", () => {
     const events = log<SessionEvent>("handoff");
     const runs = events.flatMap(e => e.type === "RunStarted" ? [e.run] : []);
@@ -293,6 +313,7 @@ describe("交接与注入量", () => {
     expect(results[4].items[0].name).toBe("read_history");
     for (const change of [
       { estimated: false }, { totalEstimatedTokens: 303 }, { delegationToolsEnabled: undefined },
+      { globalDelegationTools: false }, { sessionDelegationTools: false },
       { items: results[2].items.map(item => ({ ...item, source: "" })) },
       { items: results[2].items.map(item => ({ ...item, estimatedTokens: -1 })) },
     ]) expect(() => response({ ...results[2], ...change })).toThrow(TypeError);

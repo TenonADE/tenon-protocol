@@ -9,7 +9,13 @@
     {"$ref": "#/definitions/RevokeTrustedClient"},
     {"$ref": "#/definitions/ListProjects"},
     {"$ref": "#/definitions/ListRuntimes"},
+    {"$ref": "#/definitions/RefreshRuntime"},
+    {"$ref": "#/definitions/RefreshQuota"},
+    {"$ref": "#/definitions/CheckRuntimeUpdate"},
+    {"$ref": "#/definitions/UpdateRuntime"},
     {"$ref": "#/definitions/CreateSession"},
+    {"$ref": "#/definitions/ForkSession"},
+    {"$ref": "#/definitions/SetUnattended"},
     {"$ref": "#/definitions/ListSessions"},
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/SteerTurn"},
@@ -26,6 +32,8 @@
     {"$ref": "#/definitions/CancelDelegation"},
     {"$ref": "#/definitions/GetDelegationTree"},
     {"$ref": "#/definitions/SetDelegationTools"},
+    {"$ref": "#/definitions/GetGlobalDelegationTools"},
+    {"$ref": "#/definitions/SetGlobalDelegationTools"},
     {"$ref": "#/definitions/GetSessionInjections"}
   ],
   "definitions": {
@@ -73,6 +81,42 @@
       },
       "required": ["type"]
     },
+    "RefreshRuntime": {
+      "title": "RefreshRuntime",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RefreshRuntime"},
+        "runtimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "runtimeId"]
+    },
+    "RefreshQuota": {
+      "title": "RefreshQuota",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RefreshQuota"},
+        "runtimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "runtimeId"]
+    },
+    "CheckRuntimeUpdate": {
+      "title": "CheckRuntimeUpdate",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CheckRuntimeUpdate"},
+        "runtimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "runtimeId"]
+    },
+    "UpdateRuntime": {
+      "title": "UpdateRuntime",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateRuntime"},
+        "runtimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "runtimeId"]
+    },
     "CreateSession": {
       "title": "CreateSession",
       "type": "object",
@@ -80,10 +124,35 @@
         "type": {"const": "CreateSession"},
         "projectId": {"type": "string", "minLength": 1},
         "runtimeId": {"type": "string", "minLength": 1},
+        "canDelegate": {"type": "boolean", "default": true},
+        "delegationTools": {"type": "boolean", "default": true},
+        "unattended": {"type": "boolean", "default": false},
         "title": {"type": "string", "minLength": 1},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
-      "required": ["type", "projectId", "runtimeId"]
+      "required": ["type", "runtimeId"]
+    },
+    "ForkSession": {
+      "title": "ForkSession",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ForkSession"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "at": {"$ref": "entities.schema.json#/definitions/ForkPoint"},
+        "title": {"type": "string", "minLength": 1},
+        "replayBudgetTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "default": 16000}
+      },
+      "required": ["type", "sessionId", "at"]
+    },
+    "SetUnattended": {
+      "title": "SetUnattended",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetUnattended"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "sessionId", "enabled"]
     },
     "ListSessions": {
       "title": "ListSessions",
@@ -214,13 +283,14 @@
         "sessionId": {"type": "string", "minLength": 1},
         "delegationId": {"type": "string", "minLength": 1},
         "targetRuntimeId": {"type": "string", "minLength": 1},
+        "canDelegate": {"type": "boolean"},
         "targetDeviceId": {"type": "string", "minLength": 1},
         "projectId": {"type": "string", "minLength": 1},
         "task": {"type": "string", "minLength": 1},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"}
       },
-      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "task"]
+      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"]
     },
     "CancelDelegation": {
       "title": "CancelDelegation",
@@ -251,6 +321,21 @@
       },
       "required": ["type", "sessionId", "enabled"]
     },
+    "GetGlobalDelegationTools": {
+      "title": "GetGlobalDelegationTools",
+      "type": "object",
+      "properties": {"type": {"const": "GetGlobalDelegationTools"}},
+      "required": ["type"]
+    },
+    "SetGlobalDelegationTools": {
+      "title": "SetGlobalDelegationTools",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetGlobalDelegationTools"},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "enabled"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -268,6 +353,8 @@
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
         {"$ref": "#/definitions/ListRuntimesResult"},
+        {"$ref": "entities.schema.json#/definitions/Runtime"},
+        {"$ref": "#/definitions/RuntimeUpdateInfo"},
         {"$ref": "#/definitions/ListSessionsResult"},
         {"$ref": "#/definitions/Subscribed"},
         {"$ref": "#/definitions/Snapshot"},
@@ -275,6 +362,7 @@
         {"$ref": "#/definitions/DelegationTree"},
         {"$ref": "#/definitions/HistoryPage"},
         {"$ref": "#/definitions/SessionInjections"},
+        {"$ref": "#/definitions/GlobalDelegationTools"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"}
@@ -343,6 +431,22 @@
         }
       },
       "required": ["type", "runtimes"]
+    },
+    "RuntimeUpdateInfo": {
+      "title": "RuntimeUpdateInfo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RuntimeUpdateInfo"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "currentVersion": {"type": "string", "minLength": 1},
+        "latestVersion": {"type": "string", "minLength": 1},
+        "canUpdate": {"type": "boolean"},
+        "method": {"type": "string", "enum": ["native", "manual"]},
+        "instructions": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "runtimeId", "currentVersion", "latestVersion", "canUpdate", "method"],
+      "if": {"properties": {"method": {"const": "manual"}}},
+      "then": {"properties": {"canUpdate": {"const": false}}, "required": ["instructions"]}
     },
     "ListSessionsResult": {
       "title": "ListSessionsResult",
@@ -415,6 +519,15 @@
       },
       "required": ["itemId", "role", "text"]
     },
+    "GlobalDelegationTools": {
+      "title": "GlobalDelegationTools",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GlobalDelegationTools"},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "enabled"]
+    },
     "SessionInjections": {
       "title": "SessionInjections",
       "type": "object",
@@ -422,6 +535,8 @@
         "type": {"const": "SessionInjections"},
         "sessionId": {"type": "string", "minLength": 1},
         "delegationToolsEnabled": {"type": "boolean"},
+        "sessionDelegationTools": {"type": "boolean"},
+        "globalDelegationTools": {"type": "boolean"},
         "estimated": {"const": true},
         "items": {"type": "array", "items": {"$ref": "#/definitions/Injection"}},
         "totalEstimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}

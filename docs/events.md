@@ -1,6 +1,6 @@
 # 会话事件 v2
 
-业务协议 v3 沿用这一条目模型。[委派、回执与手动交接](delegation.md)也使用本页的新增、替换和追加事件。
+[业务协议 v4](v4.md) 沿用这一条目模型。[委派、回执与手动交接](delegation.md)也使用本页的新增、替换和追加事件。
 
 一个会话一份只追加的日志。界面按条目首次出现的顺序展示，每个条目只占一个位置。同一个工具从等待审批到运行、结束，始终使用同一个条目 ID。协议定义见 [items](../schema/v1/items.schema.json)、[events](../schema/v1/events.schema.json) 和 [commands](../schema/v1/commands.schema.json)。
 
@@ -18,7 +18,7 @@
 1. 按 `(sessionId, seq)` 去重、依序处理，同一会话内用 `item.id` 找条目。`ItemAdded.item` 首次插入，已经结束的条目也可以一次写入。
 2. `ItemUpdated.item` 在原位置**整条替换**，包括正文、内容块、步骤等。没有传回的可选字段消失。`id`、`type`、`turnId` 和 `parentItemId` 保持不变。原生终稿可以修正已发的增量。上例最终只显示一条回复。
 3. `ItemDelta` 只对同会话已存在的 `itemId` 有效，通常要求 `running`。委派回执的分段传输以 `receipt.partial` 为准。按 `field` 把 `delta` 原样接到末尾，保留空格、换行和 Unicode。可合批相邻的同条目、同字段增量，不能跨越更新或其他事件重排。TS 端在解码和去重后可调用 `applyItemDelta(item, event)`，返回新条目，目标不符会抛错。
-4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。每个委派在 `items` 中只有一张最新卡片，含当前状态和最新收到的回执。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
+4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。`UnattendedChanged.enabled` 折叠进 `Session.unattended`，`TurnEnded.error` 折叠进对应的 `Turn.error`。每个委派在 `items` 中只有一张最新卡片，含当前状态和最新收到的回执。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
 5. `SnapshotRequired` 是流控制提示，消耗一份 Credit。应用快照前保留原 cursor。快照超过帧上限时从原 cursor 逐条补推。详见[兼容规则](compatibility.md#请求与流)。
 
 ### 增量字段与大输出
@@ -51,8 +51,8 @@
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
-| `approval` | `prompt`、`options[]`、`decision?` | `pending / answered / expired`，仅已回答时必带决策 |
-| `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?` | `pending / answered / expired`，仅已回答的非密文问题带答案 |
+| `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`mcpServerName?` | `pending / answered / expired`，仅已回答时必带决策 |
+| `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?`、`elicitation?` | `pending / answered / expired`，仅已回答的非密文问题带答案。MCP 表单和 URL 见 [v4](v4.md) |
 
 ### 工具与内容块
 
@@ -69,7 +69,7 @@
 
 ### 原生子 agent
 
-普通 Session（含 Tenon 委派会话）为 `kind: "main"`、`readOnly: false`。每个原生子 agent 建一个 `kind: "subagent"`、`readOnly: true` 的 Session，带 `parentSessionId` 和父卡片的 `parentItemId`。父卡片的 `childSessionId` 反向指回子会话。嵌套时取直接父会话。
+普通 Session（含 Tenon 委派会话）为 `kind: "main"`、`readOnly: false`。每个原生子 agent 建一个 `kind: "subagent"`、`readOnly: true`、`canDelegate: false` 的 Session，带 `parentSessionId` 和父卡片的 `parentItemId`。父卡片的 `childSessionId` 反向指回子会话。嵌套时取直接父会话。
 
 - 父日志只保存主线和带完整 `task`、`result` 的卡片。子会话单独分配 `seq`，保存工作细节并独立使用快照、订阅和 Credit。打开卡片时按子会话 ID 读取。
 - 原生子会话由 harness 驱动。无独立原生线程 ID 时，`Run.nativeSessionId` 记录承载它的原生会话，另用父工具 ID 区分子任务。daemon 必须拒绝对它单独发起 `SendTurn`、`SteerTurn`、续聊、交接等写入，建议使用 `CommandError.code = ReadOnlySession`。`CreateSession` 只创建普通会话。`Delegate` 创建带 `delegatedFrom` 链接的普通会话。
@@ -79,17 +79,17 @@
 
 先记录工具，再创建挂在工具下的请求。原生回调先到时可先写 `pending` 工具，后续按同一 ID 补全。一个工具可有多个请求，每个请求分配单独的条目 ID。在对应会话中查找待处理条目，TS 可用 `canRespondToItem(item, command)` 检查 ID、种类、状态和允许的回答。daemon 在接受答案时再次核对，原子写入 `ItemUpdated`。请求因撤回、中断、重启而失效时写 `expired`，禁止重复回答。
 
-- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，持久授权仅在原生端提供明确规则且用户选择后执行。用户主动选 `cancel` 记作已回答。
-- `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。
+- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。用户主动选 `cancel` 记作已回答。
+- `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。MCP 表单整体提交，按字段名传 `mcpContent`。
 - `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
 
 ## 会话、轮次与能力
 
-`SessionCreated.session` 是初始状态。`RunStarted.run` 和 `TurnStarted.turn` 的 `status` 从 `running` 开始，分别以 `RunEnded`、`TurnEnded` 的 `status`（`completed / failed / cancelled`）和可选 `reason` 更新对应实体。`Turn.text` 保存本轮输入，供驱动执行。时间线只从 `userMessage` 渲染首条消息和引导，避免从 `TurnStarted` 重建第二份气泡。中断时先关闭未完成的条目、将待答请求标记为 `expired`，再结束轮次。委派随回执原位更新，交接成功后以新 `RunStarted.run.runtimeId` 更新 `Session.runtimeId` 并新增交接条目。
+`SessionCreated.session` 是初始状态。`RunStarted.run` 和 `TurnStarted.turn` 的 `status` 从 `running` 开始，分别以 `RunEnded`、`TurnEnded` 的 `status`（`completed / failed / cancelled`）和可选 `reason` 更新对应实体。只有失败轮次可附 `error.kind` 和已知的 `error.retryAt`。原生重试只记 `notice`，详见 [v4](v4.md)。`Turn.text` 保存本轮输入，供驱动执行。时间线只从 `userMessage` 渲染首条消息和引导，避免从 `TurnStarted` 重建第二份气泡。中断时先关闭未完成的条目、将待答请求标记为 `expired`，再结束轮次。委派随回执原位更新，交接成功后以新 `RunStarted.run.runtimeId` 更新 `Session.runtimeId` 并新增交接条目。
 
 ### 配置随新一轮生效
 
-`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。`discoveryStatus` 为 `discovering`（探测中）、`ready`（目录就绪）或 `failed`（探测失败，附单行 `discoveryError`，最多 160 字符）。旧端缺省按 `ready` 读取。探测中或失败时只提供驱动的静态能力和空模型列表，客户端可[订阅目录更新](compatibility.md#请求与流)。查询列表不会重试失败的探测，下次实际使用该 Runtime 时重试。
+`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。`discoveryStatus` 为 `discovering`（探测中）、`ready`（目录就绪）、`not-installed`（未安装）、`not-logged-in`（未登录）或 `failed`（探测失败，附单行 `discoveryError`，最多 160 字符）。缺省按 `ready` 读取。其余状态提供驱动的静态能力和空模型列表，客户端可[订阅目录更新](compatibility.md#请求与流)。`RefreshRuntime` 单独刷新，详见 [v4](v4.md)。
 
 模型有 `id`、`label`、`optionDescriptors[]`。描述符共享 `id` 和 `label`，`select` 给出非空 `options: [{id,label}]` 和可选的默认选项 ID `defaultValue`，`boolean` 的 `defaultValue` 是可选布尔值。模型、描述符和选项 ID 在各自列表内唯一。无法列出可选模型时提供空列表，仍可用 harness 默认设置。
 
@@ -113,9 +113,11 @@
 - daemon 先核对目标 Runtime 和当前原生会话实际能力，再接受配置和输入。成功时在同一事务保存 `Session.config` 和 `TurnStarted.turn.config`，后者也是该轮历史值。订阅者据此更新会话，失败保留旧值。`SteerTurn` 不改运行中的配置。把配置和输入放在一个命令中，可消除先改配置、后发消息之间的竞态，也无需增加一个配置命令或事件。
 - `capabilities.permissionModes` 列出支持的 `approval-required`（需要审批）、`auto-accept-edits`（自动接受编辑）、`auto`（原生自动审批）、`full-access`（完全放开）子集。`planMode` 独立于四档权限。不要用“全部允许”模拟 `auto`，也不要靠客户端记住答案模拟会话级授权。
 - `sessionConfigError(runtime, config)` 检查模型、选项和值、权限列表和计划开关。档位不支持时返回 `UnsupportedCapability`，含 `runtimeId`、`capability: "permissionModes"` 和请求的 `permissionMode`。不支持开启计划模式时报告 `capability: "planMode"`。无效模型和选项返回 `CommandError`，`code` 为 `InvalidSessionConfig`。daemon 通过 `Error.error` 返回错误，不能悄悄改选。
-- 保留原有八个能力位。`reasoning` 表示能推送思考，`plan` 表示推送计划或待办，`planMode` 表示能切换计划模式，`subagents` 表示能呈现原生子 agent，`subSessions` 是一般子会话能力。`fork`、`contextCompaction`、`imageInput` 分别声明派生会话、上下文压缩和图片输入能力。能力声明本身不新增启动命令。
+- `reasoning` 表示能推送思考，`plan` 表示推送计划或待办，`planMode` 表示能切换计划模式，`subagents` 表示能呈现原生子 agent，`subSessions` 是一般子会话能力。`fork`、`contextCompaction`、`imageInput` 分别声明原生分叉、上下文压缩和图片输入能力。额度和 CLI 更新的能力位见 [v4](v4.md)。
 
 ### 用量
+
+`Runtime.quota` 按账号和窗口记录额度，随目录更新。下述 token 用量按 Run 记录，二者各自独立。
 
 `UsageUpdated` 按 `runId` 报告最新 `inputTokens`、`outputTokens`，可带 `contextUsedTokens`、`contextLimitTokens`。同一 Run 后报的计数覆盖前值，客户端不累加各帧。只有原生端提供单次增量时才由驱动在去重后累计。上下文占用是当前值，压缩后可下降，不能用累计输入输出相加推算。未知的上下文数值省略，零用量和未知值有区别。
 
@@ -133,6 +135,9 @@
 | [approval](../fixtures/events/approval.ndjson) | 读取工具先等待，选择 `allowOnce` 后开始执行。未提供 `allowAlways` |
 | [question](../fixtures/events/question.ndjson) | 同时选择两项并补充文字。命令样本的 `questionId` 对应条目 `q1` |
 | [secret](../fixtures/events/secret.ndjson) | 只允许自填的密文提问，确认回答后只保留状态 |
+| [elicitation](../fixtures/events/elicitation.ndjson) · [设置和回答](../fixtures/events/exchanges/settings.ndjson) | 切换无人值守、自动审批、提交结构化表单、拒绝 URL |
+| [quota-error](../fixtures/events/quota-error.ndjson) · [Runtime](../fixtures/events/exchanges/runtime.ndjson) | 原生重试、最终额度错误及恢复时间，目录刷新、窗口更新及 CLI 更新出错 |
+| [临时工作区](../fixtures/events/exchanges/scratch.ndjson) · [分叉](../fixtures/events/exchanges/fork.ndjson) | 更新错误交给无项目会话，同工作区委派、交接。分叉样例以 handoff 日志为源 |
 | [compaction](../fixtures/events/compaction.ndjson) | 压缩事件记录摘要，使用量从 97000 降到 2600，累计计数仍独立更新 |
 | [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
 | [delegation-parent](../fixtures/events/delegation-parent.ndjson) 与 [delegation-child](../fixtures/events/delegation-child.ndjson) | 主线中一张委派卡，子会话两轮，逐轮回执 |
@@ -169,6 +174,6 @@
 | Codex | `item/commandExecution/requestApproval`、`item/fileChange/requestApproval` | `itemId` 定位工具，每次 RPC 独立分配审批 ID。`accept / acceptForSession / decline / cancel` 对应 `allowOnce / allowSession / deny / cancel`。只有具备明确、唯一的持久授权提议（如 `proposedExecpolicyAmendment`）时才提供 `allowAlways`。保留原生请求 ID 等待回传，不阻塞中断 |
 | Codex | `item/tool/requestUserInput` | 一题一个 `question`，保留原生问题 ID 映射，`isOther` 或无选项的文本题允许自填，`isSecret` 对应 `secret`。按题目 ID 组合 `answers`，选项 ID 转回原生标签 |
 | Codex | `thread/tokenUsage/updated` | `tokenUsage.total.inputTokens / outputTokens` 更新累计计数。用 `last.totalTokens` 表示近期上下文占用，`modelContextWindow` 为可选上限。不要将 `total.totalTokens` 当作当前上下文 |
-| Codex | `turn/completed`、`error` | 先收尾未关闭的工具和请求。`interrupted` 转 `cancelled`，明确失败时发 `error` 和失败的 `TurnEnded`。`willRetry` 表示驱动正在重试时，避免过早结束轮次 |
+| Codex | `turn/completed`、`error` | 先收尾未关闭的工具和请求。`interrupted` 转 `cancelled`，明确失败时发 `error` 和失败的 `TurnEnded`。`willRetry: true` 仍在重试时只写 `notice` |
 
 两端的 `SteerTurn` 都要等原生送达凭据再写 `userMessage`。Claude 关联用户消息 UUID，Codex 核对同一线程、同一轮次的 `userMessage.clientId`。单独的 RPC 成功响应只能证明请求已受理。

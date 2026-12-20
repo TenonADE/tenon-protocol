@@ -1,4 +1,4 @@
-{"type":"SessionCreated","sessionId":"s-move","seq":1,"session":{"type":"Session","id":"s-move","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{}}}
+{"type":"SessionCreated","sessionId":"s-move","seq":1,"session":{"type":"Session","id":"s-move","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{},"canDelegate":true}}
 {"type":"RunStarted","sessionId":"s-move","seq":2,"run":{"type":"Run","id":"run-a","sessionId":"s-move","runtimeId":"r1","nativeSessionId":"thread-01","status":"running"}}
 {"type":"TurnStarted","sessionId":"s-move","seq":3,"turn":{"type":"Turn","id":"t1","runId":"run-a","text":"整理发布检查表，先核对测试，再核对构建。","config":{},"status":"running"}}
 {"type":"ItemAdded","sessionId":"s-move","seq":4,"item":{"type":"userMessage","id":"u-t1","turnId":"t1","status":"completed","text":"整理发布检查表，先核对测试，再核对构建。"}}

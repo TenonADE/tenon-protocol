@@ -1,6 +1,6 @@
 # tenon-protocol
 
-Tenon 的跨端消息以 JSON Schema Draft-07 为准。当前业务协议 v3 沿用会话事件 v2 的条目模型，支持多轮委派、手动交接和注入量查询。局域网连接格式仍为 v1。当前只生成 TypeScript，Dart 留到移动端接入时再做。
+Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4.md) 沿用会话事件 v2 的条目模型和局域网连接格式 v1。当前只生成 TypeScript，Dart 留到移动端接入时再做。
 
 ## 目录
 
@@ -12,6 +12,7 @@ Tenon 的跨端消息以 JSON Schema Draft-07 为准。当前业务协议 v3 沿
 | `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
 | `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
 | `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
+| [docs/v4.md](docs/v4.md) | 会话授权、无人值守、Runtime 状态与额度、CLI 更新、临时工作区、轮次错误、MCP 表单和分叉 |
 | [docs/events.md](docs/events.md) | 条目、快照、模型和权限配置、原生事件映射及可回放的 [NDJSON 样例](fixtures/events/) |
 | [docs/delegation.md](docs/delegation.md) | 委派树、回执、取消、交接、注入量和 MCP 工具映射 |
 | [docs/compatibility.md](docs/compatibility.md) | 版本协商、消息演进、请求响应与事件续传 |

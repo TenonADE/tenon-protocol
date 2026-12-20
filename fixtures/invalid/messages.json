@@ -87,7 +87,8 @@
       "runtimeId": "r2",
       "projectId": "p2",
       "state": "queued",
-      "revision": 1.5
+      "revision": 1.5,
+      "canDelegate": false
     }
   },
   {
@@ -251,7 +252,8 @@
             "permissionMode": "approval-required",
             "planMode": false
           },
-          "title": "Smoke"
+          "title": "Smoke",
+          "canDelegate": true
         }
       ],
       "events": []
@@ -274,6 +276,59 @@
       "type": "UnsupportedCapability",
       "runtimeId": "r1",
       "capability": "permissionModes"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "v3",
+    "command": {
+      "type": "Delegate",
+      "sessionId": "s",
+      "delegationId": "d",
+      "targetRuntimeId": "r",
+      "task": "缺少子会话授权"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "grant",
+    "command": {
+      "type": "Delegate",
+      "sessionId": "s",
+      "delegationId": "d",
+      "targetRuntimeId": "r",
+      "task": "检查",
+      "canDelegate": "false"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "no-point",
+    "command": {
+      "type": "ForkSession",
+      "sessionId": "s"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "no-session",
+    "command": {
+      "type": "SetDelegationTools",
+      "enabled": false
+    }
+  },
+  {
+    "type": "StreamData",
+    "streamId": "st",
+    "event": {
+      "type": "TurnEnded",
+      "sessionId": "s",
+      "seq": 5,
+      "turnId": "t",
+      "status": "completed",
+      "error": {
+        "kind": "transport"
+      }
     }
   }
 ]

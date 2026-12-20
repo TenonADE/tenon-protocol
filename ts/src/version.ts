@@ -1,6 +1,6 @@
 import type { VersionRange } from "./generated/protocol.js";
 
-export const PROTOCOL_VERSIONS = { min: 3, max: 3 } as const;
+export const PROTOCOL_VERSIONS = { min: 4, max: 4 } as const;
 
 export function checkRange({ min, max }: VersionRange): void {
   if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || min > max) {

@@ -4,7 +4,7 @@
 
 ## 发起委派
 
-人用 `tenon delegate`，agent 用按需启用的 MCP 工具。两者都发送 `Delegate`，例如下面的最小请求。
+人用 `tenon delegate`，agent 用随授权注入的 MCP 工具。两者都发送 `Delegate`，例如下面的最小请求。
 
 ```json
 {
@@ -15,20 +15,21 @@
     "sessionId": "s-root",
     "delegationId": "d1",
     "targetRuntimeId": "r2",
+    "canDelegate": false,
     "task": "核对 README 中的测试命令。\n保留命令原文。"
   }
 }
 ```
 
-1. 发起会话必须可写。`(sessionId, delegationId)` 是持久幂等键。`requestId` 只关联一次请求。相同键、相同委派参数重发，返回已保存的 `Delegation` 当前值，不再开会话、发首轮或唤醒。相同键改任务、目标、配置或通知方式，报 `DelegationConflict`。先查重，再按首次请求的上下文处理默认值。
+1. 发起会话必须可写且 `Session.canDelegate = true`。`Delegate.canDelegate` 是给**新子会话**的授权，必须显式传布尔值。`(sessionId, delegationId)` 是持久幂等键。`requestId` 只关联一次请求。相同键、相同委派参数重发，返回已保存的 `Delegation` 当前值，不再开会话、发首轮或唤醒。相同键改授权、任务、目标、配置或通知方式，报 `DelegationConflict`。先查重，再按首次请求的上下文处理默认值。
 2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。`projectId` 默认取发起会话的项目。`config` 沿用 `SessionConfig`，受托会话缺省优先用 `auto`，目标不支持时省略配置中的权限，沿用该 Runtime 原生默认值。TS 端调用 `resolveDelegate(command, parent, runtime)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。显式指定不支持的档位仍返回 `UnsupportedCapability`。普通 `CreateSession` 的默认权限维持原样。委派记录的 `permissionMode` 和每轮回执的同名字段分别标明当前与当轮实际档位。优先取原生会话确认值、显式配置或 `capabilities.defaultPermissionMode`。原生默认值不能映射时明确写 `runtime-default`，禁止猜测或模拟。
-3. 从可信的父链接追溯到根，根深度为 0，第一层委派为 1。daemon 默认允许两层，配置可取 1 至 3。`delegationPathError(path, childSessionId?, maxDepth = 2)` 接受从根到发起会话的 ID 列表（含发起会话）。受理前先检查层数，绑定时传入子会话 ID 再检查自己和所有祖先，禁止成环。层数按会话计，同一 Runtime 可以承载不同会话。客户端不能指定已有会话作为受托人，也不提供根、层数或上游链作为授权依据。
+3. 从可信的父链接追溯到根，根深度为 0，第一层委派为 1，硬上限 **5**。`delegationPathError(path, parent.canDelegate, childSessionId?)` 接受从根到发起会话的 ID 列表（含发起会话）。受理前只传前两个参数，绑定时传入新子会话 ID 再检查自己和所有祖先，禁止成环。不要传 Runtime ID，同一 Runtime 可以承载不同会话。客户端不能指定已有会话作为受托人，也不提供根、层数或上游链作为授权依据。
 4. `Delegate` 返回 `Delegation`，`id` 就是 `delegationId`。发起会话写一次 `ItemAdded`，条目类型为 `delegation`，包含这条记录、完整 `task`、生效的 `notification` 和可选的 `reason`。CLI 可在轮次外发起，此时省略条目的 `turnId`。后续每次 `ItemUpdated` 整条替换同一张卡，保留原条目 ID 和发起轮次。快照只在 `items` 保留最新卡片，无需在 `entities` 再存一份。
 5. 受理后分配 `childSessionId`，实际创建 `kind: "main"`、`readOnly: false` 的普通会话。`Session.delegatedFrom` 包含直接上级 `sessionId` 和 `delegationId`，跨设备时附发起设备 `deviceId`。首轮输入是 `task` 原文。之后向该会话 `SendTurn` 即可续聊。harness 自带的 `kind: "subagent"` 仍只读，使用原有 `parentSessionId / parentItemId`，不能带 `delegatedFrom`，不计委派层数。
 
 ## 状态与回执
 
-每条 `Delegation` 表示一条父子关系。`rootSessionId`、`parentSessionId`、`depth` 从受理前就已知。`deviceId`、`runtimeId`、`projectId` 记录目标，子会话交接后反映它的当前运行位置。`revision` 初始为 0，每结束一个子轮次加 1。`seq` 在发起会话内给每次变更排序，同一 revision 的更新也要消费。
+每条 `Delegation` 表示一条父子关系。`rootSessionId`、`parentSessionId`、`depth` 从受理前就已知。`canDelegate` 可回显授给子会话的权限，明确为 false 的节点不能派生下级。子会话的 `unattended` 由 `resolveDelegate` 取发起会话当时的值，详见 [v4](v4.md)。`deviceId`、`runtimeId`、`projectId` 记录目标，子会话交接后反映它的当前运行位置。`revision` 初始为 0，每结束一个子轮次加 1。`seq` 在发起会话内给每次变更排序，同一 revision 的更新也要消费。
 
 | `delegation.state` | 条目 `status` | 含义和后续动作 |
 | --- | --- | --- |
@@ -70,11 +71,11 @@
 
 1. 在轮次边界发 `Handoff { sessionId, toRuntimeId, replayBudgetTokens? }`。目标须为另一 Runtime。先检查目标能力和配置。同 harness、同账号、支持 `resume` 且能访问并续接原生记录时优先 `native`。否则在目标新开原生会话，按 `replay` 回放主线历史。预算为正整数，默认 **16,000 token**。Schema 的 `default` 是声明，解码不会补字段，daemon 在执行时应用。
 2. 交接成功返回 `Ok`，同一 Session 结束旧 Run，启动新 Run，更新 `Session.runtimeId`，新增一条 `status: "completed"` 的 `handoff`。条目带 `fromRuntimeId / toRuntimeId / method / replayedTokens`。`native` 回放量为 0 且省略预算。`replay` 必带生效的 `replayBudgetTokens`，回放量不得超过预算。失败返回错误，不写成功条目。项目归属、委派上游和日志序号保持连续。
-3. 超预算时，只给交接后的新 Run 注入 `read_history`。MCP 门面将身份绑定到当前会话和这个 Run，调用 `ReadHistory { sessionId, cursor? }`。首请求省略游标，返回 `HistoryPage.messages[]`，按时间顺序给出被省略的主线消息 `itemId / role / text`。每页限制在帧大小内，大消息可跨页按同一 `itemId` 拼接。`nextCursor` 是仅限这次交接的非空字符串，原样传回，缺省表示读完。它与事件序号互不通用。禁止跨会话回读，禁止把密文回答、内部思考或原始工具载荷转交给新 agent。
+3. 超预算时，只给交接后的新 Run 注入 `read_history`。MCP 门面将身份绑定到当前会话和这个 Run，调用 `ReadHistory { sessionId, cursor? }`。首请求省略游标，返回 `HistoryPage.messages[]`，按时间顺序给出被省略的主线消息 `itemId / role / text`。每页限制在帧大小内，大消息可跨页按同一 `itemId` 拼接。`nextCursor` 是仅限目标 Run 的非空字符串，原样传回，缺省表示读完。它与事件序号互不通用。[分叉](v4.md#8-forksession)同样只开放目标 Run 的省略范围，不能指定源会话回读。禁止把密文回答、内部思考或原始工具载荷转交给新 agent。
 
 ## 委派工具开关与注入量
 
-委派 MCP 工具默认关闭。全局开关由 daemon 配置和 CLI 管理。`SetDelegationTools { sessionId, enabled }` 只改变指定会话，显式选择优先于全局默认值。CLI 委派始终可用。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。
+用户用 `GetGlobalDelegationTools` 和 `SetGlobalDelegationTools { enabled }` 查询或更新本机总开关，返回 `GlobalDelegationTools { enabled }`。`SetDelegationTools { sessionId, enabled }` 只改变指定会话的注入偏好。两个开关都默认开启。调用 `delegationToolsEnabled(session, globalEnabled, sessionEnabled)` 计算是否注入，须会话可写、有委派授权、两级开关都开启。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。用户 CLI 不受注入开关影响，仍校验会话授权、路径和深度。
 
 设置成功和只读的 `GetSessionInjections { sessionId }` 均返回 `SessionInjections`。`delegationToolsEnabled` 表示当前生效值，`estimated` 恒为 `true`。`items[]` 按实际注入的内容逐项列出 `source`、`name`、`kind` 和非负整数 `estimatedTokens`。`kind` 是开放字符串，内置类别为 `mcpTool`（工具定义）、`prompt`（提示片段）和 `skill`。按注入文本字符数估算，`totalEstimatedTokens` 为各项之和。空列表合计 0。只返回元数据，不泄露提示正文或凭据。它与 harness 报告的 `UsageUpdated` 分开显示。
 
@@ -85,12 +86,13 @@
 | `code` | 触发条件 |
 | --- | --- |
 | `DelegationConflict` | 同一幂等键对应不同委派参数 |
-| `DelegationDepthExceeded` / `DelegationCycle` | 超出配置层数，或目标为自己、上游会话 |
+| `DelegationNotAllowed` | 发起会话未获委派授权 |
+| `DelegationDepthExceeded` / `DelegationCycle` | 尝试派出第 6 层，或目标为自己、上游会话 |
 | `ReadOnlySession` / `PermissionDenied` | 试图写入原生只读子会话，或无权访问该资源、工具或整棵树 |
 | `NotFound` / `InvalidSessionConfig` | 找不到会话、项目、Runtime 或委派，或模型选项不合法 |
 | `TargetOffline` | 派出前确认目标设备离线 |
 | `SessionBusy` / `InvalidHandoffTarget` | 交接时仍有活跃轮次，或目标与当前 Runtime 相同 |
-| `HistoryUnavailable` / `InvalidHistoryCursor` | 当前 Run 没有交接回读范围，或游标无效、已失效 |
+| `HistoryUnavailable` / `InvalidHistoryCursor` | 当前 Run 没有交接或分叉的回读范围，或游标无效、已失效 |
 | `FrameTooLarge` | 请求或快照超过单帧上限，快照恢复遵循[兼容规则](compatibility.md#请求与流) |
 
 ## 建议的 MCP 工具清单
@@ -99,14 +101,14 @@
 
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
-| `delegate` | `Delegate` | 保留幂等 ID，只新开普通会话 |
+| `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话 |
 | `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，先检查自动审批档位 |
 | `list_sessions` | `ListSessions` | 可按项目筛选，保留上游链接 |
 | `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 默认只返回主线及子任务卡片，不递归展开子会话。显式指定子会话时重新授权 |
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |
-| `read_history` | `ReadHistory` | 独立于委派工具开关，仅在交接后按需注入，限当前会话 |
+| `read_history` | `ReadHistory` | 独立于委派工具开关，仅在交接或分叉出现回放缺口时注入，限当前会话和 Run |
 
 ## 示例讲解
 
@@ -116,6 +118,7 @@
 | --- | --- |
 | [发起和重发](../fixtures/events/exchanges/delegate.ndjson) · [上级](../fixtures/events/delegation-parent.ndjson) · [子会话](../fixtures/events/delegation-child.ndjson) | `d1` 重发仍绑定同一会话。上级第 8 条收到第一轮原文，第 10 条结束当前轮，之后才唤醒。第 13 条续聊时仍保留第一份回执，第 16 条 revision 增至 2 |
 | [插入通知](../fixtures/events/delegation-steer.ndjson) | `d2` 在上级 `active` 轮内送达，仅有一次 `TurnStarted` |
-| [委派树与取消](../fixtures/events/exchanges/tree-cancel.ndjson) | 从各会话第 5 条起截取已订阅的流。第三层被拒，取消根后两层逐一收尾。下层选择 `none`，根只收到直接子会话的取消回执 |
+| [五层上限](../fixtures/events/exchanges/depth.ndjson) | 每一层均有授权，第六层仍返回 `DelegationDepthExceeded` |
+| [委派树与取消](../fixtures/events/exchanges/tree-cancel.ndjson) | 从各会话第 5 条起截取已订阅的流。第二层未获授权，再派被拒。取消根后两层逐一收尾。下层选择 `none`，根只收到直接子会话的取消回执 |
 | [交接命令与回读](../fixtures/events/exchanges/handoff.ndjson) · [交接日志](../fixtures/events/handoff.ndjson) | 前两次 Run 复用 `thread-01`，第三次换到 `thread-02`。示例把预算缩到 16，回放 12，分两页取回省略的第一轮 |
 | [注入量](../fixtures/events/exchanges/injections.ndjson) | 从关闭到开启，展示工具、插件提示与 skill 的估算合计。关闭委派工具后保留插件，交接会话可独立拥有 `read_history` |

@@ -19,7 +19,8 @@
         "permissionMode": "approval-required",
         "planMode": false
       },
-      "title": "Smoke"
+      "title": "Smoke",
+      "canDelegate": true
     }
   },
   {
@@ -129,7 +130,8 @@
         "runtimeId": "r2",
         "projectId": "p2",
         "state": "queued",
-        "revision": 0
+        "revision": 0,
+        "canDelegate": false
       },
       "task": "Check links",
       "notification": "after_turn"
@@ -178,8 +180,14 @@
     }
   },
   {
+    "type": "UnattendedChanged",
+    "sessionId": "s1",
+    "seq": 14,
+    "enabled": true
+  },
+  {
     "type": "SnapshotRequired",
     "sessionId": "s1",
-    "seq": 14
+    "seq": 15
   }
 ]

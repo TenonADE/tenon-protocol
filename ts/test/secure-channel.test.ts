@@ -5,6 +5,7 @@ import {
   encodePairingLink, generateKeyPair, parsePairingLink,
 } from "../src/connection/index.js";
 import type { BinaryTransport, ClientPeer, HostPeer } from "../src/connection/index.js";
+import { PROTOCOL_VERSIONS } from "../src/index.js";
 
 const fromHex = (s: string) => Buffer.from(s, "hex");
 const hex = (data: Uint8Array) => Buffer.from(data).toString("hex");
@@ -143,6 +144,9 @@ describe("Tenon 固定向量", () => {
 
 describe("SecureChannel", () => {
   it("配对记住双方静态公钥，随后走普通 IK，在通道内交换 Hello 和 Welcome", () => {
+    const versions = PROTOCOL_VERSIONS;
+    const hello = Buffer.from(JSON.stringify({ type: "Hello", versions }));
+    const welcome = Buffer.from(JSON.stringify({ type: "Welcome", versions, version: versions.max }));
     const setup = hostSetup();
     const first = connect(setup, { link: setup.offer.link });
     expect(() => first.desktop.sendFrame(hello)).toThrow("not ready");
@@ -162,6 +166,7 @@ describe("SecureChannel", () => {
     expect(setup.current).toHaveBeenCalledOnce();
     expect(setup.remember).toHaveBeenCalledOnce();
     expect(host.onReady).toHaveBeenCalledOnce();
+    expect(host.onReady.mock.calls[0][0].versions).toStrictEqual(versions);
     expect(client.onReady).toHaveBeenCalledOnce();
     desktop.sendFrame(hello);
     host.deliver(client.sent[1]);
@@ -233,7 +238,7 @@ describe("SecureChannel", () => {
   it("拒绝无交集的协议版本，不建立信任也不消耗配对机会", () => {
     const setup = hostSetup();
     const link = setup.offer.link;
-    const c = connect(setup, { link, versions: { min: 1, max: 1 } });
+    const c = connect(setup, { link, versions: { min: 1, max: 3 } });
     c.handshake();
     expect(c.client.onError).toHaveBeenCalledWith(new ConnectionRejected("version"));
     expect(setup.saved.size).toBe(0);

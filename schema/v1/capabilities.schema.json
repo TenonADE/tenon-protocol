@@ -12,6 +12,10 @@
     "permissionRequest": {"type": "boolean"},
     "subSessions": {"type": "boolean"},
     "usageReport": {"type": "boolean"},
+    "quotaReport": {"type": "boolean"},
+    "refreshQuota": {"type": "boolean"},
+    "checkCliUpdate": {"type": "boolean"},
+    "updateCli": {"type": "boolean"},
     "reasoning": {"type": "boolean"},
     "plan": {"type": "boolean"},
     "planMode": {"type": "boolean"},
@@ -40,6 +44,7 @@
       "type": "string",
       "enum": [
         "resume", "steer", "sessionMcp", "disableBuiltinTools", "nativeRemoteExec", "permissionRequest", "subSessions", "usageReport",
+        "quotaReport", "refreshQuota", "checkCliUpdate", "updateCli",
         "reasoning", "plan", "planMode", "subagents", "fork", "contextCompaction", "imageInput", "permissionModes"
       ]
     },

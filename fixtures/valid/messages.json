@@ -2,17 +2,17 @@
   {
     "type": "Hello",
     "versions": {
-      "min": 3,
-      "max": 3
+      "min": 4,
+      "max": 4
     }
   },
   {
     "type": "Welcome",
     "versions": {
-      "min": 3,
-      "max": 3
+      "min": 4,
+      "max": 4
     },
-    "version": 3,
+    "version": 4,
     "device": {
       "type": "Device",
       "id": "d1",
@@ -22,8 +22,8 @@
   {
     "type": "Reject",
     "versions": {
-      "min": 3,
-      "max": 3
+      "min": 4,
+      "max": 4
     },
     "reason": "no-common-version"
   },
@@ -83,7 +83,11 @@
               "approval-required",
               "auto-accept-edits",
               "full-access"
-            ]
+            ],
+            "quotaReport": true,
+            "refreshQuota": true,
+            "checkCliUpdate": true,
+            "updateCli": true
           },
           "models": [
             {
@@ -114,7 +118,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "cliVersion": "2.1.0"
         }
       ]
     }
@@ -146,7 +151,11 @@
         "fork": false,
         "contextCompaction": false,
         "imageInput": false,
-        "permissionModes": []
+        "permissionModes": [],
+        "quotaReport": false,
+        "refreshQuota": false,
+        "checkCliUpdate": false,
+        "updateCli": false
       }
     }
   },
@@ -169,7 +178,8 @@
         "permissionMode": "approval-required",
         "planMode": false
       },
-      "title": "Smoke"
+      "title": "Smoke",
+      "canDelegate": true
     }
   },
   {
@@ -194,7 +204,8 @@
             "permissionMode": "approval-required",
             "planMode": false
           },
-          "title": "Smoke"
+          "title": "Smoke",
+          "canDelegate": true
         }
       ]
     }
@@ -247,7 +258,8 @@
       "runtimeId": "r2",
       "projectId": "p2",
       "state": "queued",
-      "revision": 0
+      "revision": 0,
+      "canDelegate": false
     }
   },
   {
@@ -274,7 +286,8 @@
             "permissionMode": "approval-required",
             "planMode": true
           },
-          "title": "Smoke"
+          "title": "Smoke",
+          "canDelegate": true
         },
         {
           "type": "Run",
@@ -331,7 +344,8 @@
             "runtimeId": "r2",
             "projectId": "p2",
             "state": "queued",
-            "revision": 0
+            "revision": 0,
+            "canDelegate": false
           },
           "task": "Check links",
           "notification": "after_turn"

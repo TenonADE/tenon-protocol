@@ -13,7 +13,8 @@
         "runtimeId": "r1",
         "kind": "main",
         "readOnly": false,
-        "config": {}
+        "config": {},
+        "canDelegate": true
       },
       {
         "type": "Job",

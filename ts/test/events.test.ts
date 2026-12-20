@@ -1,14 +1,11 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyItemDelta, decodeEvent, decodeItem, decodeMessage } from "../src/index.js";
 import type { Run, SessionEvent, SessionItem, Turn } from "../src/index.js";
+import { log } from "./fixtures.js";
 
 const directory = new URL("../../fixtures/events/", import.meta.url);
-const files = readdirSync(directory).filter(file => file.endsWith(".ndjson"));
-
-function log(file: string): SessionEvent[] {
-  return readFileSync(new URL(file, directory), "utf8").trimEnd().split("\n").map(line => JSON.parse(line));
-}
+const files = readdirSync(directory).filter(file => file.endsWith(".ndjson")).map(file => file.slice(0, -".ndjson".length));
 
 // 以客户端的顺序回放样例。更新替换同一位置的整条内容，增量只追加一次。
 function replay(events: SessionEvent[], initial: SessionItem[] = []) {
@@ -61,6 +58,8 @@ describe("NDJSON 会话日志", () => {
         expect(runs.has(event.run.id)).toBe(false);
         runs.set(event.run.id, event.run);
         session.runtimeId = event.run.runtimeId;
+      } else if (event.type === "UnattendedChanged") {
+        session.unattended = event.enabled;
       } else if (event.type === "TurnStarted") {
         expect(runs.get(event.turn.runId)?.status).toBe("running");
         expect(turns.has(event.turn.id)).toBe(false);
@@ -69,7 +68,9 @@ describe("NDJSON 会话日志", () => {
       } else if (event.type === "TurnEnded") {
         const current = turns.get(event.turnId)!;
         expect(current.status).toBe("running");
-        turns.set(current.id, { ...current, status: event.status });
+        turns.set(current.id, {
+          ...current, status: event.status, ...(event.reason && { reason: event.reason }), ...(event.error && { error: event.error }),
+        });
       } else if (event.type === "RunEnded") {
         const current = runs.get(event.runId)!;
         expect(current.status).toBe("running");
@@ -79,14 +80,15 @@ describe("NDJSON 会话日志", () => {
         expect(decodeItem(event.item)).toStrictEqual(event.item);
         if (event.item.turnId) expect(turns.has(event.item.turnId)).toBe(true);
       }
-      if (event.seq === cursor) {
+      if (event.seq === cursor || event.seq === events.length) {
+        const water = event.seq;
         const result = {
-          type: "Snapshot", sessionId, cursor, items: replay(events.slice(0, cursor)),
+          type: "Snapshot", sessionId, cursor: water, items: replay(events.slice(0, water)),
           entities: [session, ...runs.values(), ...turns.values()],
         };
         const response = { type: "Response", requestId: "snapshot", result };
         expect(decodeMessage(response)).toStrictEqual(response);
-        expect(replay(events.slice(cursor), result.items)).toStrictEqual(replay(events));
+        expect(replay(events.slice(water), result.items)).toStrictEqual(replay(events));
       }
     }
     expect(events.at(-1)?.type).toBe("RunEnded");
@@ -97,31 +99,31 @@ describe("NDJSON 会话日志", () => {
   });
 
   it("文本和命令输出在终态到达前已经可读，保留空格和换行", () => {
-    const stream = log("streaming.ndjson");
+    const stream = log("streaming");
     expect(replay(stream.slice(0, 9)).at(-1)).toMatchObject({ text: "Tenon " });
     expect(replay(stream.slice(0, 10))).toStrictEqual([
       expect.objectContaining({ type: "userMessage" }),
       expect.objectContaining({ type: "reasoning", text: "先确认项目用途。" }),
       expect.objectContaining({ type: "agentMessage", text: "Tenon 管理跨设备会话。" }),
     ]);
-    const command = log("execute.ndjson");
+    const command = log("execute");
     const output = "Running tests\n2 passed\n";
     expect(replay(command.slice(0, 7)).at(-1)).toMatchObject({ output });
     expect(replay(command).at(-1)).toMatchObject({ output, exitCode: 0 });
   });
 
   it("多段 diff 保留行号和文本，计划更新不产生重复卡片", () => {
-    const edit = replay(log("edit.ndjson")).at(-1);
+    const edit = replay(log("edit")).at(-1);
     expect(edit).toMatchObject({ content: [{
       type: "diff", additions: 3, deletions: 2, truncated: false,
       hunks: [{ oldStart: 1, newText: "# Tenon\n\n" }, { oldStart: 11, newStart: 12 }],
     }] });
-    const plans = replay(log("plan.ndjson")).filter(item => item.type === "plan");
+    const plans = replay(log("plan")).filter(item => item.type === "plan");
     expect(plans).toMatchObject([{ steps: [{ status: "completed" }, { status: "completed" }] }]);
   });
 
   it.each([
-    ["execute.ndjson", "output"], ["subagent-parent.ndjson", "result"],
+    ["execute", "output"], ["subagent-parent", "result"],
   ] as const)("%s 的长原文可以在单帧上限内分段收尾", (file, field) => {
     const events = log(file).slice(0, 5);
     const initial = replay(events).at(-1)!;
@@ -145,7 +147,7 @@ describe("NDJSON 会话日志", () => {
   });
 
   it("子任务原文也能分段追加，拒绝错条目、错字段或终态后的增量", () => {
-    const start = replay(log("subagent-parent.ndjson").slice(0, 5)).at(-1)!;
+    const start = replay(log("subagent-parent").slice(0, 5)).at(-1)!;
     const event = { type: "ItemDelta", sessionId: "s-parent", seq: 6, itemId: start.id, field: "task", delta: "补充" } as const;
     if (start.type !== "subagent") throw new Error("缺少子任务");
     expect(applyItemDelta(start, event)).toMatchObject({ task: start.task + "补充" });
@@ -158,8 +160,8 @@ describe("NDJSON 会话日志", () => {
   });
 
   it("子会话独立计数，父卡片保留完整任务、结果和双向链接，工具只在子日志", () => {
-    const parent = log("subagent-parent.ndjson");
-    const child = log("subagent-child.ndjson");
+    const parent = log("subagent-parent");
+    const child = log("subagent-child");
     const main = replay(parent);
     const details = replay(child);
     expect(main.map(item => item.type)).toEqual(["userMessage", "subagent", "agentMessage"]);

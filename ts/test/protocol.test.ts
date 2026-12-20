@@ -16,7 +16,7 @@ import {
   PROTOCOL_VERSIONS,
 } from "../src/index.js";
 
-describe("v3 消息", () => {
+describe("v4 消息", () => {
   it.each(messages)("保留合法消息 $type (%#)", (message) => {
     expect(decodeMessage(message)).toStrictEqual(message);
   });
@@ -119,8 +119,9 @@ describe("向前兼容", () => {
 
 describe("版本协商", () => {
   it.each([
-    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 3],
-    [PROTOCOL_VERSIONS, { min: 1, max: 2 }, null],
+    [PROTOCOL_VERSIONS, PROTOCOL_VERSIONS, 4],
+    [PROTOCOL_VERSIONS, { min: 1, max: 3 }, null],
+    [PROTOCOL_VERSIONS, { min: 5, max: 6 }, null],
     [{ min: 1, max: 3 }, { min: 2, max: 4 }, 3],
     [{ min: 2, max: 3 }, { min: 1, max: 5 }, 3],
     [{ min: 1, max: 2 }, { min: 2, max: 3 }, 2],

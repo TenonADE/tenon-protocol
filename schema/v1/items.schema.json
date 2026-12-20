@@ -334,12 +334,18 @@
           "type": "array", "minItems": 1, "uniqueItems": true,
           "items": {"$ref": "#/definitions/ApprovalDecision"}
         },
-        "decision": {"$ref": "#/definitions/ApprovalDecision"}
+        "decision": {"$ref": "#/definitions/ApprovalDecision"},
+        "decidedBy": {"type": "string", "enum": ["user", "unattended"]},
+        "mcpServerName": {"type": "string", "minLength": 1}
       },
       "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options"],
       "if": {"properties": {"status": {"const": "answered"}}},
       "then": {"required": ["decision"]},
-      "else": {"properties": {"decision": false}}
+      "else": {"properties": {"decision": false, "decidedBy": false}},
+      "allOf": [{
+        "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "unattended"}}},
+        "then": {"properties": {"decision": {"enum": ["allowOnce", "allowSession", "allowAlways"]}}}
+      }]
     },
     "QuestionItem": {
       "title": "QuestionItem",
@@ -355,13 +361,83 @@
         "multiSelect": {"type": "boolean"},
         "allowFreeText": {"type": "boolean"},
         "secret": {"type": "boolean"},
+        "elicitation": {"$ref": "#/definitions/McpElicitation"},
         "answer": {"$ref": "#/definitions/QuestionAnswer"}
       },
       "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options", "multiSelect", "allowFreeText", "secret"],
       "if": {"properties": {"status": {"const": "answered"}, "secret": {"const": false}}},
       "then": {"required": ["answer"]},
       "else": {"properties": {"answer": false}},
-      "not": {"properties": {"allowFreeText": {"const": false}, "options": {"type": "array", "maxItems": 0}}}
+      "not": {"properties": {"allowFreeText": {"const": false}, "options": {"type": "array", "maxItems": 0}}},
+      "dependencies": {
+        "elicitation": {
+          "properties": {
+            "multiSelect": {"const": false},
+            "allowFreeText": {"const": false},
+            "options": {"type": "array", "items": {"type": "object", "properties": {"id": {"enum": ["accept", "decline", "cancel"]}}}}
+          }
+        }
+      }
+    },
+    "McpElicitation": {
+      "title": "McpElicitation",
+      "oneOf": [
+        {"$ref": "#/definitions/McpForm"},
+        {"$ref": "#/definitions/McpUrl"}
+      ]
+    },
+    "McpUrl": {
+      "title": "McpUrl",
+      "type": "object",
+      "properties": {
+        "type": {"const": "url"},
+        "serverName": {"type": "string", "minLength": 1},
+        "url": {"type": "string", "pattern": "^https?://[^\\s/][^\\s]*$"}
+      },
+      "required": ["type", "serverName", "url"]
+    },
+    "McpForm": {
+      "title": "McpForm",
+      "type": "object",
+      "properties": {
+        "type": {"const": "form"},
+        "serverName": {"type": "string", "minLength": 1},
+        "fields": {
+          "type": "object",
+          "propertyNames": {"minLength": 1},
+          "additionalProperties": {"$ref": "#/definitions/McpFormField"}
+        }
+      },
+      "required": ["type", "serverName", "fields"]
+    },
+    "McpFormField": {
+      "title": "McpFormField",
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "enum": ["string", "number", "integer", "boolean", "select", "multiSelect"]},
+        "label": {"type": "string", "minLength": 1},
+        "description": {"type": "string"},
+        "required": {"type": "boolean"},
+        "options": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/QuestionOption"}},
+        "minimum": {"type": "number"},
+        "maximum": {"type": "number"},
+        "minLength": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "maxLength": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "minItems": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "maxItems": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["kind", "label"],
+      "if": {"properties": {"kind": {"enum": ["select", "multiSelect"]}}},
+      "then": {"required": ["options"]},
+      "else": {"properties": {"options": false}},
+      "dependencies": {
+        "minimum": {"properties": {"kind": {"enum": ["number", "integer"]}}},
+        "maximum": {"properties": {"kind": {"enum": ["number", "integer"]}}},
+        "minLength": {"properties": {"kind": {"const": "string"}}},
+        "maxLength": {"properties": {"kind": {"const": "string"}}},
+        "minItems": {"properties": {"kind": {"const": "multiSelect"}}},
+        "maxItems": {"properties": {"kind": {"const": "multiSelect"}}}
+      }
     },
     "QuestionOption": {
       "title": "QuestionOption",
@@ -378,11 +454,28 @@
       "type": "object",
       "properties": {
         "selected": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
-        "text": {"type": "string"}
+        "text": {"type": "string"},
+        "mcpContent": {
+          "type": "object",
+          "propertyNames": {"minLength": 1},
+          "additionalProperties": {"$ref": "#/definitions/McpFormValue"}
+        }
       },
       "required": ["selected", "text"],
+      "dependencies": {
+        "mcpContent": {"properties": {"selected": {"const": ["accept"]}, "text": {"const": ""}}}
+      },
       "if": {"properties": {"selected": {"type": "array", "maxItems": 0}}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
+    },
+    "McpFormValue": {
+      "title": "McpFormValue",
+      "anyOf": [
+        {"type": "string"},
+        {"type": "number"},
+        {"type": "boolean"},
+        {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      ]
     }
   }
 }

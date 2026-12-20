@@ -1,0 +1,13 @@
+{"type":"Request","requestId":"create","command":{"type":"CreateSession","runtimeId":"r2","delegationTools":false,"title":"检查 CLI 更新失败"}}
+{"type":"Response","requestId":"create","result":{"type":"Session","id":"s-fix","projectId":"tmp-1","runtimeId":"r2","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"检查 CLI 更新失败"}}
+{"type":"Request","requestId":"projects","command":{"type":"ListProjects"}}
+{"type":"Response","requestId":"projects","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"tmp-1","deviceId":"d1","kind":"scratch","name":"临时工作区","path":"/tenon/scratch/tmp-1"}]}}
+{"type":"Request","requestId":"task","command":{"type":"SendTurn","sessionId":"s-fix","text":"分析更新错误。以下是 CLI 返回的数据。\nUpdate failed\nInstalled via Homebrew.\n"}}
+{"type":"Response","requestId":"task","result":{"type":"Turn","id":"t-fix","runId":"run-fix","text":"分析更新错误。以下是 CLI 返回的数据。\nUpdate failed\nInstalled via Homebrew.\n","config":{},"status":"running"}}
+{"type":"Request","requestId":"child","command":{"type":"Delegate","sessionId":"s-fix","delegationId":"d","targetRuntimeId":"r1","task":"核对说明","canDelegate":false}}
+{"type":"Response","requestId":"child","result":{"type":"Delegation","id":"d","rootSessionId":"s-fix","parentSessionId":"s-fix","depth":1,"deviceId":"d1","runtimeId":"r1","projectId":"tmp-1","canDelegate":false,"state":"queued","revision":0}}
+{"type":"StreamData","streamId":"fix","event":{"type":"TurnEnded","sessionId":"s-fix","seq":6,"turnId":"t-fix","status":"completed"}}
+{"type":"Request","requestId":"move","command":{"type":"Handoff","sessionId":"s-fix","toRuntimeId":"r1"}}
+{"type":"Response","requestId":"move","result":{"type":"Ok"}}
+{"type":"Request","requestId":"list","command":{"type":"ListSessions","projectId":"tmp-1"}}
+{"type":"Response","requestId":"list","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s-fix","projectId":"tmp-1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"检查 CLI 更新失败"}]}}

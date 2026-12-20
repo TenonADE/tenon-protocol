@@ -99,7 +99,7 @@ describe("条目约束", () => {
   });
 
   it("开始事件只能指向本会话且状态为运行中", () => {
-    const session = { type: "Session", id: "other", kind: "main", readOnly: false, config: {}, projectId: "p", runtimeId: "r" };
+    const session = { type: "Session", id: "other", kind: "main", readOnly: false, canDelegate: true, config: {}, projectId: "p", runtimeId: "r" };
     const run = { type: "Run", id: "run", sessionId: "s", runtimeId: "r", nativeSessionId: "n", status: "completed" };
     const turn = { type: "Turn", id: "t", runId: "run", text: "Hi", config: {}, status: "failed" };
     for (const invalid of [
@@ -185,10 +185,12 @@ describe("会话配置", () => {
   it("仅支持只读的原生子会话，必须指明父会话和父卡片", () => {
     const child = {
       type: "Session", id: "sub", kind: "subagent", projectId: "p", runtimeId: "r", config: {},
-      readOnly: true, parentSessionId: "parent", parentItemId: "card",
+      readOnly: true, canDelegate: false, parentSessionId: "parent", parentItemId: "card",
     };
     expect(decodeEntity(child)).toEqual(child);
-    for (const changed of [{ readOnly: false }, { parentSessionId: undefined }, { parentItemId: undefined }, { kind: "main" }]) {
+    for (const changed of [
+      { readOnly: false }, { canDelegate: true }, { parentSessionId: undefined }, { parentItemId: undefined }, { kind: "main" },
+    ]) {
       expect(() => decodeEntity({ ...child, ...changed })).toThrow(TypeError);
     }
   });

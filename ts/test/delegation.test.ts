@@ -49,7 +49,7 @@ describe("从委派到多轮回执", () => {
     expect(resolved).toMatchObject({ projectId: "p1", notification: "after_turn", config: { permissionMode: "auto" } });
     expect(child[0]).toMatchObject({ session: {
       id: completed.delegation.childSessionId, projectId: resolved.projectId, runtimeId: command.targetRuntimeId,
-      kind: "main", readOnly: false, config: resolved.config,
+      kind: "main", readOnly: false, config: resolved.config, title: command.task.split("\n")[0],
       delegatedFrom: { sessionId: command.sessionId, delegationId: command.delegationId },
     } });
     expect(child[2]).toMatchObject({ turn: { text: command.task } });
@@ -89,12 +89,14 @@ describe("从委派到多轮回执", () => {
     expect(new Set(updates.map(item => item.id)).size).toBe(1);
     expect(updates.map(item => item.delegation.revision)).toEqual([0, 0, 0, 1, 1, 1, 2, 2]);
     for (const [index, item] of updates.entries()) {
+      expect(item.delegation.permissionMode).toBe("auto");
+      if (item.receipt) expect(item.receipt.permissionMode).toBe("auto");
       if (index) expect(canTransitionDelegation(updates[index - 1].delegation.state, item.delegation.state)).toBe(true);
     }
     const reports = updates.filter(item => item.delegation.state === "reported");
     const replies = child.flatMap(event => "item" in event && event.item.type === "agentMessage" ? [event.item] : []);
     expect(reports.map(item => item.receipt)).toEqual(replies.map(({ turnId, status, text }, index) =>
-      ({ turnId, status, text, revision: index + 1 })));
+      ({ turnId, status, text, revision: index + 1, permissionMode: "auto" })));
     const delivered = updates.filter(item => item.delegation.state === "completed");
     expect(delivered.map(item => item.receipt?.deliveredToTurnId)).toEqual(["p2", "p3"]);
     expect(parent[9]).toMatchObject({ type: "TurnEnded", turnId: "p1" });

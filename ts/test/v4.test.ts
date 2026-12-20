@@ -172,7 +172,7 @@ describe("会话、分叉与轮次边界", () => {
 
 const interactions = log<SessionEvent>("elicitation").flatMap(event =>
   "item" in event && (event.item.type === "approval" || event.item.type === "question") ? [event.item] : []);
-const [pending, automatic] = interactions.filter((item): item is ApprovalItem => item.type === "approval");
+const [pending, automatic, persistent, confirmed] = interactions.filter((item): item is ApprovalItem => item.type === "approval");
 const [form, submitted, url] = interactions.filter((item): item is QuestionItem => item.type === "question");
 const answer = submitted.answer!;
 const command: AnswerQuestion = { type: "AnswerQuestion", sessionId: "s-mcp", questionId: form.id, answer };
@@ -184,6 +184,9 @@ describe("无人值守与 MCP 请求", () => {
     expect(frames[7]).toMatchObject({ result: { unattended: true } });
     expect(frames.at(-1)).toMatchObject({ result: { unattended: false } });
     expect(automatic).toMatchObject({ mcpServerName: "reports", decidedBy: "unattended", decision: "allowOnce" });
+    const manual = frames.flatMap(f => f.type === "Request" && f.command.type === "DecideApproval" ? [f.command] : []);
+    expect(canRespondToItem(persistent, manual[0])).toBe(true);
+    expect(manual[0].decision).toBe(confirmed.decision);
     const answers = frames.flatMap(f => f.type === "Request" && f.command.type === "AnswerQuestion" ? [f.command] : []);
     expect(answers[0]).toStrictEqual(command);
     expect(canRespondToItem(form, answers[0])).toBe(true);
@@ -194,11 +197,18 @@ describe("无人值守与 MCP 请求", () => {
     expect(() => decodeEvent({ type: "UnattendedChanged", sessionId: "s", seq: 2, enabled: 1 })).toThrow(TypeError);
   });
 
-  it("只选真实许可中范围最小的一项，不能把拒绝、过期或未决标成自动通过", () => {
+  it("只自动选本次或本会话允许，持久授权保持待定直到用户确认", () => {
     expect(unattendedDecision(["deny", "allowAlways", "allowSession", "allowOnce"])).toBe("allowOnce");
     expect(unattendedDecision(["allowAlways", "allowSession"])).toBe("allowSession");
-    expect(unattendedDecision(["allowAlways"])).toBe("allowAlways");
+    expect(unattendedDecision(["allowAlways"])).toBeUndefined();
     expect(unattendedDecision(["deny", "cancel"])).toBeUndefined();
+    expect(persistent).toMatchObject({ status: "pending", options: ["allowAlways", "deny"] });
+    expect(unattendedDecision(persistent.options)).toBeUndefined();
+    expect(confirmed).toStrictEqual({ ...persistent, status: "answered", decision: "allowAlways", decidedBy: "user" });
+    expect(() => decodeItem({ ...confirmed, decidedBy: "unattended" })).toThrow(TypeError);
+  });
+
+  it("不能把拒绝、过期或未决标成自动通过", () => {
     for (const change of [
       { ...pending, decidedBy: "unattended" }, { ...pending, status: "expired", decidedBy: "user" },
       { ...automatic, decision: "deny" }, { ...automatic, decision: "allowSession" },

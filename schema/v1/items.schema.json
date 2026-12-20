@@ -344,7 +344,7 @@
       "else": {"properties": {"decision": false, "decidedBy": false}},
       "allOf": [{
         "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "unattended"}}},
-        "then": {"properties": {"decision": {"enum": ["allowOnce", "allowSession", "allowAlways"]}}}
+        "then": {"properties": {"decision": {"enum": ["allowOnce", "allowSession"]}}}
       }]
     },
     "QuestionItem": {

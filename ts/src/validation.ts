@@ -3,9 +3,9 @@ import type {
   ProtocolError, QuestionAnswer, QuestionItem, Runtime, SessionConfig,
 } from "./generated/protocol.js";
 
-// 只在无人值守审批时调用。优先选择作用域最小的真实许可，不推断缺少的选项。
+// 不自动写入 harness 的持久规则。没有临时许可时，审批留给用户。
 export function unattendedDecision(options: readonly ApprovalDecision[]) {
-  return (["allowOnce", "allowSession", "allowAlways"] as const).find(decision => options.includes(decision));
+  return (["allowOnce", "allowSession"] as const).find(decision => options.includes(decision));
 }
 
 function inRange(value: number, min?: number, max?: number) {

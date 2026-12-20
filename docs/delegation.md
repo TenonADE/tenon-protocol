@@ -21,7 +21,7 @@
 ```
 
 1. 发起会话必须可写。`(sessionId, delegationId)` 是持久幂等键。`requestId` 只关联一次请求。相同键、相同委派参数重发，返回已保存的 `Delegation` 当前值，不再开会话、发首轮或唤醒。相同键改任务、目标、配置或通知方式，报 `DelegationConflict`。先查重，再按首次请求的上下文处理默认值。
-2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。`projectId` 默认取发起会话的项目。`config` 沿用 `SessionConfig`，仅对受托会话补齐缺省的 `permissionMode: "auto"`。TS 端可调用 `resolveDelegate(command, parent)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。目标不支持 auto 时明确返回 `UnsupportedCapability`。普通 `CreateSession` 的默认权限维持原样。
+2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。`projectId` 默认取发起会话的项目。`config` 沿用 `SessionConfig`，受托会话缺省优先用 `auto`，目标不支持时省略配置中的权限，沿用该 Runtime 原生默认值。TS 端调用 `resolveDelegate(command, parent, runtime)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。显式指定不支持的档位仍返回 `UnsupportedCapability`。普通 `CreateSession` 的默认权限维持原样。委派记录的 `permissionMode` 和每轮回执的同名字段分别标明当前与当轮实际档位。优先取原生会话确认值、显式配置或 `capabilities.defaultPermissionMode`。原生默认值不能映射时明确写 `runtime-default`，禁止猜测或模拟。
 3. 从可信的父链接追溯到根，根深度为 0，第一层委派为 1。daemon 默认允许两层，配置可取 1 至 3。`delegationPathError(path, childSessionId?, maxDepth = 2)` 接受从根到发起会话的 ID 列表（含发起会话）。受理前先检查层数，绑定时传入子会话 ID 再检查自己和所有祖先，禁止成环。层数按会话计，同一 Runtime 可以承载不同会话。客户端不能指定已有会话作为受托人，也不提供根、层数或上游链作为授权依据。
 4. `Delegate` 返回 `Delegation`，`id` 就是 `delegationId`。发起会话写一次 `ItemAdded`，条目类型为 `delegation`，包含这条记录、完整 `task`、生效的 `notification` 和可选的 `reason`。CLI 可在轮次外发起，此时省略条目的 `turnId`。后续每次 `ItemUpdated` 整条替换同一张卡，保留原条目 ID 和发起轮次。快照只在 `items` 保留最新卡片，无需在 `entities` 再存一份。
 5. 受理后分配 `childSessionId`，实际创建 `kind: "main"`、`readOnly: false` 的普通会话。`Session.delegatedFrom` 包含直接上级 `sessionId` 和 `delegationId`，跨设备时附发起设备 `deviceId`。首轮输入是 `task` 原文。之后向该会话 `SendTurn` 即可续聊。harness 自带的 `kind: "subagent"` 仍只读，使用原有 `parentSessionId / parentItemId`，不能带 `delegatedFrom`，不计委派层数。
@@ -80,7 +80,7 @@
 
 ## 错误码
 
-沿用 `Error.error`。能力不足用 `UnsupportedCapability`，带 `runtimeId` 和 `capability`。目标缺失 auto 时带 `capability: "permissionModes", permissionMode: "auto"`。无法插入或按会话注入时分别指明 `steer`、`sessionMcp`。其余错误用 `CommandError { code, message }`。
+沿用 `Error.error`。能力不足用 `UnsupportedCapability`，带 `runtimeId` 和 `capability`。显式要求 auto 而目标缺失时带 `capability: "permissionModes", permissionMode: "auto"`。无法插入或按会话注入时分别指明 `steer`、`sessionMcp`。其余错误用 `CommandError { code, message }`。
 
 | `code` | 触发条件 |
 | --- | --- |
@@ -95,14 +95,14 @@
 
 ## 建议的 MCP 工具清单
 
-门面从受信任的会话上下文取得发起方身份，限制可见项目和可操作会话。工具不能为自己开启权限。审批仍遵循实际提供的选项，注意力队列、账本和 super agent 代审由插件处理。
+本机门面通过 `Hello.mcp` 绑定发起方 `sessionId`。托管会话同时带 `runId`，外部手动接入由 daemon 固定到连接时的 Run。daemon 每次调用核对作用域、权限和 Run，拒绝旧 Run。仅限受信任的 Unix socket，该字段不提供身份认证。门面限制可见项目和可操作会话。工具不能为自己开启权限。审批仍遵循实际提供的选项，注意力队列、账本和 super agent 代审由插件处理。
 
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
 | `delegate` | `Delegate` | 保留幂等 ID，只新开普通会话 |
 | `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，先检查自动审批档位 |
 | `list_sessions` | `ListSessions` | 可按项目筛选，保留上游链接 |
-| `read_session` | `GetSnapshot`，超帧时 `Subscribe`，完成后 `Unsubscribe` | 默认只返回主线及子任务卡片，不递归展开子会话。显式指定子会话时重新授权 |
+| `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 默认只返回主线及子任务卡片，不递归展开子会话。显式指定子会话时重新授权 |
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |

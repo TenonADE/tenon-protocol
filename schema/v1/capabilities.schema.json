@@ -19,6 +19,7 @@
     "fork": {"type": "boolean"},
     "contextCompaction": {"type": "boolean"},
     "imageInput": {"type": "boolean"},
+    "defaultPermissionMode": {"$ref": "#/definitions/PermissionMode"},
     "permissionModes": {
       "type": "array", "uniqueItems": true,
       "items": {"$ref": "#/definitions/PermissionMode"}

@@ -242,6 +242,7 @@
         "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
         "text": {"type": "string"},
         "partial": {"const": true},
+        "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
         "deliveredToTurnId": {"type": "string", "minLength": 1},
         "reason": {"type": "string", "minLength": 1}
       },

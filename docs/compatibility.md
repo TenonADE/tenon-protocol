@@ -42,7 +42,7 @@
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 
 - 每个会话独立分配从 1 开始、严格递增的安全整数 `seq`。事件由 `(sessionId, seq)` 唯一标识。消费端按会话去重，按顺序处理后保存 cursor。占位事件同样推进该会话的 cursor。
-- `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。
+- `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。可选的 `highWater` 表示订阅建立时的最高已提交序号，单次回读可据此结束。它不推进 cursor。
 - 每条流初始额度为 0。`Credit.credit` 增加可发送的 `StreamData` 条数，每条携带一个事件并消耗一个额度。无额度时暂停数据发送。控制消息不占额度。`Unsubscribe` 指定流，`StreamEnd` 标记结束。
 - `SnapshotRequired` 是占用一份 Credit 的 `StreamData`，随后结束旧流。其 `seq` 仅提示当前水位，不能据此推进已消费的 cursor。调用 `GetSnapshot`，应用完成后用快照的 `cursor` 重新订阅。若快照超过 1 MiB，按原 cursor 继续回放日志。提示发出后 `GetSnapshot` 返回 `FrameTooLarge` 时同样保留原 cursor。
 - 快照保存每个条目的当前值 `items`、实体 `entities` 和可选的最近用量，均截至同一 `cursor`。委派和交接随条目恢复。详见[回放与快照](events.md#回放与快照)。

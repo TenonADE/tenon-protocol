@@ -59,10 +59,13 @@ export type Delegation = {
   runtimeId: string;
   projectId: string;
   state: DelegationState;
+  permissionMode?: DelegationPermissionMode;
   revision: number;
 };
 export type DelegationState =
   "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
+export type DelegationPermissionMode =
+  "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
 export type SessionItem =
   | UserMessageItem
   | AgentMessageItem
@@ -125,7 +128,12 @@ export type SessionEvent =
 
 export interface Hello {
   type: "Hello";
+  mcp?: McpContext;
   versions: VersionRange;
+}
+export interface McpContext {
+  sessionId: string;
+  runId?: string;
 }
 export interface VersionRange {
   min: number;
@@ -370,6 +378,7 @@ export interface RuntimeCapabilities {
   fork: boolean;
   contextCompaction: boolean;
   imageInput: boolean;
+  defaultPermissionMode?: PermissionMode;
   permissionModes: PermissionMode[];
 }
 export interface ListSessionsResult {
@@ -396,6 +405,7 @@ export interface DelegatedFrom {
 }
 export interface Subscribed {
   type: "Subscribed";
+  highWater?: number;
   streamId: string;
 }
 export interface Snapshot {
@@ -536,6 +546,7 @@ export interface DelegationReceipt {
   status: EndStatus;
   text: string;
   partial?: true;
+  permissionMode?: DelegationPermissionMode;
   deliveredToTurnId?: string;
   reason?: string;
 }

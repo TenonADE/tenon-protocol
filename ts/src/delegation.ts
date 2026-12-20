@@ -1,5 +1,5 @@
 import type {
-  CommandError, Delegate, Delegation, DelegationState, DelegationTree, ItemStatus, Session,
+  CommandError, Delegate, Delegation, DelegationState, DelegationTree, ItemStatus, Runtime, Session,
 } from "./generated/protocol.js";
 
 const interrupted: DelegationState[] = ["failed", "cancelled", "unknown"];
@@ -30,13 +30,14 @@ export function delegationItemStatus(state: DelegationState): ItemStatus {
 }
 
 // 仅创建受托会话时应用默认值。随后用 sessionConfigError 核对目标 Runtime。
-export function resolveDelegate(command: Delegate, parent: Session) {
+export function resolveDelegate(command: Delegate, parent: Session, target?: Runtime) {
   if (command.sessionId !== parent.id) throw new TypeError("Delegation parent mismatch");
+  const useDefault = target && !target.capabilities.permissionModes.includes("auto");
   return {
     ...command,
     projectId: command.projectId ?? parent.projectId,
     notification: command.notification ?? "after_turn",
-    config: { ...command.config, permissionMode: command.config?.permissionMode ?? "auto" },
+    config: { ...(useDefault ? {} : { permissionMode: "auto" as const }), ...command.config },
   } as const;
 }
 

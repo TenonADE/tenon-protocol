@@ -56,11 +56,13 @@ describe("从委派到多轮回执", () => {
     expect(follow).toMatchObject({ command: { type: "SendTurn", sessionId: child[0].sessionId } });
   });
 
-  it("不支持 auto 时明确报错，指定项目、模型、权限和通知方式时保留选择", () => {
+  it("不支持 auto 时缺省走原生默认档，显式指定仍校验，保留委派与回执的实际档位", () => {
     const runtime = messages.find(m => m.result?.type === "ListRuntimesResult")!.result!.runtimes![0] as Runtime;
     const session = { type: "Session", id: "s", projectId: "p", runtimeId: "r", kind: "main", readOnly: false, config: {} } as const;
     const command: Delegate = { type: "Delegate", sessionId: "s", targetRuntimeId: runtime.id, delegationId: "d", task: "核对" };
-    const resolved = resolveDelegate({ ...command, config: { modelId: "demo" } }, session);
+    expect(resolveDelegate({ ...command, config: { modelId: "demo" } }, session, runtime).config)
+      .toEqual({ modelId: "demo" });
+    const resolved = resolveDelegate({ ...command, config: { modelId: "demo", permissionMode: "auto" } }, session, runtime);
     expect(resolved.config).toEqual({ modelId: "demo", permissionMode: "auto" });
     expect(sessionConfigError(runtime, resolved.config)).toEqual({
       type: "UnsupportedCapability", runtimeId: runtime.id, capability: "permissionModes", permissionMode: "auto",
@@ -68,6 +70,18 @@ describe("从委派到多轮回执", () => {
     const explicit = { ...command, projectId: "p2", notification: "none", config: { permissionMode: "approval-required" } } as const;
     expect(resolveDelegate(explicit, session)).toEqual(explicit);
     expect(() => resolveDelegate(command, { ...session, id: "other" })).toThrow(TypeError);
+    const card = { ...completed, delegation: { ...completed.delegation, permissionMode: "approval-required" },
+      receipt: { ...completed.receipt, permissionMode: "runtime-default" } };
+    expect(decodeItem(card)).toEqual(card);
+    expect(decodeEntity({ ...runtime, capabilities: { ...runtime.capabilities, defaultPermissionMode: "approval-required" } }))
+      .toMatchObject({ capabilities: { defaultPermissionMode: "approval-required" } });
+  });
+
+  it("本机 MCP 绑定会话和 Run，单次回读能确定订阅水位", () => {
+    const hello = { type: "Hello", versions: { min: 3, max: 3 }, mcp: { sessionId: "s", runId: "r" } };
+    expect(decodeMessage(hello)).toEqual(hello);
+    expect(() => decodeMessage({ ...hello, mcp: { runId: "r" } })).toThrow(TypeError);
+    expect(response({ type: "Subscribed", streamId: "a", highWater: 51 })).toMatchObject({ result: { highWater: 51 } });
   });
 
   it("一张卡片按轮递增 revision，回执逐字保留终稿，等上级轮次结束再唤醒", () => {

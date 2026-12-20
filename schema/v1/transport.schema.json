@@ -20,9 +20,19 @@
       "type": "object",
       "properties": {
         "type": {"const": "Hello"},
+        "mcp": {"$ref": "#/definitions/McpContext"},
         "versions": {"$ref": "#/definitions/VersionRange"}
       },
       "required": ["type", "versions"]
+    },
+    "McpContext": {
+      "title": "McpContext",
+      "type": "object",
+      "properties": {
+        "sessionId": {"type": "string", "minLength": 1},
+        "runId": {"type": "string", "minLength": 1}
+      },
+      "required": ["sessionId"]
     },
     "Welcome": {
       "title": "Welcome",

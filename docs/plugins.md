@@ -8,7 +8,7 @@
 2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可安装、启停和移除。
 3. `SetPluginEnabled { pluginId, enabled, peer? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
 4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId }` 提示重新读取该插件的列表。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
-5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部绑定。每个绑定只有 `pluginId`，同一 ID 只出现一次。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
+5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定只有 `pluginId`，同一 ID 只出现一次。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
 6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
 
 见[插件管理样例](../fixtures/events/exchanges/plugins.ndjson)、[门面调用](../fixtures/events/exchanges/plugin-tool.ndjson)和[完整清单](../fixtures/valid/plugin-manifest.json)。
@@ -64,6 +64,10 @@
 3. A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
 5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以 resume 复核工作区，以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
+
+声明 `contributes.workspaceProvider: true` 的插件只能通过 `Session.remote.workspaceProvider` 作用于镜像会话。它的会话工具、说明和轮次钩子只在选用它的镜像会话中生效。用 `SetSessionPlugins` 显式绑定这类插件时，daemon 报 `InvalidPlugin`。
+
+镜像的生命周期由插件管理，内核不发工作区释放通知。插件用 `host.request` 读取会话时，若返回 `PermissionDenied` 或 `NotFound`，说明该会话已不再以它为工作区提供者。
 
 ### 事件和回调
 

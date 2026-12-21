@@ -1152,9 +1152,23 @@ export interface AttentionRef {
   turnId: string;
   kind: string;
   status: "pending";
+  secret?: boolean;
   agentReviewable?: true;
+  approval?: RemoteApprovalPreview;
   delegationId?: string;
   rootSessionId?: string;
+}
+export interface RemoteApprovalPreview {
+  prompt: string;
+  /**
+   * @minItems 1
+   */
+  options: [ApprovalDecision, ...ApprovalDecision[]];
+  tool: {
+    title: string;
+    kind: ToolKind;
+    inputSummary: string;
+  };
 }
 export interface HandoffItem {
   type: "handoff";

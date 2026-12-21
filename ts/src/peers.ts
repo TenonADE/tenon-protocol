@@ -1,6 +1,6 @@
 import type {
-  Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
-  PeerAccess, PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback,
+  ApprovalItem, AttentionRef, Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
+  PeerAccess, PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ToolItem,
 } from "./generated/protocol.js";
 import { appendReceiptText } from "./items.js";
 import { isValidQuestionAnswer } from "./validation.js";
@@ -93,6 +93,28 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
 export function supportsRemoteDelegation(features?: PeerFeatures): boolean {
   return features?.peerBinding === true && features.remoteDelegation === true
     && features.delegationSync === true && features.remoteAttention === true;
+}
+
+function previewText(text: string) {
+  return [...text].slice(0, 600).join("");
+}
+
+// B 先按本轮密文规则过滤，再从匹配的父工具取展示字段。禁止把 rawInput 整体复制到引用。
+export function remoteApprovalFields(
+  approval: ApprovalItem,
+  source: { secret: true } | { secret: false; tool: ToolItem; inputSummary: string },
+): Pick<AttentionRef, "secret" | "agentReviewable" | "approval"> {
+  if (source.secret) return { secret: true };
+  const { tool, inputSummary } = source;
+  if (approval.status !== "pending" || !approval.options.includes("allowOnce") || !inputSummary
+    || tool.id !== approval.parentItemId || tool.turnId !== approval.turnId) return {};
+  return {
+    agentReviewable: true,
+    approval: {
+      prompt: previewText(approval.prompt), options: approval.options,
+      tool: { title: tool.title, kind: tool.kind, inputSummary: previewText(inputSummary) },
+    },
+  };
 }
 
 export function checkProjectGrants(overrides: ProjectGrant[]) {

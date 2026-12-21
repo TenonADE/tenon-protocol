@@ -106,6 +106,7 @@ export type ToolKind =
   "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
 export type ToolContent = MarkdownContent | DiffContent | RefContent;
 export type DelegationNotification = "after_turn" | "steer" | "none";
+export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ApprovalItem = {
   type: "approval";
   id: string;
@@ -127,7 +128,6 @@ export type ApprovalItem = {
   mcpServerName?: string;
 };
 export type RequestStatus = "pending" | "answered" | "expired";
-export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpElicitation = McpForm | McpUrl;
 export type McpFormValue = string | number | boolean | string[];
 export type SessionEvent =
@@ -666,9 +666,23 @@ export interface AttentionRef {
   turnId: string;
   kind: string;
   status: "pending";
+  secret?: boolean;
   agentReviewable?: true;
+  approval?: RemoteApprovalPreview;
   delegationId?: string;
   rootSessionId?: string;
+}
+export interface RemoteApprovalPreview {
+  prompt: string;
+  /**
+   * @minItems 1
+   */
+  options: [ApprovalDecision, ...ApprovalDecision[]];
+  tool: {
+    title: string;
+    kind: ToolKind;
+    inputSummary: string;
+  };
 }
 export interface HandoffItem {
   type: "handoff";

@@ -99,12 +99,42 @@
         "turnId": {"type": "string", "minLength": 1},
         "kind": {"type": "string", "minLength": 1},
         "status": {"const": "pending"},
+        "secret": {"type": "boolean"},
         "agentReviewable": {"const": true},
+        "approval": {"$ref": "#/definitions/RemoteApprovalPreview"},
         "delegationId": {"type": "string", "minLength": 1},
         "rootSessionId": {"type": "string", "minLength": 1}
       },
       "required": ["deviceId", "sessionId", "itemId", "turnId", "kind", "status"],
-      "dependencies": {"agentReviewable": {"properties": {"kind": {"const": "approval"}}}}
+      "dependencies": {
+        "agentReviewable": {
+          "required": ["approval"],
+          "properties": {"kind": {"const": "approval"}, "secret": {"const": false}}
+        },
+        "approval": ["agentReviewable"]
+      }
+    },
+    "RemoteApprovalPreview": {
+      "title": "RemoteApprovalPreview",
+      "type": "object",
+      "properties": {
+        "prompt": {"type": "string", "minLength": 1, "maxLength": 600},
+        "options": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"$ref": "items.schema.json#/definitions/ApprovalDecision"},
+          "contains": {"const": "allowOnce"}
+        },
+        "tool": {
+          "type": "object",
+          "properties": {
+            "title": {"type": "string", "minLength": 1},
+            "kind": {"$ref": "items.schema.json#/definitions/ToolKind"},
+            "inputSummary": {"type": "string", "minLength": 1, "maxLength": 600}
+          },
+          "required": ["title", "kind", "inputSummary"]
+        }
+      },
+      "required": ["prompt", "options", "tool"]
     },
     "DelegationTarget": {
       "title": "DelegationTarget",

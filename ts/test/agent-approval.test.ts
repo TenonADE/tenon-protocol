@@ -3,7 +3,7 @@ import invalid from "../../fixtures/invalid/agent-approval.json" with { type: "j
 import injection from "../../fixtures/valid/agent-approval-tools.json" with { type: "json" };
 import {
   canRespondToItem, canUsePeerCommand, commandResultTypes, decodeCommand, decodeItem, decodeMessage, negotiatePeerFeatures,
-  supportsRemoteDelegation,
+  remoteApprovalFields, supportsRemoteDelegation, type ApprovalItem, type Message, type ToolItem,
 } from "../src/index.js";
 import { exchange, log } from "./fixtures.js";
 
@@ -74,14 +74,67 @@ describe("直接上级审批", () => {
     const old = negotiatePeerFeatures(a.features, { ...b.features, agentApproval: undefined });
     expect(old.agentApproval).toBe(false);
     expect(supportsRemoteDelegation(old)).toBe(true);
-    const last = frames.at(-1);
-    if (last?.type !== "PeerStreamData" || last.event.type !== "RemoteDelegationChanged") throw new Error("缺少待答引用");
-    const [ref] = last.event.pending!;
-    expect(ref.itemId).toBe("a2");
-    expect(ref.agentReviewable).toBeUndefined();
-    for (const invalid of [{ kind: "question" }, { sessionId: "grandchild" }]) {
-      const pending = [{ ...ref, ...invalid, agentReviewable: true }];
-      expect(() => decodeMessage({ ...last, event: { ...last.event, pending } })).toThrow(TypeError);
+    const changes = frames.flatMap(f => f.type === "PeerStreamData" && f.event.type === "RemoteDelegationChanged"
+      ? [f.event.pending!] : []);
+    const [, push] = changes[0];
+    expect(push.approval?.tool).toMatchObject({ kind: "execute", inputSummary: "git push origin HEAD:main" });
+    expect(changes[1]).toStrictEqual([push]);
+    const { agentReviewable, approval, ...locator } = push;
+    expect(changes[2]).toStrictEqual([locator]);
+    expect(changes[3]).toStrictEqual([]);
+  });
+});
+
+describe("跨机审批摘要", () => {
+  const frame = log<Message>("exchanges/agent-peer").find(f => f.type === "PeerStreamData")!;
+  if (frame.event.type !== "RemoteDelegationChanged") throw new Error("缺少待答引用");
+  const event = frame.event;
+  const [ref, , secret] = event.pending!;
+  const preview = ref.approval!;
+  const approval: ApprovalItem = {
+    type: "approval", id: ref.itemId, turnId: ref.turnId, status: "pending", parentItemId: "read",
+    prompt: preview.prompt, options: preview.options,
+  };
+  const tool: ToolItem = {
+    type: "tool", id: "read", turnId: ref.turnId, status: "pending", kind: "read", title: "Read test configuration",
+    rawInput: { path: "config.json", private: "not for transfer" }, locations: [], content: [],
+  };
+  const source = { secret: false, tool, inputSummary: "config.json" } as const;
+  const read = (value: unknown) => decodeMessage({ ...frame, event: { ...event, pending: [value] } });
+
+  it("只带匹配父工具的展示字段，密文不带内容，缺少判断依据时交人", () => {
+    expect(remoteApprovalFields(approval, source)).toStrictEqual({ agentReviewable: true, approval: preview });
+    const fields = remoteApprovalFields({ ...approval, prompt: "private" }, { secret: true });
+    expect(fields).toStrictEqual({ secret: true });
+    expect(secret).toStrictEqual({ deviceId: ref.deviceId, sessionId: ref.sessionId, turnId: ref.turnId,
+      itemId: "protected", kind: "approval", status: "pending", ...fields });
+    expect(remoteApprovalFields({ ...approval, options: ["deny"] }, source)).toStrictEqual({});
+    expect(remoteApprovalFields({ ...approval, status: "expired" }, source)).toStrictEqual({});
+    expect(remoteApprovalFields({ ...approval, parentItemId: "other" }, source)).toStrictEqual({});
+    expect(remoteApprovalFields({ ...approval, turnId: "old" }, source)).toStrictEqual({});
+    expect(remoteApprovalFields(approval, { ...source, inputSummary: "" })).toStrictEqual({});
+  });
+
+  it("分别截取 600 个 Unicode 码点，接收端拒绝超长文本", () => {
+    const prompt = "读".repeat(599) + "📄";
+    const inputSummary = "𠮷".repeat(600);
+    const fields = remoteApprovalFields({ ...approval, prompt: prompt + "!" }, { ...source, inputSummary: inputSummary + "!" });
+    expect(fields.approval).toMatchObject({ prompt, tool: { inputSummary } });
+    const value = { ...ref, ...fields };
+    expect(read(value)).toStrictEqual({ ...frame, event: { ...event, pending: [value] } });
+    expect(() => read({ ...ref, approval: { ...preview, prompt: prompt + "!" } })).toThrow(TypeError);
+    expect(() => read({ ...ref, approval: { ...preview, tool: { ...preview.tool, inputSummary: inputSummary + "!" } } })).toThrow(TypeError);
+  });
+
+  it("可判断标记和摘要必须成对，禁止密文、提问或非直接下级夹带内容", () => {
+    const { agentReviewable, approval, ...locator } = ref;
+    for (const change of [{ kind: "question" }, { sessionId: "grandchild" }, { secret: true },
+      { approval: { ...preview, options: ["allowSession"] } }, { approval: { ...preview, tool: {} } }]) {
+      expect(() => read({ ...ref, ...change })).toThrow(TypeError);
     }
+    expect(() => read({ ...locator, agentReviewable })).toThrow(TypeError);
+    expect(() => read({ ...locator, approval })).toThrow(TypeError);
+    const extra = { ...preview, tool: { ...preview.tool, rawInput: tool.rawInput, output: "private" } };
+    expect(read({ ...ref, approval: extra })).toStrictEqual({ ...frame, event: { ...event, pending: [ref] } });
   });
 });

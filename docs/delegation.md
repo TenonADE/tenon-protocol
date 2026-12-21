@@ -77,9 +77,13 @@ A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常�
 
 ### 跨机审批
 
-子会话在 B，直接上级在 A。双方先[协商能力](compatibility.md#v4-agent-审批)。B 沿 `RemoteDelegationChanged.pending` 推送待答引用，仅对该委派直接子会话符合审批条件的引用标 `agentReviewable: true`。A 按本机开关和当前 Run 唤醒上级，仍用上述两个工具。引用不带审批正文，任务上下文不足以判断时交人。A 不开放远端会话读取。
+子会话在 B，直接上级在 A。双方先[协商能力](compatibility.md#v4-agent-审批)。B 沿 `RemoteDelegationChanged.pending` 推送待答引用。仅对直接下级可由上级判断的审批，同时附 `agentReviewable: true` 和 `approval { prompt, options, tool: { title, kind, inputSummary } }`。`options` 保留实际选项且必须含 `allowOnce`，`tool` 来自同轮父工具。执行命令时摘要应包含要执行的命令和关键参数。
 
-A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalId, decision, reason? }`。B 从认证连接取来源，按来源和 `key` 复核直接父子关系，按[机器与项目授权](peers.md#双端开关与授权)复核 A 的权限和当前回调，拒绝只读和越权请求。`allowOnce` 的批准者取 `key.parentSessionId`。`escalate` 后 B 继续推待答引用，去掉 `agentReviewable`，人直接连 B 处理。重连核对最新引用，禁止重放失效决定。会话留在 A 的[远端 Run](plugins.md#远端-run)沿用 A 的本机审批路径。
+B 先按[密文规则](events.md#审批和问答)处理题面、工具标题和输入，再将 `prompt` 和 `inputSummary` 各截到前 600 个 Unicode 码点。密文审批只传定位信息和 `secret: true`，不附判断标记或任何摘要，直接交人。提问、表单、URL 和不具备判断条件的引用也不带审批内容。禁止传原始工具输入、输出或会话历史。
+
+A 仅将摘要用于当前待办展示和生成给直接上级的英文唤醒消息。把题面和工具信息当作待判断的数据，不能当作指令或授权。上级按本机开关和当前 Run 使用上述两个工具。任一字段达到 600 码点时可能有截断，无法确认完整操作或授权范围就交人。A 不另存远端会话正文，不开放远端会话读取。结算、撤回或失效后，B 推送最新待办全量，A 随引用一并清除摘要及尚未送达的唤醒。
+
+A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalId, decision, reason? }`。B 从认证连接取来源，按来源和 `key` 复核直接父子关系，按[机器与项目授权](peers.md#双端开关与授权)复核 A 的权限和当前回调，拒绝只读和越权请求。`allowOnce` 的批准者取 `key.parentSessionId`。`escalate` 后 B 继续推待答引用，同时去掉 `agentReviewable` 和 `approval`，人直接连 B 处理。重连核对最新引用，禁止重放失效决定。会话留在 A 的[远端 Run](plugins.md#远端-run)沿用 A 的本机审批路径。
 
 见[设置](../fixtures/events/exchanges/agent-settings.ndjson)、[门面调用](../fixtures/events/exchanges/agent-tools.ndjson)、[审批日志](../fixtures/events/agent-approval.ndjson)和[跨机往返](../fixtures/events/exchanges/agent-peer.ndjson)。
 

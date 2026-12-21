@@ -26,6 +26,7 @@ export const commandResultTypes = {
   CancelTurn: "Ok",
   CancelSession: "Ok",
   DecideApproval: "Ok",
+  DecideAgentApproval: "Ok",
   AnswerQuestion: "Ok",
   Handoff: "Ok",
   ReadHistory: "HistoryPage",
@@ -38,6 +39,8 @@ export const commandResultTypes = {
   SetDelegationTools: "SessionInjections",
   GetGlobalDelegationTools: "GlobalDelegationTools",
   SetGlobalDelegationTools: "GlobalDelegationTools",
+  GetAgentApproval: "AgentApproval",
+  SetAgentApproval: "AgentApproval",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -54,6 +57,7 @@ export const commandResultTypes = {
   WatchRemoteDelegation: "Subscribed",
   GetRemoteDelegation: "RemoteDelegationStatus",
   AckRemoteReceipt: "Ok",
+  DecideRemoteApproval: "Ok",
   CancelRemoteDelegation: "Ok",
   GetRemoteDelegationTree: "RemoteDelegationSubtree",
   ListRemoteRuntimes: "RemoteRuntimes",
@@ -79,6 +83,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     remoteDelegation: local?.remoteDelegation === true && remote?.remoteDelegation === true,
     delegationSync: local?.delegationSync === true && remote?.delegationSync === true,
     remoteAttention: local?.remoteAttention === true && remote?.remoteAttention === true,
+    agentApproval: local?.agentApproval === true && remote?.agentApproval === true,
     plugins: local?.plugins === true && remote?.plugins === true,
     remoteRun: local?.remoteRun === true && remote?.remoteRun === true,
     pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
@@ -132,7 +137,7 @@ export function canUsePeerCommand(access: PeerAccess, command: Command): boolean
       // 未指定时还需等目标 Runtime 选出候选档位，再复核一次。
       return !remotePermissionError(access, permissionMode, command.config?.permissionMode, unattended);
     }
-    case "AckRemoteReceipt": case "CancelRemoteDelegation":
+    case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval":
       return access !== "read-only";
     default:
       return false;

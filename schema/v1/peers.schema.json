@@ -22,6 +22,7 @@
         "remoteDelegation": {"type": "boolean"},
         "delegationSync": {"type": "boolean"},
         "remoteAttention": {"type": "boolean"},
+        "agentApproval": {"type": "boolean"},
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},
         "pluginPeer": {"type": "boolean"}
@@ -98,10 +99,12 @@
         "turnId": {"type": "string", "minLength": 1},
         "kind": {"type": "string", "minLength": 1},
         "status": {"const": "pending"},
+        "agentReviewable": {"const": true},
         "delegationId": {"type": "string", "minLength": 1},
         "rootSessionId": {"type": "string", "minLength": 1}
       },
-      "required": ["deviceId", "sessionId", "itemId", "turnId", "kind", "status"]
+      "required": ["deviceId", "sessionId", "itemId", "turnId", "kind", "status"],
+      "dependencies": {"agentReviewable": {"properties": {"kind": {"const": "approval"}}}}
     },
     "DelegationTarget": {
       "title": "DelegationTarget",
@@ -263,6 +266,20 @@
         "turnId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "key", "revision", "turnId"]
+    },
+    "DecideRemoteApproval": {
+      "title": "DecideRemoteApproval",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DecideRemoteApproval"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "approvalId": {"type": "string", "minLength": 1},
+        "decision": {"type": "string", "enum": ["allowOnce", "escalate"]},
+        "reason": {"type": "string", "pattern": "\\S"}
+      },
+      "required": ["type", "key", "approvalId", "decision"],
+      "if": {"properties": {"decision": {"const": "allowOnce"}}},
+      "then": {"required": ["reason"]}
     },
     "CancelRemoteDelegation": {
       "title": "CancelRemoteDelegation",

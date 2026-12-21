@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyItemDelta, decodeEvent, decodeItem, decodeMessage } from "../src/index.js";
-import type { Run, SessionEvent, SessionItem, Turn } from "../src/index.js";
+import type { Message, Run, SessionEvent, SessionItem, Turn } from "../src/index.js";
 import { log } from "./fixtures.js";
 
 const directory = new URL("../../fixtures/events/", import.meta.url);
@@ -36,8 +36,10 @@ function replay(events: SessionEvent[], initial: SessionItem[] = []) {
 describe("NDJSON 会话日志", () => {
   it.each(files)("%s 可独立校验、按序回放并生成快照", file => {
     const events = log(file);
-    const [created, started, turn] = events;
-    if (created.type !== "SessionCreated" || started.type !== "RunStarted" || turn.type !== "TurnStarted") {
+    const [created] = events;
+    const started = events.find(e => e.type === "RunStarted");
+    const turn = events.find(e => e.type === "TurnStarted");
+    if (created.type !== "SessionCreated" || !started || !turn) {
       throw new Error("缺少会话、运行或轮次起点");
     }
     const sessionId = created.session.id;
@@ -45,7 +47,7 @@ describe("NDJSON 会话日志", () => {
     expect(turn.turn.runId).toBe(started.run.id);
     const runs = new Map<string, Run>();
     const turns = new Map<string, Turn>();
-    const session = { ...created.session };
+    let session = created.session;
     // 从最后一次替换前续传。只有新增时取日志中点。
     const lastUpdate = events.findLastIndex(event => event.type === "ItemUpdated");
     const cursor = lastUpdate < 0 ? Math.floor(events.length / 2) : lastUpdate;
@@ -57,14 +59,14 @@ describe("NDJSON 会话日志", () => {
       if (event.type === "RunStarted") {
         expect(runs.has(event.run.id)).toBe(false);
         runs.set(event.run.id, event.run);
-        session.runtimeId = event.run.runtimeId;
-      } else if (event.type === "UnattendedChanged") {
-        session.unattended = event.enabled;
+        expect(event.run.runtimeId).toBe(session.runtimeId);
+      } else if (event.type === "SessionUpdated") {
+        session = event.session;
       } else if (event.type === "TurnStarted") {
         expect(runs.get(event.turn.runId)?.status).toBe("running");
+        expect(session.config).toStrictEqual(event.turn.config);
         expect(turns.has(event.turn.id)).toBe(false);
         turns.set(event.turn.id, event.turn);
-        session.config = event.turn.config;
       } else if (event.type === "TurnEnded") {
         const current = turns.get(event.turnId)!;
         expect(current.status).toBe("running");
@@ -94,8 +96,37 @@ describe("NDJSON 会话日志", () => {
     expect(events.at(-1)?.type).toBe("RunEnded");
     expect([...runs.values()].some(run => run.status === "running")).toBe(false);
     const items = replay(events);
-    expect(items[0]).toMatchObject({ type: "userMessage", text: turn.turn.text });
+    expect(items.find(item => item.type !== "pluginActivity")).toMatchObject({ type: "userMessage", text: turn.turn.text });
     expect(items.some(item => ["pending", "running"].includes(item.status))).toBe(false);
+  });
+
+  it("会话整份替换，回本机清除远端目标，拒绝错会话和重复绑定", () => {
+    const sessions = log<Message>("exchanges/remote-client")
+      .flatMap(f => f.type === "StreamData" && f.event.type === "SessionUpdated" ? [f.event] : []);
+    const [local, remote] = sessions;
+    expect(local.session).not.toHaveProperty("remote");
+    expect(remote.session.remote?.workspaceProvider).toBe("remote-hand");
+    expect(() => decodeEvent({ ...local, sessionId: "other" })).toThrow(TypeError);
+    const plugins = [{ pluginId: "p" }, { pluginId: "p" }];
+    expect(() => decodeEvent({ ...local, session: { ...local.session, plugins } })).toThrow(TypeError);
+  });
+
+  it("工作区和轮次钩子分别占一项，进度替换最新消息", () => {
+    const events = log("remote-mirror");
+    expect(replay(events.slice(0, 3))).toMatchObject([{ phase: "prepare", status: "running", message: "正在准备镜像" }]);
+    const activities = replay(events).filter(item => item.type === "pluginActivity");
+    expect(activities).toMatchObject([
+      { phase: "prepare", status: "completed", message: "镜像就绪" },
+      { phase: "turnStarting", status: "completed", turnId: "t" },
+      { phase: "turnEnding", status: "completed", turnId: "t", message: "写回完成" },
+    ]);
+    for (const status of ["failed", "cancelled"]) {
+      expect(decodeItem({ ...activities[0], status })).toMatchObject({ status });
+    }
+    expect(decodeItem({ ...activities[0], status: "pending" })).toBeUndefined();
+    expect(() => decodeItem({ ...activities[0], phase: "turnEnding" })).toThrow(TypeError);
+    expect(() => decodeItem({ ...activities[0], pluginId: "../x" })).toThrow(TypeError);
+    expect(() => decodeItem({ ...activities[0], message: "" })).toThrow(TypeError);
   });
 
   it("文本和命令输出在终态到达前已经可读，保留空格和换行", () => {

@@ -36,6 +36,7 @@ export type Command =
   | CancelTurn
   | CancelSession
   | DecideApproval
+  | DecideAgentApproval
   | AnswerQuestion
   | Handoff
   | ReadHistory
@@ -48,6 +49,8 @@ export type Command =
   | SetDelegationTools
   | GetGlobalDelegationTools
   | SetGlobalDelegationTools
+  | GetAgentApproval
+  | SetAgentApproval
   | GetSessionInjections
   | GetPeerIdentity
   | PairPeer
@@ -64,6 +67,7 @@ export type Command =
   | WatchRemoteDelegation
   | GetRemoteDelegation
   | AckRemoteReceipt
+  | DecideRemoteApproval
   | CancelRemoteDelegation
   | GetRemoteDelegationTree
   | ListRemoteRuntimes
@@ -118,6 +122,7 @@ export type CommandResult =
   | HistoryPage
   | SessionInjections
   | GlobalDelegationTools
+  | AgentApproval
   | Ok
   | Session
   | Turn
@@ -183,6 +188,7 @@ export type SessionItem =
   | ReasoningItem
   | PlanItem
   | ToolItem
+  | PluginActivityItem
   | SubagentItem
   | DelegationItem
   | HandoffItem
@@ -208,12 +214,12 @@ export type ApprovalItem = {
    */
   options: [ApprovalDecision, ...ApprovalDecision[]];
   decision?: ApprovalDecision;
-  decidedBy?: "user" | "unattended" | "plugin";
-  decidedByPlugin?: {
-    pluginId: PluginId;
+  decidedBy?: "user" | "unattended" | "agent";
+  decidedByAgent?: {
+    sessionId: string;
     reason: string;
   };
-  reviewingPlugin?: PluginId;
+  reviewingSession?: string;
   mcpServerName?: string;
 };
 export type RequestStatus = "pending" | "answered" | "expired";
@@ -252,6 +258,7 @@ export type Capability =
   | "permissionModes";
 export type SessionEvent =
   | SessionCreated
+  | SessionUpdated
   | UnattendedChanged
   | RunStarted
   | RunEnded
@@ -308,6 +315,7 @@ export interface PeerFeatures {
   remoteDelegation?: boolean;
   delegationSync?: boolean;
   remoteAttention?: boolean;
+  agentApproval?: boolean;
   plugins?: boolean;
   remoteRun?: boolean;
   pluginPeer?: boolean;
@@ -388,7 +396,6 @@ export interface RemoteTarget {
 }
 export interface SessionPlugin {
   pluginId: PluginId;
-  autoApprove: boolean;
 }
 export interface SessionConfig {
   modelId?: string;
@@ -444,6 +451,12 @@ export interface DecideApproval {
   sessionId: string;
   approvalId: string;
   decision: ApprovalDecision;
+}
+export interface DecideAgentApproval {
+  type: "DecideAgentApproval";
+  approvalId: string;
+  decision: "allowOnce" | "escalate";
+  reason?: string;
 }
 export interface AnswerQuestion {
   type: "AnswerQuestion";
@@ -529,6 +542,14 @@ export interface GetGlobalDelegationTools {
 export interface SetGlobalDelegationTools {
   type: "SetGlobalDelegationTools";
   enabled: boolean;
+}
+export interface GetAgentApproval {
+  type: "GetAgentApproval";
+}
+export interface SetAgentApproval {
+  type: "SetAgentApproval";
+  sessions: boolean;
+  superAgent: boolean;
 }
 export interface GetSessionInjections {
   type: "GetSessionInjections";
@@ -653,6 +674,13 @@ export interface AckRemoteReceipt {
   key: RemoteDelegationKey;
   revision: number;
   turnId: string;
+}
+export interface DecideRemoteApproval {
+  type: "DecideRemoteApproval";
+  key: RemoteDelegationKey;
+  approvalId: string;
+  decision: "allowOnce" | "escalate";
+  reason?: string;
 }
 export interface CancelRemoteDelegation {
   type: "CancelRemoteDelegation";
@@ -1073,6 +1101,16 @@ export interface RefContent {
   mimeType: string;
   title: string;
 }
+export interface PluginActivityItem {
+  type: "pluginActivity";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  pluginId: PluginId;
+  phase: "prepare" | "turnStarting" | "turnEnding";
+  status: "running" | "completed" | "failed" | "cancelled";
+  message?: string;
+}
 export interface SubagentItem {
   type: "subagent";
   id: string;
@@ -1114,6 +1152,7 @@ export interface AttentionRef {
   turnId: string;
   kind: string;
   status: "pending";
+  agentReviewable?: true;
   delegationId?: string;
   rootSessionId?: string;
 }
@@ -1255,6 +1294,11 @@ export interface GlobalDelegationTools {
   type: "GlobalDelegationTools";
   enabled: boolean;
 }
+export interface AgentApproval {
+  type: "AgentApproval";
+  sessions: boolean;
+  superAgent: boolean;
+}
 export interface Ok {
   type: "Ok";
 }
@@ -1365,7 +1409,7 @@ export interface PluginContributions {
   workspaceProvider?: boolean;
   turnHooks?: ("starting" | "ending")[];
   peer?: boolean;
-  approvalReview?: boolean;
+  coordinator?: boolean;
   sessionMessages?: boolean;
   session?: {
     instructions?: string;
@@ -1442,6 +1486,12 @@ export interface StreamData {
 }
 export interface SessionCreated {
   type: "SessionCreated";
+  sessionId: string;
+  seq: number;
+  session: Session;
+}
+export interface SessionUpdated {
+  type: "SessionUpdated";
   sessionId: string;
   seq: number;
   session: Session;

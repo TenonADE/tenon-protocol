@@ -1,0 +1,6 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"agentApproval":true},"mcp":{"sessionId":"root","runId":"run2"}}
+{"type":"Welcome","versions":{"min":4,"max":4},"features":{"agentApproval":true},"version":4}
+{"type":"Request","requestId":"allow","command":{"type":"DecideAgentApproval","approvalId":"a1","decision":"allowOnce","reason":"Reading the test configuration is in scope."}}
+{"type":"Response","requestId":"allow","result":{"type":"Ok"}}
+{"type":"Request","requestId":"escalate","command":{"type":"DecideAgentApproval","approvalId":"a2","decision":"escalate"}}
+{"type":"Response","requestId":"escalate","result":{"type":"Ok"}}

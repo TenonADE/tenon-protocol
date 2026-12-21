@@ -8,8 +8,8 @@
 2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可安装、启停和移除。
 3. `SetPluginEnabled { pluginId, enabled, peer? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
 4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId }` 提示重新读取该插件的列表。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
-5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部绑定。每个插件 ID 只出现一次，`autoApprove` 明确填写，默认关闭。工具集变化时按需换 Run 续接。
-6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
+5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部绑定。每个绑定只有 `pluginId`，同一 ID 只出现一次。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
+6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
 
 见[插件管理样例](../fixtures/events/exchanges/plugins.ndjson)、[门面调用](../fixtures/events/exchanges/plugin-tool.ndjson)和[完整清单](../fixtures/valid/plugin-manifest.json)。
 
@@ -23,22 +23,24 @@
 | 内核 | `workspace.prepare`、`workspace.resolve` | `{ workspaceKey }`、`{ cwd }`，宿主核对 cwd 在插件数据目录内 |
 | 内核 | `turn.starting`、`turn.ending` | `null`，分别在送给模型前、记录 TurnEnded 前等待 |
 | 内核 | `tool.call`、`action.invoke`、`view.get` | `PluginToolResult`、`PluginActionResult`、`{ items }` |
-| 内核 | `approval.review` | `{ decision: "allowOnce", reason }` 或 `{ decision: "pass", reason? }` |
 | 插件 | `host.sendMessage` | `null` |
 | 插件 | `host.request` | 按只读命令返回 `Snapshot`、`DelegationTree` 或一帧 `StreamData` |
 | 插件 / 内核 | `host.peerRequest` / `peer.request` | `{ payload }`，来源由宿主从认证连接取得 |
 
-插件用通知 `progress { id, message }`、`view.changed {}` 和 `log { level, message }` 报进度、视图变化和日志。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区、轮次钩子和代批均不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
+插件用通知 `progress { id, message }`、`view.changed {}` 和 `log { level, message }` 报进度、视图变化和日志。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
 
 `host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`。宿主按当前绑定及委派树过滤。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
 
-## 代批与唤醒
+## 插件活动与唤醒
 
-- 审批卡立即可见。仅对开启代批的绑定根会话下的委派会话调用钩子，排除根自身和无人值守会话。只接收选项包含 `allowOnce` 的待答审批。提问、密文、MCP 表单和 URL 交给人。
-- `reviewingPlugin` 记录判断中的插件 ID。人先回答、开启无人值守、关闭代批、停用插件或取消本轮时，宿主撤销请求并丢弃迟到回复。判断结束清除该字段。`pass` 交给人。允许一次时记 `decision: "allowOnce"`、`decidedBy: "plugin"` 和 `decidedByPlugin { pluginId, reason }`。
-- `host.sendMessage` 只传 `{ sessionId, text }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。
+每次准备工作区或调用轮次钩子时，在所属会话写一个 `pluginActivity` 条目，显示为插件活动。`workspace.prepare` 对应 `phase: "prepare"`，可发生在首个 Run 之前，轮次外省略 `turnId`。`turn.starting`、`turn.ending` 对应 `turnStarting`、`turnEnding`，带当前 `turnId`。会话所属机记录活动，模型发起的插件工具调用仍用 `tool`。
 
-见[双向 RPC](../fixtures/events/exchanges/plugin-rpc.ndjson)、[代批记录](../fixtures/events/plugin-approval.ndjson)和[唤醒轮次](../fixtures/events/plugin-wake.ndjson)。
+- 发起请求时写 `ItemAdded`，含唯一条目 ID、`pluginId`、`phase` 和 `status: "running"`。按插件进程和 `progress.params.id` 匹配在途 RPC，每次用同一 ID 的 `ItemUpdated` 把 `message` 替换为最新文字，不拼接、不新增条目。
+- 完成、失败或取消时整条更新为 `completed`、`failed` 或 `cancelled`，保留最新文字。没有进度则省略 `message`。忽略已结束请求的迟到通知。见[镜像会话日志](../fixtures/events/remote-mirror.ndjson)。
+- `contributes.coordinator: true` 声明协调角色，供内核为绑定会话选择 [agent 审批](delegation.md#agent-审批)的 `superAgent` 开关。插件没有审批权限。`session.bound` 仅传 `sessionId` 和 `projectRoot`。
+- `host.sendMessage` 只传 `{ sessionId, text }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。唤醒模板用英文，投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。
+
+见[双向 RPC](../fixtures/events/exchanges/plugin-rpc.ndjson)和[唤醒轮次](../fixtures/events/plugin-wake.ndjson)。
 
 ## 远端 Run
 
@@ -58,7 +60,7 @@
 ### 选择和打开
 
 1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
-2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider }`。创建和交接省略时目标为本机。A 在交接成功后更新 Session，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
+2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider }`。创建和交接省略时目标为本机。A 在交接成功后推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
 3. A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
 5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以 resume 复核工作区，以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。

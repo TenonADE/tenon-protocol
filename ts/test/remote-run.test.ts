@@ -117,6 +117,7 @@ describe("远端 Run 与插件通道", () => {
     });
     expect(() => read({ ...data.request, parentItemId: "other" })).toThrow(TypeError);
     expect(() => read({ ...data.request, status: "answered", decision: "allowOnce" })).toThrow(TypeError);
+    expect(() => read({ ...data.request, reviewingSession: "root" })).toThrow(TypeError);
     expect(read({ type: "PluginRequest" })).toBeUndefined();
     expect(decodeCommand({ ...command("RemoteRunInput"), input: { type: "future" } })).toBeUndefined();
   });
@@ -130,8 +131,10 @@ describe("远端 Run 与插件通道", () => {
     expect(() => resolveDelegate({ ...delegate, projectId: "other" }, parent)).toThrow(TypeError);
     expect(() => decodeCommand({ ...delegate, base: { type: "Branch", value: "main" } })).toThrow(TypeError);
     expect(() => decodeCommand({ ...delegate, fetch: true })).toThrow(TypeError);
-    const [created, started] = log("remote-mirror");
-    if (created.type !== "SessionCreated" || started.type !== "RunStarted") throw new Error("缺少镜像日志");
+    const mirror = log("remote-mirror");
+    const [created] = mirror;
+    const started = mirror.find(e => e.type === "RunStarted");
+    if (created.type !== "SessionCreated" || !started) throw new Error("缺少镜像日志");
     expect(created.session.remote).toEqual({ peerId: delegate.targetPeerId, workspaceProvider: delegate.workspaceProvider });
     expect(created.session.delegatedFrom).toEqual({ sessionId: parent.id, delegationId: delegate.delegationId });
     expect(started.run.peerId).toBe(delegate.targetPeerId);

@@ -1,0 +1,48 @@
+{
+  "tools": [
+    {
+      "name": "approve",
+      "description": "Allow a direct child request once.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "approvalId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "approvalId",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "escalate",
+      "description": "Ask the user to decide.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "approvalId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "approvalId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "prompt": "Escalate data deletion, spending, pushes to main, releases, out-of-scope actions, and access to secrets or credentials."
+}

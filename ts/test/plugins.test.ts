@@ -28,7 +28,7 @@ describe("静态清单", () => {
 });
 
 describe("stdio JSON-RPC 2.0", () => {
-  it("双向调用按 id 核对结果，审批可跨轮次等待或撤销", () => {
+  it("双向调用按 id 核对结果，准备工作区可撤销", () => {
     const pending = new Map<PluginRpcId, PluginRpcRequest>();
     for (const frame of log<unknown>("exchanges/plugin-rpc")) {
       const message = decodePluginRpc(frame);
@@ -36,7 +36,7 @@ describe("stdio JSON-RPC 2.0", () => {
       if ("method" in message) {
         if ("id" in message) pending.set(message.id, message);
         if (message.method === "$/cancelRequest") {
-          expect(pending.get(message.params.id)?.method).toBe("approval.review");
+          expect(pending.get(message.params.id)?.method).toBe("workspace.prepare");
         }
       } else {
         const request = pending.get(message.id!);
@@ -48,15 +48,13 @@ describe("stdio JSON-RPC 2.0", () => {
     expect(pending.size).toBe(0);
   });
 
-  it.each(badRpc)("拒绝非法方法、目标、代批和回复 %#", frame => {
+  it.each(badRpc)("拒绝非法方法、目标、参数和回复 %#", frame => {
     expect(() => decodePluginRpc(frame)).toThrow(TypeError);
   });
 
-  it("审批只能回复允许一次或交人，不能用其他方法的结果夹带决定", () => {
-    const request = log<PluginRpcRequest>("exchanges/plugin-rpc").find(frame => frame.method === "approval.review")!;
-    for (const result of [null, { type: "PluginToolResult", text: "ok", decision: "allowAlways" }, { decision: "deny" }]) {
-      expect(() => checkPluginRpcResult(request, result)).toThrow(TypeError);
-    }
+  it("成功回复必须匹配在途方法", () => {
+    const request = log<PluginRpcRequest>("exchanges/plugin-rpc").find(frame => frame.method === "workspace.prepare")!;
+    expect(() => checkPluginRpcResult(request, { cwd: "/work" })).toThrow(TypeError);
   });
 });
 
@@ -76,12 +74,12 @@ describe("v4 插件扩展", () => {
         if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));
       }
     }
-    for (const type of ["initialize", "host.sendMessage", "approval.review", "PluginManifest"]) {
+    for (const type of ["initialize", "host.sendMessage", "PluginManifest"]) {
       expect(decodeCommand({ type })).toBeUndefined();
     }
   });
 
-  it.each(invalid)("拒绝无效绑定、动作、工具、审批记录和唤醒来源 %#", frame => {
+  it.each(invalid)("拒绝无效绑定、动作、工具和唤醒来源 %#", frame => {
     expect(() => decodeMessage(frame)).toThrow(TypeError);
   });
 
@@ -103,6 +101,7 @@ describe("v4 插件扩展", () => {
       throw new Error("缺少唤醒轮次");
     }
     const binding = created.session.plugins![0];
+    expect(decodeEntity({ ...created.session, plugins: [{ ...binding, autoApprove: true }] })).toStrictEqual(created.session);
     expect(() => decodeEntity({ ...created.session, plugins: [binding, binding] })).toThrow(TypeError);
     const turn = { ...started.turn, status: ended.status, error: ended.error };
     expect(decodeEntity(turn)).toStrictEqual(turn);

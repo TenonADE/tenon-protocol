@@ -15,14 +15,14 @@
       "ending"
     ],
     "peer": true,
-    "approvalReview": true,
+    "coordinator": true,
     "sessionMessages": true,
     "session": {
-      "instructions": "用 probe_echo 回显。",
+      "instructions": "Use probe_echo to echo text.",
       "tools": [
         {
           "name": "probe_echo",
-          "description": "原样返回一段文字。",
+          "description": "Echo text.",
           "inputSchema": {
             "type": "object",
             "properties": {

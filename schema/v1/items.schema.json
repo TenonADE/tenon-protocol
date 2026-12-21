@@ -8,6 +8,7 @@
     {"$ref": "#/definitions/ReasoningItem"},
     {"$ref": "#/definitions/PlanItem"},
     {"$ref": "#/definitions/ToolItem"},
+    {"$ref": "#/definitions/PluginActivityItem"},
     {"$ref": "#/definitions/SubagentItem"},
     {"$ref": "#/definitions/DelegationItem"},
     {"$ref": "#/definitions/HandoffItem"},
@@ -84,6 +85,23 @@
         "status": {"$ref": "#/definitions/ItemStatus"}
       },
       "required": ["text", "status"]
+    },
+    "PluginActivityItem": {
+      "title": "PluginActivityItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "pluginActivity"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "phase": {"type": "string", "enum": ["prepare", "turnStarting", "turnEnding"]},
+        "status": {"type": "string", "enum": ["running", "completed", "failed", "cancelled"]},
+        "message": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "pluginId", "phase", "status"],
+      "if": {"properties": {"phase": {"enum": ["turnStarting", "turnEnding"]}}},
+      "then": {"required": ["turnId"]}
     },
     "ToolItem": {
       "title": "ToolItem",
@@ -336,16 +354,16 @@
           "items": {"$ref": "#/definitions/ApprovalDecision"}
         },
         "decision": {"$ref": "#/definitions/ApprovalDecision"},
-        "decidedBy": {"type": "string", "enum": ["user", "unattended", "plugin"]},
-        "decidedByPlugin": {
+        "decidedBy": {"type": "string", "enum": ["user", "unattended", "agent"]},
+        "decidedByAgent": {
           "type": "object",
           "properties": {
-            "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
-            "reason": {"type": "string", "minLength": 1}
+            "sessionId": {"type": "string", "minLength": 1},
+            "reason": {"type": "string", "pattern": "\\S"}
           },
-          "required": ["pluginId", "reason"]
+          "required": ["sessionId", "reason"]
         },
-        "reviewingPlugin": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "reviewingSession": {"type": "string", "minLength": 1},
         "mcpServerName": {"type": "string", "minLength": 1}
       },
       "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options"],
@@ -356,11 +374,11 @@
         "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "unattended"}}},
         "then": {"properties": {"decision": {"enum": ["allowOnce", "allowSession"]}}}
       }, {
-        "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "plugin"}}},
-        "then": {"required": ["decidedByPlugin"], "properties": {"decision": {"const": "allowOnce"}}},
-        "else": {"properties": {"decidedByPlugin": false}}
+        "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "agent"}}},
+        "then": {"required": ["decidedByAgent"], "properties": {"decision": {"const": "allowOnce"}}},
+        "else": {"properties": {"decidedByAgent": false}}
       }, {
-        "if": {"required": ["reviewingPlugin"]},
+        "if": {"required": ["reviewingSession"]},
         "then": {"properties": {"status": {"const": "pending"}, "options": {"type": "array", "contains": {"const": "allowOnce"}}}}
       }]
     },

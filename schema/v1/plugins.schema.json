@@ -23,10 +23,9 @@
       "title": "SessionPlugin",
       "type": "object",
       "properties": {
-        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
-        "autoApprove": {"type": "boolean", "default": false}
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}
       },
-      "required": ["pluginId", "autoApprove"]
+      "required": ["pluginId"]
     },
     "InspectPlugin": {
       "title": "InspectPlugin",

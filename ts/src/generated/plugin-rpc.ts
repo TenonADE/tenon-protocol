@@ -10,7 +10,6 @@ export type PluginRpcRequest =
   | TurnStarting
   | TurnEnding
   | ToolCall
-  | ApprovalReview
   | PeerRequest
   | ActionInvoke
   | ViewGet
@@ -29,39 +28,11 @@ export type JsonValue =
   | {
       [k: string]: JsonValue;
     };
-export type ApprovalItem = {
-  type: "approval";
-  id: string;
-  turnId: string;
-  parentItemId: string;
-  status: RequestStatus;
-  prompt: string;
-  /**
-   * @minItems 1
-   */
-  options: [ApprovalDecision, ...ApprovalDecision[]];
-  decision?: ApprovalDecision;
-  decidedBy?: "user" | "unattended" | "plugin";
-  decidedByPlugin?: {
-    pluginId: PluginId;
-    reason: string;
-  };
-  reviewingPlugin?: PluginId;
-  mcpServerName?: string;
-};
-export type RequestStatus = "pending" | "answered" | "expired";
-export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
-export type PluginId = string;
-export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
-export type ToolKind =
-  "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
-export type ToolContent = MarkdownContent | DiffContent | RefContent;
 export type PluginRpcNotification = Progress | ViewChanged | Log | CancelRequest;
 export type PluginRpcResult =
   | null
   | WorkspacePrepareResult
   | WorkspaceResolveResult
-  | ApprovalReviewResult
   | PeerRequestResult
   | ViewGetResult
   | PluginToolResult
@@ -85,6 +56,7 @@ export type Runtime = {
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+export type PluginId = string;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type Delegation = {
   type: "Delegation";
@@ -120,6 +92,7 @@ export type SessionItem =
   | ReasoningItem
   | PlanItem
   | ToolItem
+  | PluginActivityItem
   | SubagentItem
   | DelegationItem
   | HandoffItem
@@ -128,11 +101,38 @@ export type SessionItem =
   | NoticeItem
   | ApprovalItem
   | QuestionItem;
+export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
+export type ToolKind =
+  "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
+export type ToolContent = MarkdownContent | DiffContent | RefContent;
 export type DelegationNotification = "after_turn" | "steer" | "none";
+export type ApprovalItem = {
+  type: "approval";
+  id: string;
+  turnId: string;
+  parentItemId: string;
+  status: RequestStatus;
+  prompt: string;
+  /**
+   * @minItems 1
+   */
+  options: [ApprovalDecision, ...ApprovalDecision[]];
+  decision?: ApprovalDecision;
+  decidedBy?: "user" | "unattended" | "agent";
+  decidedByAgent?: {
+    sessionId: string;
+    reason: string;
+  };
+  reviewingSession?: string;
+  mcpServerName?: string;
+};
+export type RequestStatus = "pending" | "answered" | "expired";
+export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpElicitation = McpForm | McpUrl;
 export type McpFormValue = string | number | boolean | string[];
 export type SessionEvent =
   | SessionCreated
+  | SessionUpdated
   | UnattendedChanged
   | RunStarted
   | RunEnded
@@ -167,7 +167,6 @@ export interface SessionBound {
   params: {
     sessionId: string;
     projectRoot: string;
-    autoApprove: boolean;
   };
 }
 export interface WorkspacePrepare {
@@ -222,69 +221,6 @@ export interface ToolCall {
 }
 export interface PluginToolArguments {
   [k: string]: JsonValue;
-}
-/**
- * 仅限已绑定根会话的委派后代。无超时，用 $/cancelRequest 撤销。结果为 allowOnce（附原因）或 pass。
- */
-export interface ApprovalReview {
-  jsonrpc: "2.0";
-  id: PluginRpcId;
-  method: "approval.review";
-  params: {
-    rootSessionId: string;
-    sessionId: string;
-    approval: ApprovalItem & {
-      status?: "pending";
-      options?: unknown[];
-    };
-    tool?: ToolItem;
-  };
-}
-export interface ToolItem {
-  type: "tool";
-  id: string;
-  turnId: string;
-  parentItemId?: string;
-  status: ItemStatus;
-  kind: ToolKind;
-  title: string;
-  rawInput: JsonValue;
-  locations: ToolLocation[];
-  content: ToolContent[];
-  command?: string;
-  cwd?: string;
-  output?: string;
-  exitCode?: number;
-}
-export interface ToolLocation {
-  path: string;
-  line?: number;
-}
-export interface MarkdownContent {
-  type: "markdown";
-  text: string;
-}
-export interface DiffContent {
-  type: "diff";
-  path: string;
-  oldText?: string;
-  newText?: string;
-  hunks: DiffHunk[];
-  additions: number;
-  deletions: number;
-  truncated: boolean;
-}
-export interface DiffHunk {
-  oldStart: number;
-  newStart: number;
-  oldText: string;
-  newText: string;
-}
-export interface RefContent {
-  type: "ref";
-  uri: string;
-  mimeType: string;
-  title: string;
 }
 export interface PeerRequest {
   jsonrpc: "2.0";
@@ -396,10 +332,6 @@ export interface WorkspacePrepareResult {
 }
 export interface WorkspaceResolveResult {
   cwd: string;
-}
-export interface ApprovalReviewResult {
-  decision: "allowOnce" | "pass";
-  reason?: string;
 }
 export interface PeerRequestResult {
   payload: JsonValue;
@@ -527,7 +459,6 @@ export interface RemoteTarget {
 }
 export interface SessionPlugin {
   pluginId: PluginId;
-  autoApprove: boolean;
 }
 export interface DelegatedFrom {
   sessionId: string;
@@ -638,6 +569,62 @@ export interface PlanStep {
   text: string;
   status: ItemStatus;
 }
+export interface ToolItem {
+  type: "tool";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  kind: ToolKind;
+  title: string;
+  rawInput: JsonValue;
+  locations: ToolLocation[];
+  content: ToolContent[];
+  command?: string;
+  cwd?: string;
+  output?: string;
+  exitCode?: number;
+}
+export interface ToolLocation {
+  path: string;
+  line?: number;
+}
+export interface MarkdownContent {
+  type: "markdown";
+  text: string;
+}
+export interface DiffContent {
+  type: "diff";
+  path: string;
+  oldText?: string;
+  newText?: string;
+  hunks: DiffHunk[];
+  additions: number;
+  deletions: number;
+  truncated: boolean;
+}
+export interface DiffHunk {
+  oldStart: number;
+  newStart: number;
+  oldText: string;
+  newText: string;
+}
+export interface RefContent {
+  type: "ref";
+  uri: string;
+  mimeType: string;
+  title: string;
+}
+export interface PluginActivityItem {
+  type: "pluginActivity";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  pluginId: PluginId;
+  phase: "prepare" | "turnStarting" | "turnEnding";
+  status: "running" | "completed" | "failed" | "cancelled";
+  message?: string;
+}
 export interface SubagentItem {
   type: "subagent";
   id: string;
@@ -679,6 +666,7 @@ export interface AttentionRef {
   turnId: string;
   kind: string;
   status: "pending";
+  agentReviewable?: true;
   delegationId?: string;
   rootSessionId?: string;
 }
@@ -800,6 +788,12 @@ export interface StreamData {
 }
 export interface SessionCreated {
   type: "SessionCreated";
+  sessionId: string;
+  seq: number;
+  session: Session;
+}
+export interface SessionUpdated {
+  type: "SessionUpdated";
   sessionId: string;
   seq: number;
   session: Session;

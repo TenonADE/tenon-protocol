@@ -56,10 +56,9 @@
           "type": "object",
           "properties": {
             "sessionId": {"type": "string", "minLength": 1},
-            "projectRoot": {"type": "string", "minLength": 1},
-            "autoApprove": {"type": "boolean"}
+            "projectRoot": {"type": "string", "minLength": 1}
           },
-          "required": ["sessionId", "projectRoot", "autoApprove"],
+          "required": ["sessionId", "projectRoot"],
           "additionalProperties": false
         }
       },
@@ -162,40 +161,6 @@
             "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
           },
           "required": ["sessionId", "projectRoot", "name", "arguments"],
-          "additionalProperties": false
-        }
-      },
-      "required": ["jsonrpc", "id", "method", "params"],
-      "additionalProperties": false
-    },
-    "ApprovalReview": {
-      "title": "ApprovalReview",
-      "description": "仅限已绑定根会话的委派后代。无超时，用 $/cancelRequest 撤销。结果为 allowOnce（附原因）或 pass。",
-      "type": "object",
-      "properties": {
-        "jsonrpc": {"const": "2.0"},
-        "id": {"$ref": "#/definitions/PluginRpcId"},
-        "method": {"const": "approval.review"},
-        "params": {
-          "type": "object",
-          "properties": {
-            "rootSessionId": {"type": "string", "minLength": 1},
-            "sessionId": {"type": "string", "minLength": 1},
-            "approval": {
-              "allOf": [
-                {"$ref": "items.schema.json#/definitions/ApprovalItem"},
-                {
-                  "type": "object",
-                  "properties": {
-                    "status": {"const": "pending"},
-                    "options": {"type": "array", "contains": {"const": "allowOnce"}}
-                  }
-                }
-              ]
-            },
-            "tool": {"$ref": "items.schema.json#/definitions/ToolItem"}
-          },
-          "required": ["rootSessionId", "sessionId", "approval"],
           "additionalProperties": false
         }
       },
@@ -391,7 +356,6 @@
         {"$ref": "#/definitions/TurnStarting"},
         {"$ref": "#/definitions/TurnEnding"},
         {"$ref": "#/definitions/ToolCall"},
-        {"$ref": "#/definitions/ApprovalReview"},
         {"$ref": "#/definitions/PeerRequest"},
         {"$ref": "#/definitions/ActionInvoke"},
         {"$ref": "#/definitions/ViewGet"},
@@ -423,18 +387,6 @@
       "required": ["cwd"],
       "additionalProperties": false
     },
-    "ApprovalReviewResult": {
-      "title": "ApprovalReviewResult",
-      "type": "object",
-      "properties": {
-        "decision": {"type": "string", "enum": ["allowOnce", "pass"]},
-        "reason": {"type": "string", "minLength": 1}
-      },
-      "required": ["decision"],
-      "additionalProperties": false,
-      "if": {"properties": {"decision": {"const": "allowOnce"}}},
-      "then": {"required": ["reason"]}
-    },
     "PeerRequestResult": {
       "title": "PeerRequestResult",
       "type": "object",
@@ -457,7 +409,6 @@
         {"type": "null"},
         {"$ref": "#/definitions/WorkspacePrepareResult"},
         {"$ref": "#/definitions/WorkspaceResolveResult"},
-        {"$ref": "#/definitions/ApprovalReviewResult"},
         {"$ref": "#/definitions/PeerRequestResult"},
         {"$ref": "#/definitions/ViewGetResult"},
         {"$ref": "plugins.schema.json#/definitions/PluginToolResult"},

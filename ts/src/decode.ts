@@ -124,11 +124,12 @@ function checkEntity(entity: Entity) {
   }
 }
 
-function checkPending(pending: AttentionRef[], delegationId: string, deviceId?: string) {
+function checkPending(pending: AttentionRef[], delegationId: string, childSessionId?: string, deviceId?: string) {
   const ids = new Set<string>();
   for (const ref of pending) {
     const id = JSON.stringify([ref.deviceId, ref.sessionId, ref.itemId]);
     if (ids.has(id) || (ref.delegationId && ref.delegationId !== delegationId)
+      || (ref.agentReviewable && ref.sessionId !== childSessionId)
       || (deviceId && ref.deviceId !== deviceId)) throw new TypeError("Invalid pending reference");
     ids.add(id);
   }
@@ -138,7 +139,7 @@ function checkItem(item: SessionItem, sessionId?: string) {
   if (item.type === "delegation") {
     const { delegation, receipt } = item;
     checkDelegation(delegation);
-    if (item.pending) checkPending(item.pending, delegation.id, delegation.deviceId);
+    if (item.pending) checkPending(item.pending, delegation.id, delegation.childSessionId, delegation.deviceId);
     if (sessionId && delegation.parentSessionId !== sessionId) throw new TypeError("Delegation outside parent session");
     if (item.status !== delegationItemStatus(delegation.state)) throw new TypeError("Delegation status mismatch");
     if (receipt && (receipt.revision !== delegation.revision
@@ -184,7 +185,7 @@ function checkItem(item: SessionItem, sessionId?: string) {
 
 function checkEvent(event: SessionEvent) {
   if (event.type === "ItemAdded" || event.type === "ItemUpdated") checkItem(event.item, event.sessionId);
-  if (event.type === "SessionCreated") {
+  if (event.type === "SessionCreated" || event.type === "SessionUpdated") {
     if (event.session.id !== event.sessionId) throw new TypeError("Session ID mismatch");
     checkEntity(event.session);
   }
@@ -254,7 +255,7 @@ export function decodeMessage(input: unknown): Message | undefined {
     if (event.type === "RemoteRunEvent") checkRemoteRunEvent(event);
     if (event.type === "RemoteReceipt") checkRemoteReceipt(event);
     if (event.type === "RemoteDelegationChanged" && event.pending) {
-      checkPending(event.pending, event.key.delegationId);
+      checkPending(event.pending, event.key.delegationId, event.childSessionId);
     }
   }
   if (message?.type === "PluginUpdated" && message.plugin && message.plugin.manifest.id !== message.pluginId) {

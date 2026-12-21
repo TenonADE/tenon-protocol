@@ -1,0 +1,10 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"agentApproval":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"features":{"agentApproval":true},"version":4}
+{"type":"Request","requestId":"get","command":{"type":"GetAgentApproval"}}
+{"type":"Response","requestId":"get","result":{"type":"AgentApproval","sessions":false,"superAgent":true}}
+{"type":"Request","requestId":"before","command":{"type":"GetSessionInjections","sessionId":"root"}}
+{"type":"Response","requestId":"before","result":{"type":"SessionInjections","sessionId":"root","delegationToolsEnabled":true,"estimated":true,"items":[{"source":"tenon","kind":"mcpTool","name":"delegate","estimatedTokens":145}],"totalEstimatedTokens":145}}
+{"type":"Request","requestId":"set","command":{"type":"SetAgentApproval","sessions":true,"superAgent":true}}
+{"type":"Response","requestId":"set","result":{"type":"AgentApproval","sessions":true,"superAgent":true}}
+{"type":"Request","requestId":"after","command":{"type":"GetSessionInjections","sessionId":"root"}}
+{"type":"Response","requestId":"after","result":{"type":"SessionInjections","sessionId":"root","delegationToolsEnabled":true,"estimated":true,"items":[{"source":"tenon","kind":"mcpTool","name":"delegate","estimatedTokens":145},{"source":"tenon","kind":"mcpTool","name":"approve","estimatedTokens":67},{"source":"tenon","kind":"mcpTool","name":"escalate","estimatedTokens":62},{"source":"tenon","kind":"prompt","name":"agentApproval","estimatedTokens":30}],"totalEstimatedTokens":304}}

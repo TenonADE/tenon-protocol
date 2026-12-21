@@ -22,6 +22,10 @@
 
 [远端 Run 和插件通道](plugins.md#远端-run)分别用 `remoteRun` 和 `pluginPeer`。客户端到 A 也用 `remoteRun` 识别远端目录、创建、交接和镜像委派。两项能力都不改变下列跨机委派的四项条件。
 
+### v4 agent 审批
+
+`agentApproval` 按连接取交集，独立于插件和跨机委派。客户端、CLI 和 MCP 门面用它确认 daemon 支持[设置和作答](delegation.md#agent-审批)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
+
 ### v4 跨机能力
 
 `Hello.features` 与 `Welcome.features` 可选。各位仅在双方显式为 true 时生效，缺省或未知均不启用。用 `negotiatePeerFeatures` 求交集。配对管理和 `BindDelegationPeer` 先检查 `peerBinding`。发起跨机委派前对用户端到 A、A 到 B 的相关连接检查 `supportsRemoteDelegation`，要求同时支持以下四项。
@@ -61,6 +65,8 @@
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
+| GetAgentApproval / SetAgentApproval | AgentApproval |
+| DecideAgentApproval / DecideRemoteApproval | Ok |
 | InspectPlugin / InstallPlugin / SetPluginEnabled / RemovePlugin | PluginPreview / PluginInfo / PluginInfo / Ok |
 | ListPlugins / GetPluginView / InvokePluginAction | PluginList / PluginView / PluginActionResult |
 | SetSessionPlugins / CallPluginTool | Session / PluginToolResult |

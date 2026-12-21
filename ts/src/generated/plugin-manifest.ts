@@ -19,7 +19,7 @@ export interface PluginContributions {
   workspaceProvider?: boolean;
   turnHooks?: ("starting" | "ending")[];
   peer?: boolean;
-  approvalReview?: boolean;
+  coordinator?: boolean;
   sessionMessages?: boolean;
   session?: {
     instructions?: string;

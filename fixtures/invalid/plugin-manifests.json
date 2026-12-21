@@ -6,5 +6,7 @@
   {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","restart":{"max":1,"windowSec":0},"contributes":{}},
   {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"turnHooks":["start"]}},
   {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"session":{"tools":[{"name":"probe_echo","description":"原样返回一段文字。","inputSchema":{"type":"string"}}]}}},
-  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"actions":[{"id":"echo","title":"回显","fields":[{"type":"enum","id":"mode","title":"模式"}]}]}}
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"actions":[{"id":"echo","title":"回显","fields":[{"type":"enum","id":"mode","title":"模式"}]}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"coordinator":"yes"}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"approvalReview":true}}
 ]

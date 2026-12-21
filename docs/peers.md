@@ -13,16 +13,16 @@
 | 机器与项目取低 | 允许的操作 | 子会话上限 |
 | --- | --- | --- |
 | read-only | ResolveDelegationTarget（禁止 fetch）、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
-| collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt | auto |
+| collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval | auto |
 | full | 同协作档 | full-access |
 
-用 `effectivePeerAccess` 和 `canUsePeerCommand` 校验范围，`remotePermissionError` 复核执行档位。机器、项目、发起会话有效权限、目标实际档位四者取低。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时仍优先 auto，否则取原生默认。Pi 只能 full-access，协作档明确拒绝并提示需要完全档。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended，协作档拒绝可自动代批的无人值守执行。
+用 `effectivePeerAccess` 和 `canUsePeerCommand` 校验范围，`remotePermissionError` 复核执行档位。机器、项目、发起会话有效权限、目标实际档位四者取低。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时仍优先 auto，否则取原生默认。Pi 只能 full-access，协作档明确拒绝并提示需要完全档。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended，协作档拒绝无人值守执行。
 
 打开原生会话后、发送首轮前复核，续聊、交接、再委派、审批、配置更改、Run 重开及降权时继续复核。停止新的越权操作，已越权的运行尝试停止，结果不明保留 unknown。权限档位不保证操作系统隔离。
 
 ## 目标和基线
 
-- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消和接收回执，不开放远端 read_session、send_message 或历史回读。
+- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)，不开放远端 read_session、send_message 或历史回读。
 - B 只匹配有权访问的已登记项目。`repositoryKey` 用规范化 Git 主机、非默认端口和仓库路径，兼容 SSH、SCP、HTTPS，去凭据、查询、片段和末尾 .git，排除本地路径。多候选提示从授权目录选择。显式 `projectId` 始终指 B 的项目，无可识别来源或 scratch 须明确选择。
 - `Delegate.base` 省略时 A 固定当前 HEAD 的完整提交 ID，交给 B 的 `ResolveDelegationTarget`。Branch.value 为合法短分支名，Commit.value 为完整小写十六进制对象 ID。拒绝表达式、路径和选项，B 再用 Git 校验。不带基线时可用 `ResolvedTarget.targets` 枚举授权范围内的 Runtime 和项目。带基线时预检须返回唯一目标和 `base.resolvedCommit`，Commit 本身已是固定 ID 时可省略后者。正式受理按固定提交复核，分支移动不改变它。
 - `Delegate`、`ResolveDelegationTarget`、`AcceptRemoteDelegation` 的 `fetch?` 缺省为 false，解码不补字段。A 逐跳传递用户选择。B 禁止隐式网络拉取。缺对象且显式 true 时只从该项目自己已配置的 remote 拉取指定分支或提交，只进对象库，不接受请求指定的地址，不更新引用、索引或原工作目录。不拉取时缺提交报 RemoteCommitMissing，拉取失败报 RemoteFetchFailed。
@@ -39,7 +39,7 @@ RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳�
 ## 补推与确认
 
 - 会话 seq、每条委派的结束轮次 revision 和该键的变化序号 changeSeq 独立。WatchRemoteDelegation 携带最后完整落库的 afterRevision、可选 afterChangeSeq。B 先注册监听再取一致快照，Subscribed.highWater 和 revision 分别报告变化和回执水位。按序补齐后切实时推送，首轮完成后保留订阅。重连即使变化水位已追平也须补齐缺失 revision。无变化游标时返回当前状态和待办全量。禁止轮询。
-- PeerStreamData 绑定订阅键。RemoteDelegationChanged 同一 revision 可有多次变化，按 changeSeq 去重。可选 pending 是该委派当前全部待处理事项，数组整体替换，空数组清空，省略表示不更新。待办变更、重建订阅时发送全量。AttentionRef.kind 首期为 approval、question、blocked，允许扩展。只传定位元数据，原生子任务用实际 sessionId。提示原文、问题内容、表单值、URL 和密文不得进入引用。A 更新父卡片 pending，desktop 切换主机直连 B 查看、审批、回答及续聊。A 不转发、不镜像正文。
+- PeerStreamData 绑定订阅键。RemoteDelegationChanged 同一 revision 可有多次变化，按 changeSeq 去重。可选 pending 是该委派当前全部待处理事项，数组整体替换，空数组清空，省略表示不更新。待办变更、重建订阅时发送全量。AttentionRef.kind 首期为 approval、question、blocked，允许扩展。原生子任务用实际 sessionId。仅直接下级可由 agent 判断的 approval 引用附 `agentReviewable: true`，授权及待答资格在 B 作答时再次校验。提示原文、问题内容、表单值、URL 和密文不得进入引用。A 更新父卡片 pending，desktop 切换主机直连 B 查看、审批、回答及续聊。A 不转发、不镜像正文。
 - B 将 TurnEnded、当轮回执和变化原子落库。RemoteReceipt 仅交已登记的直接父会话。turnId 是子轮次，none 仅传元数据，无 receipt 或 delta，不唤醒。其余模式保留原文。超过 1 MiB 时首帧带 partial 的 DelegationReceipt，后续同键、changeSeq、revision、turnId 的 RemoteReceipt 仅附 delta，直接使用 ItemDelta。field 固定 result，sessionId 取父会话，itemId 取 delegationId，seq 是本次回执内从 1 起的连续片号，不写入会话日志。末片 endStatus 必须等于回执状态。A 写本机会话时按实际卡片 ID 和日志序号重新分帧。
 - 用 `checkRemoteReceipt(frame, notification)` 核对登记的通知方式，使用 `remoteReceiptOrder` 识别重复和缺号，`appendRemoteReceipt` 拼接连续分片。未收齐不交付、不推进水位，断线从最后完整 revision 恢复。逐轮原子更新卡片、保存 revision、登记通知，提交后发 AckRemoteReceipt。重复回执核对原 turnId 后重发 ACK，不重复通知。缺号先核对补齐。ACK 和上级实际收到通知的 deliveredToTurnId 分开记录，B 不填后者。
 

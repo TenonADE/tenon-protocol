@@ -67,6 +67,22 @@ A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常�
 
 若整帧超过 [1 MiB](connection.md#受保护的帧)，先用 `ItemUpdated` 写回执元数据、`partial: true` 和 `text` 前缀（可空）。紧接着用同一条目的 `ItemDelta`、`field: "result"` 追加正文。末段带与 `receipt.status` 相同的 `endStatus`，`applyItemDelta` 会去掉 `partial`，保留委派状态。此处结束的是这一版回执的传输，即使工作已完成也能收齐正文。未收齐前不交付半份回执。后续整条更新同样按编码后的帧大小分段。通知输入过长时可用委派键和 revision 引用原文，卡片中必须保留全文。
 
+## Agent 审批
+
+1. 客户端和 CLI 用 `GetAgentApproval` 查询、`SetAgentApproval { sessions, superAgent }` 整体更新本机全局设置，均返回 `AgentApproval { sessions, superAgent }`。普通会话 `sessions` 默认 false。直接绑定了声明 `contributes.coordinator: true` 的插件时，按 `superAgent` 取值，默认 true。按**直接上级**选开关，内核不识别插件名。只有该项开启且实际注入委派工具时才同时注入两个审批工具及一句说明。工具不能改开关。
+2. 子会话收到含 `allowOnce` 的 `pending` 审批时，立即展示可操作的审批卡，同时交给直接上级。判断中用 `ItemUpdated` 标记 `reviewingSession` 为该上级会话 ID。复用回执送达路径，空闲就唤醒，上级忙时插入当前轮，不受 `notification` 的延迟或静默设置影响。无法送达时留给人。没有上级、未开启、未提供本次允许时也交给人。提问、密文、MCP 表单和 URL 始终交给人。子会话开启[无人值守](v4.md#2-无人值守)时按其独立规则处理审批。
+3. 门面把 `approve { approvalId, reason }`、`escalate { approvalId, reason? }` 映射为 `DecideAgentApproval { approvalId, decision, reason? }`，成功回 `Ok`。仅接受有效的 MCP 绑定，逐次复核当前会话和 Run、开关、委派授权、待答条目和可信的直接父子链接。`approvalId` 在该上级收到的待办中须唯一映射到委派键和审批条目，跨会话 ID 冲突时由门面分配唯一引用。禁止凭传入的会话 ID、根会话权限或插件身份作答。人工仍用 `DecideApproval`。
+4. `approve` 只能发 `decision: "allowOnce"`，必须给出非空白原因，不写持久许可。原子结算后记 `answered`、`decision: "allowOnce"`、`decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`，让用户看到上级和理由。`escalate` 发 `decision: "escalate"`，保持 `pending`，直接交给人，不再逐层上转或重复唤醒。高风险操作由英文说明要求模型交人，内核只核对结构和授权。
+5. 判断结束清除 `reviewingSession`。人先作答、审批撤销或过期、子会话开启无人值守、上级关闭适用开关或丧失工具权限时立即作废，丢弃迟到判断。已结算时返回 `NotPending`，无权限时返回 `PermissionDenied`。工具集在下一次打开 Run 或发送前更新。
+
+### 跨机审批
+
+子会话在 B，直接上级在 A。双方先[协商能力](compatibility.md#v4-agent-审批)。B 沿 `RemoteDelegationChanged.pending` 推送待答引用，仅对该委派直接子会话符合审批条件的引用标 `agentReviewable: true`。A 按本机开关和当前 Run 唤醒上级，仍用上述两个工具。引用不带审批正文，任务上下文不足以判断时交人。A 不开放远端会话读取。
+
+A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalId, decision, reason? }`。B 从认证连接取来源，按来源和 `key` 复核直接父子关系，按[机器与项目授权](peers.md#双端开关与授权)复核 A 的权限和当前回调，拒绝只读和越权请求。`allowOnce` 的批准者取 `key.parentSessionId`。`escalate` 后 B 继续推待答引用，去掉 `agentReviewable`，人直接连 B 处理。重连核对最新引用，禁止重放失效决定。会话留在 A 的[远端 Run](plugins.md#远端-run)沿用 A 的本机审批路径。
+
+见[设置](../fixtures/events/exchanges/agent-settings.ndjson)、[门面调用](../fixtures/events/exchanges/agent-tools.ndjson)、[审批日志](../fixtures/events/agent-approval.ndjson)和[跨机往返](../fixtures/events/exchanges/agent-peer.ndjson)。
+
 ## 委派树、取消与失联
 
 - 根会话用 `GetDelegationTree { sessionId }` 读取 `DelegationTree`。根由 `rootSessionId / rootRuntimeId / rootDeviceId` 标识，根自身没有入边。`delegations[]` 是扁平的各层记录，按 `(parentDeviceId, parentSessionId) → (deviceId, childSessionId)` 建树，同机省略的设备取本机，顺序不作保证。各节点带 Runtime、设备、状态、深度和 revision。未受理的记录可以没有子会话。树中不传任务、回执正文、子会话历史或待答密文。查看子会话仍需单独授权。
@@ -76,7 +92,7 @@ A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常�
 ## 手动交接与历史回读
 
 1. 在轮次边界发 `Handoff { sessionId, toRuntimeId, remote?, replayBudgetTokens? }`。目标须为另一 Runtime。先检查目标能力和配置。同 harness、同账号、支持 `resume` 且能访问并续接原生记录时优先 `native`。否则在目标新开原生会话，按 `replay` 回放主线历史。预算为正整数，默认 **16,000 token**。Schema 的 `default` 是声明，解码不会补字段，daemon 在执行时应用。
-2. 交接成功返回 `Ok`，同一 Session 结束旧 Run，启动新 Run，更新 `Session.runtimeId`，新增一条 `status: "completed"` 的 `handoff`。条目带 `fromRuntimeId / toRuntimeId / method / replayedTokens`。`native` 回放量为 0 且省略预算。`replay` 必带生效的 `replayBudgetTokens`，回放量不得超过预算。失败返回错误，不写成功条目。项目归属、委派上游和日志序号保持连续。
+2. 交接成功返回 `Ok`，同一 Session 结束旧 Run，用 `SessionUpdated` 推送完整会话（含最新 `runtimeId` 和 `remote`，回本机省略 `remote`），启动新 Run，新增一条 `status: "completed"` 的 `handoff`。条目带 `fromRuntimeId / toRuntimeId / method / replayedTokens`。`native` 回放量为 0 且省略预算。`replay` 必带生效的 `replayBudgetTokens`，回放量不得超过预算。失败返回错误，不写成功条目。项目归属、委派上游和日志序号保持连续。
 3. 超预算时，只给交接后的新 Run 注入 `read_history`。MCP 门面将身份绑定到当前会话和这个 Run，调用 `ReadHistory { sessionId, cursor? }`。首请求省略游标，返回 `HistoryPage.messages[]`，按时间顺序给出被省略的主线消息 `itemId / role / text`。每页限制在帧大小内，大消息可跨页按同一 `itemId` 拼接。`nextCursor` 是仅限目标 Run 的非空字符串，原样传回，缺省表示读完。它与事件序号互不通用。[分叉](v4.md#8-forksession)同样只开放目标 Run 的省略范围，不能指定源会话回读。禁止把密文回答、内部思考或原始工具载荷转交给新 agent。
 
 ## 委派工具开关与注入量
@@ -84,6 +100,16 @@ A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常�
 用户用 `GetGlobalDelegationTools` 和 `SetGlobalDelegationTools { enabled }` 查询或更新本机总开关，返回 `GlobalDelegationTools { enabled }`。`SetDelegationTools { sessionId, enabled }` 只改变指定会话的注入偏好。两个开关都默认开启。调用 `delegationToolsEnabled(session, globalEnabled, sessionEnabled)` 计算是否注入，须会话可写、有委派授权、两级开关都开启。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。用户 CLI 不受注入开关影响，仍校验会话授权、路径和深度。
 
 设置成功和只读的 `GetSessionInjections { sessionId }` 均返回 `SessionInjections`。`delegationToolsEnabled` 表示当前生效值，`estimated` 恒为 `true`。`items[]` 按实际注入的内容逐项列出 `source`、`name`、`kind` 和非负整数 `estimatedTokens`。`kind` 是开放字符串，内置类别为 `mcpTool`（工具定义）、`prompt`（提示片段）和 `skill`。按注入文本字符数估算，`totalEstimatedTokens` 为各项之和。空列表合计 0。只返回元数据，不泄露提示正文或凭据。它与 harness 报告的 `UsageUpdated` 分开显示。
+
+所有注入给 agent 的工具名、描述、参数说明、提示、回执和唤醒模板、插件说明一律用英文。用户任务、消息和回执原文保持不变。审批的[英文定义和说明](../fixtures/valid/agent-approval-tools.json)按每个工具紧凑 JSON、每段提示原文分别计 Unicode 码点数，除以 4 向上取整。下表是相对原有委派工具的增量，`source` 均为 `tenon`。
+
+| 名称 | 注入文字 | 码点 | 估算 token |
+| --- | --- | ---: | ---: |
+| `approve` | Allow a direct child request once. | 266 | 67 |
+| `escalate` | Ask the user to decide. | 247 | 62 |
+| `agentApproval` | Escalate data deletion, spending, pushes to main, releases, out-of-scope actions, and access to secrets or credentials. | 119 | 30 |
+| 合计 | 开关开启且有委派工具 | | **159** |
+| 关闭 | 任一条件不成立时三项都不注入 | | **0** |
 
 ## 错误码
 
@@ -103,7 +129,7 @@ A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常�
 
 ## 建议的 MCP 工具清单
 
-本机门面通过 `Hello.mcp` 绑定发起方 `sessionId`。托管会话同时带 `runId`，外部手动接入由 daemon 固定到连接时的 Run。daemon 每次调用核对作用域、权限和 Run，拒绝旧 Run。仅限受信任的 Unix socket，该字段不提供身份认证。门面限制可见项目和可操作会话。工具不能为自己开启权限。审批仍遵循实际提供的选项，注意力队列、账本和 super agent 代审由插件处理。
+本机门面通过 `Hello.mcp` 绑定发起方 `sessionId`。托管会话同时带 `runId`，外部手动接入由 daemon 固定到连接时的 Run。daemon 每次调用核对作用域、权限和 Run，拒绝旧 Run。仅限受信任的 Unix socket，该字段不提供身份认证。门面限制可见项目和可操作会话。工具不能为自己开启权限。审批由内核处理，注意力队列和账本由插件维护。
 
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
@@ -114,6 +140,8 @@ A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常�
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |
+| `approve` | `DecideAgentApproval` | `allowOnce`，原因必填 |
+| `escalate` | `DecideAgentApproval` | `escalate`，原因可选 |
 | `read_history` | `ReadHistory` | 独立于委派工具开关，仅在交接或分叉出现回放缺口时注入，限当前会话和 Run |
 
 ## 示例讲解

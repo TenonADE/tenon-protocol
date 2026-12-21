@@ -277,7 +277,7 @@
       "then": {"properties": {"tool": false, "plan": false, "synthetic": false}},
       "else": {
         "required": ["tool"],
-        "properties": {"request": {"type": "object", "properties": {"status": {"const": "pending"}, "reviewingPlugin": false}}}
+        "properties": {"request": {"type": "object", "properties": {"status": {"const": "pending"}, "reviewingSession": false}}}
       }
     },
     "RemoteToolCall": {

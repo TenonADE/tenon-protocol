@@ -22,6 +22,7 @@
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
     {"$ref": "#/definitions/DecideApproval"},
+    {"$ref": "#/definitions/DecideAgentApproval"},
     {"$ref": "#/definitions/AnswerQuestion"},
     {"$ref": "#/definitions/Handoff"},
     {"$ref": "#/definitions/ReadHistory"},
@@ -34,6 +35,8 @@
     {"$ref": "#/definitions/SetDelegationTools"},
     {"$ref": "#/definitions/GetGlobalDelegationTools"},
     {"$ref": "#/definitions/SetGlobalDelegationTools"},
+    {"$ref": "#/definitions/GetAgentApproval"},
+    {"$ref": "#/definitions/SetAgentApproval"},
     {"$ref": "#/definitions/GetSessionInjections"},
     {"$ref": "peers.schema.json#/definitions/GetPeerIdentity"},
     {"$ref": "peers.schema.json#/definitions/PairPeer"},
@@ -50,6 +53,7 @@
     {"$ref": "peers.schema.json#/definitions/WatchRemoteDelegation"},
     {"$ref": "peers.schema.json#/definitions/GetRemoteDelegation"},
     {"$ref": "peers.schema.json#/definitions/AckRemoteReceipt"},
+    {"$ref": "peers.schema.json#/definitions/DecideRemoteApproval"},
     {"$ref": "peers.schema.json#/definitions/CancelRemoteDelegation"},
     {"$ref": "peers.schema.json#/definitions/GetRemoteDelegationTree"},
     {"$ref": "remote-run.schema.json#/definitions/ListRemoteRuntimes"},
@@ -249,6 +253,19 @@
       },
       "required": ["type", "sessionId", "approvalId", "decision"]
     },
+    "DecideAgentApproval": {
+      "title": "DecideAgentApproval",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DecideAgentApproval"},
+        "approvalId": {"type": "string", "minLength": 1},
+        "decision": {"type": "string", "enum": ["allowOnce", "escalate"]},
+        "reason": {"type": "string", "pattern": "\\S"}
+      },
+      "required": ["type", "approvalId", "decision"],
+      "if": {"properties": {"decision": {"const": "allowOnce"}}},
+      "then": {"required": ["reason"]}
+    },
     "AnswerQuestion": {
       "title": "AnswerQuestion",
       "type": "object",
@@ -378,6 +395,22 @@
       },
       "required": ["type", "enabled"]
     },
+    "GetAgentApproval": {
+      "title": "GetAgentApproval",
+      "type": "object",
+      "properties": {"type": {"const": "GetAgentApproval"}},
+      "required": ["type"]
+    },
+    "SetAgentApproval": {
+      "title": "SetAgentApproval",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetAgentApproval"},
+        "sessions": {"type": "boolean", "default": false},
+        "superAgent": {"type": "boolean", "default": true}
+      },
+      "required": ["type", "sessions", "superAgent"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -405,6 +438,7 @@
         {"$ref": "#/definitions/HistoryPage"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},
+        {"$ref": "#/definitions/AgentApproval"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},
@@ -580,6 +614,16 @@
         "text": {"type": "string"}
       },
       "required": ["itemId", "role", "text"]
+    },
+    "AgentApproval": {
+      "title": "AgentApproval",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AgentApproval"},
+        "sessions": {"type": "boolean", "default": false},
+        "superAgent": {"type": "boolean", "default": true}
+      },
+      "required": ["type", "sessions", "superAgent"]
     },
     "GlobalDelegationTools": {
       "title": "GlobalDelegationTools",

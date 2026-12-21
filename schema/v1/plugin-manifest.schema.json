@@ -35,7 +35,7 @@
         "workspaceProvider": {"type": "boolean"},
         "turnHooks": {"type": "array", "items": {"type": "string", "enum": ["starting", "ending"]}, "uniqueItems": true},
         "peer": {"type": "boolean"},
-        "approvalReview": {"type": "boolean"},
+        "coordinator": {"type": "boolean"},
         "sessionMessages": {"type": "boolean"},
         "session": {
           "type": "object",

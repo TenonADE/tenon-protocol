@@ -106,6 +106,7 @@
         "readOnly": {"type": "boolean"},
         "canDelegate": {"type": "boolean"},
         "unattended": {"type": "boolean", "default": false},
+        "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
         "parentSessionId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},
@@ -156,6 +157,7 @@
         "id": {"type": "string", "minLength": 1},
         "sessionId": {"type": "string", "minLength": 1},
         "runtimeId": {"type": "string", "minLength": 1},
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
         "nativeSessionId": {"type": "string", "minLength": 1},
         "status": {"$ref": "#/definitions/ExecutionStatus"},
         "reason": {"type": "string", "minLength": 1}

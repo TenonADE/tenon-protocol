@@ -8,6 +8,6 @@ export {
 } from "./delegation.js";
 export { negotiateVersion, PROTOCOL_VERSIONS } from "./version.js";
 export {
-  appendRemoteReceipt, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, effectivePeerAccess, negotiatePeerFeatures,
+  appendRemoteReceipt, canResolveRemoteCallback, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, effectivePeerAccess, negotiatePeerFeatures,
   remotePermissionError, remoteReceiptOrder, supportsRemoteDelegation,
 } from "./peers.js";

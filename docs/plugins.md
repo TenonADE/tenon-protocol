@@ -39,3 +39,39 @@
 - `host.sendMessage` 只传 `{ sessionId, text }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。
 
 见[双向 RPC](../fixtures/events/exchanges/plugin-rpc.ndjson)、[代批记录](../fixtures/events/plugin-approval.ndjson)和[唤醒轮次](../fixtures/events/plugin-wake.ndjson)。
+
+## 远端 Run
+
+项目机 A 持有 Session、项目和事件日志。B 用自己的账号运行 harness，只保存 Run 和原生记录。desktop 只连 A，照常查看、续聊和审批。两端复用[已配对的出站连接](connection.md#关联-daemon)，只有 A 发起 peer 请求。B 沿原连接回复或推流。见 [Schema](../schema/v1/remote-run.schema.json)、[客户端样例](../fixtures/events/exchanges/remote-client.ndjson)和 [peer 样例](../fixtures/events/exchanges/remote-run.ndjson)。
+
+| 方向 | 能力位 | 命令 | 成功结果 |
+| --- | --- | --- | --- |
+| 客户端 → A | remoteRun | ListRemoteRuntimes | RemoteRuntimes，汇总出站目标 |
+| A → B | remoteRun | ListRemoteRuntimes | RemoteRuntimes，仅 B 本机 |
+| A → B | remoteRun | OpenRemoteRun | RemoteRun |
+| A → B | remoteRun | WatchRemoteRun | Subscribed，随后 B 推 PeerStreamData |
+| A → B | remoteRun | RemoteRunInput、ResolveRemoteCallback | Ok |
+| A → B | pluginPeer | PluginRequest | PluginResponse |
+
+每条连接分别用 `negotiatePeerFeatures` 求交集。仅有 `plugins` 的旧端会忽略远端字段，客户端发送远端意图前也须确认 A 支持 `remoteRun`。缺能力报 `PeerUnsupported`，禁止退回本机或普通跨机委派。两项能力互相独立，不改变 Runtime 能力位或跨机委派握手。
+
+### 选择和打开
+
+1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
+2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider }`。创建和交接省略时目标为本机。A 在交接成功后更新 Session，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
+3. A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
+4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
+5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以 resume 复核工作区，以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
+
+### 事件和回调
+
+`WatchRemoteRun { runId }` 建立实时流。A 收到 `Subscribed` 后给 Credit，再发 `RemoteRunInput { runId, input }`。input.type 分别为 `configure`（config、unattended）、`send`（同一 Run 的 running Turn）、`steer`（turnId、text）、`cancel`（turnId）、`close`。引导等原生确认再回 Ok。每条 `PeerStreamData` 消耗一份 Credit，复用 Unsubscribe、StreamEnd。
+
+- `RemoteRunEvent { runId, turnId, route?, data }` 只在对应 Run 的流内有效。A 按流、Run 和轮次核对，映射驱动内 ID 并分配本机日志序号。data 传 ItemAdded、ItemUpdated、ItemDelta、UsageUpdated、PlanModeExited 和 TurnEnded。条目限驱动输出，退出计划模式仅恢复先前权限。
+- ChildStarted 和 ChildEnded 按 id 配对。原生子 agent 明细用 route 指向该 id，A 写入只读子会话。`watch: true` 表示驱动另有持续观察流，父轮结束后仍可传回明细和结果。父轮以驱动报告的 TurnEnded 为准，不另开轮。A 在发送前等待 turn.starting，在记录结束和交付回执前等待 turn.ending。镜像写回失败时本轮失败并说明模型已完成。
+- `data.type = Callback` 时，`request.id` 是 Run 内唯一的 callbackId。approval 和 question 只传 pending 条目，附同轮的父工具 tool，审批可附 plan。A 沿用本机审批和问答规则，密文答案不落日志。toolCall 只传名称和参数。A 必须核对 OpenRemoteRun 时提供的工具清单、当前会话和 Run 的 MCP 权限与参数。项目根由 A 填入，命令在 A 的授权范围执行。
+- A 发 `ResolveRemoteCallback { runId, callbackId, result }`。result.type 对应 approval（decision）、question（answer）或 toolCall（text、可选 isError）。B 按认证来源取仍在等待的回调，用 `canResolveRemoteCallback` 核对 Run、ID、类型和选项，再核对驱动原生限制。原生撤销用 CallbackCancelled，撤销、已答或过期的回调不能再答。B 不能借回调发送通用命令。
+
+### 插件跨机通道
+
+A 将 `host.peerRequest` 路由到指定 peer，按发起插件的身份发送 `PluginRequest { pluginId, payload }`。仅完全档，双方都须启用同一插件、声明 peer 并打开跨机开关。B 从认证连接取得 sourcePeerId，调用本机插件的 `peer.request`，以 `PluginResponse { payload }` 返回。payload 为插件自己的 JSON，不能作为身份或授权依据。B 的插件不能反向请求 A。请求和响应各自含信封的 UTF-8 整帧均受[连接层 1 MiB 上限](connection.md#受保护的帧)约束。插件负责分批，宿主按插件和 peer 限制在途数量。remote hand 依赖此通道，需完全档。

@@ -4,6 +4,7 @@ import entities from "../../schema/v1/entities.schema.json" with { type: "json" 
 import events from "../../schema/v1/events.schema.json" with { type: "json" };
 import items from "../../schema/v1/items.schema.json" with { type: "json" };
 import peers from "../../schema/v1/peers.schema.json" with { type: "json" };
+import remoteRun from "../../schema/v1/remote-run.schema.json" with { type: "json" };
 import transport from "../../schema/v1/transport.schema.json" with { type: "json" };
 import manifest from "../../schema/v1/plugin-manifest.schema.json" with { type: "json" };
 import plugins from "../../schema/v1/plugins.schema.json" with { type: "json" };
@@ -22,5 +23,5 @@ export type Schema = {
 };
 export type Document = Schema & { $id: string; title: string; definitions: Record<string, Schema> };
 
-export const schemas: Document[] = [transport, commands, entities, events, items, capabilities, peers, manifest, plugins];
+export const schemas: Document[] = [transport, commands, entities, events, items, capabilities, peers, remoteRun, manifest, plugins];
 export { commands, entities, events, items, manifest, transport };

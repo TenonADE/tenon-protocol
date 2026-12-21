@@ -20,6 +20,8 @@
 
 客户端和 daemon 复用 `Hello.features` 与 `Welcome.features`，通过 `negotiatePeerFeatures` 对 `plugins` 求交集。仅双方显式开启时使用[插件协议](plugins.md)。此位独立于跨机委派与 Runtime 能力。插件清单独立校验，未知权限不能在预览时被过滤。
 
+[远端 Run 和插件通道](plugins.md#远端-run)分别用 `remoteRun` 和 `pluginPeer`。客户端到 A 也用 `remoteRun` 识别远端目录、创建、交接和镜像委派。两项能力都不改变下列跨机委派的四项条件。
+
 ### v4 跨机能力
 
 `Hello.features` 与 `Welcome.features` 可选。各位仅在双方显式为 true 时生效，缺省或未知均不启用。用 `negotiatePeerFeatures` 求交集。配对管理和 `BindDelegationPeer` 先检查 `peerBinding`。发起跨机委派前对用户端到 A、A 到 B 的相关连接检查 `supportsRemoteDelegation`，要求同时支持以下四项。
@@ -70,6 +72,9 @@
 | ListDelegationTargets / ResolveDelegationTarget | DelegationTargets / ResolvedTarget |
 | AcceptRemoteDelegation / GetRemoteDelegation | RemoteDelegationStatus |
 | WatchRemoteDelegation / GetRemoteDelegationTree | Subscribed / RemoteDelegationSubtree |
+| ListRemoteRuntimes / OpenRemoteRun / WatchRemoteRun | RemoteRuntimes / RemoteRun / Subscribed |
+| RemoteRunInput / ResolveRemoteCallback | Ok |
+| PluginRequest | PluginResponse |
 
 `commandResultTypes` 供请求方核对成功结果。授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
 

@@ -512,6 +512,7 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   parentSessionId?: string;
   parentItemId?: string;
@@ -519,6 +520,10 @@ export interface Session {
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceId?: string;
+}
+export interface RemoteTarget {
+  peerId: PeerId;
+  workspaceProvider: PluginId;
 }
 export interface SessionPlugin {
   pluginId: PluginId;
@@ -555,6 +560,7 @@ export interface Run {
   id: string;
   sessionId: string;
   runtimeId: string;
+  peerId?: PeerId;
   nativeSessionId: string;
   status: ExecutionStatus;
   reason?: string;

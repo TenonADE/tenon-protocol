@@ -22,7 +22,9 @@
         "remoteDelegation": {"type": "boolean"},
         "delegationSync": {"type": "boolean"},
         "remoteAttention": {"type": "boolean"},
-        "plugins": {"type": "boolean"}
+        "plugins": {"type": "boolean"},
+        "remoteRun": {"type": "boolean"},
+        "pluginPeer": {"type": "boolean"}
       },
       "required": []
     },
@@ -379,6 +381,22 @@
       "properties": {"type": {"const": "PeerUpdated"}, "peer": {"$ref": "#/definitions/PeerTarget"}},
       "required": ["type", "peer"]
     },
+    "PluginRequest": {
+      "title": "PluginRequest",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PluginRequest"},
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+      },
+      "required": ["type", "pluginId", "payload"]
+    },
+    "PluginResponse": {
+      "title": "PluginResponse",
+      "type": "object",
+      "properties": {"type": {"const": "PluginResponse"}, "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}},
+      "required": ["type", "payload"]
+    },
     "PeerStreamData": {
       "title": "PeerStreamData",
       "type": "object",
@@ -394,7 +412,8 @@
       "oneOf": [
         {"$ref": "#/definitions/RemoteDelegationChanged"},
         {"$ref": "#/definitions/RemoteReceipt"},
-        {"$ref": "#/definitions/RemoteTreeChanged"}
+        {"$ref": "#/definitions/RemoteTreeChanged"},
+        {"$ref": "remote-run.schema.json#/definitions/RemoteRunEvent"}
       ]
     },
     "RemoteDelegationChanged": {

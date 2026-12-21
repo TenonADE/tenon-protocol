@@ -2,6 +2,8 @@
 
 [Schema](../schema/v1/peers.schema.json) · [命令返回与能力协商](compatibility.md) · [身份关联](connection.md#关联-daemon) · [本机状态机](delegation.md)
 
+以下只描述子会话在 B 的跨机委派。会话留在 A、Run 在 B 时，见[远端 Run 和插件通道](plugins.md#远端-run)。
+
 ## 双端开关与授权
 
 1. 仅本机用户管理配对、目标和授权。A 用 `SetPeerEnabled` 开启向 B 派发，B 用 `SetPeerGrant` 按来源允许 A，双方默认关闭。配对不打开开关，授权单向，`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。

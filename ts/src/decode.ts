@@ -1,6 +1,6 @@
 import { Ajv } from "ajv";
 import { commands, entities, events, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
-import type { AttentionRef, Command, DelegationTarget, Entity, Message, SessionEvent, SessionItem } from "./generated/protocol.js";
+import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
 import { checkAddress, parsePairingLink } from "./connection/pairing.js";
@@ -195,6 +195,13 @@ function checkEvent(event: SessionEvent) {
 }
 
 function checkCommand(command: Command) {
+  if (command.type === "OpenRemoteRun" && new Set(command.tools.map(tool => tool.name)).size !== command.tools.length) {
+    throw new TypeError("Duplicate remote tool");
+  }
+  if (command.type === "RemoteRunInput" && command.input.type === "send") {
+    const { turn } = command.input;
+    if (turn.runId !== command.runId || turn.status !== "running") throw new TypeError("Invalid remote turn");
+  }
   if ((command.type === "CreateSession" || command.type === "SetSessionPlugins") && command.plugins) {
     checkBindings(command.plugins);
   }
@@ -219,6 +226,20 @@ function checkTarget(target: DelegationTarget) {
   if (target.deviceId !== target.runtime.deviceId) throw new TypeError("Remote Runtime device mismatch");
 }
 
+function checkRemoteRunEvent({ turnId, route, data }: RemoteRunEvent) {
+  if (data.type === "TurnEnded" && route) throw new TypeError("Child cannot end parent turn");
+  if ((data.type === "ItemAdded" || data.type === "ItemUpdated") && data.item.turnId && data.item.turnId !== turnId) {
+    throw new TypeError("Remote item turn mismatch");
+  }
+  if (data.type !== "Callback" || data.request.type === "toolCall") return;
+  const { request, tool, plan } = data;
+  if (request.turnId !== turnId || tool?.id !== request.parentItemId || tool.turnId !== turnId
+    || (plan && (plan.turnId !== turnId || request.type !== "approval"))) {
+    throw new TypeError("Invalid remote dialog");
+  }
+  checkItem(request);
+}
+
 export const decodeCommand = decoder<Command>(commands, checkCommand);
 export const decodeEntity = decoder<Entity>(entities, checkEntity);
 export const decodeItem = decoder<SessionItem>(items, checkItem);
@@ -230,6 +251,7 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "Request") checkCommand(message.command);
   if (message?.type === "PeerStreamData") {
     const { event } = message;
+    if (event.type === "RemoteRunEvent") checkRemoteRunEvent(event);
     if (event.type === "RemoteReceipt") checkRemoteReceipt(event);
     if (event.type === "RemoteDelegationChanged" && event.pending) {
       checkPending(event.pending, event.key.delegationId);
@@ -244,6 +266,7 @@ export function decodeMessage(input: unknown): Message | undefined {
     const { result } = message;
     if (result.type === "PluginList") checkIds(result.plugins.map(plugin => plugin.manifest));
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
+    if (result.type === "RemoteRuntimes") result.runtimes.forEach(entry => checkEntity(entry.runtime));
     if (result.type === "Session" || result.type === "Delegation" || result.type === "Runtime") checkEntity(result);
     if (result.type === "RuntimeUpdateInfo" && result.canUpdate && result.currentVersion === result.latestVersion) {
       throw new TypeError("Runtime already up to date");

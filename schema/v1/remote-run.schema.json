@@ -1,0 +1,328 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "remote-run.schema.json",
+  "title": "RemoteRunDefinitions",
+  "definitions": {
+    "RemoteTarget": {
+      "title": "RemoteTarget",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "workspaceProvider": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}
+      },
+      "required": ["peerId", "workspaceProvider"]
+    },
+    "ListRemoteRuntimes": {
+      "title": "ListRemoteRuntimes",
+      "type": "object",
+      "properties": {"type": {"const": "ListRemoteRuntimes"}},
+      "required": ["type"]
+    },
+    "RemoteRuntimes": {
+      "title": "RemoteRuntimes",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteRuntimes"},
+        "runtimes": {"type": "array", "items": {"$ref": "#/definitions/RemoteRuntime"}}
+      },
+      "required": ["type", "runtimes"]
+    },
+    "RemoteRuntime": {
+      "title": "RemoteRuntime",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "runtime": {"$ref": "entities.schema.json#/definitions/Runtime"},
+        "workspaceProviders": {"type": "array", "items": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}, "uniqueItems": true},
+        "access": {"$ref": "peers.schema.json#/definitions/PeerAccess"}
+      },
+      "required": ["peerId", "runtime", "workspaceProviders", "access"]
+    },
+    "OpenRemoteRun": {
+      "title": "OpenRemoteRun",
+      "type": "object",
+      "properties": {
+        "type": {"const": "OpenRemoteRun"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "runId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "resumeRunId": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "unattended": {"type": "boolean"},
+        "workspaceProvider": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "workspaceKey": {"type": "string", "minLength": 1},
+        "tools": {"type": "array", "items": {"$ref": "plugin-manifest.schema.json#/definitions/PluginTool"}}
+      },
+      "required": ["type", "sessionId", "runId", "runtimeId", "config", "unattended", "workspaceProvider", "workspaceKey", "tools"]
+    },
+    "RemoteRun": {
+      "title": "RemoteRun",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteRun"},
+        "runId": {"type": "string", "minLength": 1},
+        "nativeSessionId": {"type": "string", "minLength": 1},
+        "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"}
+      },
+      "required": ["type", "runId", "nativeSessionId", "permissionMode"]
+    },
+    "WatchRemoteRun": {
+      "title": "WatchRemoteRun",
+      "type": "object",
+      "properties": {"type": {"const": "WatchRemoteRun"}, "runId": {"type": "string", "minLength": 1}},
+      "required": ["type", "runId"]
+    },
+    "RemoteRunInput": {
+      "title": "RemoteRunInput",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteRunInput"},
+        "runId": {"type": "string", "minLength": 1},
+        "input": {"oneOf": [
+          {"$ref": "#/definitions/RemoteSend"},
+          {"$ref": "#/definitions/RemoteSteer"},
+          {"$ref": "#/definitions/RemoteCancel"},
+          {"$ref": "#/definitions/RemoteConfigure"},
+          {"$ref": "#/definitions/RemoteClose"}
+        ]}
+      },
+      "required": ["type", "runId", "input"]
+    },
+    "RemoteSend": {
+      "title": "RemoteSend",
+      "type": "object",
+      "properties": {"type": {"const": "send"}, "turn": {"$ref": "entities.schema.json#/definitions/Turn"}},
+      "required": ["type", "turn"]
+    },
+    "RemoteSteer": {
+      "title": "RemoteSteer",
+      "type": "object",
+      "properties": {
+        "type": {"const": "steer"},
+        "turnId": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "turnId", "text"]
+    },
+    "RemoteCancel": {
+      "title": "RemoteCancel",
+      "type": "object",
+      "properties": {"type": {"const": "cancel"}, "turnId": {"type": "string", "minLength": 1}},
+      "required": ["type", "turnId"]
+    },
+    "RemoteConfigure": {
+      "title": "RemoteConfigure",
+      "type": "object",
+      "properties": {
+        "type": {"const": "configure"},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "unattended": {"type": "boolean"}
+      },
+      "required": ["type", "config", "unattended"]
+    },
+    "RemoteClose": {
+      "title": "RemoteClose",
+      "type": "object",
+      "properties": {"type": {"const": "close"}},
+      "required": ["type"]
+    },
+    "RemoteRunEvent": {
+      "title": "RemoteRunEvent",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteRunEvent"},
+        "runId": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "route": {"type": "string", "minLength": 1},
+        "data": {"$ref": "#/definitions/RemoteRunData"}
+      },
+      "required": ["type", "runId", "turnId", "data"]
+    },
+    "RemoteRunData": {
+      "title": "RemoteRunData",
+      "oneOf": [
+        {"$ref": "#/definitions/RemoteItemAdded"},
+        {"$ref": "#/definitions/RemoteItemUpdated"},
+        {"$ref": "#/definitions/RemoteItemDelta"},
+        {"$ref": "#/definitions/RemoteUsageUpdated"},
+        {"$ref": "#/definitions/RemoteTurnEnded"},
+        {"$ref": "#/definitions/RemoteChildStarted"},
+        {"$ref": "#/definitions/RemoteChildEnded"},
+        {"$ref": "#/definitions/RemotePlanModeExited"},
+        {"$ref": "#/definitions/RemoteCallbackCancelled"},
+        {"$ref": "#/definitions/RemoteCallback"}
+      ]
+    },
+    "RemoteItem": {
+      "title": "RemoteItem",
+      "oneOf": [
+        {"$ref": "items.schema.json#/definitions/AgentMessageItem"},
+        {"$ref": "items.schema.json#/definitions/ReasoningItem"},
+        {"$ref": "items.schema.json#/definitions/PlanItem"},
+        {"$ref": "items.schema.json#/definitions/ToolItem"},
+        {"$ref": "items.schema.json#/definitions/CompactionItem"},
+        {"$ref": "items.schema.json#/definitions/ErrorItem"},
+        {"$ref": "items.schema.json#/definitions/NoticeItem"}
+      ]
+    },
+    "RemoteItemAdded": {
+      "title": "RemoteItemAdded",
+      "type": "object",
+      "properties": {"type": {"const": "ItemAdded"}, "item": {"$ref": "#/definitions/RemoteItem"}},
+      "required": ["type", "item"]
+    },
+    "RemoteItemUpdated": {
+      "title": "RemoteItemUpdated",
+      "type": "object",
+      "properties": {"type": {"const": "ItemUpdated"}, "item": {"$ref": "#/definitions/RemoteItem"}},
+      "required": ["type", "item"]
+    },
+    "RemoteItemDelta": {
+      "title": "RemoteItemDelta",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ItemDelta"},
+        "itemId": {"type": "string", "minLength": 1},
+        "field": {"type": "string", "enum": ["text", "output", "task", "result"]},
+        "delta": {"type": "string"},
+        "endStatus": {"$ref": "entities.schema.json#/definitions/EndStatus"},
+        "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+      },
+      "required": ["type", "itemId", "field", "delta"],
+      "if": {"properties": {"delta": {"const": ""}}},
+      "then": {"required": ["endStatus"]},
+      "dependencies": {
+        "exitCode": {"required": ["endStatus"], "properties": {"field": {"const": "output"}}}
+      },
+      "not": {"required": ["endStatus"], "properties": {"field": {"const": "task"}, "endStatus": {"const": "completed"}}}
+    },
+    "RemoteUsageUpdated": {
+      "title": "RemoteUsageUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UsageUpdated"},
+        "inputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "outputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "contextUsedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "contextLimitTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "inputTokens", "outputTokens"]
+    },
+    "RemoteTurnEnded": {
+      "title": "RemoteTurnEnded",
+      "type": "object",
+      "properties": {
+        "type": {"const": "TurnEnded"},
+        "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
+        "error": {"$ref": "entities.schema.json#/definitions/TurnError"},
+        "finalText": {"type": "string"},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "status"],
+      "dependencies": {"error": {"properties": {"status": {"const": "failed"}}}}
+    },
+    "RemoteChildStarted": {
+      "title": "RemoteChildStarted",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ChildStarted"},
+        "id": {"type": "string", "minLength": 1},
+        "nativeSessionId": {"type": "string", "minLength": 1},
+        "task": {"type": "string"},
+        "watch": {"type": "boolean"}
+      },
+      "required": ["type", "id"]
+    },
+    "RemoteChildEnded": {
+      "title": "RemoteChildEnded",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ChildEnded"},
+        "id": {"type": "string", "minLength": 1},
+        "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
+        "task": {"type": "string"},
+        "result": {"type": "string"},
+        "reason": {"type": "string"}
+      },
+      "required": ["type", "id", "status"]
+    },
+    "RemotePlanModeExited": {
+      "title": "RemotePlanModeExited",
+      "type": "object",
+      "properties": {"type": {"const": "PlanModeExited"}, "permissionMode": {"$ref": "capabilities.schema.json#/definitions/PermissionMode"}},
+      "required": ["type"]
+    },
+    "RemoteCallbackCancelled": {
+      "title": "RemoteCallbackCancelled",
+      "type": "object",
+      "properties": {"type": {"const": "CallbackCancelled"}, "callbackId": {"type": "string", "minLength": 1}},
+      "required": ["type", "callbackId"]
+    },
+    "RemoteCallback": {
+      "title": "RemoteCallback",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Callback"},
+        "request": {"oneOf": [
+          {"$ref": "items.schema.json#/definitions/ApprovalItem"},
+          {"$ref": "items.schema.json#/definitions/QuestionItem"},
+          {"$ref": "#/definitions/RemoteToolCall"}
+        ]},
+        "tool": {"$ref": "items.schema.json#/definitions/ToolItem"},
+        "plan": {"$ref": "items.schema.json#/definitions/PlanItem"},
+        "synthetic": {"type": "boolean"}
+      },
+      "required": ["type", "request"],
+      "if": {"properties": {"request": {"type": "object", "properties": {"type": {"const": "toolCall"}}}}},
+      "then": {"properties": {"tool": false, "plan": false, "synthetic": false}},
+      "else": {
+        "required": ["tool"],
+        "properties": {"request": {"type": "object", "properties": {"status": {"const": "pending"}, "reviewingPlugin": false}}}
+      }
+    },
+    "RemoteToolCall": {
+      "title": "RemoteToolCall",
+      "type": "object",
+      "properties": {
+        "type": {"const": "toolCall"},
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
+      },
+      "required": ["type", "id", "name", "arguments"]
+    },
+    "ResolveRemoteCallback": {
+      "title": "ResolveRemoteCallback",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResolveRemoteCallback"},
+        "runId": {"type": "string", "minLength": 1},
+        "callbackId": {"type": "string", "minLength": 1},
+        "result": {"oneOf": [
+          {"$ref": "#/definitions/RemoteApprovalResult"},
+          {"$ref": "#/definitions/RemoteQuestionResult"},
+          {"$ref": "#/definitions/RemoteToolResult"}
+        ]}
+      },
+      "required": ["type", "runId", "callbackId", "result"]
+    },
+    "RemoteApprovalResult": {
+      "title": "RemoteApprovalResult",
+      "type": "object",
+      "properties": {"type": {"const": "approval"}, "decision": {"$ref": "items.schema.json#/definitions/ApprovalDecision"}},
+      "required": ["type", "decision"]
+    },
+    "RemoteQuestionResult": {
+      "title": "RemoteQuestionResult",
+      "type": "object",
+      "properties": {"type": {"const": "question"}, "answer": {"$ref": "items.schema.json#/definitions/QuestionAnswer"}},
+      "required": ["type", "answer"]
+    },
+    "RemoteToolResult": {
+      "title": "RemoteToolResult",
+      "type": "object",
+      "properties": {"type": {"const": "toolCall"}, "text": {"type": "string"}, "isError": {"type": "boolean"}},
+      "required": ["type", "text"]
+    }
+  }
+}

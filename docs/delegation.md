@@ -27,6 +27,12 @@
 4. `Delegate` 返回 `Delegation`，`id` 就是 `delegationId`。发起会话写一次 `ItemAdded`，条目类型为 `delegation`，包含这条记录、完整 `task`、生效的 `notification` 和可选的 `reason`。CLI 可在轮次外发起，此时省略条目的 `turnId`。后续每次 `ItemUpdated` 整条替换同一张卡，保留原条目 ID 和发起轮次。快照只在 `items` 保留最新卡片，无需在 `entities` 再存一份。
 5. 受理后分配 `childSessionId`，实际创建 `kind: "main"`、`readOnly: false` 的普通会话。`Session.delegatedFrom` 包含直接上级 `sessionId` 和 `delegationId`，跨设备时附发起设备 `deviceId`。首轮输入是 `task` 原文。之后向该会话 `SendTurn` 即可续聊。harness 自带的 `kind: "subagent"` 仍只读，使用原有 `parentSessionId / parentItemId`，不能带 `delegatedFrom`，不计委派层数。
 
+### 镜像委派
+
+`Delegate.workspaceProvider` 与 `targetPeerId`、`targetRuntimeId` 一起选择[远端 Run](plugins.md#远端-run)，省略提供者时仍走原有分流。镜像只用发起会话在 A 的项目，不接受 base 或 fetch。A 将提供者纳入幂等参数，在本机建立带 `Session.remote` 的子会话和上游链接。照常必填 canDelegate，计一层，不能派回上游。用户直接创建镜像会话不占层数。
+
+A 按发起权限、B 的机器档和目标 Runtime 实际档位取低，照常继承无人值守。准备工作区期间保持 accepted，准备失败即委派失败。写回后按本机路径交回执。子会话再委派从 A 发起，受 A 的出站授权约束。见[镜像委派日志](../fixtures/events/remote-mirror.ndjson)。
+
 ## 状态与回执
 
 每条 `Delegation` 表示一条父子关系。`rootSessionId`、`parentSessionId`、`depth` 从受理前就已知。`canDelegate` 可回显授给子会话的权限，明确为 false 的节点不能派生下级。子会话的 `unattended` 由 `resolveDelegate` 取发起会话当时的值，详见 [v4](v4.md)。`deviceId`、`runtimeId`、`projectId` 记录目标，子会话交接后反映它的当前运行位置。`revision` 初始为 0，每结束一个子轮次加 1。`seq` 在发起会话内给每次变更排序，同一 revision 的更新也要消费。
@@ -69,7 +75,7 @@
 
 ## 手动交接与历史回读
 
-1. 在轮次边界发 `Handoff { sessionId, toRuntimeId, replayBudgetTokens? }`。目标须为另一 Runtime。先检查目标能力和配置。同 harness、同账号、支持 `resume` 且能访问并续接原生记录时优先 `native`。否则在目标新开原生会话，按 `replay` 回放主线历史。预算为正整数，默认 **16,000 token**。Schema 的 `default` 是声明，解码不会补字段，daemon 在执行时应用。
+1. 在轮次边界发 `Handoff { sessionId, toRuntimeId, remote?, replayBudgetTokens? }`。目标须为另一 Runtime。先检查目标能力和配置。同 harness、同账号、支持 `resume` 且能访问并续接原生记录时优先 `native`。否则在目标新开原生会话，按 `replay` 回放主线历史。预算为正整数，默认 **16,000 token**。Schema 的 `default` 是声明，解码不会补字段，daemon 在执行时应用。
 2. 交接成功返回 `Ok`，同一 Session 结束旧 Run，启动新 Run，更新 `Session.runtimeId`，新增一条 `status: "completed"` 的 `handoff`。条目带 `fromRuntimeId / toRuntimeId / method / replayedTokens`。`native` 回放量为 0 且省略预算。`replay` 必带生效的 `replayBudgetTokens`，回放量不得超过预算。失败返回错误，不写成功条目。项目归属、委派上游和日志序号保持连续。
 3. 超预算时，只给交接后的新 Run 注入 `read_history`。MCP 门面将身份绑定到当前会话和这个 Run，调用 `ReadHistory { sessionId, cursor? }`。首请求省略游标，返回 `HistoryPage.messages[]`，按时间顺序给出被省略的主线消息 `itemId / role / text`。每页限制在帧大小内，大消息可跨页按同一 `itemId` 拼接。`nextCursor` 是仅限目标 Run 的非空字符串，原样传回，缺省表示读完。它与事件序号互不通用。[分叉](v4.md#8-forksession)同样只开放目标 Run 的省略范围，不能指定源会话回读。禁止把密文回答、内部思考或原始工具载荷转交给新 agent。
 

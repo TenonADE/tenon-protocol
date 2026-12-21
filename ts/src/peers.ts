@@ -1,9 +1,9 @@
 import type {
   Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
-  PeerAccess, PeerFeatures,
-  PermissionMode, ProjectGrant, RemoteReceipt,
+  PeerAccess, PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback,
 } from "./generated/protocol.js";
 import { appendReceiptText } from "./items.js";
+import { isValidQuestionAnswer } from "./validation.js";
 
 // 解码单条 Response 时尚不知道请求。调用方按 requestId 找回命令后核对。
 export const commandResultTypes = {
@@ -56,6 +56,12 @@ export const commandResultTypes = {
   AckRemoteReceipt: "Ok",
   CancelRemoteDelegation: "Ok",
   GetRemoteDelegationTree: "RemoteDelegationSubtree",
+  ListRemoteRuntimes: "RemoteRuntimes",
+  OpenRemoteRun: "RemoteRun",
+  WatchRemoteRun: "Subscribed",
+  RemoteRunInput: "Ok",
+  ResolveRemoteCallback: "Ok",
+  PluginRequest: "PluginResponse",
   InspectPlugin: "PluginPreview",
   InstallPlugin: "PluginInfo",
   SetPluginEnabled: "PluginInfo",
@@ -74,6 +80,8 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     delegationSync: local?.delegationSync === true && remote?.delegationSync === true,
     remoteAttention: local?.remoteAttention === true && remote?.remoteAttention === true,
     plugins: local?.plugins === true && remote?.plugins === true,
+    remoteRun: local?.remoteRun === true && remote?.remoteRun === true,
+    pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
   };
 }
 
@@ -97,6 +105,24 @@ export function effectivePeerAccess(machine: PeerAccess, project?: PeerAccess): 
 // 只判断已认证且启用的 daemon 在当前档位可用的命令。资源归属由持久记录决定。
 export function canUsePeerCommand(access: PeerAccess, command: Command): boolean {
   switch (command.type) {
+    case "PluginRequest":
+      return access === "full";
+    // 远端 Run 的父权限由 A 校验。B 先查机器档，再按 Run 记录复核实际档位和无人值守。
+    case "OpenRemoteRun":
+      return !remotePermissionError(access, "full-access", command.config.permissionMode, command.unattended);
+    case "RemoteRunInput": {
+      const { input } = command;
+      if (input.type === "configure") {
+        return !remotePermissionError(access, "full-access", input.config.permissionMode, input.unattended);
+      }
+      if (input.type === "send") {
+        return !remotePermissionError(access, "full-access", input.turn.config.permissionMode, false);
+      }
+      return access !== "read-only";
+    }
+    case "WatchRemoteRun": case "ResolveRemoteCallback":
+      return access !== "read-only";
+    case "ListRemoteRuntimes":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":
       return true;
     case "ResolveDelegationTarget":
@@ -110,6 +136,18 @@ export function canUsePeerCommand(access: PeerAccess, command: Command): boolean
       return access !== "read-only";
     default:
       return false;
+  }
+}
+
+// B 从认证来源仍在等待的回调中取出原事件。密文和表单的原生约束仍由驱动检查。
+export function canResolveRemoteCallback({ runId, data }: RemoteRunEvent, command: ResolveRemoteCallback): boolean {
+  if (data.type !== "Callback" || runId !== command.runId || data.request.id !== command.callbackId) return false;
+  const { request } = data;
+  const { result } = command;
+  switch (request.type) {
+    case "approval": return result.type === "approval" && request.options.includes(result.decision);
+    case "question": return result.type === "question" && isValidQuestionAnswer(request, result.answer);
+    case "toolCall": return result.type === "toolCall";
   }
 }
 

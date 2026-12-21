@@ -66,6 +66,12 @@ export type Command =
   | AckRemoteReceipt
   | CancelRemoteDelegation
   | GetRemoteDelegationTree
+  | ListRemoteRuntimes
+  | OpenRemoteRun
+  | WatchRemoteRun
+  | RemoteRunInput
+  | ResolveRemoteCallback
+  | PluginRequest
   | InspectPlugin
   | InstallPlugin
   | SetPluginEnabled
@@ -75,17 +81,18 @@ export type Command =
   | InvokePluginAction
   | SetSessionPlugins
   | CallPluginTool;
+export type PeerId = string;
 export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpFormValue = string | number | boolean | string[];
 export type DelegationNotification = "after_turn" | "steer" | "none";
-export type PeerId = string;
 export type DelegationBase = Branch | Commit;
 export type CommitId = string;
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
+export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type JsonValue =
   | string
   | number
@@ -123,6 +130,9 @@ export type CommandResult =
   | ResolvedTarget
   | RemoteDelegationStatus
   | RemoteDelegationSubtree
+  | RemoteRuntimes
+  | RemoteRun
+  | PluginResponse
   | PluginPreview
   | PluginInfo
   | PluginList
@@ -144,7 +154,6 @@ export type Runtime = {
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
-export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type Delegation = {
   type: "Delegation";
   id: string;
@@ -254,7 +263,7 @@ export type SessionEvent =
   | UsageUpdated
   | SnapshotRequired
   | UnknownEvent;
-export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged;
+export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
   key: RemoteDelegationKey;
@@ -266,6 +275,19 @@ export type RemoteDelegationChanged = {
   reason?: string;
   pending?: AttentionRef[];
 };
+export type RemoteRunData =
+  | RemoteItemAdded
+  | RemoteItemUpdated
+  | RemoteItemDelta
+  | RemoteUsageUpdated
+  | RemoteTurnEnded
+  | RemoteChildStarted
+  | RemoteChildEnded
+  | RemotePlanModeExited
+  | RemoteCallbackCancelled
+  | RemoteCallback;
+export type RemoteItem =
+  AgentMessageItem | ReasoningItem | PlanItem | ToolItem | CompactionItem | ErrorItem | NoticeItem;
 
 export interface Hello {
   type: "Hello";
@@ -287,6 +309,8 @@ export interface PeerFeatures {
   delegationSync?: boolean;
   remoteAttention?: boolean;
   plugins?: boolean;
+  remoteRun?: boolean;
+  pluginPeer?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -353,9 +377,14 @@ export interface CreateSession {
   canDelegate?: boolean;
   delegationTools?: boolean;
   unattended?: boolean;
+  remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   title?: string;
   config?: SessionConfig;
+}
+export interface RemoteTarget {
+  peerId: PeerId;
+  workspaceProvider: PluginId;
 }
 export interface SessionPlugin {
   pluginId: PluginId;
@@ -432,6 +461,7 @@ export interface QuestionAnswer {
 export interface Handoff {
   type: "Handoff";
   sessionId: string;
+  remote?: RemoteTarget;
   toRuntimeId: string;
   replayBudgetTokens?: number;
 }
@@ -464,6 +494,7 @@ export interface Delegate {
   task: string;
   config?: SessionConfig;
   notification?: DelegationNotification;
+  workspaceProvider?: PluginId;
   targetPeerId?: PeerId;
   base?: DelegationBase;
   fetch?: boolean;
@@ -631,6 +662,109 @@ export interface CancelRemoteDelegation {
 export interface GetRemoteDelegationTree {
   type: "GetRemoteDelegationTree";
   key: RemoteDelegationKey;
+}
+export interface ListRemoteRuntimes {
+  type: "ListRemoteRuntimes";
+}
+export interface OpenRemoteRun {
+  type: "OpenRemoteRun";
+  sessionId: string;
+  runId: string;
+  runtimeId: string;
+  resumeRunId?: string;
+  config: SessionConfig;
+  unattended: boolean;
+  workspaceProvider: PluginId;
+  workspaceKey: string;
+  tools: PluginTool[];
+}
+export interface PluginTool {
+  name: string;
+  description: string;
+  inputSchema: {
+    type: "object";
+    [k: string]: unknown;
+  };
+}
+export interface WatchRemoteRun {
+  type: "WatchRemoteRun";
+  runId: string;
+}
+export interface RemoteRunInput {
+  type: "RemoteRunInput";
+  runId: string;
+  input: RemoteSend | RemoteSteer | RemoteCancel | RemoteConfigure | RemoteClose;
+}
+export interface RemoteSend {
+  type: "send";
+  turn: Turn;
+}
+export interface Turn {
+  type: "Turn";
+  origin?: {
+    kind: "plugin";
+    pluginId: PluginId;
+  };
+  id: string;
+  runId: string;
+  text: string;
+  config: SessionConfig;
+  status: ExecutionStatus;
+  error?: TurnError;
+  reason?: string;
+}
+export interface TurnError {
+  kind:
+    | "quota_exhausted"
+    | "rate_limited"
+    | "authentication_failed"
+    | "model_not_found"
+    | "overloaded"
+    | "transport"
+    | "plugin"
+    | "other";
+  retryAt?: number;
+}
+export interface RemoteSteer {
+  type: "steer";
+  turnId: string;
+  text: string;
+}
+export interface RemoteCancel {
+  type: "cancel";
+  turnId: string;
+}
+export interface RemoteConfigure {
+  type: "configure";
+  config: SessionConfig;
+  unattended: boolean;
+}
+export interface RemoteClose {
+  type: "close";
+}
+export interface ResolveRemoteCallback {
+  type: "ResolveRemoteCallback";
+  runId: string;
+  callbackId: string;
+  result: RemoteApprovalResult | RemoteQuestionResult | RemoteToolResult;
+}
+export interface RemoteApprovalResult {
+  type: "approval";
+  decision: ApprovalDecision;
+}
+export interface RemoteQuestionResult {
+  type: "question";
+  answer: QuestionAnswer;
+}
+export interface RemoteToolResult {
+  type: "toolCall";
+  text: string;
+  isError?: boolean;
+}
+export interface PluginRequest {
+  type: "PluginRequest";
+  pluginId: PluginId;
+  payload: JsonValue;
 }
 export interface InspectPlugin {
   type: "InspectPlugin";
@@ -809,6 +943,7 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   parentSessionId?: string;
   parentItemId?: string;
@@ -850,35 +985,10 @@ export interface Run {
   id: string;
   sessionId: string;
   runtimeId: string;
+  peerId?: PeerId;
   nativeSessionId: string;
   status: ExecutionStatus;
   reason?: string;
-}
-export interface Turn {
-  type: "Turn";
-  origin?: {
-    kind: "plugin";
-    pluginId: PluginId;
-  };
-  id: string;
-  runId: string;
-  text: string;
-  config: SessionConfig;
-  status: ExecutionStatus;
-  error?: TurnError;
-  reason?: string;
-}
-export interface TurnError {
-  kind:
-    | "quota_exhausted"
-    | "rate_limited"
-    | "authentication_failed"
-    | "model_not_found"
-    | "overloaded"
-    | "transport"
-    | "plugin"
-    | "other";
-  retryAt?: number;
 }
 export interface UserMessageItem {
   type: "userMessage";
@@ -1213,6 +1323,26 @@ export interface RemoteDelegationSubtree {
   anchor: Delegation;
   delegations: Delegation[];
 }
+export interface RemoteRuntimes {
+  type: "RemoteRuntimes";
+  runtimes: RemoteRuntime[];
+}
+export interface RemoteRuntime {
+  peerId: PeerId;
+  runtime: Runtime;
+  workspaceProviders: PluginId[];
+  access: PeerAccess;
+}
+export interface RemoteRun {
+  type: "RemoteRun";
+  runId: string;
+  nativeSessionId: string;
+  permissionMode: DelegationPermissionMode;
+}
+export interface PluginResponse {
+  type: "PluginResponse";
+  payload: JsonValue;
+}
 export interface PluginPreview {
   type: "PluginPreview";
   manifest: PluginManifest;
@@ -1244,14 +1374,6 @@ export interface PluginContributions {
   actions?: PluginAction[];
   view?: {
     title: string;
-  };
-}
-export interface PluginTool {
-  name: string;
-  description: string;
-  inputSchema: {
-    type: "object";
-    [k: string]: unknown;
   };
 }
 export interface PluginAction {
@@ -1423,6 +1545,79 @@ export interface RemoteTreeChanged {
   type: "RemoteTreeChanged";
   key: RemoteDelegationKey;
   changeSeq: number;
+}
+export interface RemoteRunEvent {
+  type: "RemoteRunEvent";
+  runId: string;
+  turnId: string;
+  route?: string;
+  data: RemoteRunData;
+}
+export interface RemoteItemAdded {
+  type: "ItemAdded";
+  item: RemoteItem;
+}
+export interface RemoteItemUpdated {
+  type: "ItemUpdated";
+  item: RemoteItem;
+}
+export interface RemoteItemDelta {
+  type: "ItemDelta";
+  itemId: string;
+  field: "text" | "output" | "task" | "result";
+  delta: string;
+  endStatus?: EndStatus;
+  exitCode?: number;
+}
+export interface RemoteUsageUpdated {
+  type: "UsageUpdated";
+  inputTokens: number;
+  outputTokens: number;
+  contextUsedTokens?: number;
+  contextLimitTokens?: number;
+}
+export interface RemoteTurnEnded {
+  type: "TurnEnded";
+  status: EndStatus;
+  error?: TurnError;
+  finalText?: string;
+  reason?: string;
+}
+export interface RemoteChildStarted {
+  type: "ChildStarted";
+  id: string;
+  nativeSessionId?: string;
+  task?: string;
+  watch?: boolean;
+}
+export interface RemoteChildEnded {
+  type: "ChildEnded";
+  id: string;
+  status: EndStatus;
+  task?: string;
+  result?: string;
+  reason?: string;
+}
+export interface RemotePlanModeExited {
+  type: "PlanModeExited";
+  permissionMode?: PermissionMode;
+}
+export interface RemoteCallbackCancelled {
+  type: "CallbackCancelled";
+  callbackId: string;
+}
+export interface RemoteCallback {
+  type: "Callback";
+  request: ApprovalItem | QuestionItem | RemoteToolCall;
+  tool?: ToolItem;
+  plan?: PlanItem;
+  synthetic?: boolean;
+}
+export interface RemoteToolCall {
+  type: "toolCall";
+  id: string;
+  name: string;
+  arguments: PluginToolArguments;
 }
 export interface PluginUpdated {
   type: "PluginUpdated";

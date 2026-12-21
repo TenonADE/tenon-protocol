@@ -21,7 +21,8 @@
         "peerBinding": {"type": "boolean"},
         "remoteDelegation": {"type": "boolean"},
         "delegationSync": {"type": "boolean"},
-        "remoteAttention": {"type": "boolean"}
+        "remoteAttention": {"type": "boolean"},
+        "plugins": {"type": "boolean"}
       },
       "required": []
     },

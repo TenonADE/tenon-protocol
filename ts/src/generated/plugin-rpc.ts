@@ -1,0 +1,876 @@
+// 由 pnpm gen 根据 schema/v1 生成，请勿手改。
+
+export type PluginRpcMessage = PluginRpcRequest | PluginRpcNotification | PluginRpcSuccess | PluginRpcFailure;
+export type PluginRpcRequest =
+  | Initialize
+  | Shutdown
+  | SessionBound
+  | WorkspacePrepare
+  | WorkspaceResolve
+  | TurnStarting
+  | TurnEnding
+  | ToolCall
+  | ApprovalReview
+  | PeerRequest
+  | ActionInvoke
+  | ViewGet
+  | HostRequest
+  | HostSendMessage
+  | HostPeerRequest;
+export type PluginRpcId = string | number;
+export type PeerId = string;
+export type EndStatus = "completed" | "cancelled" | "failed";
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | {
+      [k: string]: JsonValue;
+    };
+export type ApprovalItem = {
+  type: "approval";
+  id: string;
+  turnId: string;
+  parentItemId: string;
+  status: RequestStatus;
+  prompt: string;
+  /**
+   * @minItems 1
+   */
+  options: [ApprovalDecision, ...ApprovalDecision[]];
+  decision?: ApprovalDecision;
+  decidedBy?: "user" | "unattended" | "plugin";
+  decidedByPlugin?: {
+    pluginId: PluginId;
+    reason: string;
+  };
+  reviewingPlugin?: PluginId;
+  mcpServerName?: string;
+};
+export type RequestStatus = "pending" | "answered" | "expired";
+export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+export type PluginId = string;
+export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
+export type ToolKind =
+  "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
+export type ToolContent = MarkdownContent | DiffContent | RefContent;
+export type PluginRpcNotification = Progress | ViewChanged | Log | CancelRequest;
+export type PluginRpcResult =
+  | null
+  | WorkspacePrepareResult
+  | WorkspaceResolveResult
+  | ApprovalReviewResult
+  | PeerRequestResult
+  | ViewGetResult
+  | PluginToolResult
+  | PluginActionResult
+  | Snapshot
+  | DelegationTree
+  | StreamData;
+export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
+export type Runtime = {
+  type: "Runtime";
+  id: string;
+  deviceId: string;
+  harness: string;
+  accountId: string;
+  discoveryStatus?: "discovering" | "ready" | "failed" | "not-installed" | "not-logged-in";
+  cliVersion?: string;
+  quota?: QuotaSnapshot;
+  discoveryError?: string;
+  models: RuntimeModel[];
+  capabilities: RuntimeCapabilities;
+};
+export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
+export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
+export type Delegation = {
+  type: "Delegation";
+  id: string;
+  rootSessionId: string;
+  parentSessionId: string;
+  childSessionId?: string;
+  depth: number;
+  canDelegate?: boolean;
+  deviceId: string;
+  runtimeId: string;
+  projectId: string;
+  state: DelegationState;
+  permissionMode?: DelegationPermissionMode;
+  revision: number;
+  targetPeerId?: PeerId;
+  parentDeviceId?: string;
+  rootDeviceId?: string;
+  base?: DelegationBase;
+  effectiveAccess?: PeerAccess;
+  cancelPending?: boolean;
+};
+export type DelegationState =
+  "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
+export type DelegationPermissionMode =
+  "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
+export type DelegationBase = Branch | Commit;
+export type CommitId = string;
+export type PeerAccess = "read-only" | "collaborate" | "full";
+export type SessionItem =
+  | UserMessageItem
+  | AgentMessageItem
+  | ReasoningItem
+  | PlanItem
+  | ToolItem
+  | SubagentItem
+  | DelegationItem
+  | HandoffItem
+  | CompactionItem
+  | ErrorItem
+  | NoticeItem
+  | ApprovalItem
+  | QuestionItem;
+export type DelegationNotification = "after_turn" | "steer" | "none";
+export type McpElicitation = McpForm | McpUrl;
+export type McpFormValue = string | number | boolean | string[];
+export type SessionEvent =
+  | SessionCreated
+  | UnattendedChanged
+  | RunStarted
+  | RunEnded
+  | TurnStarted
+  | TurnEnded
+  | ItemAdded
+  | ItemUpdated
+  | ItemDelta
+  | UsageUpdated
+  | SnapshotRequired
+  | UnknownEvent;
+
+export interface Initialize {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "initialize";
+  params: {
+    api: 1;
+    dataDir: string;
+  };
+}
+export interface Shutdown {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "shutdown";
+  params: {};
+}
+export interface SessionBound {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "session.bound";
+  params: {
+    sessionId: string;
+    projectRoot: string;
+    autoApprove: boolean;
+  };
+}
+export interface WorkspacePrepare {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "workspace.prepare";
+  params: {
+    sessionId: string;
+    projectRoot: string;
+    peerId: PeerId;
+    resume: boolean;
+  };
+}
+export interface WorkspaceResolve {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "workspace.resolve";
+  params: {
+    sourcePeerId: PeerId;
+    workspaceKey: string;
+  };
+}
+export interface TurnStarting {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "turn.starting";
+  params: {
+    sessionId: string;
+    turnId: string;
+  };
+}
+export interface TurnEnding {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "turn.ending";
+  params: {
+    sessionId: string;
+    turnId: string;
+    status: EndStatus;
+  };
+}
+export interface ToolCall {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "tool.call";
+  params: {
+    sessionId: string;
+    projectRoot: string;
+    name: string;
+    arguments: PluginToolArguments;
+  };
+}
+export interface PluginToolArguments {
+  [k: string]: JsonValue;
+}
+/**
+ * 仅限已绑定根会话的委派后代。无超时，用 $/cancelRequest 撤销。结果为 allowOnce（附原因）或 pass。
+ */
+export interface ApprovalReview {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "approval.review";
+  params: {
+    rootSessionId: string;
+    sessionId: string;
+    approval: ApprovalItem & {
+      status?: "pending";
+      options?: unknown[];
+    };
+    tool?: ToolItem;
+  };
+}
+export interface ToolItem {
+  type: "tool";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  kind: ToolKind;
+  title: string;
+  rawInput: JsonValue;
+  locations: ToolLocation[];
+  content: ToolContent[];
+  command?: string;
+  cwd?: string;
+  output?: string;
+  exitCode?: number;
+}
+export interface ToolLocation {
+  path: string;
+  line?: number;
+}
+export interface MarkdownContent {
+  type: "markdown";
+  text: string;
+}
+export interface DiffContent {
+  type: "diff";
+  path: string;
+  oldText?: string;
+  newText?: string;
+  hunks: DiffHunk[];
+  additions: number;
+  deletions: number;
+  truncated: boolean;
+}
+export interface DiffHunk {
+  oldStart: number;
+  newStart: number;
+  oldText: string;
+  newText: string;
+}
+export interface RefContent {
+  type: "ref";
+  uri: string;
+  mimeType: string;
+  title: string;
+}
+export interface PeerRequest {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "peer.request";
+  params: {
+    sourcePeerId: PeerId;
+    payload: JsonValue;
+  };
+}
+export interface ActionInvoke {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "action.invoke";
+  params: {
+    actionId: string;
+    values: PluginActionValues;
+  };
+}
+export interface PluginActionValues {
+  [k: string]: string | boolean;
+}
+export interface ViewGet {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "view.get";
+  params: {};
+}
+/**
+ * 只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。
+ */
+export interface HostRequest {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "host.request";
+  params: {
+    command: Subscribe | GetSnapshot | GetDelegationTree;
+  };
+}
+export interface Subscribe {
+  type: "Subscribe";
+  sessionId: string;
+  cursor: number;
+}
+export interface GetSnapshot {
+  type: "GetSnapshot";
+  sessionId: string;
+}
+export interface GetDelegationTree {
+  type: "GetDelegationTree";
+  sessionId: string;
+}
+/**
+ * 宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。
+ */
+export interface HostSendMessage {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "host.sendMessage";
+  params: {
+    sessionId: string;
+    text: string;
+  };
+}
+export interface HostPeerRequest {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "host.peerRequest";
+  params: {
+    peerId: PeerId;
+    payload: JsonValue;
+  };
+}
+export interface Progress {
+  jsonrpc: "2.0";
+  method: "progress";
+  params: {
+    id: PluginRpcId;
+    message: string;
+  };
+}
+export interface ViewChanged {
+  jsonrpc: "2.0";
+  method: "view.changed";
+  params: {};
+}
+export interface Log {
+  jsonrpc: "2.0";
+  method: "log";
+  params: {
+    level: "debug" | "info" | "warn" | "error";
+    message: string;
+  };
+}
+export interface CancelRequest {
+  jsonrpc: "2.0";
+  method: "$/cancelRequest";
+  params: {
+    id: PluginRpcId;
+  };
+}
+export interface PluginRpcSuccess {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  result: PluginRpcResult;
+}
+export interface WorkspacePrepareResult {
+  workspaceKey: string;
+}
+export interface WorkspaceResolveResult {
+  cwd: string;
+}
+export interface ApprovalReviewResult {
+  decision: "allowOnce" | "pass";
+  reason?: string;
+}
+export interface PeerRequestResult {
+  payload: JsonValue;
+}
+export interface ViewGetResult {
+  items: PluginViewItem[];
+}
+export interface PluginViewItem {
+  title: string;
+  detail?: string;
+}
+export interface PluginToolResult {
+  type: "PluginToolResult";
+  text: string;
+}
+export interface PluginActionResult {
+  type: "PluginActionResult";
+  text: string;
+}
+export interface Snapshot {
+  type: "Snapshot";
+  sessionId: string;
+  cursor: number;
+  entities: Entity[];
+  items: SessionItem[];
+  usage?: UsageUpdated;
+}
+export interface Device {
+  type: "Device";
+  id: string;
+  name: string;
+}
+export interface Project {
+  type: "Project";
+  kind?: "project" | "scratch";
+  id: string;
+  deviceId: string;
+  name: string;
+  path: string;
+}
+export interface QuotaSnapshot {
+  windows: QuotaWindow[];
+}
+export interface QuotaWindow {
+  id: string;
+  label: string;
+  durationMinutes?: number;
+  usedRatio?: number;
+  remaining?: number;
+  unit?: string;
+  resetsAt?: number;
+  source: "response" | "query";
+  updatedAt: number;
+}
+export interface RuntimeModel {
+  id: string;
+  label: string;
+  optionDescriptors: ModelOptionDescriptor[];
+}
+export interface SelectOptionDescriptor {
+  type: "select";
+  id: string;
+  label: string;
+  /**
+   * @minItems 1
+   */
+  options: [ModelOptionChoice, ...ModelOptionChoice[]];
+  defaultValue?: string;
+}
+export interface ModelOptionChoice {
+  id: string;
+  label: string;
+}
+export interface BooleanOptionDescriptor {
+  type: "boolean";
+  id: string;
+  label: string;
+  defaultValue?: boolean;
+}
+export interface RuntimeCapabilities {
+  resume: boolean;
+  steer: boolean;
+  sessionMcp: boolean;
+  disableBuiltinTools: boolean;
+  nativeRemoteExec: boolean;
+  permissionRequest: boolean;
+  subSessions: boolean;
+  usageReport: boolean;
+  quotaReport?: boolean;
+  refreshQuota?: boolean;
+  checkCliUpdate?: boolean;
+  updateCli?: boolean;
+  reasoning: boolean;
+  plan: boolean;
+  planMode: boolean;
+  subagents: boolean;
+  fork: boolean;
+  contextCompaction: boolean;
+  imageInput: boolean;
+  defaultPermissionMode?: PermissionMode;
+  permissionModes: PermissionMode[];
+}
+export interface Session {
+  type: "Session";
+  id: string;
+  projectId: string;
+  runtimeId: string;
+  title?: string;
+  kind: "main" | "subagent";
+  readOnly: boolean;
+  canDelegate: boolean;
+  unattended?: boolean;
+  plugins?: SessionPlugin[];
+  parentSessionId?: string;
+  parentItemId?: string;
+  delegatedFrom?: DelegatedFrom;
+  forkedFrom?: ForkedFrom;
+  config: SessionConfig;
+  workspaceId?: string;
+}
+export interface SessionPlugin {
+  pluginId: PluginId;
+  autoApprove: boolean;
+}
+export interface DelegatedFrom {
+  sessionId: string;
+  delegationId: string;
+  deviceId?: string;
+  peerId?: PeerId;
+}
+export interface ForkedFrom {
+  sessionId: string;
+  at: ForkPoint;
+  throughSeq: number;
+  method: "native" | "replay";
+  replayedTokens: number;
+  replayBudgetTokens?: number;
+}
+export interface ForkPoint {
+  kind: "turn" | "item";
+  id: string;
+}
+export interface SessionConfig {
+  modelId?: string;
+  options?: {
+    [k: string]: string | boolean;
+  };
+  permissionMode?: PermissionMode;
+  planMode?: boolean;
+}
+export interface Run {
+  type: "Run";
+  id: string;
+  sessionId: string;
+  runtimeId: string;
+  nativeSessionId: string;
+  status: ExecutionStatus;
+  reason?: string;
+}
+export interface Turn {
+  type: "Turn";
+  origin?: {
+    kind: "plugin";
+    pluginId: PluginId;
+  };
+  id: string;
+  runId: string;
+  text: string;
+  config: SessionConfig;
+  status: ExecutionStatus;
+  error?: TurnError;
+  reason?: string;
+}
+export interface TurnError {
+  kind:
+    | "quota_exhausted"
+    | "rate_limited"
+    | "authentication_failed"
+    | "model_not_found"
+    | "overloaded"
+    | "transport"
+    | "plugin"
+    | "other";
+  retryAt?: number;
+}
+export interface Branch {
+  type: "Branch";
+  value: string;
+  resolvedCommit?: CommitId;
+}
+export interface Commit {
+  type: "Commit";
+  value: CommitId;
+  resolvedCommit?: CommitId;
+}
+export interface UserMessageItem {
+  type: "userMessage";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: "completed";
+  text: string;
+}
+export interface AgentMessageItem {
+  type: "agentMessage";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  text: string;
+}
+export interface ReasoningItem {
+  type: "reasoning";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  text: string;
+}
+export interface PlanItem {
+  type: "plan";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  text?: string;
+  steps: PlanStep[];
+}
+export interface PlanStep {
+  text: string;
+  status: ItemStatus;
+}
+export interface SubagentItem {
+  type: "subagent";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  childSessionId: string;
+  task: string;
+  reason?: string;
+  result?: string;
+}
+export interface DelegationItem {
+  type: "delegation";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  delegation: Delegation;
+  task: string;
+  notification: DelegationNotification;
+  receipt?: DelegationReceipt;
+  pending?: AttentionRef[];
+  reason?: string;
+}
+export interface DelegationReceipt {
+  turnId: string;
+  revision: number;
+  status: EndStatus;
+  text: string;
+  partial?: true;
+  permissionMode?: DelegationPermissionMode;
+  deliveredToTurnId?: string;
+  reason?: string;
+}
+export interface AttentionRef {
+  deviceId: string;
+  sessionId: string;
+  itemId: string;
+  turnId: string;
+  kind: string;
+  status: "pending";
+  delegationId?: string;
+  rootSessionId?: string;
+}
+export interface HandoffItem {
+  type: "handoff";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: "completed";
+  fromRuntimeId: string;
+  toRuntimeId: string;
+  method: "native" | "replay";
+  replayBudgetTokens?: number;
+  replayedTokens: number;
+}
+export interface CompactionItem {
+  type: "compaction";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  summary?: string;
+  beforeTokens?: number;
+  afterTokens?: number;
+}
+export interface ErrorItem {
+  type: "error";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: "failed";
+  message: string;
+  retryable: boolean;
+}
+export interface NoticeItem {
+  type: "notice";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  status: "completed";
+  text: string;
+}
+export interface QuestionItem {
+  type: "question";
+  id: string;
+  turnId: string;
+  parentItemId: string;
+  status: RequestStatus;
+  prompt: string;
+  options: QuestionOption[];
+  multiSelect: boolean;
+  allowFreeText: boolean;
+  secret: boolean;
+  elicitation?: McpElicitation;
+  answer?: QuestionAnswer;
+}
+export interface QuestionOption {
+  id: string;
+  label: string;
+  description?: string;
+}
+export interface McpForm {
+  type: "form";
+  serverName: string;
+  fields: {
+    [k: string]: McpFormField;
+  };
+}
+export interface McpFormField {
+  kind: "string" | "number" | "integer" | "boolean" | "select" | "multiSelect";
+  label: string;
+  description?: string;
+  required?: boolean;
+  /**
+   * @minItems 1
+   */
+  options?: [QuestionOption, ...QuestionOption[]];
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
+}
+export interface McpUrl {
+  type: "url";
+  serverName: string;
+  url: string;
+}
+export interface QuestionAnswer {
+  selected: string[];
+  text: string;
+  mcpContent?: {
+    [k: string]: McpFormValue;
+  };
+}
+export interface UsageUpdated {
+  type: "UsageUpdated";
+  sessionId: string;
+  seq: number;
+  runId: string;
+  inputTokens: number;
+  outputTokens: number;
+  contextUsedTokens?: number;
+  contextLimitTokens?: number;
+}
+export interface DelegationTree {
+  type: "DelegationTree";
+  rootSessionId: string;
+  rootRuntimeId: string;
+  rootDeviceId: string;
+  delegations: Delegation[];
+  incompleteDevices?: string[];
+}
+export interface StreamData {
+  type: "StreamData";
+  streamId: string;
+  event: SessionEvent;
+}
+export interface SessionCreated {
+  type: "SessionCreated";
+  sessionId: string;
+  seq: number;
+  session: Session;
+}
+export interface UnattendedChanged {
+  type: "UnattendedChanged";
+  sessionId: string;
+  seq: number;
+  enabled: boolean;
+}
+export interface RunStarted {
+  type: "RunStarted";
+  sessionId: string;
+  seq: number;
+  run: Run;
+}
+export interface RunEnded {
+  type: "RunEnded";
+  sessionId: string;
+  seq: number;
+  runId: string;
+  status: EndStatus;
+  reason?: string;
+}
+export interface TurnStarted {
+  type: "TurnStarted";
+  sessionId: string;
+  seq: number;
+  turn: Turn;
+}
+export interface TurnEnded {
+  type: "TurnEnded";
+  sessionId: string;
+  seq: number;
+  turnId: string;
+  status: EndStatus;
+  error?: TurnError;
+  reason?: string;
+}
+export interface ItemAdded {
+  type: "ItemAdded";
+  sessionId: string;
+  seq: number;
+  item: SessionItem;
+}
+export interface ItemUpdated {
+  type: "ItemUpdated";
+  sessionId: string;
+  seq: number;
+  item: SessionItem;
+}
+export interface ItemDelta {
+  type: "ItemDelta";
+  sessionId: string;
+  seq: number;
+  itemId: string;
+  field: "text" | "output" | "task" | "result";
+  delta: string;
+  endStatus?: EndStatus;
+  exitCode?: number;
+}
+export interface SnapshotRequired {
+  type: "SnapshotRequired";
+  sessionId: string;
+  seq: number;
+}
+export interface UnknownEvent {
+  type: "unknown-event";
+  sessionId: string;
+  seq: number;
+  originalType: string;
+}
+export interface PluginRpcFailure {
+  jsonrpc: "2.0";
+  id: PluginRpcId | null;
+  error: {
+    code: number;
+    message: string;
+  };
+}

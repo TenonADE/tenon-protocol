@@ -1,0 +1,42 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"api":1,"dataDir":"/data/probe"}}
+{"jsonrpc":"2.0","id":1,"result":null}
+{"jsonrpc":"2.0","id":2,"method":"session.bound","params":{"sessionId":"root","projectRoot":"/work/source","autoApprove":true}}
+{"jsonrpc":"2.0","id":2,"result":null}
+{"jsonrpc":"2.0","id":3,"method":"workspace.prepare","params":{"sessionId":"root","projectRoot":"/work/source","peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","resume":false}}
+{"jsonrpc":"2.0","method":"progress","params":{"id":3,"message":"正在准备镜像"}}
+{"jsonrpc":"2.0","id":"send","method":"host.peerRequest","params":{"peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","payload":{"op":"list"}}}
+{"jsonrpc":"2.0","id":"send","result":{"payload":[]}}
+{"jsonrpc":"2.0","id":3,"result":{"workspaceKey":"src"}}
+{"jsonrpc":"2.0","id":4,"method":"peer.request","params":{"sourcePeerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","payload":{"op":"list"}}}
+{"jsonrpc":"2.0","id":4,"result":{"payload":[]}}
+{"jsonrpc":"2.0","id":5,"method":"workspace.resolve","params":{"sourcePeerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","workspaceKey":"src"}}
+{"jsonrpc":"2.0","id":5,"result":{"cwd":"/data/probe/src"}}
+{"jsonrpc":"2.0","id":6,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"s-approval","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"reviewingPlugin":"super-agent"},"tool":{"type":"tool","id":"read1","turnId":"turn-approval","status":"pending","kind":"read","title":"读取测试配置","rawInput":{"path":"config.json"},"locations":[{"path":"config.json"}],"content":[]}}}
+{"jsonrpc":"2.0","id":"wake","method":"host.sendMessage","params":{"sessionId":"root","text":"请判断子会话读取测试配置的审批 a1。"}}
+{"jsonrpc":"2.0","id":"wake","result":null}
+{"jsonrpc":"2.0","id":7,"method":"turn.starting","params":{"sessionId":"root","turnId":"wake"}}
+{"jsonrpc":"2.0","id":7,"result":null}
+{"jsonrpc":"2.0","id":8,"method":"tool.call","params":{"sessionId":"root","projectRoot":"/work/source","name":"approve","arguments":{"approvalId":"a1","reason":"只读测试配置，在任务范围内。"}}}
+{"jsonrpc":"2.0","id":8,"result":{"type":"PluginToolResult","text":"已允许一次"}}
+{"jsonrpc":"2.0","id":6,"result":{"decision":"allowOnce","reason":"只读测试配置，在任务范围内。"}}
+{"jsonrpc":"2.0","id":9,"method":"turn.ending","params":{"sessionId":"root","turnId":"wake","status":"completed"}}
+{"jsonrpc":"2.0","id":9,"result":null}
+{"jsonrpc":"2.0","id":"tree","method":"host.request","params":{"command":{"type":"GetDelegationTree","sessionId":"root"}}}
+{"jsonrpc":"2.0","id":"tree","result":{"type":"DelegationTree","rootSessionId":"root","rootDeviceId":"local","rootRuntimeId":"r1","delegations":[]}}
+{"jsonrpc":"2.0","id":"snapshot","method":"host.request","params":{"command":{"type":"GetSnapshot","sessionId":"root"}}}
+{"jsonrpc":"2.0","id":"snapshot","result":{"type":"Snapshot","sessionId":"root","cursor":1,"entities":[{"type":"Session","id":"root","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"super-agent","autoApprove":true}]}],"items":[]}}
+{"jsonrpc":"2.0","id":"subscribe","method":"host.request","params":{"command":{"type":"Subscribe","sessionId":"root","cursor":1}}}
+{"jsonrpc":"2.0","id":"subscribe","result":{"type":"StreamData","streamId":"sub","event":{"type":"RunStarted","sessionId":"root","seq":2,"run":{"type":"Run","id":"run2","sessionId":"root","runtimeId":"r1","nativeSessionId":"native-run2","status":"running"}}}}
+{"jsonrpc":"2.0","id":10,"method":"action.invoke","params":{"actionId":"echo","values":{"text":"你好","save":true,"mode":"plain","target":"root"}}}
+{"jsonrpc":"2.0","id":10,"result":{"type":"PluginActionResult","text":"你好"}}
+{"jsonrpc":"2.0","method":"view.changed","params":{}}
+{"jsonrpc":"2.0","id":11,"method":"view.get","params":{}}
+{"jsonrpc":"2.0","id":11,"result":{"items":[{"title":"最近消息","detail":"你好"}]}}
+{"jsonrpc":"2.0","id":12,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"s-approval","approval":{"type":"approval","id":"a2","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"reviewingPlugin":"super-agent"},"tool":{"type":"tool","id":"read1","turnId":"turn-approval","status":"pending","kind":"read","title":"读取测试配置","rawInput":{"path":"config.json"},"locations":[{"path":"config.json"}],"content":[]}}}
+{"jsonrpc":"2.0","id":12,"result":{"decision":"pass"}}
+{"jsonrpc":"2.0","id":13,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"s-approval","approval":{"type":"approval","id":"a3","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"reviewingPlugin":"super-agent"},"tool":{"type":"tool","id":"read1","turnId":"turn-approval","status":"pending","kind":"read","title":"读取测试配置","rawInput":{"path":"config.json"},"locations":[{"path":"config.json"}],"content":[]}}}
+{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":13}}
+{"jsonrpc":"2.0","id":13,"error":{"code":-32800,"message":"审批已由用户处理"}}
+{"jsonrpc":"2.0","method":"log","params":{"level":"info","message":"正在停止"}}
+{"jsonrpc":"2.0","id":14,"method":"shutdown","params":{}}
+{"jsonrpc":"2.0","id":14,"result":null}

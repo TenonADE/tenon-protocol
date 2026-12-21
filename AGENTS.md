@@ -5,9 +5,9 @@
 ## 目录
 
 - `schema/v1/`：JSON Schema Draft-07 协议定义。`v1` 是固定目录名，不代表业务协议版本。
-- `tools/generate.mjs`：从 `transport.schema.json` 和 `connection.schema.json` 分别生成或检查业务协议与连接类型。
+- `tools/generate.mjs`：分别生成或检查业务协议、连接、插件清单和插件 RPC 类型。
 - `ts/`：TypeScript 包，含 Ajv 解码器、版本协商、委派、连接实现和 `ts/test/` 下的测试。
-- `ts/src/generated/` 下的 `protocol.ts` 和 `connection.ts` 随仓库提交；它们和构建输出 `ts/dist/` 都不能手改。
+- `ts/src/generated/` 下的 `protocol.ts`、`connection.ts`、`plugin-manifest.ts` 和 `plugin-rpc.ts` 随仓库提交；它们和构建输出 `ts/dist/` 都不能手改。
 - `fixtures/`：合法、非法和未知变体的 JSON 样本、事件回放用的 NDJSON 和连接测试向量。
 - `docs/`：业务契约、兼容规则、会话事件、委派和连接规范。
 - `patches/`：pnpm 为 `@noble/curves` 应用的 TypeScript 类型声明补丁。

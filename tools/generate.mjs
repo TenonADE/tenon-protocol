@@ -2,7 +2,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { compileFromFile } from "json-schema-to-typescript";
 
 const directory = new URL("../ts/src/generated/", import.meta.url);
-for (const [entry, name] of [["transport", "protocol"], ["connection", "connection"]]) {
+for (const entry of ["transport", "connection", "plugin-manifest", "plugin-rpc"]) {
+  const name = entry === "transport" ? "protocol" : entry;
   const output = new URL(`${name}.ts`, directory);
   const types = await compileFromFile(`schema/v1/${entry}.schema.json`, {
     additionalProperties: false,

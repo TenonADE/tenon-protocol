@@ -51,7 +51,7 @@
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
-| `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`mcpServerName?` | `pending / answered / expired`，仅已回答时必带决策 |
+| `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`decidedByPlugin?`、`reviewingPlugin?`、`mcpServerName?` | `pending / answered / expired`，仅已回答时必带决策 |
 | `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?`、`elicitation?` | `pending / answered / expired`，仅已回答的非密文问题带答案。MCP 表单和 URL 见 [v4](v4.md) |
 
 ### 工具与内容块
@@ -79,7 +79,7 @@
 
 先记录工具，再创建挂在工具下的请求。原生回调先到时可先写 `pending` 工具，后续按同一 ID 补全。一个工具可有多个请求，每个请求分配单独的条目 ID。在对应会话中查找待处理条目，TS 可用 `canRespondToItem(item, command)` 检查 ID、种类、状态和允许的回答。daemon 在接受答案时再次核对，原子写入 `ItemUpdated`。请求因撤回、中断、重启而失效时写 `expired`，禁止重复回答。
 
-- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。用户主动选 `cancel` 记作已回答。
+- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。[插件代批](plugins.md#代批与唤醒)只能允许一次，并记录插件 ID 和原因。用户主动选 `cancel` 记作已回答。
 - `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。MCP 表单整体提交，按字段名传 `mcpContent`。
 - `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
 

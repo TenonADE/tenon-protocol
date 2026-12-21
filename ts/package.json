@@ -12,6 +12,14 @@
     "./connection": {
       "types": "./dist/ts/src/connection/index.d.ts",
       "import": "./dist/ts/src/connection/index.js"
+    },
+    "./plugin-manifest": {
+      "types": "./dist/ts/src/plugin-manifest.d.ts",
+      "import": "./dist/ts/src/plugin-manifest.js"
+    },
+    "./plugin-rpc": {
+      "types": "./dist/ts/src/plugin-rpc.d.ts",
+      "import": "./dist/ts/src/plugin-rpc.js"
     }
   },
   "dependencies": {

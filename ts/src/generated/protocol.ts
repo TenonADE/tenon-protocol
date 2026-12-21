@@ -13,7 +13,9 @@ export type Message =
   | StreamEnd
   | Credit
   | PeerUpdated
-  | PeerStreamData;
+  | PeerStreamData
+  | PluginUpdated
+  | PluginViewChanged;
 export type Command =
   | GetLanStatus
   | CreatePairingOffer
@@ -63,7 +65,17 @@ export type Command =
   | GetRemoteDelegation
   | AckRemoteReceipt
   | CancelRemoteDelegation
-  | GetRemoteDelegationTree;
+  | GetRemoteDelegationTree
+  | InspectPlugin
+  | InstallPlugin
+  | SetPluginEnabled
+  | RemovePlugin
+  | ListPlugins
+  | GetPluginView
+  | InvokePluginAction
+  | SetSessionPlugins
+  | CallPluginTool;
+export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpFormValue = string | number | boolean | string[];
@@ -74,6 +86,15 @@ export type CommitId = string;
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | {
+      [k: string]: JsonValue;
+    };
 export type CommandResult =
   | LanStatus
   | PairingOfferResult
@@ -101,7 +122,13 @@ export type CommandResult =
   | PeerBinding
   | ResolvedTarget
   | RemoteDelegationStatus
-  | RemoteDelegationSubtree;
+  | RemoteDelegationSubtree
+  | PluginPreview
+  | PluginInfo
+  | PluginList
+  | PluginView
+  | PluginActionResult
+  | PluginToolResult;
 export type Runtime = {
   type: "Runtime";
   id: string;
@@ -158,15 +185,6 @@ export type SessionItem =
 export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 export type ToolKind =
   "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
-export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | {
-      [k: string]: JsonValue;
-    };
 export type ToolContent = MarkdownContent | DiffContent | RefContent;
 export type EndStatus = "completed" | "cancelled" | "failed";
 export type ApprovalItem = {
@@ -181,11 +199,26 @@ export type ApprovalItem = {
    */
   options: [ApprovalDecision, ...ApprovalDecision[]];
   decision?: ApprovalDecision;
-  decidedBy?: "user" | "unattended";
+  decidedBy?: "user" | "unattended" | "plugin";
+  decidedByPlugin?: {
+    pluginId: PluginId;
+    reason: string;
+  };
+  reviewingPlugin?: PluginId;
   mcpServerName?: string;
 };
 export type RequestStatus = "pending" | "answered" | "expired";
 export type McpElicitation = McpForm | McpUrl;
+export type PluginActionField = {
+  id: string;
+  title: string;
+  type: "text" | "boolean" | "enum" | "selector";
+  /**
+   * @minItems 1
+   */
+  options?: [string, ...string[]];
+  source?: "session" | "project" | "peer";
+};
 export type ProtocolError = UnsupportedCapability | CommandError;
 export type Capability =
   | "resume"
@@ -253,6 +286,7 @@ export interface PeerFeatures {
   remoteDelegation?: boolean;
   delegationSync?: boolean;
   remoteAttention?: boolean;
+  plugins?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -319,8 +353,13 @@ export interface CreateSession {
   canDelegate?: boolean;
   delegationTools?: boolean;
   unattended?: boolean;
+  plugins?: SessionPlugin[];
   title?: string;
   config?: SessionConfig;
+}
+export interface SessionPlugin {
+  pluginId: PluginId;
+  autoApprove: boolean;
 }
 export interface SessionConfig {
   modelId?: string;
@@ -593,6 +632,57 @@ export interface GetRemoteDelegationTree {
   type: "GetRemoteDelegationTree";
   key: RemoteDelegationKey;
 }
+export interface InspectPlugin {
+  type: "InspectPlugin";
+  path: string;
+}
+export interface InstallPlugin {
+  type: "InstallPlugin";
+  path: string;
+  digest: string;
+  link?: boolean;
+}
+export interface SetPluginEnabled {
+  type: "SetPluginEnabled";
+  pluginId: PluginId;
+  enabled: boolean;
+  peer?: boolean;
+}
+export interface RemovePlugin {
+  type: "RemovePlugin";
+  pluginId: PluginId;
+}
+export interface ListPlugins {
+  type: "ListPlugins";
+  subscribe?: boolean;
+}
+export interface GetPluginView {
+  type: "GetPluginView";
+  pluginId: PluginId;
+  subscribe?: boolean;
+}
+export interface InvokePluginAction {
+  type: "InvokePluginAction";
+  pluginId: PluginId;
+  actionId: string;
+  values: PluginActionValues;
+}
+export interface PluginActionValues {
+  [k: string]: string | boolean;
+}
+export interface SetSessionPlugins {
+  type: "SetSessionPlugins";
+  sessionId: string;
+  plugins: SessionPlugin[];
+}
+export interface CallPluginTool {
+  type: "CallPluginTool";
+  name: string;
+  arguments: PluginToolArguments;
+}
+export interface PluginToolArguments {
+  [k: string]: JsonValue;
+}
 export interface Response {
   type: "Response";
   requestId: string;
@@ -719,6 +809,7 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  plugins?: SessionPlugin[];
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
@@ -765,6 +856,10 @@ export interface Run {
 }
 export interface Turn {
   type: "Turn";
+  origin?: {
+    kind: "plugin";
+    pluginId: PluginId;
+  };
   id: string;
   runId: string;
   text: string;
@@ -781,6 +876,7 @@ export interface TurnError {
     | "model_not_found"
     | "overloaded"
     | "transport"
+    | "plugin"
     | "other";
   retryAt?: number;
 }
@@ -1038,6 +1134,9 @@ export interface SessionInjections {
 }
 export interface Injection {
   kind: string;
+  /**
+   * 插件注入使用 plugin:<id>。
+   */
   source: string;
   name: string;
   estimatedTokens: number;
@@ -1113,6 +1212,81 @@ export interface RemoteDelegationSubtree {
   key: RemoteDelegationKey;
   anchor: Delegation;
   delegations: Delegation[];
+}
+export interface PluginPreview {
+  type: "PluginPreview";
+  manifest: PluginManifest;
+  digest: string;
+  estimatedTokens: number;
+}
+export interface PluginManifest {
+  id: PluginId;
+  name: string;
+  version: string;
+  api: 1;
+  entry: string;
+  restart?: {
+    max: number;
+    windowSec: number;
+  };
+  contributes: PluginContributions;
+}
+export interface PluginContributions {
+  workspaceProvider?: boolean;
+  turnHooks?: ("starting" | "ending")[];
+  peer?: boolean;
+  approvalReview?: boolean;
+  sessionMessages?: boolean;
+  session?: {
+    instructions?: string;
+    tools?: PluginTool[];
+  };
+  actions?: PluginAction[];
+  view?: {
+    title: string;
+  };
+}
+export interface PluginTool {
+  name: string;
+  description: string;
+  inputSchema: {
+    type: "object";
+    [k: string]: unknown;
+  };
+}
+export interface PluginAction {
+  id: string;
+  title: string;
+  fields: PluginActionField[];
+}
+export interface PluginInfo {
+  type: "PluginInfo";
+  manifest: PluginManifest;
+  enabled: boolean;
+  peer: boolean;
+  status: "disabled" | "starting" | "running" | "failed";
+  error?: string;
+}
+export interface PluginList {
+  type: "PluginList";
+  plugins: PluginInfo[];
+}
+export interface PluginView {
+  type: "PluginView";
+  pluginId: PluginId;
+  items: PluginViewItem[];
+}
+export interface PluginViewItem {
+  title: string;
+  detail?: string;
+}
+export interface PluginActionResult {
+  type: "PluginActionResult";
+  text: string;
+}
+export interface PluginToolResult {
+  type: "PluginToolResult";
+  text: string;
 }
 export interface Error {
   type: "Error";
@@ -1249,4 +1423,13 @@ export interface RemoteTreeChanged {
   type: "RemoteTreeChanged";
   key: RemoteDelegationKey;
   changeSeq: number;
+}
+export interface PluginUpdated {
+  type: "PluginUpdated";
+  pluginId: PluginId;
+  plugin?: PluginInfo;
+}
+export interface PluginViewChanged {
+  type: "PluginViewChanged";
+  pluginId: PluginId;
 }

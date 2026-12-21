@@ -56,6 +56,15 @@ export const commandResultTypes = {
   AckRemoteReceipt: "Ok",
   CancelRemoteDelegation: "Ok",
   GetRemoteDelegationTree: "RemoteDelegationSubtree",
+  InspectPlugin: "PluginPreview",
+  InstallPlugin: "PluginInfo",
+  SetPluginEnabled: "PluginInfo",
+  RemovePlugin: "Ok",
+  ListPlugins: "PluginList",
+  GetPluginView: "PluginView",
+  InvokePluginAction: "PluginActionResult",
+  SetSessionPlugins: "Session",
+  CallPluginTool: "PluginToolResult",
 } as const satisfies Record<Command["type"], CommandResult["type"]>;
 
 export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeatures): Required<PeerFeatures> {
@@ -64,6 +73,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     remoteDelegation: local?.remoteDelegation === true && remote?.remoteDelegation === true,
     delegationSync: local?.delegationSync === true && remote?.delegationSync === true,
     remoteAttention: local?.remoteAttention === true && remote?.remoteAttention === true,
+    plugins: local?.plugins === true && remote?.plugins === true,
   };
 }
 

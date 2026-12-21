@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "plugin-manifest.schema.json",
+  "title": "PluginManifest",
+  "type": "object",
+  "properties": {
+    "id": {"$ref": "#/definitions/PluginId"},
+    "name": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "minLength": 1},
+    "api": {"const": 1},
+    "entry": {"type": "string", "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$)|[A-Za-z]:)[^\\\\\\u0000]+$"},
+    "restart": {
+      "type": "object",
+      "properties": {
+        "max": {"type": "integer", "minimum": 0},
+        "windowSec": {"type": "integer", "minimum": 1}
+      },
+      "required": ["max", "windowSec"],
+      "additionalProperties": false
+    },
+    "contributes": {"$ref": "#/definitions/PluginContributions"}
+  },
+  "required": ["id", "name", "version", "api", "entry", "contributes"],
+  "additionalProperties": false,
+  "definitions": {
+    "PluginId": {
+      "title": "PluginId",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "PluginContributions": {
+      "title": "PluginContributions",
+      "type": "object",
+      "properties": {
+        "workspaceProvider": {"type": "boolean"},
+        "turnHooks": {"type": "array", "items": {"type": "string", "enum": ["starting", "ending"]}, "uniqueItems": true},
+        "peer": {"type": "boolean"},
+        "approvalReview": {"type": "boolean"},
+        "sessionMessages": {"type": "boolean"},
+        "session": {
+          "type": "object",
+          "properties": {
+            "instructions": {"type": "string", "minLength": 1},
+            "tools": {"type": "array", "items": {"$ref": "#/definitions/PluginTool"}}
+          },
+          "additionalProperties": false
+        },
+        "actions": {"type": "array", "items": {"$ref": "#/definitions/PluginAction"}},
+        "view": {
+          "type": "object",
+          "properties": {"title": {"type": "string", "minLength": 1}},
+          "required": ["title"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginTool": {
+      "title": "PluginTool",
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "description": {"type": "string", "minLength": 1},
+        "inputSchema": {
+          "type": "object",
+          "properties": {"type": {"const": "object"}},
+          "required": ["type"],
+          "additionalProperties": true
+        }
+      },
+      "required": ["name", "description", "inputSchema"],
+      "additionalProperties": false
+    },
+    "PluginAction": {
+      "title": "PluginAction",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "fields": {"type": "array", "items": {"$ref": "#/definitions/PluginActionField"}}
+      },
+      "required": ["id", "title", "fields"],
+      "additionalProperties": false
+    },
+    "PluginActionField": {
+      "title": "PluginActionField",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "type": {"type": "string", "enum": ["text", "boolean", "enum", "selector"]},
+        "options": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+        "source": {"type": "string", "enum": ["session", "project", "peer"]}
+      },
+      "required": ["id", "title", "type"],
+      "additionalProperties": false,
+      "allOf": [{
+        "if": {"properties": {"type": {"const": "enum"}}},
+        "then": {"required": ["options"]},
+        "else": {"properties": {"options": false}}
+      }, {
+        "if": {"properties": {"type": {"const": "selector"}}},
+        "then": {"required": ["source"]},
+        "else": {"properties": {"source": false}}
+      }]
+    }
+  }
+}

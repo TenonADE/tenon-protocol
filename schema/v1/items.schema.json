@@ -336,7 +336,16 @@
           "items": {"$ref": "#/definitions/ApprovalDecision"}
         },
         "decision": {"$ref": "#/definitions/ApprovalDecision"},
-        "decidedBy": {"type": "string", "enum": ["user", "unattended"]},
+        "decidedBy": {"type": "string", "enum": ["user", "unattended", "plugin"]},
+        "decidedByPlugin": {
+          "type": "object",
+          "properties": {
+            "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+            "reason": {"type": "string", "minLength": 1}
+          },
+          "required": ["pluginId", "reason"]
+        },
+        "reviewingPlugin": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "mcpServerName": {"type": "string", "minLength": 1}
       },
       "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options"],
@@ -346,6 +355,13 @@
       "allOf": [{
         "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "unattended"}}},
         "then": {"properties": {"decision": {"enum": ["allowOnce", "allowSession"]}}}
+      }, {
+        "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "plugin"}}},
+        "then": {"required": ["decidedByPlugin"], "properties": {"decision": {"const": "allowOnce"}}},
+        "else": {"properties": {"decidedByPlugin": false}}
+      }, {
+        "if": {"required": ["reviewingPlugin"]},
+        "then": {"properties": {"status": {"const": "pending"}, "options": {"type": "array", "contains": {"const": "allowOnce"}}}}
       }]
     },
     "QuestionItem": {

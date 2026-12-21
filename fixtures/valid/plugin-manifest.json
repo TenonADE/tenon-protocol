@@ -1,0 +1,79 @@
+{
+  "id": "probe",
+  "name": "Probe",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "dist/main.mjs",
+  "restart": {
+    "max": 3,
+    "windowSec": 60
+  },
+  "contributes": {
+    "workspaceProvider": true,
+    "turnHooks": [
+      "starting",
+      "ending"
+    ],
+    "peer": true,
+    "approvalReview": true,
+    "sessionMessages": true,
+    "session": {
+      "instructions": "用 probe_echo 回显。",
+      "tools": [
+        {
+          "name": "probe_echo",
+          "description": "原样返回一段文字。",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "actions": [
+      {
+        "id": "echo",
+        "title": "回显",
+        "fields": [
+          {
+            "id": "text",
+            "title": "内容",
+            "type": "text"
+          },
+          {
+            "id": "save",
+            "title": "保留",
+            "type": "boolean"
+          },
+          {
+            "id": "mode",
+            "title": "格式",
+            "type": "enum",
+            "options": [
+              "plain",
+              "json"
+            ]
+          },
+          {
+            "id": "target",
+            "title": "目标",
+            "type": "selector",
+            "source": "session"
+          }
+        ]
+      }
+    ],
+    "view": {
+      "title": "最近消息"
+    }
+  }
+}

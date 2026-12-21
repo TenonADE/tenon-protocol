@@ -1,0 +1,19 @@
+[
+  {"jsonrpc":"2.0","id":1,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"child","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"reviewingPlugin":"super-agent"},"timeout":500}},
+  {"jsonrpc":"2.0","id":2,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"root","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"reviewingPlugin":"super-agent"}}},
+  {"jsonrpc":"2.0","id":3,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"child","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowSession"]}}},
+  {"jsonrpc":"2.0","id":4,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"child","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"answered","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"decision":"allowOnce","decidedBy":"plugin","decidedByPlugin":{"pluginId":"super-agent","reason":"只读测试配置，在任务范围内。"}}}},
+  {"jsonrpc":"2.0","id":5,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"child","approval":{"type":"question"}}},
+  {"jsonrpc":"2.0","id":6,"method":"host.sendMessage","params":{"sessionId":"root","text":"hello","pluginId":"other"}},
+  {"jsonrpc":"2.0","id":7,"method":"host.sendMessage","params":{"text":"hello"}},
+  {"jsonrpc":"2.0","id":8,"method":"host.request","params":{"command":{"type":"SendTurn","sessionId":"root","text":"x"}}},
+  {"jsonrpc":"2.0","id":9,"method":"host.request","params":{"command":{"type":"ListTrustedClients"}}},
+  {"jsonrpc":"2.0","id":10,"method":"$/cancelRequest","params":{"id":1}},
+  {"jsonrpc":"2.0","id":11,"result":{"decision":"allowOnce"}},
+  {"jsonrpc":"2.0","id":12,"result":{"decision":"deny","reason":"只读测试配置，在任务范围内。"}},
+  {"jsonrpc":"2.0","id":12,"result":{"decision":"allowSession","reason":"只读测试配置，在任务范围内。"}},
+  {"jsonrpc":"2.0","id":12,"result":{"decision":"allowAlways","reason":"只读测试配置，在任务范围内。"}},
+  {"jsonrpc":"2.0","id":12,"result":{"decision":"cancel","reason":"只读测试配置，在任务范围内。"}},
+  {"jsonrpc":"2.0","id":13,"result":null,"error":{"code":1,"message":"bad"}},
+  {"jsonrpc":"2.0","method":"approval.review","params":{"rootSessionId":"root","sessionId":"child","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"],"reviewingPlugin":"super-agent"}}}
+]

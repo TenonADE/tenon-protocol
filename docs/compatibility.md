@@ -16,6 +16,10 @@
 
 例如客户端支持 1 到 3，daemon 支持 2 到 5，双方使用 3。若 daemon 只支持 4 到 5，握手被拒绝。区间只在端点处相交也能连接。
 
+### v4 插件能力
+
+客户端和 daemon 复用 `Hello.features` 与 `Welcome.features`，通过 `negotiatePeerFeatures` 对 `plugins` 求交集。仅双方显式开启时使用[插件协议](plugins.md)。此位独立于跨机委派与 Runtime 能力。插件清单独立校验，未知权限不能在预览时被过滤。
+
 ### v4 跨机能力
 
 `Hello.features` 与 `Welcome.features` 可选。各位仅在双方显式为 true 时生效，缺省或未知均不启用。用 `negotiatePeerFeatures` 求交集。配对管理和 `BindDelegationPeer` 先检查 `peerBinding`。发起跨机委派前对用户端到 A、A 到 B 的相关连接检查 `supportsRemoteDelegation`，要求同时支持以下四项。
@@ -55,6 +59,9 @@
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
+| InspectPlugin / InstallPlugin / SetPluginEnabled / RemovePlugin | PluginPreview / PluginInfo / PluginInfo / Ok |
+| ListPlugins / GetPluginView / InvokePluginAction | PluginList / PluginView / PluginActionResult |
+| SetSessionPlugins / CallPluginTool | Session / PluginToolResult |
 | GetPeerIdentity / BindDelegationPeer | PeerIdentity / PeerBinding |
 | PairPeer / RegisterPeerTarget / SetPeerEnabled | PeerTarget |
 | ListPeers | PeerList |

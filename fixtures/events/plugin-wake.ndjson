@@ -1,0 +1,6 @@
+{"type":"SessionCreated","sessionId":"root","seq":1,"session":{"type":"Session","id":"root","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"super-agent","autoApprove":true}]}}
+{"type":"RunStarted","sessionId":"root","seq":2,"run":{"type":"Run","id":"run2","sessionId":"root","runtimeId":"r1","nativeSessionId":"native-run2","status":"running"}}
+{"type":"TurnStarted","sessionId":"root","seq":3,"turn":{"type":"Turn","id":"wake","runId":"run2","origin":{"kind":"plugin","pluginId":"super-agent"},"text":"请判断子会话读取测试配置的审批 a1。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"root","seq":4,"item":{"type":"userMessage","id":"u","turnId":"wake","status":"completed","text":"请判断子会话读取测试配置的审批 a1。"}}
+{"type":"TurnEnded","sessionId":"root","seq":5,"turnId":"wake","status":"failed","error":{"kind":"plugin"},"reason":"插件已退出"}
+{"type":"RunEnded","sessionId":"root","seq":6,"runId":"run2","status":"failed"}

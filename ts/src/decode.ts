@@ -1,11 +1,5 @@
 import { Ajv } from "ajv";
-import capabilities from "../../schema/v1/capabilities.schema.json" with { type: "json" };
-import commands from "../../schema/v1/commands.schema.json" with { type: "json" };
-import entities from "../../schema/v1/entities.schema.json" with { type: "json" };
-import events from "../../schema/v1/events.schema.json" with { type: "json" };
-import items from "../../schema/v1/items.schema.json" with { type: "json" };
-import peers from "../../schema/v1/peers.schema.json" with { type: "json" };
-import transport from "../../schema/v1/transport.schema.json" with { type: "json" };
+import { commands, entities, events, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
 import type { AttentionRef, Command, DelegationTarget, Entity, Message, SessionEvent, SessionItem } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
@@ -13,21 +7,6 @@ import { checkAddress, parsePairingLink } from "./connection/pairing.js";
 import { checkBase, checkProjectGrants, checkRemoteReceipt } from "./peers.js";
 import { checkRange } from "./version.js";
 
-// 这里只读取定位分支和字段所需的关键字。先由 Ajv 校验结构，再核对跨字段关系。
-type Schema = {
-  type?: string;
-  $ref?: string;
-  oneOf?: { $ref: string }[];
-  anyOf?: Schema[]; // JSON 原始输入和选项值由 Ajv 直接校验，保留所有键。
-  properties?: Record<string, Schema>;
-  additionalProperties?: Schema;
-  items?: Schema;
-  const?: string | boolean;
-  enum?: string[];
-};
-type Document = Schema & { $id: string; title: string; definitions: Record<string, Schema> };
-
-const schemas: Document[] = [transport, commands, entities, events, items, capabilities, peers];
 const ajv = new Ajv({ schemas, ownProperties: true });
 const skip = Symbol("unknown variant");
 
@@ -38,6 +17,8 @@ function resolve(ref: string, current: Document): [Schema, Document] {
 }
 
 function project(value: unknown, schema: Schema, doc: Document): unknown {
+  // 安装预览必须完整展示权限声明，清单整体交给 Ajv，不能跳过陌生的贡献或动作字段。
+  if (doc === manifest) return value;
   if (schema.$ref) return project(value, ...resolve(schema.$ref, doc));
 
   if (Array.isArray(value) && schema.items) {
@@ -69,7 +50,7 @@ function project(value: unknown, schema: Schema, doc: Document): unknown {
   }
 
   // 表单是按原生字段名索引的对象。保留键，未知字段类型使整份表单不可答。
-  if (schema.additionalProperties?.$ref) {
+  if (typeof schema.additionalProperties === "object" && schema.additionalProperties.$ref) {
     const fields: [string, unknown][] = [];
     for (const [key, field] of Object.entries(input)) {
       const item = project(field, schema.additionalProperties, doc);
@@ -106,7 +87,12 @@ function checkIds(values: { id: string }[]) {
   if (new Set(values.map(value => value.id)).size !== values.length) throw new TypeError("Duplicate ID");
 }
 
+function checkBindings(plugins: { pluginId: string }[]) {
+  if (new Set(plugins.map(plugin => plugin.pluginId)).size !== plugins.length) throw new TypeError("Duplicate plugin binding");
+}
+
 function checkEntity(entity: Entity) {
+  if (entity.type === "Session" && entity.plugins) checkBindings(entity.plugins);
   if (entity.type === "Session" && entity.delegatedFrom) {
     const { sessionId, deviceId, peerId } = entity.delegatedFrom;
     if (peerId ? !deviceId : sessionId === entity.id) throw new TypeError("Invalid delegation source");
@@ -209,6 +195,9 @@ function checkEvent(event: SessionEvent) {
 }
 
 function checkCommand(command: Command) {
+  if ((command.type === "CreateSession" || command.type === "SetSessionPlugins") && command.plugins) {
+    checkBindings(command.plugins);
+  }
   if (command.type === "PairPeer") parsePairingLink(command.link);
   if (command.type === "RegisterPeerTarget") command.addresses.forEach(checkAddress);
   if (command.type === "SetPeerGrant" && command.projectOverrides) checkProjectGrants(command.projectOverrides);
@@ -246,10 +235,14 @@ export function decodeMessage(input: unknown): Message | undefined {
       checkPending(event.pending, event.key.delegationId);
     }
   }
+  if (message?.type === "PluginUpdated" && message.plugin && message.plugin.manifest.id !== message.pluginId) {
+    throw new TypeError("Plugin ID mismatch");
+  }
   if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);
   if (message?.type === "Response") {
     const { result } = message;
+    if (result.type === "PluginList") checkIds(result.plugins.map(plugin => plugin.manifest));
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
     if (result.type === "Session" || result.type === "Delegation" || result.type === "Runtime") checkEntity(result);
     if (result.type === "RuntimeUpdateInfo" && result.canUpdate && result.currentVersion === result.latestVersion) {

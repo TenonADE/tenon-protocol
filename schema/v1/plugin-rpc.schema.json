@@ -1,0 +1,498 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "plugin-rpc.schema.json",
+  "title": "PluginRpcMessage",
+  "oneOf": [
+    {"$ref": "#/definitions/PluginRpcRequest"},
+    {"$ref": "#/definitions/PluginRpcNotification"},
+    {"$ref": "#/definitions/PluginRpcSuccess"},
+    {"$ref": "#/definitions/PluginRpcFailure"}
+  ],
+  "definitions": {
+    "PluginRpcId": {
+      "title": "PluginRpcId",
+      "anyOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+      ]
+    },
+    "Initialize": {
+      "title": "Initialize",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "initialize"},
+        "params": {
+          "type": "object",
+          "properties": {"api": {"const": 1}, "dataDir": {"type": "string", "minLength": 1}},
+          "required": ["api", "dataDir"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "Shutdown": {
+      "title": "Shutdown",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "shutdown"},
+        "params": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SessionBound": {
+      "title": "SessionBound",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "session.bound"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sessionId": {"type": "string", "minLength": 1},
+            "projectRoot": {"type": "string", "minLength": 1},
+            "autoApprove": {"type": "boolean"}
+          },
+          "required": ["sessionId", "projectRoot", "autoApprove"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "WorkspacePrepare": {
+      "title": "WorkspacePrepare",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "workspace.prepare"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sessionId": {"type": "string", "minLength": 1},
+            "projectRoot": {"type": "string", "minLength": 1},
+            "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+            "resume": {"type": "boolean"}
+          },
+          "required": ["sessionId", "projectRoot", "peerId", "resume"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "WorkspaceResolve": {
+      "title": "WorkspaceResolve",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "workspace.resolve"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sourcePeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+            "workspaceKey": {"type": "string", "minLength": 1}
+          },
+          "required": ["sourcePeerId", "workspaceKey"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "TurnStarting": {
+      "title": "TurnStarting",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "turn.starting"},
+        "params": {
+          "type": "object",
+          "properties": {"sessionId": {"type": "string", "minLength": 1}, "turnId": {"type": "string", "minLength": 1}},
+          "required": ["sessionId", "turnId"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "TurnEnding": {
+      "title": "TurnEnding",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "turn.ending"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sessionId": {"type": "string", "minLength": 1},
+            "turnId": {"type": "string", "minLength": 1},
+            "status": {"$ref": "entities.schema.json#/definitions/EndStatus"}
+          },
+          "required": ["sessionId", "turnId", "status"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ToolCall": {
+      "title": "ToolCall",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "tool.call"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sessionId": {"type": "string", "minLength": 1},
+            "projectRoot": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1},
+            "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
+          },
+          "required": ["sessionId", "projectRoot", "name", "arguments"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ApprovalReview": {
+      "title": "ApprovalReview",
+      "description": "仅限已绑定根会话的委派后代。无超时，用 $/cancelRequest 撤销。结果为 allowOnce（附原因）或 pass。",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "approval.review"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "rootSessionId": {"type": "string", "minLength": 1},
+            "sessionId": {"type": "string", "minLength": 1},
+            "approval": {
+              "allOf": [
+                {"$ref": "items.schema.json#/definitions/ApprovalItem"},
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {"const": "pending"},
+                    "options": {"type": "array", "contains": {"const": "allowOnce"}}
+                  }
+                }
+              ]
+            },
+            "tool": {"$ref": "items.schema.json#/definitions/ToolItem"}
+          },
+          "required": ["rootSessionId", "sessionId", "approval"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PeerRequest": {
+      "title": "PeerRequest",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "peer.request"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sourcePeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+            "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+          },
+          "required": ["sourcePeerId", "payload"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ActionInvoke": {
+      "title": "ActionInvoke",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "action.invoke"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "actionId": {"type": "string", "minLength": 1},
+            "values": {"$ref": "plugins.schema.json#/definitions/PluginActionValues"}
+          },
+          "required": ["actionId", "values"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ViewGet": {
+      "title": "ViewGet",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "view.get"},
+        "params": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HostRequest": {
+      "title": "HostRequest",
+      "description": "只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "host.request"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "oneOf": [
+                {"$ref": "commands.schema.json#/definitions/Subscribe"},
+                {"$ref": "commands.schema.json#/definitions/GetSnapshot"},
+                {"$ref": "commands.schema.json#/definitions/GetDelegationTree"}
+              ]
+            }
+          },
+          "required": ["command"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HostSendMessage": {
+      "title": "HostSendMessage",
+      "description": "宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "host.sendMessage"},
+        "params": {
+          "type": "object",
+          "properties": {"sessionId": {"type": "string", "minLength": 1}, "text": {"type": "string", "minLength": 1}},
+          "required": ["sessionId", "text"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HostPeerRequest": {
+      "title": "HostPeerRequest",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "host.peerRequest"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+            "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+          },
+          "required": ["peerId", "payload"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "Progress": {
+      "title": "Progress",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "progress"},
+        "params": {
+          "type": "object",
+          "properties": {"id": {"$ref": "#/definitions/PluginRpcId"}, "message": {"type": "string", "minLength": 1}},
+          "required": ["id", "message"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "ViewChanged": {
+      "title": "ViewChanged",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "view.changed"},
+        "params": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "Log": {
+      "title": "Log",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "log"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "level": {"type": "string", "enum": ["debug", "info", "warn", "error"]},
+            "message": {"type": "string", "minLength": 1}
+          },
+          "required": ["level", "message"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "CancelRequest": {
+      "title": "CancelRequest",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "$/cancelRequest"},
+        "params": {
+          "type": "object",
+          "properties": {"id": {"$ref": "#/definitions/PluginRpcId"}},
+          "required": ["id"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "PluginRpcRequest": {
+      "title": "PluginRpcRequest",
+      "oneOf": [
+        {"$ref": "#/definitions/Initialize"},
+        {"$ref": "#/definitions/Shutdown"},
+        {"$ref": "#/definitions/SessionBound"},
+        {"$ref": "#/definitions/WorkspacePrepare"},
+        {"$ref": "#/definitions/WorkspaceResolve"},
+        {"$ref": "#/definitions/TurnStarting"},
+        {"$ref": "#/definitions/TurnEnding"},
+        {"$ref": "#/definitions/ToolCall"},
+        {"$ref": "#/definitions/ApprovalReview"},
+        {"$ref": "#/definitions/PeerRequest"},
+        {"$ref": "#/definitions/ActionInvoke"},
+        {"$ref": "#/definitions/ViewGet"},
+        {"$ref": "#/definitions/HostRequest"},
+        {"$ref": "#/definitions/HostSendMessage"},
+        {"$ref": "#/definitions/HostPeerRequest"}
+      ]
+    },
+    "PluginRpcNotification": {
+      "title": "PluginRpcNotification",
+      "oneOf": [
+        {"$ref": "#/definitions/Progress"},
+        {"$ref": "#/definitions/ViewChanged"},
+        {"$ref": "#/definitions/Log"},
+        {"$ref": "#/definitions/CancelRequest"}
+      ]
+    },
+    "WorkspacePrepareResult": {
+      "title": "WorkspacePrepareResult",
+      "type": "object",
+      "properties": {"workspaceKey": {"type": "string", "minLength": 1}},
+      "required": ["workspaceKey"],
+      "additionalProperties": false
+    },
+    "WorkspaceResolveResult": {
+      "title": "WorkspaceResolveResult",
+      "type": "object",
+      "properties": {"cwd": {"type": "string", "minLength": 1}},
+      "required": ["cwd"],
+      "additionalProperties": false
+    },
+    "ApprovalReviewResult": {
+      "title": "ApprovalReviewResult",
+      "type": "object",
+      "properties": {
+        "decision": {"type": "string", "enum": ["allowOnce", "pass"]},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["decision"],
+      "additionalProperties": false,
+      "if": {"properties": {"decision": {"const": "allowOnce"}}},
+      "then": {"required": ["reason"]}
+    },
+    "PeerRequestResult": {
+      "title": "PeerRequestResult",
+      "type": "object",
+      "properties": {"payload": {"$ref": "items.schema.json#/definitions/JsonValue"}},
+      "required": ["payload"],
+      "additionalProperties": false
+    },
+    "ViewGetResult": {
+      "title": "ViewGetResult",
+      "type": "object",
+      "properties": {
+        "items": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/PluginViewItem"}}
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "PluginRpcResult": {
+      "title": "PluginRpcResult",
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/definitions/WorkspacePrepareResult"},
+        {"$ref": "#/definitions/WorkspaceResolveResult"},
+        {"$ref": "#/definitions/ApprovalReviewResult"},
+        {"$ref": "#/definitions/PeerRequestResult"},
+        {"$ref": "#/definitions/ViewGetResult"},
+        {"$ref": "plugins.schema.json#/definitions/PluginToolResult"},
+        {"$ref": "plugins.schema.json#/definitions/PluginActionResult"},
+        {"$ref": "commands.schema.json#/definitions/Snapshot"},
+        {"$ref": "commands.schema.json#/definitions/DelegationTree"},
+        {"$ref": "transport.schema.json#/definitions/StreamData"}
+      ]
+    },
+    "PluginRpcSuccess": {
+      "title": "PluginRpcSuccess",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "result": {"$ref": "#/definitions/PluginRpcResult"}
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "PluginRpcFailure": {
+      "title": "PluginRpcFailure",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"anyOf": [{"$ref": "#/definitions/PluginRpcId"}, {"type": "null"}]},
+        "error": {
+          "type": "object",
+          "properties": {"code": {"type": "integer"}, "message": {"type": "string", "minLength": 1}},
+          "required": ["code", "message"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "error"],
+      "additionalProperties": false
+    }
+  }
+}

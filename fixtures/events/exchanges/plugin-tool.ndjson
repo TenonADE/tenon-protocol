@@ -1,0 +1,4 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"plugins":true},"mcp":{"sessionId":"root","runId":"run1"}}
+{"type":"Welcome","versions":{"min":4,"max":4},"features":{"plugins":true},"version":4}
+{"type":"Request","requestId":"tool","command":{"type":"CallPluginTool","name":"probe_echo","arguments":{"text":"你好"}}}
+{"type":"Response","requestId":"tool","result":{"type":"PluginToolResult","text":"你好"}}

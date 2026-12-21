@@ -15,7 +15,9 @@
     {"$ref": "#/definitions/StreamEnd"},
     {"$ref": "#/definitions/Credit"},
     {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
-    {"$ref": "peers.schema.json#/definitions/PeerStreamData"}
+    {"$ref": "peers.schema.json#/definitions/PeerStreamData"},
+    {"$ref": "plugins.schema.json#/definitions/PluginUpdated"},
+    {"$ref": "plugins.schema.json#/definitions/PluginViewChanged"}
   ],
   "definitions": {
     "Hello": {

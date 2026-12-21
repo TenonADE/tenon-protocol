@@ -32,6 +32,8 @@ export type Command =
   | SetUnattended
   | ListSessions
   | SendTurn
+  | ReadReference
+  | ReplyToReference
   | SteerTurn
   | CancelTurn
   | CancelSession
@@ -44,6 +46,7 @@ export type Command =
   | Unsubscribe
   | GetSnapshot
   | Delegate
+  | DecideDelegation
   | CancelDelegation
   | GetDelegationTree
   | SetDelegationTools
@@ -88,11 +91,16 @@ export type Command =
 export type PeerId = string;
 export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+/**
+ * @minItems 1
+ */
+export type SessionReferences = [string, ...string[]];
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpFormValue = string | number | boolean | string[];
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type DelegationBase = Branch | Commit;
 export type CommitId = string;
+export type DelegationDecision = "allowOnce" | "allowSession" | "deny";
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
@@ -161,6 +169,7 @@ export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescri
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type Delegation = {
   type: "Delegation";
+  permissionRequest?: DelegationPermissionRequest;
   id: string;
   rootSessionId: string;
   parentSessionId: string;
@@ -327,6 +336,7 @@ export interface PeerFeatures {
   delegationSync?: boolean;
   remoteAttention?: boolean;
   agentApproval?: boolean;
+  sessionCollaboration?: boolean;
   plugins?: boolean;
   remoteRun?: boolean;
   pluginPeer?: boolean;
@@ -407,6 +417,10 @@ export interface RemoteTarget {
 }
 export interface SessionPlugin {
   pluginId: PluginId;
+  /**
+   * @minItems 1
+   */
+  projectIds?: [string, ...string[]];
 }
 export interface SessionConfig {
   modelId?: string;
@@ -438,9 +452,20 @@ export interface ListSessions {
 }
 export interface SendTurn {
   type: "SendTurn";
+  references?: SessionReferences;
   sessionId: string;
   text: string;
   config?: SessionConfig;
+}
+export interface ReadReference {
+  type: "ReadReference";
+  sessionId: string;
+  cursor?: string;
+}
+export interface ReplyToReference {
+  type: "ReplyToReference";
+  sessionId: string;
+  text: string;
 }
 export interface SteerTurn {
   type: "SteerTurn";
@@ -509,6 +534,7 @@ export interface GetSnapshot {
 }
 export interface Delegate {
   type: "Delegate";
+  sourceProjectId?: string;
   sessionId: string;
   delegationId: string;
   targetRuntimeId: string;
@@ -532,6 +558,12 @@ export interface Commit {
   type: "Commit";
   value: CommitId;
   resolvedCommit?: CommitId;
+}
+export interface DecideDelegation {
+  type: "DecideDelegation";
+  sessionId: string;
+  delegationId: string;
+  decision: DelegationDecision;
 }
 export interface CancelDelegation {
   type: "CancelDelegation";
@@ -614,6 +646,7 @@ export interface ForgetPeer {
 }
 export interface ListDelegationTargets {
   type: "ListDelegationTargets";
+  sourceProjectId?: string;
   sessionId: string;
   peerId?: PeerId;
 }
@@ -662,6 +695,7 @@ export interface ParentContext {
     | [SessionRef, SessionRef, SessionRef, SessionRef]
     | [SessionRef, SessionRef, SessionRef, SessionRef, SessionRef];
   permissionMode: DelegationPermissionMode;
+  authorizedMode?: DelegationPermissionMode;
   unattended: boolean;
   canSteer: boolean;
 }
@@ -740,6 +774,8 @@ export interface RemoteSend {
 }
 export interface Turn {
   type: "Turn";
+  references?: SessionReferences;
+  replyFrom?: string;
   origin?: {
     kind: "plugin";
     pluginId: PluginId;
@@ -992,6 +1028,7 @@ export interface Session {
   workspaceId?: string;
 }
 export interface DelegatedFrom {
+  authorizedMode?: DelegationPermissionMode;
   sessionId: string;
   delegationId: string;
   deviceId?: string;
@@ -1029,8 +1066,16 @@ export interface Run {
   status: ExecutionStatus;
   reason?: string;
 }
+export interface DelegationPermissionRequest {
+  harness: string;
+  parentMode: DelegationPermissionMode;
+  requestedMode: DelegationPermissionMode;
+  decision?: DelegationDecision;
+}
 export interface UserMessageItem {
   type: "userMessage";
+  references?: SessionReferences;
+  replyFrom?: string;
   id: string;
   turnId: string;
   parentItemId?: string;
@@ -1441,6 +1486,8 @@ export interface PluginAction {
 }
 export interface PluginInfo {
   type: "PluginInfo";
+  builtin?: boolean;
+  autoBind?: boolean;
   manifest: PluginManifest;
   enabled: boolean;
   peer: boolean;

@@ -196,6 +196,13 @@ function checkEvent(event: SessionEvent) {
 }
 
 function checkCommand(command: Command) {
+  if (command.type === "SendTurn" && command.references?.includes(command.sessionId)) {
+    throw new TypeError("Cannot reference the current session");
+  }
+  if (command.type === "Delegate" && command.sourceProjectId &&
+    (command.workspaceProvider || !(command.targetPeerId || command.targetDeviceId))) {
+    throw new TypeError("A source project requires a remote delegation");
+  }
   if (command.type === "OpenRemoteRun" && new Set(command.tools.map(tool => tool.name)).size !== command.tools.length) {
     throw new TypeError("Duplicate remote tool");
   }

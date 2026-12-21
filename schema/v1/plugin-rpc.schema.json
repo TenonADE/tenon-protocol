@@ -157,6 +157,16 @@
           "properties": {
             "sessionId": {"type": "string", "minLength": 1},
             "projectRoot": {"type": "string", "minLength": 1},
+            "scope": {
+              "type": "object",
+              "properties": {
+                "projectId": {"type": "string", "minLength": 1},
+                "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+                "coordinator": {"type": "boolean"}
+              },
+              "required": ["projectId", "projectIds", "coordinator"],
+              "additionalProperties": false
+            },
             "name": {"type": "string", "minLength": 1},
             "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
           },

@@ -98,6 +98,12 @@ export function checkDelegation(d: Delegation) {
     || (parentDeviceId !== rootDeviceId && parentDeviceId !== deviceId)) {
     throw new TypeError("Invalid delegation link");
   }
+  const ask = d.permissionRequest;
+  if (ask && ((!ask.decision && d.state !== "queued" && d.state !== "cancelled") ||
+      (ask.decision === "deny" && d.state !== "cancelled") ||
+      ((!ask.decision || ask.decision === "deny") && (childSessionId || d.revision)))) {
+    throw new TypeError("Delegation started without user authorization");
+  }
   if (d.base) checkBase(d.base);
 }
 

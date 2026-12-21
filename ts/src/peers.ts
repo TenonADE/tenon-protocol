@@ -22,6 +22,8 @@ export const commandResultTypes = {
   SetUnattended: "Session",
   ListSessions: "ListSessionsResult",
   SendTurn: "Turn",
+  ReadReference: "HistoryPage",
+  ReplyToReference: "Turn",
   SteerTurn: "Ok",
   CancelTurn: "Ok",
   CancelSession: "Ok",
@@ -34,6 +36,7 @@ export const commandResultTypes = {
   Unsubscribe: "Ok",
   GetSnapshot: "Snapshot",
   Delegate: "Delegation",
+  DecideDelegation: "Delegation",
   CancelDelegation: "Ok",
   GetDelegationTree: "DelegationTree",
   SetDelegationTools: "SessionInjections",
@@ -84,6 +87,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     delegationSync: local?.delegationSync === true && remote?.delegationSync === true,
     remoteAttention: local?.remoteAttention === true && remote?.remoteAttention === true,
     agentApproval: local?.agentApproval === true && remote?.agentApproval === true,
+    sessionCollaboration: local?.sessionCollaboration === true && remote?.sessionCollaboration === true,
     plugins: local?.plugins === true && remote?.plugins === true,
     remoteRun: local?.remoteRun === true && remote?.remoteRun === true,
     pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
@@ -155,9 +159,9 @@ export function canUsePeerCommand(access: PeerAccess, command: Command): boolean
     case "ResolveDelegationTarget":
       return !command.fetch || access !== "read-only";
     case "AcceptRemoteDelegation": {
-      const { permissionMode, unattended } = command.parentContext;
+      const { permissionMode, authorizedMode, unattended } = command.parentContext;
       // 未指定时还需等目标 Runtime 选出候选档位，再复核一次。
-      return !remotePermissionError(access, permissionMode, command.config?.permissionMode, unattended);
+      return !remotePermissionError(access, authorizedMode ?? permissionMode, command.config?.permissionMode, unattended);
     }
     case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval":
       return access !== "read-only";
@@ -179,6 +183,11 @@ export function canResolveRemoteCallback({ runId, data }: RemoteRunEvent, comman
 }
 
 const modes: PermissionMode[] = ["approval-required", "auto-accept-edits", "auto", "full-access"];
+
+export function higherPermission(parent: DelegationPermissionMode, target: DelegationPermissionMode) {
+  if (parent === "runtime-default") return target !== "approval-required" && target !== "runtime-default";
+  return modes.indexOf(target === "runtime-default" ? "full-access" : target) > modes.indexOf(parent);
+}
 
 // 对候选档位和首轮前复核到的原生实际档位分别调用。越权必须拒绝，不能改写配置。
 export function remotePermissionError(

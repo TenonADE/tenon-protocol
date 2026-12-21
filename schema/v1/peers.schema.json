@@ -23,6 +23,7 @@
         "delegationSync": {"type": "boolean"},
         "remoteAttention": {"type": "boolean"},
         "agentApproval": {"type": "boolean"},
+        "sessionCollaboration": {"type": "boolean"},
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},
         "pluginPeer": {"type": "boolean"}
@@ -84,6 +85,7 @@
         "rootSessionId": {"type": "string", "minLength": 1},
         "path": {"type": "array", "items": {"$ref": "#/definitions/SessionRef"}, "minItems": 1, "maxItems": 5, "uniqueItems": true},
         "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
+        "authorizedMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
         "unattended": {"type": "boolean"},
         "canSteer": {"type": "boolean"}
       },
@@ -218,6 +220,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "ListDelegationTargets"},
+        "sourceProjectId": {"type": "string", "minLength": 1},
         "sessionId": {"type": "string", "minLength": 1},
         "peerId": {"$ref": "#/definitions/PeerId"}
       },

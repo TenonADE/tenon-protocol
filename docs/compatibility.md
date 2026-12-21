@@ -22,6 +22,10 @@
 
 [远端 Run 和插件通道](plugins.md#远端-run)分别用 `remoteRun` 和 `pluginPeer`。客户端到 A 也用 `remoteRun` 识别远端目录、创建、交接和镜像委派。两项能力都不改变下列跨机委派的四项条件。
 
+### v4 会话协作
+
+`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读和回复分别用 `ReadReference`、`ReplyToReference`。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
+
 ### v4 agent 审批
 
 `agentApproval` 按连接取交集，独立于插件和跨机委派。客户端、CLI 和 MCP 门面用它确认 daemon 支持[设置和作答](delegation.md#agent-审批)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
@@ -57,10 +61,12 @@
 | RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |
 | CheckRuntimeUpdate | RuntimeUpdateInfo |
 | CreateSession / ForkSession / SetUnattended | Session |
-| SendTurn | Turn |
+| SendTurn / ReplyToReference | Turn |
+| ReadReference | HistoryPage |
 | SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
-| Delegate / GetDelegationTree | Delegation / DelegationTree |
+| Delegate / DecideDelegation | Delegation |
+| GetDelegationTree | DelegationTree |
 | CancelDelegation / CancelSession / Handoff | Ok |
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |

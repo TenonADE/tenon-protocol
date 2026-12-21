@@ -18,6 +18,8 @@
     {"$ref": "#/definitions/SetUnattended"},
     {"$ref": "#/definitions/ListSessions"},
     {"$ref": "#/definitions/SendTurn"},
+    {"$ref": "#/definitions/ReadReference"},
+    {"$ref": "#/definitions/ReplyToReference"},
     {"$ref": "#/definitions/SteerTurn"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
@@ -30,6 +32,7 @@
     {"$ref": "#/definitions/Unsubscribe"},
     {"$ref": "#/definitions/GetSnapshot"},
     {"$ref": "#/definitions/Delegate"},
+    {"$ref": "#/definitions/DecideDelegation"},
     {"$ref": "#/definitions/CancelDelegation"},
     {"$ref": "#/definitions/GetDelegationTree"},
     {"$ref": "#/definitions/SetDelegationTools"},
@@ -206,9 +209,30 @@
       "type": "object",
       "properties": {
         "type": {"const": "SendTurn"},
+        "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "sessionId": {"type": "string", "minLength": 1},
         "text": {"type": "string", "minLength": 1},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
+      },
+      "required": ["type", "sessionId", "text"]
+    },
+    "ReadReference": {
+      "title": "ReadReference",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadReference"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "cursor": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "ReplyToReference": {
+      "title": "ReplyToReference",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReplyToReference"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1}
       },
       "required": ["type", "sessionId", "text"]
     },
@@ -332,6 +356,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "Delegate"},
+        "sourceProjectId": {"type": "string", "minLength": 1},
         "sessionId": {"type": "string", "minLength": 1},
         "delegationId": {"type": "string", "minLength": 1},
         "targetRuntimeId": {"type": "string", "minLength": 1},
@@ -350,6 +375,17 @@
       "dependencies": {
         "workspaceProvider": {"required": ["targetPeerId"], "properties": {"base": false, "fetch": false}}
       }
+    },
+    "DecideDelegation": {
+      "title": "DecideDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DecideDelegation"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "delegationId": {"type": "string", "minLength": 1},
+        "decision": {"$ref": "entities.schema.json#/definitions/DelegationDecision"}
+      },
+      "required": ["type", "sessionId", "delegationId", "decision"]
     },
     "CancelDelegation": {
       "title": "CancelDelegation",

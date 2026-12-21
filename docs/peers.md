@@ -16,11 +16,15 @@
 | collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval | auto |
 | full | 同协作档 | full-access |
 
-用 `effectivePeerAccess` 和 `canUsePeerCommand` 校验范围，`remotePermissionError` 复核执行档位。机器、项目、发起会话有效权限、目标实际档位四者取低。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时仍优先 auto，否则取原生默认。Pi 只能 full-access，协作档明确拒绝并提示需要完全档。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended，协作档拒绝无人值守执行。
+用 `effectivePeerAccess` 和 `canUsePeerCommand` 校验范围，`remotePermissionError` 复核执行档位。先核对机器与项目上限，再按[创建前授权](delegation.md#创建前授权)决定能否超出发起会话的档位。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时仍优先 auto，否则取原生默认。Pi 只能 full-access，协作档明确拒绝并提示需要完全档。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended，协作档拒绝无人值守执行。
 
 打开原生会话后、发送首轮前复核，续聊、交接、再委派、审批、配置更改、Run 重开及降权时继续复核。停止新的越权操作，已越权的运行尝试停止，结果不明保留 unknown。权限档位不保证操作系统隔离。
 
+A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实机器及项目授权，拒绝超过任一上限的请求。A 的“允许本会话”不会改变 B 的机器或项目授权。
+
 ## 目标和基线
+
+- 多项目 Super Agent 在 `ListDelegationTargets` 和 `Delegate` 中用 `sourceProjectId` 选择 A 上负责的项目。仓库匹配与默认 HEAD 均取自该项目。省略时沿用会话的工作目录。
 
 - A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)，不开放远端 read_session、send_message 或历史回读。
 - B 只匹配有权访问的已登记项目。`repositoryKey` 用规范化 Git 主机、非默认端口和仓库路径，兼容 SSH、SCP、HTTPS，去凭据、查询、片段和末尾 .git，排除本地路径。多候选提示从授权目录选择。显式 `projectId` 始终指 B 的项目，无可识别来源或 scratch 须明确选择。

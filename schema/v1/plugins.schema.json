@@ -23,7 +23,8 @@
       "title": "SessionPlugin",
       "type": "object",
       "properties": {
-        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true}
       },
       "required": ["pluginId"]
     },
@@ -127,6 +128,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "PluginInfo"},
+        "builtin": {"type": "boolean"},
+        "autoBind": {"type": "boolean"},
         "manifest": {"$ref": "plugin-manifest.schema.json"},
         "enabled": {"type": "boolean"},
         "peer": {"type": "boolean"},

@@ -8,10 +8,17 @@
 2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可安装、启停和移除。
 3. `SetPluginEnabled { pluginId, enabled, peer? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
 4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId }` 提示重新读取该插件的列表。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
-5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定只有 `pluginId`，同一 ID 只出现一次。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
+5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定必须提供 `pluginId`，同一 ID 只出现一次。协调角色还可指定 `projectIds`。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
 6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
 
 见[插件管理样例](../fixtures/events/exchanges/plugins.ndjson)、[门面调用](../fixtures/events/exchanges/plugin-tool.ndjson)和[完整清单](../fixtures/valid/plugin-manifest.json)。
+
+## 内置插件与项目范围
+
+- `PluginInfo.builtin` 标识发行包内的插件。默认关闭，用户可启停，不能移除。宿主仅从随包目录加载此类插件。`autoBind` 表示启用后自动提供工具，客户端无需逐个会话绑定。这两个属性均由宿主写入。
+- 独立会话可选择一个声明 `coordinator` 的插件。`projectIds` 必须包含工作目录对应的 `Session.projectId`，项目须已登记且不得重复。省略时只管理当前项目。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话不继承父会话的协调角色。
+- 内置记忆插件用 `tool.call.params.scope { projectId, projectIds, coordinator }` 接收宿主确认的项目和角色。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
+- 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主不在提示中附加记忆内容或索引。
 
 ## 子进程
 

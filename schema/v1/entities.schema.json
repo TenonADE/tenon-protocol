@@ -164,11 +164,20 @@
       },
       "required": ["type", "id", "sessionId", "runtimeId", "nativeSessionId", "status"]
     },
+    "SessionReferences": {
+      "title": "SessionReferences",
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true,
+      "minItems": 1
+    },
     "Turn": {
       "title": "Turn",
       "type": "object",
       "properties": {
         "type": {"const": "Turn"},
+        "references": {"$ref": "#/definitions/SessionReferences"},
+        "replyFrom": {"type": "string", "minLength": 1},
         "origin": {
           "type": "object",
           "properties": {
@@ -207,6 +216,7 @@
       "title": "DelegatedFrom",
       "type": "object",
       "properties": {
+        "authorizedMode": {"$ref": "#/definitions/DelegationPermissionMode"},
         "sessionId": {"type": "string", "minLength": 1},
         "delegationId": {"type": "string", "minLength": 1},
         "deviceId": {"type": "string", "minLength": 1},
@@ -214,11 +224,28 @@
       },
       "required": ["sessionId", "delegationId"]
     },
+    "DelegationDecision": {
+      "title": "DelegationDecision",
+      "type": "string",
+      "enum": ["allowOnce", "allowSession", "deny"]
+    },
+    "DelegationPermissionRequest": {
+      "title": "DelegationPermissionRequest",
+      "type": "object",
+      "properties": {
+        "harness": {"type": "string", "minLength": 1},
+        "parentMode": {"$ref": "#/definitions/DelegationPermissionMode"},
+        "requestedMode": {"$ref": "#/definitions/DelegationPermissionMode"},
+        "decision": {"$ref": "#/definitions/DelegationDecision"}
+      },
+      "required": ["harness", "parentMode", "requestedMode"]
+    },
     "Delegation": {
       "title": "Delegation",
       "type": "object",
       "properties": {
         "type": {"const": "Delegation"},
+        "permissionRequest": {"$ref": "#/definitions/DelegationPermissionRequest"},
         "id": {"type": "string", "minLength": 1},
         "rootSessionId": {"type": "string", "minLength": 1},
         "parentSessionId": {"type": "string", "minLength": 1},

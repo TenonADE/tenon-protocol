@@ -29,6 +29,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "userMessage"},
+        "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "replyFrom": {"type": "string", "minLength": 1},
         "id": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},

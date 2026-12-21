@@ -221,12 +221,13 @@
         "result": {"type": "string"}
       },
       "required": ["type", "id", "turnId", "status", "childSessionId", "task"],
-      "if": {"properties": {"status": {"const": "completed"}}},
-      "then": {"properties": {"task": {"type": "string", "minLength": 1}}, "required": ["result"]},
-      "else": {
+      "allOf": [{
+        "if": {"properties": {"status": {"const": "completed"}}},
+        "then": {"required": ["result"]}
+      }, {
         "if": {"properties": {"task": {"const": ""}}},
-        "then": {"properties": {"status": {"const": "failed"}}, "required": ["reason"]}
-      }
+        "then": {"properties": {"status": {"enum": ["failed", "completed"]}}, "required": ["reason"]}
+      }]
     },
     "DelegationItem": {
       "title": "DelegationItem",

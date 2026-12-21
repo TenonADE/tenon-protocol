@@ -105,6 +105,17 @@ export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cance
 export type ToolKind =
   "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
 export type ToolContent = MarkdownContent | DiffContent | RefContent;
+export type SubagentItem = {
+  type: "subagent";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  status: ItemStatus;
+  childSessionId: string;
+  task: string;
+  reason?: string;
+  result?: string;
+};
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ApprovalItem = {
@@ -624,17 +635,6 @@ export interface PluginActivityItem {
   phase: "prepare" | "turnStarting" | "turnEnding";
   status: "running" | "completed" | "failed" | "cancelled";
   message?: string;
-}
-export interface SubagentItem {
-  type: "subagent";
-  id: string;
-  turnId: string;
-  parentItemId?: string;
-  status: ItemStatus;
-  childSessionId: string;
-  task: string;
-  reason?: string;
-  result?: string;
 }
 export interface DelegationItem {
   type: "delegation";

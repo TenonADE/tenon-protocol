@@ -1,6 +1,6 @@
 {"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true}}
 {"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true}}
-{"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true}}
+{"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
 {"type":"Response","requestId":"home","result":{"type":"ListDirectoryResult","path":"/home/dev","parent":"/home","directories":[{"name":"app","path":"/home/dev/app","isGitRepository":true}]}}

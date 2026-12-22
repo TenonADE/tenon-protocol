@@ -393,6 +393,7 @@ export interface GetLanStatus {
 export interface SetLanEnabled {
   type: "SetLanEnabled";
   enabled: boolean;
+  port?: number;
 }
 export interface CreatePairingOffer {
   type: "CreatePairingOffer";

@@ -24,6 +24,8 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
 
 it("拒绝不完整的目录、内网开关和指定模型，忽略未知模式", () => {
   expect(() => decodeCommand({ type: "SetLanEnabled" })).toThrow();
+  expect(decodeCommand({ type: "SetLanEnabled", enabled: true })).toEqual({ type: "SetLanEnabled", enabled: true });
+  for (const port of [0, 65536]) expect(() => decodeCommand({ type: "SetLanEnabled", enabled: true, port })).toThrow();
   expect(() => decodeCommand({ type: "ListDirectory", path: "" })).toThrow();
   expect(() => decodeMessage({ type: "Response", requestId: "r", result: {
     type: "ListDirectoryResult", path: "/", directories: [{ name: "x", path: "/x" }],

@@ -95,7 +95,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "SetLanEnabled"},
-        "enabled": {"type": "boolean"}
+        "enabled": {"type": "boolean"},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535}
       },
       "required": ["type", "enabled"]
     },

@@ -175,7 +175,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 | `list_projects` | `ListProjects` | 协调会话仅列已授权的项目 ID 和名称 |
 | `list_sessions` | `ListSessions` | 按授权项目及自身委派链筛选，保留上游链接 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮明确引用的会话 |
-| `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从本会话的卡片读最新回执全文，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。显式指定子会话时重新授权 |
+| `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从本会话的卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。显式指定子会话时重新授权 |
 | `submit_result` | `SubmitResult` | 仅注入[总管直接派出的子会话](#结果摘要)，独立于委派工具开关 |
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |

@@ -21,6 +21,8 @@
     {"$ref": "#/definitions/ReadReference"},
     {"$ref": "#/definitions/ReplyToReference"},
     {"$ref": "#/definitions/SteerTurn"},
+    {"$ref": "#/definitions/UploadAttachment"},
+    {"$ref": "#/definitions/ReadAttachment"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
     {"$ref": "#/definitions/DecideApproval"},
@@ -211,10 +213,17 @@
         "type": {"const": "SendTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "sessionId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1},
+        "attachments": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
+          "uniqueItems": true, "minItems": 1, "maxItems": 20
+        },
+        "text": {"type": "string"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
-      "required": ["type", "sessionId", "text"]
+      "required": ["type", "sessionId", "text"],
+      "if": {"not": {"required": ["attachments"]}},
+      "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "ReadReference": {
       "title": "ReadReference",
@@ -243,9 +252,16 @@
         "type": {"const": "SteerTurn"},
         "sessionId": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1}
+        "attachments": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
+          "uniqueItems": true, "minItems": 1, "maxItems": 20
+        },
+        "text": {"type": "string"}
       },
-      "required": ["type", "sessionId", "turnId", "text"]
+      "required": ["type", "sessionId", "turnId", "text"],
+      "if": {"not": {"required": ["attachments"]}},
+      "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "CancelTurn": {
       "title": "CancelTurn",
@@ -456,6 +472,50 @@
       },
       "required": ["type", "sessionId"]
     },
+    "UploadAttachment": {
+      "title": "UploadAttachment",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UploadAttachment"},
+        "attachmentId": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "size": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "data": {"type": "string", "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "attachmentId", "name", "size", "offset", "data"]
+    },
+    "ReadAttachment": {
+      "title": "ReadAttachment",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadAttachment"},
+        "attachmentId": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520}
+      },
+      "required": ["type", "attachmentId"]
+    },
+    "AttachmentUpload": {
+      "title": "AttachmentUpload",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AttachmentUpload"},
+        "received": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "attachment": {"$ref": "entities.schema.json#/definitions/Attachment"}
+      },
+      "required": ["type", "received"]
+    },
+    "AttachmentData": {
+      "title": "AttachmentData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AttachmentData"},
+        "attachment": {"$ref": "entities.schema.json#/definitions/Attachment"},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "data": {"type": "string", "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "attachment", "offset", "data"]
+    },
     "CommandResult": {
       "title": "CommandResult",
       "oneOf": [
@@ -472,6 +532,8 @@
         {"$ref": "entities.schema.json#/definitions/Delegation"},
         {"$ref": "#/definitions/DelegationTree"},
         {"$ref": "#/definitions/HistoryPage"},
+        {"$ref": "#/definitions/AttachmentUpload"},
+        {"$ref": "#/definitions/AttachmentData"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},
         {"$ref": "#/definitions/AgentApproval"},

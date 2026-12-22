@@ -26,7 +26,8 @@
         "sessionCollaboration": {"type": "boolean"},
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},
-        "pluginPeer": {"type": "boolean"}
+        "pluginPeer": {"type": "boolean"},
+        "attachments": {"type": "boolean"}
       },
       "required": []
     },

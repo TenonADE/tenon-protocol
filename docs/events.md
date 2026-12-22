@@ -56,7 +56,7 @@
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
-| `userMessage` | `text` | `completed`。初始输入和确认送达的引导各写一次 |
+| `userMessage` | `text`、`attachments?` | `completed`。初始输入和确认送达的引导各写一次。有附件时 `text` 可为空 |
 | `agentMessage` | `text` | 一般状态，支持流式回复 |
 | `reasoning` | `text` | 一般状态，只记录 harness 提供的可展示思考 |
 | `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
@@ -99,6 +99,19 @@
 - `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。[上级 agent 审批](delegation.md#agent-审批)只能允许一次，记 `decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`。`reviewingSession` 只出现在提供 `allowOnce` 的待答审批中，判断结束立即移除。用户主动选 `cancel` 记作已回答。
 - `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。MCP 表单整体提交，按字段名传 `mcpContent`。
 - `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
+
+## 附件
+
+客户端先上传，再在 `SendTurn` 或 `SteerTurn` 的 `attachments` 中按显示顺序传 ID。每条消息最多 20 个，单个最大 20 MiB。有附件时 `text` 可以为空串。样例见 [attachments](../fixtures/events/exchanges/attachments.ndjson)。
+
+1. 客户端生成小写 UUID 作 `attachmentId`，从 `offset: 0` 起顺序调用 `UploadAttachment`。`data` 是 base64，每段最多 512 KiB 原始字节。`size` 是整个文件的字节数。
+2. `AttachmentUpload.received` 是 daemon 已保存的字节数，下一段从这里继续。重发已收到的段不会重复写入，返回当前的 `received`。断线后重发首段即可得知续传位置。跳过未收到的内容时报 `InvalidArguments`。
+3. 收齐后返回 `attachment`，此时才能发送。`mimeType` 由 daemon 按内容判断。`name` 只保留文件名，不含目录。
+4. `ReadAttachment` 从 `offset`（缺省 0）起返回一段，最多 512 KiB。读到 `offset + 本段字节数 = attachment.size` 为止。
+
+`userMessage.attachments` 保存元数据，供历史显示。`Turn` 不重复记录。未知或未传完的 ID 报 `AttachmentNotFound`，整条消息不发送。上传后 7 天仍未发送的附件会在 daemon 启动时清理，已发送的一直保留。
+
+daemon 在提示末尾为每个附件加一行英文，写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远端 Run 的执行机没有这些文件，携带附件时报 `AttachmentUnsupported`。
 
 ## 会话、轮次与能力
 

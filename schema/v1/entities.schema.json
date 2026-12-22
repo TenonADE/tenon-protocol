@@ -173,6 +173,22 @@
       "uniqueItems": true,
       "minItems": 1
     },
+    "AttachmentId": {
+      "title": "AttachmentId",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+    },
+    "Attachment": {
+      "title": "Attachment",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/AttachmentId"},
+        "name": {"type": "string", "minLength": 1},
+        "mimeType": {"type": "string", "minLength": 1},
+        "size": {"type": "integer", "minimum": 0, "maximum": 20971520}
+      },
+      "required": ["id", "name", "mimeType", "size"]
+    },
     "Turn": {
       "title": "Turn",
       "type": "object",
@@ -190,7 +206,7 @@
         },
         "id": {"type": "string", "minLength": 1},
         "runId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1},
+        "text": {"type": "string"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "status": {"$ref": "#/definitions/ExecutionStatus"},
         "error": {"$ref": "#/definitions/TurnError"},

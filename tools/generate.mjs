@@ -7,6 +7,7 @@ for (const entry of ["transport", "connection", "plugin-manifest", "plugin-rpc"]
   const output = new URL(`${name}.ts`, directory);
   const types = await compileFromFile(`schema/v1/${entry}.schema.json`, {
     additionalProperties: false,
+    maxItems: 10,
     bannerComment: "// 由 pnpm gen 根据 schema/v1 生成，请勿手改。",
   });
   const path = `ts/src/generated/${name}.ts`;

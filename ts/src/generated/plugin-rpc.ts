@@ -107,6 +107,7 @@ export type SessionItem =
   | NoticeItem
   | ApprovalItem
   | QuestionItem;
+export type AttachmentId = string;
 export type ItemStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 export type ToolKind =
   "read" | "edit" | "delete" | "move" | "search" | "execute" | "think" | "fetch" | "switch_mode" | "other";
@@ -585,7 +586,18 @@ export interface UserMessageItem {
   startedAt?: number;
   endedAt?: number;
   status: "completed";
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  attachments?: [Attachment, ...Attachment[]];
   text: string;
+}
+export interface Attachment {
+  id: AttachmentId;
+  name: string;
+  mimeType: string;
+  size: number;
 }
 export interface AgentMessageItem {
   type: "agentMessage";

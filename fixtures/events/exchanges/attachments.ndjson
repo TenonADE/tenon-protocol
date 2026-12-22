@@ -1,0 +1,9 @@
+{"type":"Request","requestId":"up-1","command":{"type":"UploadAttachment","attachmentId":"7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11","name":"shot.png","size":12,"offset":0,"data":"iVBORw0KGgo="}}
+{"type":"Response","requestId":"up-1","result":{"type":"AttachmentUpload","received":8}}
+{"type":"Request","requestId":"up-2","command":{"type":"UploadAttachment","attachmentId":"7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11","name":"shot.png","size":12,"offset":8,"data":"AAAADQ=="}}
+{"type":"Response","requestId":"up-2","result":{"type":"AttachmentUpload","received":12,"attachment":{"id":"7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11","name":"shot.png","mimeType":"image/png","size":12}}}
+{"type":"Request","requestId":"send","command":{"type":"SendTurn","sessionId":"s","text":"","attachments":["7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11"]}}
+{"type":"Response","requestId":"send","result":{"type":"Turn","id":"t","runId":"r","status":"running","text":"","config":{}}}
+{"type":"StreamData","streamId":"live","event":{"type":"ItemAdded","sessionId":"s","seq":4,"item":{"type":"userMessage","id":"m","turnId":"t","status":"completed","text":"","attachments":[{"id":"7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11","name":"shot.png","mimeType":"image/png","size":12}]}}}
+{"type":"Request","requestId":"read","command":{"type":"ReadAttachment","attachmentId":"7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11","offset":8}}
+{"type":"Response","requestId":"read","result":{"type":"AttachmentData","attachment":{"id":"7d0c1f0e-5a3b-4c58-9a51-0f6f4c2f9b11","name":"shot.png","mimeType":"image/png","size":12},"offset":8,"data":"AAAADQ=="}}

@@ -35,6 +35,8 @@ export type Command =
   | ReadReference
   | ReplyToReference
   | SteerTurn
+  | UploadAttachment
+  | ReadAttachment
   | CancelTurn
   | CancelSession
   | DecideApproval
@@ -95,6 +97,7 @@ export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" 
  * @minItems 1
  */
 export type SessionReferences = [string, ...string[]];
+export type AttachmentId = string;
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type McpFormValue = string | number | boolean | string[];
 export type DelegationNotification = "after_turn" | "steer" | "none";
@@ -128,6 +131,8 @@ export type CommandResult =
   | Delegation
   | DelegationTree
   | HistoryPage
+  | AttachmentUpload
+  | AttachmentData
   | SessionInjections
   | GlobalDelegationTools
   | AgentApproval
@@ -344,6 +349,7 @@ export interface PeerFeatures {
   plugins?: boolean;
   remoteRun?: boolean;
   pluginPeer?: boolean;
+  attachments?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -458,6 +464,11 @@ export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
   sessionId: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  attachments?: [AttachmentId, ...AttachmentId[]];
   text: string;
   config?: SessionConfig;
 }
@@ -475,7 +486,25 @@ export interface SteerTurn {
   type: "SteerTurn";
   sessionId: string;
   turnId: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  attachments?: [AttachmentId, ...AttachmentId[]];
   text: string;
+}
+export interface UploadAttachment {
+  type: "UploadAttachment";
+  attachmentId: AttachmentId;
+  name: string;
+  size: number;
+  offset: number;
+  data: string;
+}
+export interface ReadAttachment {
+  type: "ReadAttachment";
+  attachmentId: AttachmentId;
+  offset?: number;
 }
 export interface CancelTurn {
   type: "CancelTurn";
@@ -1090,7 +1119,18 @@ export interface UserMessageItem {
   startedAt?: number;
   endedAt?: number;
   status: "completed";
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  attachments?: [Attachment, ...Attachment[]];
   text: string;
+}
+export interface Attachment {
+  id: AttachmentId;
+  name: string;
+  mimeType: string;
+  size: number;
 }
 export interface AgentMessageItem {
   type: "agentMessage";
@@ -1361,6 +1401,17 @@ export interface HistoryMessage {
   itemId: string;
   role: "user" | "assistant";
   text: string;
+}
+export interface AttachmentUpload {
+  type: "AttachmentUpload";
+  received: number;
+  attachment?: Attachment;
+}
+export interface AttachmentData {
+  type: "AttachmentData";
+  attachment: Attachment;
+  offset: number;
+  data: string;
 }
 export interface SessionInjections {
   type: "SessionInjections";

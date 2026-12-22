@@ -25,6 +25,8 @@ export const commandResultTypes = {
   ReadReference: "HistoryPage",
   ReplyToReference: "Turn",
   SteerTurn: "Ok",
+  UploadAttachment: "AttachmentUpload",
+  ReadAttachment: "AttachmentData",
   CancelTurn: "Ok",
   CancelSession: "Ok",
   DecideApproval: "Ok",
@@ -91,6 +93,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     plugins: local?.plugins === true && remote?.plugins === true,
     remoteRun: local?.remoteRun === true && remote?.remoteRun === true,
     pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
+    attachments: local?.attachments === true && remote?.attachments === true,
   };
 }
 

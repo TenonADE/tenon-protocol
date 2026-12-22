@@ -367,6 +367,7 @@ export interface PeerFeatures {
   projectDirectories?: boolean;
   assistSettings?: boolean;
   inputSuggestions?: boolean;
+  builtinPlugins?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -949,6 +950,7 @@ export interface SetPluginEnabled {
   pluginId: PluginId;
   enabled: boolean;
   peer?: boolean;
+  autoBind?: boolean;
 }
 export interface RemovePlugin {
   type: "RemovePlugin";
@@ -1571,6 +1573,7 @@ export interface PeerGrant {
 export interface DelegationTargets {
   type: "DelegationTargets";
   targets: DelegationTarget[];
+  peers?: DelegationPeer[];
 }
 export interface DelegationTarget {
   peerId: PeerId;
@@ -1580,6 +1583,13 @@ export interface DelegationTarget {
   projectName?: string;
   match?: "repository" | "explicit";
   access: PeerAccess;
+}
+export interface DelegationPeer {
+  peerId: PeerId;
+  deviceId: string;
+  name: string;
+  state: "disabled" | "connecting" | "online" | "offline" | "error";
+  error?: string;
 }
 export interface PeerBinding {
   type: "PeerBinding";

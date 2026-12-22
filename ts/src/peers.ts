@@ -106,6 +106,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     projectDirectories: local?.projectDirectories === true && remote?.projectDirectories === true,
     assistSettings: local?.assistSettings === true && remote?.assistSettings === true,
     inputSuggestions: local?.inputSuggestions === true && remote?.inputSuggestions === true,
+    builtinPlugins: local?.builtinPlugins === true && remote?.builtinPlugins === true,
   };
 }
 

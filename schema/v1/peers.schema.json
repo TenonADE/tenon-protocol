@@ -32,7 +32,8 @@
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},
         "assistSettings": {"type": "boolean"},
-        "inputSuggestions": {"type": "boolean"}
+        "inputSuggestions": {"type": "boolean"},
+        "builtinPlugins": {"type": "boolean"}
       },
       "required": []
     },
@@ -386,8 +387,20 @@
     "DelegationTargets": {
       "title": "DelegationTargets",
       "type": "object",
-      "properties": {"type": {"const": "DelegationTargets"}, "targets": {"type": "array", "items": {"$ref": "#/definitions/DelegationTarget"}}},
+      "properties": {"type": {"const": "DelegationTargets"}, "targets": {"type": "array", "items": {"$ref": "#/definitions/DelegationTarget"}}, "peers": {"type": "array", "items": {"$ref": "#/definitions/DelegationPeer"}}},
       "required": ["type", "targets"]
+    },
+    "DelegationPeer": {
+      "title": "DelegationPeer",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "state": {"type": "string", "enum": ["disabled", "connecting", "online", "offline", "error"]},
+        "error": {"type": "string", "minLength": 1}
+      },
+      "required": ["peerId", "deviceId", "name", "state"]
     },
     "PeerBinding": {
       "title": "PeerBinding",

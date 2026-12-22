@@ -122,13 +122,13 @@ describe("远端 Run 与插件通道", () => {
     expect(decodeCommand({ ...command("RemoteRunInput"), input: { type: "future" } })).toBeUndefined();
   });
 
-  it("镜像委派沿用 A 的项目与上游，不能指定 B 的基线或其他项目", () => {
+  it("镜像委派沿用 A 的项目与上游，可选其他本机项目，不能指定 B 的基线", () => {
     const create = client.find(frame => frame.type === "Response" && frame.result.type === "Session");
     if (create?.type !== "Response" || create.result.type !== "Session") throw new Error("缺少发起会话");
     const parent = create.result;
     const delegate = command("Delegate");
     expect(resolveDelegate(delegate, parent)).toMatchObject({ projectId: parent.projectId, config: { permissionMode: "auto" } });
-    expect(() => resolveDelegate({ ...delegate, projectId: "other" }, parent)).toThrow(TypeError);
+    expect(resolveDelegate({ ...delegate, projectId: "other" }, parent).projectId).toBe("other");
     expect(() => decodeCommand({ ...delegate, base: { type: "Branch", value: "main" } })).toThrow(TypeError);
     expect(() => decodeCommand({ ...delegate, fetch: true })).toThrow(TypeError);
     const mirror = log("remote-mirror");

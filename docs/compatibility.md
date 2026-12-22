@@ -43,6 +43,8 @@
 - `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
 - `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
 
+- `builtinPlugins` 支持[内置插件](plugins.md#内置插件与项目范围)的逐会话绑定和 `SetPluginEnabled.autoBind`，并允许已配对的用户远程启停内置插件。还要求 `plugins`。未协商到此位时不能发送 `autoBind` 或远程启停。
+
 这些能力均不向 MCP 或 daemon 间的连接开放。
 
 ### v4 agent 审批

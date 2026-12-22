@@ -52,7 +52,8 @@
         "type": {"const": "SetPluginEnabled"},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "enabled": {"type": "boolean"},
-        "peer": {"type": "boolean"}
+        "peer": {"type": "boolean"},
+        "autoBind": {"type": "boolean"}
       },
       "required": ["type", "pluginId", "enabled"]
     },

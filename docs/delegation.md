@@ -38,7 +38,7 @@
 
 ### 镜像委派
 
-`Delegate.workspaceProvider` 与 `targetPeerId`、`targetRuntimeId` 一起选择[远端 Run](plugins.md#远端-run)，省略提供者时仍走原有分流。镜像只用发起会话在 A 的项目，不接受 base 或 fetch。A 将提供者纳入幂等参数，在本机建立带 `Session.remote` 的子会话和上游链接。照常必填 canDelegate，计一层，不能派回上游。用户直接创建镜像会话不占层数。
+`Delegate.workspaceProvider` 与 `targetPeerId`、`targetRuntimeId` 一起选择[远端 Run](plugins.md#远端-run)，省略提供者时仍走原有分流。镜像使用 A 的本机项目，由 `projectId` 指定，省略时为发起会话的项目。Super Agent 可选择负责的任一项目，其他会话只能用自己的项目。子会话、工作区和回执均归所选项目。不接受 base、fetch 或 `sourceProjectId`。A 将提供者纳入幂等参数，在本机建立带 `Session.remote` 的子会话和上游链接。照常必填 canDelegate，计一层，不能派回上游。用户直接创建镜像会话不占层数。
 
 A 在准备工作区之前检查创建授权，已批准的上限记在子会话的 `delegatedFrom.authorizedMode`。A 同时核对 B 的机器档和目标 Runtime 的实际档位，照常继承无人值守。准备工作区期间保持 accepted，准备失败即委派失败。写回后按本机路径交回执。子会话再委派从 A 发起，受 A 的出站授权约束。见[镜像委派日志](../fixtures/events/remote-mirror.ndjson)。
 
@@ -155,7 +155,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
 | `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话 |
-| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets` |
+| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` 和全部远端 Runtime `mirrors` |
 | `list_projects` | `ListProjects` | 协调会话仅列已授权的项目 ID 和名称 |
 | `list_sessions` | `ListSessions` | 按授权项目及自身委派链筛选，保留上游链接 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮明确引用的会话 |

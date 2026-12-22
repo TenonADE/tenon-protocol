@@ -5,8 +5,8 @@
 ## 安装与使用
 
 1. 本机用户用 `InspectPlugin { path }` 预览本地目录。只读 `tenon-plugin.json` 和目录内容，不运行代码。`PluginPreview` 返回完整清单、目录摘要 `digest` 和绑定时的估算注入量 `estimatedTokens`。贡献就是权限声明，预览和安装遇到未知贡献均拒绝。
-2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可安装、启停和移除。
-3. `SetPluginEnabled { pluginId, enabled, peer? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
+2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可预览、安装、移除以及启停这类插件。
+3. `SetPluginEnabled { pluginId, enabled, peer?, autoBind? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
 4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId }` 提示重新读取该插件的列表。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
 5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定必须提供 `pluginId`，同一 ID 只出现一次。协调角色还可指定 `projectIds`。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
 6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
@@ -15,7 +15,10 @@
 
 ## 内置插件与项目范围
 
-- `PluginInfo.builtin` 标识发行包内的插件。默认关闭，用户可启停，不能移除。宿主仅从随包目录加载此类插件。`autoBind` 表示启用后自动提供工具，客户端无需逐个会话绑定。这两个属性均由宿主写入。
+- `PluginInfo.builtin` 标识发行包内的插件，由宿主写入。默认关闭，用户可启停，不能移除。宿主仅从随包目录加载此类插件。协商 `builtinPlugins` 后，已配对的远端用户也可用 `SetPluginEnabled` 启停内置插件及其 `peer`、`autoBind` 开关，其他插件返回 `Forbidden`。
+- 内置插件从停用变为启用时，若声明了 `peer` 且命令省略该字段，宿主同时打开跨机开关。用户随后单独关闭的 `peer` 会保留到下次停用再启用。
+- 启用插件只启动进程，工具仍按会话绑定提供。`PluginInfo.autoBind` 出现时表示该插件还支持“对所有会话生效”，值为当前开关，默认 false。用 `SetPluginEnabled.autoBind` 修改，停用插件时恢复为 false。没有该字段的插件收到 `autoBind: true` 时返回 `Forbidden`。
+- 会话成为 Super Agent 时，即创建时绑定了 `coordinator` 插件，或由 `SetSessionPlugins` 首次绑定，宿主自动加上内置记忆的绑定，记忆未启用时一并启用，不改变 `autoBind`。返回的 `Session.plugins` 含完整绑定。此后 `SetSessionPlugins` 按提交的列表整体替换，客户端修改负责的项目时须带上要保留的绑定。
 - 独立会话可选择一个声明 `coordinator` 的插件。`projectIds` 必须包含工作目录对应的 `Session.projectId`，项目须已登记且不得重复。省略时只管理当前项目。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话不继承父会话的协调角色。
 - 内置记忆插件用 `tool.call.params.scope { projectId, projectIds, coordinator }` 接收宿主确认的项目和角色。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
 - 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主不在提示中附加记忆内容或索引。
@@ -66,7 +69,7 @@
 
 ### 选择和打开
 
-1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
+1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。agy 尚未通过镜像真机验收，A 始终返回空的提供者列表，创建、交接、续聊和委派到该目标均返回 `RuntimeUnsupported`。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
 2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider }`。创建和交接省略时目标为本机。A 在交接成功后推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
 3. A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。

@@ -1,5 +1,5 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true}}
 {"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
@@ -22,3 +22,7 @@
 {"type":"Response","requestId":"next","result":{"type":"InputSuggestion","text":"跑一下测试"}}
 {"type":"Request","requestId":"stale","command":{"type":"SuggestInput","sessionId":"s","turnId":"old"}}
 {"type":"Response","requestId":"stale","result":{"type":"InputSuggestion"}}
+{"type":"Request","requestId":"hand","command":{"type":"SetPluginEnabled","pluginId":"remote-hand","enabled":true}}
+{"type":"Response","requestId":"hand","result":{"type":"PluginInfo","builtin":true,"manifest":{"id":"remote-hand","name":"Remote hand","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"workspaceProvider":true,"peer":true}},"enabled":true,"peer":true,"status":"running"}}
+{"type":"Request","requestId":"memory","command":{"type":"SetPluginEnabled","pluginId":"memory","enabled":true,"autoBind":false}}
+{"type":"Response","requestId":"memory","result":{"type":"PluginInfo","builtin":true,"autoBind":false,"manifest":{"id":"memory","name":"Memory","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{}},"enabled":true,"peer":false,"status":"running"}}

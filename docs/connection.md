@@ -22,7 +22,7 @@ tenon://pair?v=1&id=<deviceId>&pk=<publicKey>&secret=<secret>&addr=<host:port>&a
 
 ## 关联 daemon
 
-跨机委派复用上述连接格式。desktop 和 A daemon 各自保管 X25519 静态私钥。配对并完成加密业务握手后，客户端从 A 的 `GetPeerIdentity` 取得公开身份，通过自己与 B 的已配对连接调用 `BindDelegationPeer`。B 从连接取用户身份，将 `daemonPublicKey` 绑定到该记录，返回 `PeerBinding`。客户端再向 A 提交 `RegisterPeerTarget`，登记 B 已核验的公钥、设备信息、连接地址及 `pairedClientId`。CLI 的 `PairPeer.link` 在本机完成相同流程，邀请保密规则相同。旧配对可补绑，无需第二份邀请。
+跨机委派复用上述连接格式。desktop 和 A daemon 各自保管 X25519 静态私钥。配对并完成加密业务握手后，客户端从 A 的 `GetPeerIdentity` 取得公开身份，通过自己与 B 的已配对连接调用 `BindDelegationPeer`。B 从连接取用户身份，将 `daemonPublicKey` 绑定到该记录，返回 `PeerBinding`。客户端再向 A 提交 `RegisterPeerTarget`，登记 B 已核验的公钥、设备信息、连接地址及 `pairedClientId`。CLI 的 `PairPeer.link` 在本机完成相同流程，邀请保密规则相同。完成关联即授权，A 默认启用出站，B 默认给 A 完全档，可按来源调低或关闭。B 不能借此反向连接 A。发出邀请时应说明访问范围，包括可通过 B 上的 Super Agent 间接使用 B 能连接的电脑。
 
 `peerId` 直接用 daemon 的 32 字节固定公钥（规范无填充 base64url），用于寻址、连接池和授权。设备名、主机名、地址、mDNS 均不能替代公钥。每份客户端配对只关联一个有效 daemon 身份。换钥须明确重新绑定，撤销配对同步撤销关联授权并断开相关连接。用户和 daemon 的公钥及用途分开。
 

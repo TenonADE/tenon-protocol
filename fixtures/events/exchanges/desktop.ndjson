@@ -1,0 +1,18 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true}}
+{"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true}}
+{"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
+{"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
+{"type":"Response","requestId":"home","result":{"type":"ListDirectoryResult","path":"/home/dev","parent":"/home","directories":[{"name":"app","path":"/home/dev/app","isGitRepository":true}]}}
+{"type":"Request","requestId":"root","command":{"type":"ListDirectory","path":"/"}}
+{"type":"Response","requestId":"root","result":{"type":"ListDirectoryResult","path":"/","directories":[{"name":"home","path":"/home","isGitRepository":false}]}}
+{"type":"Request","requestId":"add","command":{"type":"AddProject","path":"/home/dev/app"}}
+{"type":"Response","requestId":"add","result":{"type":"Project","id":"p","deviceId":"b","name":"app","path":"/home/dev/app","repository":{"id":"repo","root":"/home/dev/app","branch":"main","worktree":false}}}
+{"type":"Request","requestId":"sessions","command":{"type":"ListSessions"}}
+{"type":"Response","requestId":"sessions","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"Fix login","titleSource":"generated","workspace":{"path":"/work/fix","branch":"fix/login","worktree":true}}]}}
+{"type":"Request","requestId":"get","command":{"type":"GetAssistSettings"}}
+{"type":"Response","requestId":"get","result":{"type":"AssistSettings","title":{"mode":"auto"}}}
+{"type":"Request","requestId":"set","command":{"type":"SetAssistSettings","title":{"mode":"model","runtimeId":"r","model":"small"}}}
+{"type":"Response","requestId":"set","result":{"type":"AssistSettings","title":{"mode":"model","runtimeId":"r","model":"small"}}}
+{"type":"Request","requestId":"off","command":{"type":"SetAssistSettings","title":{"mode":"off"}}}
+{"type":"Response","requestId":"off","result":{"type":"AssistSettings","title":{"mode":"off"}}}

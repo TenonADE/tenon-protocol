@@ -1,5 +1,5 @@
 {"type":"Request","requestId":"pair","command":{"type":"PairPeer","link":"tenon://pair?v=1&id=host-lab&pk=NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc&secret=AAECAwQFBgcICQoLDA0ODw&addr=192.0.2.10%3A4040&addr=%5B2001%3Adb8%3A%3A1%5D%3A4040"}}
-{"type":"Response","requestId":"pair","result":{"type":"PeerTarget","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","deviceId":"host-lab","name":"Lab","state":"disabled","outboundEnabled":false}}
+{"type":"Response","requestId":"pair","result":{"type":"PeerTarget","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","deviceId":"host-lab","name":"Lab","state":"connecting","outboundEnabled":true}}
 {"type":"Request","requestId":"forget","command":{"type":"ForgetPeer","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc"}}
 {"type":"Response","requestId":"forget","result":{"type":"Ok"}}
 {"type":"Request","requestId":"missing","command":{"type":"ResolveDelegationTarget","targetRuntimeId":"r","repositoryKey":"github.com/Example/Protocol","base":{"type":"Commit","value":"0123456789abcdef0123456789abcdef01234567"},"fetch":false}}

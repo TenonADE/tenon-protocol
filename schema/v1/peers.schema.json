@@ -28,7 +28,10 @@
         "remoteRun": {"type": "boolean"},
         "pluginPeer": {"type": "boolean"},
         "attachments": {"type": "boolean"},
-        "sessionManagement": {"type": "boolean"}
+        "sessionManagement": {"type": "boolean"},
+        "lanControl": {"type": "boolean"},
+        "projectDirectories": {"type": "boolean"},
+        "assistSettings": {"type": "boolean"}
       },
       "required": []
     },

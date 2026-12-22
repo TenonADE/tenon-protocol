@@ -8,10 +8,12 @@ import { isValidQuestionAnswer } from "./validation.js";
 // 解码单条 Response 时尚不知道请求。调用方按 requestId 找回命令后核对。
 export const commandResultTypes = {
   GetLanStatus: "LanStatus",
+  SetLanEnabled: "LanStatus",
   CreatePairingOffer: "PairingOfferResult",
   ListTrustedClients: "ListTrustedClientsResult",
   RevokeTrustedClient: "Ok",
   ListProjects: "ListProjectsResult",
+  ListDirectory: "ListDirectoryResult",
   AddProject: "Project",
   ListRuntimes: "ListRuntimesResult",
   RefreshRuntime: "Runtime",
@@ -48,6 +50,8 @@ export const commandResultTypes = {
   SetGlobalDelegationTools: "GlobalDelegationTools",
   GetAgentApproval: "AgentApproval",
   SetAgentApproval: "AgentApproval",
+  GetAssistSettings: "AssistSettings",
+  SetAssistSettings: "AssistSettings",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -97,6 +101,9 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
     attachments: local?.attachments === true && remote?.attachments === true,
     sessionManagement: local?.sessionManagement === true && remote?.sessionManagement === true,
+    lanControl: local?.lanControl === true && remote?.lanControl === true,
+    projectDirectories: local?.projectDirectories === true && remote?.projectDirectories === true,
+    assistSettings: local?.assistSettings === true && remote?.assistSettings === true,
   };
 }
 

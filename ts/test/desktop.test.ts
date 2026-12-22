@@ -1,0 +1,49 @@
+import { expect, it } from "vitest";
+import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
+import { exchange } from "./fixtures.js";
+
+it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能代用户调用", () => {
+  const frames = exchange("desktop");
+  const [hello, welcome] = frames;
+  if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
+  const features = { lanControl: true, projectDirectories: true, assistSettings: true };
+  expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
+  for (const key of Object.keys(features)) {
+    expect(negotiatePeerFeatures(features, { ...features, [key]: false })).toMatchObject({ [key]: false });
+    expect(negotiatePeerFeatures(undefined, features)).toMatchObject({ [key]: false });
+  }
+  const expected = new Map<string, string>();
+  for (const frame of frames) {
+    if (frame.type === "Request") {
+      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expected.set(frame.requestId, commandResultTypes[frame.command.type]);
+    }
+    if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));
+  }
+});
+
+it("拒绝不完整的目录、内网开关和指定模型，忽略未知模式", () => {
+  expect(() => decodeCommand({ type: "SetLanEnabled" })).toThrow();
+  expect(() => decodeCommand({ type: "ListDirectory", path: "" })).toThrow();
+  expect(() => decodeMessage({ type: "Response", requestId: "r", result: {
+    type: "ListDirectoryResult", path: "/", directories: [{ name: "x", path: "/x" }],
+  } })).toThrow();
+  for (const title of [{}, { mode: "model", runtimeId: "r" }, { mode: "model", model: "m" }]) {
+    expect(() => decodeCommand({ type: "SetAssistSettings", title })).toThrow();
+  }
+  expect(decodeCommand({ type: "SetAssistSettings", title: { mode: "future" } })).toBeUndefined();
+});
+
+it("分支可缺省，实体新增字段只读，不接受客户端指定来源或工作区", () => {
+  const session = { type: "Session", id: "s", projectId: "p", runtimeId: "r", kind: "main",
+    readOnly: false, canDelegate: true, config: {}, workspace: { path: "/detached", worktree: true } };
+  for (const titleSource of ["prompt", "generated", "user", "delegation"]) {
+    const value = { ...session, titleSource };
+    expect(decodeEntity(value)).toEqual(value);
+  }
+  const rename = { type: "UpdateSession", sessionId: "s", title: "title" };
+  expect(decodeCommand({ ...rename, titleSource: "prompt", workspace: session.workspace })).toEqual(rename);
+  expect(() => decodeEntity({ ...session, workspace: {} })).toThrow();
+  expect(() => decodeEntity({ type: "Project", id: "p", deviceId: "b", name: "app", path: "/p",
+    repository: { root: "/p", worktree: false } })).toThrow();
+});

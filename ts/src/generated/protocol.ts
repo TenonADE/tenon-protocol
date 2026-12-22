@@ -19,10 +19,12 @@ export type Message =
   | PluginViewChanged;
 export type Command =
   | GetLanStatus
+  | SetLanEnabled
   | CreatePairingOffer
   | ListTrustedClients
   | RevokeTrustedClient
   | ListProjects
+  | ListDirectory
   | AddProject
   | ListRuntimes
   | RefreshRuntime
@@ -59,6 +61,8 @@ export type Command =
   | SetGlobalDelegationTools
   | GetAgentApproval
   | SetAgentApproval
+  | GetAssistSettings
+  | SetAssistSettings
   | GetSessionInjections
   | GetPeerIdentity
   | PairPeer
@@ -125,6 +129,7 @@ export type CommandResult =
   | PairingOfferResult
   | ListTrustedClientsResult
   | ListProjectsResult
+  | ListDirectoryResult
   | Project
   | ListRuntimesResult
   | Runtime
@@ -140,6 +145,7 @@ export type CommandResult =
   | SessionInjections
   | GlobalDelegationTools
   | AgentApproval
+  | AssistSettings
   | Ok
   | Session
   | Turn
@@ -355,6 +361,9 @@ export interface PeerFeatures {
   pluginPeer?: boolean;
   attachments?: boolean;
   sessionManagement?: boolean;
+  lanControl?: boolean;
+  projectDirectories?: boolean;
+  assistSettings?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -381,6 +390,10 @@ export interface Request {
 export interface GetLanStatus {
   type: "GetLanStatus";
 }
+export interface SetLanEnabled {
+  type: "SetLanEnabled";
+  enabled: boolean;
+}
 export interface CreatePairingOffer {
   type: "CreatePairingOffer";
 }
@@ -394,6 +407,10 @@ export interface RevokeTrustedClient {
 export interface ListProjects {
   type: "ListProjects";
   subscribe?: boolean;
+}
+export interface ListDirectory {
+  type: "ListDirectory";
+  path?: string;
 }
 export interface AddProject {
   type: "AddProject";
@@ -645,6 +662,18 @@ export interface SetAgentApproval {
   type: "SetAgentApproval";
   sessions: boolean;
   superAgent: boolean;
+}
+export interface GetAssistSettings {
+  type: "GetAssistSettings";
+}
+export interface SetAssistSettings {
+  type: "SetAssistSettings";
+  title: AssistModel;
+}
+export interface AssistModel {
+  mode: "auto" | "model" | "off";
+  runtimeId?: string;
+  model?: string;
 }
 export interface GetSessionInjections {
   type: "GetSessionInjections";
@@ -982,6 +1011,24 @@ export interface Project {
   deviceId: string;
   name: string;
   path: string;
+  repository?: ProjectRepository;
+}
+export interface ProjectRepository {
+  id: string;
+  root: string;
+  branch?: string;
+  worktree: boolean;
+}
+export interface ListDirectoryResult {
+  type: "ListDirectoryResult";
+  path: string;
+  parent?: string;
+  directories: DirectoryEntry[];
+}
+export interface DirectoryEntry {
+  name: string;
+  path: string;
+  isGitRepository: boolean;
 }
 export interface ListRuntimesResult {
   type: "ListRuntimesResult";
@@ -1068,6 +1115,7 @@ export interface Session {
   projectId: string;
   runtimeId: string;
   title?: string;
+  titleSource?: "prompt" | "generated" | "user" | "delegation";
   kind: "main" | "subagent";
   readOnly: boolean;
   canDelegate: boolean;
@@ -1082,6 +1130,7 @@ export interface Session {
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceId?: string;
+  workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
 }
@@ -1099,6 +1148,11 @@ export interface ForkedFrom {
   method: "native" | "replay";
   replayedTokens: number;
   replayBudgetTokens?: number;
+}
+export interface SessionWorkspace {
+  path: string;
+  branch?: string;
+  worktree?: boolean;
 }
 export interface Subscribed {
   type: "Subscribed";
@@ -1461,6 +1515,10 @@ export interface AgentApproval {
   type: "AgentApproval";
   sessions: boolean;
   superAgent: boolean;
+}
+export interface AssistSettings {
+  type: "AssistSettings";
+  title: AssistModel;
 }
 export interface Ok {
   type: "Ok";

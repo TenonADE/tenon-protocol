@@ -4,10 +4,12 @@
   "title": "Command",
   "oneOf": [
     {"$ref": "#/definitions/GetLanStatus"},
+    {"$ref": "#/definitions/SetLanEnabled"},
     {"$ref": "#/definitions/CreatePairingOffer"},
     {"$ref": "#/definitions/ListTrustedClients"},
     {"$ref": "#/definitions/RevokeTrustedClient"},
     {"$ref": "#/definitions/ListProjects"},
+    {"$ref": "#/definitions/ListDirectory"},
     {"$ref": "#/definitions/AddProject"},
     {"$ref": "#/definitions/ListRuntimes"},
     {"$ref": "#/definitions/RefreshRuntime"},
@@ -44,6 +46,8 @@
     {"$ref": "#/definitions/SetGlobalDelegationTools"},
     {"$ref": "#/definitions/GetAgentApproval"},
     {"$ref": "#/definitions/SetAgentApproval"},
+    {"$ref": "#/definitions/GetAssistSettings"},
+    {"$ref": "#/definitions/SetAssistSettings"},
     {"$ref": "#/definitions/GetSessionInjections"},
     {"$ref": "peers.schema.json#/definitions/GetPeerIdentity"},
     {"$ref": "peers.schema.json#/definitions/PairPeer"},
@@ -86,6 +90,15 @@
       "properties": { "type": {"const": "GetLanStatus"} },
       "required": ["type"]
     },
+    "SetLanEnabled": {
+      "title": "SetLanEnabled",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetLanEnabled"},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "enabled"]
+    },
     "CreatePairingOffer": {
       "title": "CreatePairingOffer",
       "type": "object",
@@ -113,6 +126,15 @@
       "properties": {
         "type": {"const": "ListProjects"},
         "subscribe": {"type": "boolean"}
+      },
+      "required": ["type"]
+    },
+    "ListDirectory": {
+      "title": "ListDirectory",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListDirectory"},
+        "path": {"type": "string", "minLength": 1}
       },
       "required": ["type"]
     },
@@ -490,6 +512,42 @@
       },
       "required": ["type", "sessions", "superAgent"]
     },
+    "GetAssistSettings": {
+      "title": "GetAssistSettings",
+      "type": "object",
+      "properties": {"type": {"const": "GetAssistSettings"}},
+      "required": ["type"]
+    },
+    "SetAssistSettings": {
+      "title": "SetAssistSettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetAssistSettings"},
+        "title": {"$ref": "#/definitions/AssistModel"}
+      },
+      "required": ["type", "title"]
+    },
+    "AssistModel": {
+      "title": "AssistModel",
+      "type": "object",
+      "properties": {
+        "mode": {"type": "string", "enum": ["auto", "model", "off"]},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "model": {"type": "string", "minLength": 1}
+      },
+      "required": ["mode"],
+      "if": {"properties": {"mode": {"const": "model"}}},
+      "then": {"required": ["runtimeId", "model"]}
+    },
+    "AssistSettings": {
+      "title": "AssistSettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AssistSettings"},
+        "title": {"$ref": "#/definitions/AssistModel"}
+      },
+      "required": ["type", "title"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -550,6 +608,7 @@
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
+        {"$ref": "#/definitions/ListDirectoryResult"},
         {"$ref": "entities.schema.json#/definitions/Project"},
         {"$ref": "#/definitions/ListRuntimesResult"},
         {"$ref": "entities.schema.json#/definitions/Runtime"},
@@ -565,6 +624,7 @@
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},
         {"$ref": "#/definitions/AgentApproval"},
+        {"$ref": "#/definitions/AssistSettings"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},
@@ -639,6 +699,27 @@
         }
       },
       "required": ["type", "projects"]
+    },
+    "ListDirectoryResult": {
+      "title": "ListDirectoryResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListDirectoryResult"},
+        "path": {"type": "string", "minLength": 1},
+        "parent": {"type": "string", "minLength": 1},
+        "directories": {"type": "array", "items": {"$ref": "#/definitions/DirectoryEntry"}}
+      },
+      "required": ["type", "path", "directories"]
+    },
+    "DirectoryEntry": {
+      "title": "DirectoryEntry",
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "isGitRepository": {"type": "boolean"}
+      },
+      "required": ["name", "path", "isGitRepository"]
     },
     "ListRuntimesResult": {
       "title": "ListRuntimesResult",

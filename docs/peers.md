@@ -6,8 +6,8 @@
 
 ## 双端开关与授权
 
-1. 仅本机用户管理配对、目标和授权。A 用 `SetPeerEnabled` 开启向 B 派发，B 用 `SetPeerGrant` 按来源允许 A，双方默认关闭。配对不打开开关，授权单向，`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。
-2. B 初次开启默认 `full`。修改授权时省略项保持不变，`projectOverrides` 整表替换，项目不可重复，按 B 已登记项目 ID 并复核路径。每次变更递增 `policyRevision`，机器和项目取低。目录中的授权摘要仅供展示。
+1. B 发出邀请，A 接受并完成身份关联后，A 到 B 的出站和 B 对 A 的授权默认开启，初始档位为 `full`。授权单向，B 不因此获得对 A 的访问权。仅本机用户能管理配对、目标和授权。A 用 `SetPeerEnabled` 控制出站，B 用 `SetPeerGrant` 按来源调低档位或关闭，普通重连不重置用户选择。`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。
+2. 修改授权时省略项保持不变，`projectOverrides` 整表替换，项目不可重复，按 B 已登记项目 ID 并复核路径。每次变更递增 `policyRevision`，机器和项目取低。目录中的授权摘要仅供展示。
 3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下表所列命令。来源只可访问授权目录及自己派出的记录。任何档位都不能管理 B 的设备、授权、服务、密钥或转派其他机器。
 
 | 机器与项目取低 | 允许的操作 | 子会话上限 |
@@ -43,7 +43,7 @@ RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳�
 ## 补推与确认
 
 - 会话 seq、每条委派的结束轮次 revision 和该键的变化序号 changeSeq 独立。WatchRemoteDelegation 携带最后完整落库的 afterRevision、可选 afterChangeSeq。B 先注册监听再取一致快照，Subscribed.highWater 和 revision 分别报告变化和回执水位。按序补齐后切实时推送，首轮完成后保留订阅。重连即使变化水位已追平也须补齐缺失 revision。无变化游标时返回当前状态和待办全量。禁止轮询。
-- PeerStreamData 绑定订阅键。RemoteDelegationChanged 同一 revision 可有多次变化，按 changeSeq 去重。可选 pending 是该委派当前全部待处理事项，数组整体替换，空数组清空，省略表示不更新。待办变更、重建订阅时发送全量。AttentionRef.kind 首期为 approval、question、blocked，允许扩展。原生子任务用实际 sessionId。desktop 切换主机直连 B 查看、审批、回答及续聊。
+- PeerStreamData 绑定订阅键。RemoteDelegationChanged 同一 revision 可有多次变化，按 changeSeq 去重。可选 pending 是该委派当前全部待处理事项，数组整体替换，空数组清空，省略表示不更新。待办变更、重建订阅时发送全量。AttentionRef.kind 首期为 approval、question、blocked，允许扩展。原生子任务用实际 sessionId。desktop 同时直连各台已配对电脑，直接在 B 的连接上查看、审批、回答及续聊。尚未配对时先提示连接 B。
 - [跨机审批](delegation.md#跨机审批)仅对已协商 `agentApproval` 且有作答权限的 A 发送摘要。直接下级的待答 `approval` 引用中，`agentReviewable: true` 与 `approval` 必须同时出现或同时省略。摘要只含 `prompt`、含 `allowOnce` 的实际 `options` 和父工具的 `tool.title`、`tool.kind`、`tool.inputSummary`。B 复核来源和直接父子关系，先按本轮密文规则脱敏，再用 `remoteApprovalFields(approval, source)` 构造字段。非密文传 `{ secret: false, tool, inputSummary }`，摘要取自安全的命令或关键参数。题面和输入摘要分别保留前 600 个 Unicode 码点，收端拒绝超长字段。密文传 `{ secret: true }`，仅保留标记和定位信息。问题内容、表单值、URL、密文、`rawInput` 和输出均不得传递。
 - A 仅用摘要生成直接上级的唤醒消息和展示当前待办，不另存 B 的会话正文，不开放远端会话读取。B 作答时再次校验授权和待答资格。审批结算或失效时移除引用及摘要，转交人或失去判断资格时仅保留待办定位。A 按 `changeSeq` 整体替换，不能把旧摘要合并回新引用。见[允许一次与交人](../fixtures/events/exchanges/agent-peer.ndjson)。
 - B 将 TurnEnded、当轮回执和变化原子落库。RemoteReceipt 仅交已登记的直接父会话。turnId 是子轮次，none 仅传元数据，无 receipt 或 delta，不唤醒。其余模式保留原文。超过 1 MiB 时首帧带 partial 的 DelegationReceipt，后续同键、changeSeq、revision、turnId 的 RemoteReceipt 仅附 delta，直接使用 ItemDelta。field 固定 result，sessionId 取父会话，itemId 取 delegationId，seq 是本次回执内从 1 起的连续片号，不写入会话日志。末片 endStatus 必须等于回执状态。A 写本机会话时按实际卡片 ID 和日志序号重新分帧。

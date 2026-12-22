@@ -100,7 +100,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 - 根会话用 `GetDelegationTree { sessionId }` 读取 `DelegationTree`。根由 `rootSessionId / rootRuntimeId / rootDeviceId` 标识，根自身没有入边。`delegations[]` 是扁平的各层记录，按 `(parentDeviceId, parentSessionId) → (deviceId, childSessionId)` 建树，同机省略的设备取本机，顺序不作保证。各节点带 Runtime、设备、状态、深度和 revision。未受理的记录可以没有子会话。树中不传任务、回执正文、子会话历史或待答密文。查看子会话仍需单独授权。
 - `CancelDelegation { sessionId, delegationId }` 从发起会话的一条委派向下取消。`CancelSession { sessionId }` 停止该会话及它派出的所有分支。逐层停止排队和活跃工作，即使中间会话已空闲也要检查后代。不要取消兄弟分支。`Ok` 表示已受理，结果以事件和树为准。重复取消不重发回执。级联取消中仍记录已结束的轮次，但不唤醒正在取消的上级。`CancelTurn` 仅针对指定轮次，传输层 `Cancel` 仅取消在途请求。
-- 跨机两端默认关闭。远端失联的树保留已知节点并列出 `incompleteDevices`。派出后失联记为 `unknown`，按原键核对并补推，禁止重跑。跨机卡片还可携带 `pending` 引用快照。见[跨机委派](peers.md)的权限、取消、恢复与分帧规则。
+- 接受邀请后，向目标机的出站和目标机给来源机的完全档授权默认开启，反向需另行配对。远端失联的树保留已知节点并列出 `incompleteDevices`。派出后失联记为 `unknown`，按原键核对并补推，禁止重跑。跨机卡片还可携带 `pending` 引用快照。见[跨机委派](peers.md)的权限、取消、恢复与分帧规则。
 
 ## 手动交接与历史回读
 
@@ -110,7 +110,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 ## 引用已有会话
 
-普通会话和 Super Agent 均可在用户的 `SendTurn.references` 传入当前主机的会话 ID 数组。数组非空、无重复且不能含自身。引用记录在 `Turn` 和 `userMessage`，给模型的输入仅附引用 ID 和标题。正文中的 ID、模型发给下级的消息或历史里的引用不会授予访问权。
+普通会话和 Super Agent 均可在用户的 `SendTurn.references` 传入同一 daemon 上的会话 ID 数组。数组非空、无重复且不能含自身。引用记录在 `Turn` 和 `userMessage`，给模型的输入仅附引用 ID 和标题。正文中的 ID、模型发给下级的消息或历史里的引用不会授予访问权。
 
 - 本轮使用 `session_reference { sessionId, cursor? }` 按需回读，门面转发 `ReadReference`。返回 `HistoryPage`，先取最近一页，页内按时间顺序。用 `nextCursor` 向前读，长消息可按同一 `itemId` 向前拼接。只读主线用户消息与模型回复。历史视为数据。
 - 用户要求回复时使用 `session_reference { sessionId, text }`，门面转发 `ReplyToReference`。原会话正常开启一轮，宿主写入 `Turn.replyFrom` 和 `userMessage.replyFrom`。原会话忙或只读时明确报错，不能通过回复代答审批或表单。

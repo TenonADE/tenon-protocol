@@ -32,7 +32,17 @@
 
 ### v4 任务管理
 
-`sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。`AddProject` 只接受本机 Unix socket。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
+`sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
+
+### v4 多电脑和自动命名
+
+每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
+
+- `lanControl` 允许在本机 Unix socket 使用 `SetLanEnabled`，其余 LAN 管理命令维持原调用条件。
+- `projectDirectories` 支持用户客户端用 `ListDirectory` 选择文件夹。远端 `AddProject` 同时要求此位及 `sessionManagement`，本机添加仍只要求后者。
+- `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
+
+这些能力均不向 MCP 或 daemon 间的连接开放。
 
 ### v4 agent 审批
 
@@ -64,7 +74,10 @@
 
 | 命令 | `Response.result.type` |
 | --- | --- |
-| GetLanStatus / CreatePairingOffer / ListTrustedClients | LanStatus / PairingOfferResult / ListTrustedClientsResult |
+| GetLanStatus / SetLanEnabled | LanStatus |
+| CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
+| ListDirectory | ListDirectoryResult |
+| GetAssistSettings / SetAssistSettings | AssistSettings |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | AddProject / UpdateSession | Project / Session |
 | RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |

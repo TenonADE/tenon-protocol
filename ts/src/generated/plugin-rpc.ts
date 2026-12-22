@@ -398,6 +398,13 @@ export interface Project {
   deviceId: string;
   name: string;
   path: string;
+  repository?: ProjectRepository;
+}
+export interface ProjectRepository {
+  id: string;
+  root: string;
+  branch?: string;
+  worktree: boolean;
 }
 export interface QuotaSnapshot {
   windows: QuotaWindow[];
@@ -467,6 +474,7 @@ export interface Session {
   projectId: string;
   runtimeId: string;
   title?: string;
+  titleSource?: "prompt" | "generated" | "user" | "delegation";
   kind: "main" | "subagent";
   readOnly: boolean;
   canDelegate: boolean;
@@ -481,6 +489,7 @@ export interface Session {
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceId?: string;
+  workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
 }
@@ -521,6 +530,11 @@ export interface SessionConfig {
   };
   permissionMode?: PermissionMode;
   planMode?: boolean;
+}
+export interface SessionWorkspace {
+  path: string;
+  branch?: string;
+  worktree?: boolean;
 }
 export interface Run {
   type: "Run";

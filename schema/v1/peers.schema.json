@@ -27,7 +27,8 @@
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},
         "pluginPeer": {"type": "boolean"},
-        "attachments": {"type": "boolean"}
+        "attachments": {"type": "boolean"},
+        "sessionManagement": {"type": "boolean"}
       },
       "required": []
     },

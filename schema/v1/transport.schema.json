@@ -11,6 +11,7 @@
     {"$ref": "#/definitions/Error"},
     {"$ref": "#/definitions/Cancel"},
     {"$ref": "#/definitions/RuntimeUpdated"},
+    {"$ref": "#/definitions/ListChanged"},
     {"$ref": "#/definitions/StreamData"},
     {"$ref": "#/definitions/StreamEnd"},
     {"$ref": "#/definitions/Credit"},
@@ -109,6 +110,15 @@
         "runtime": {"$ref": "entities.schema.json#/definitions/Runtime"}
       },
       "required": ["type", "runtime"]
+    },
+    "ListChanged": {
+      "title": "ListChanged",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListChanged"},
+        "list": {"type": "string", "enum": ["projects", "sessions"]}
+      },
+      "required": ["type", "list"]
     },
     "StreamData": {
       "title": "StreamData",

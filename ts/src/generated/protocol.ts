@@ -9,6 +9,7 @@ export type Message =
   | Error
   | Cancel
   | RuntimeUpdated
+  | ListChanged
   | StreamData
   | StreamEnd
   | Credit
@@ -22,6 +23,7 @@ export type Command =
   | ListTrustedClients
   | RevokeTrustedClient
   | ListProjects
+  | AddProject
   | ListRuntimes
   | RefreshRuntime
   | RefreshQuota
@@ -31,6 +33,7 @@ export type Command =
   | ForkSession
   | SetUnattended
   | ListSessions
+  | UpdateSession
   | SendTurn
   | ReadReference
   | ReplyToReference
@@ -122,6 +125,7 @@ export type CommandResult =
   | PairingOfferResult
   | ListTrustedClientsResult
   | ListProjectsResult
+  | Project
   | ListRuntimesResult
   | Runtime
   | RuntimeUpdateInfo
@@ -350,6 +354,7 @@ export interface PeerFeatures {
   remoteRun?: boolean;
   pluginPeer?: boolean;
   attachments?: boolean;
+  sessionManagement?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -388,6 +393,11 @@ export interface RevokeTrustedClient {
 }
 export interface ListProjects {
   type: "ListProjects";
+  subscribe?: boolean;
+}
+export interface AddProject {
+  type: "AddProject";
+  path: string;
 }
 export interface ListRuntimes {
   type: "ListRuntimes";
@@ -459,6 +469,15 @@ export interface SetUnattended {
 export interface ListSessions {
   type: "ListSessions";
   projectId?: string;
+  includeArchived?: boolean;
+  subscribe?: boolean;
+}
+export interface UpdateSession {
+  type: "UpdateSession";
+  sessionId: string;
+  title?: string;
+  archived?: boolean;
+  pinned?: boolean;
 }
 export interface SendTurn {
   type: "SendTurn";
@@ -1053,6 +1072,8 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  archived?: boolean;
+  pinned?: boolean;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   parentSessionId?: string;
@@ -1622,6 +1643,10 @@ export interface Cancel {
 export interface RuntimeUpdated {
   type: "RuntimeUpdated";
   runtime: Runtime;
+}
+export interface ListChanged {
+  type: "ListChanged";
+  list: "projects" | "sessions";
 }
 export interface StreamData {
   type: "StreamData";

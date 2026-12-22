@@ -8,6 +8,7 @@
     {"$ref": "#/definitions/ListTrustedClients"},
     {"$ref": "#/definitions/RevokeTrustedClient"},
     {"$ref": "#/definitions/ListProjects"},
+    {"$ref": "#/definitions/AddProject"},
     {"$ref": "#/definitions/ListRuntimes"},
     {"$ref": "#/definitions/RefreshRuntime"},
     {"$ref": "#/definitions/RefreshQuota"},
@@ -17,6 +18,7 @@
     {"$ref": "#/definitions/ForkSession"},
     {"$ref": "#/definitions/SetUnattended"},
     {"$ref": "#/definitions/ListSessions"},
+    {"$ref": "#/definitions/UpdateSession"},
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/ReadReference"},
     {"$ref": "#/definitions/ReplyToReference"},
@@ -109,9 +111,19 @@
       "title": "ListProjects",
       "type": "object",
       "properties": {
-        "type": {"const": "ListProjects"}
+        "type": {"const": "ListProjects"},
+        "subscribe": {"type": "boolean"}
       },
       "required": ["type"]
+    },
+    "AddProject": {
+      "title": "AddProject",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AddProject"},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "path"]
     },
     "ListRuntimes": {
       "title": "ListRuntimes",
@@ -202,9 +214,24 @@
       "type": "object",
       "properties": {
         "type": {"const": "ListSessions"},
-        "projectId": {"type": "string", "minLength": 1}
+        "projectId": {"type": "string", "minLength": 1},
+        "includeArchived": {"type": "boolean", "default": false},
+        "subscribe": {"type": "boolean"}
       },
       "required": ["type"]
+    },
+    "UpdateSession": {
+      "title": "UpdateSession",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateSession"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "maxLength": 200, "pattern": "\\S"},
+        "archived": {"type": "boolean"},
+        "pinned": {"type": "boolean"}
+      },
+      "required": ["type", "sessionId"],
+      "minProperties": 3
     },
     "SendTurn": {
       "title": "SendTurn",
@@ -523,6 +550,7 @@
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
+        {"$ref": "entities.schema.json#/definitions/Project"},
         {"$ref": "#/definitions/ListRuntimesResult"},
         {"$ref": "entities.schema.json#/definitions/Runtime"},
         {"$ref": "#/definitions/RuntimeUpdateInfo"},

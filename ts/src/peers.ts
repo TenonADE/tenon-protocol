@@ -12,6 +12,7 @@ export const commandResultTypes = {
   ListTrustedClients: "ListTrustedClientsResult",
   RevokeTrustedClient: "Ok",
   ListProjects: "ListProjectsResult",
+  AddProject: "Project",
   ListRuntimes: "ListRuntimesResult",
   RefreshRuntime: "Runtime",
   RefreshQuota: "Runtime",
@@ -21,6 +22,7 @@ export const commandResultTypes = {
   ForkSession: "Session",
   SetUnattended: "Session",
   ListSessions: "ListSessionsResult",
+  UpdateSession: "Session",
   SendTurn: "Turn",
   ReadReference: "HistoryPage",
   ReplyToReference: "Turn",
@@ -94,6 +96,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     remoteRun: local?.remoteRun === true && remote?.remoteRun === true,
     pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
     attachments: local?.attachments === true && remote?.attachments === true,
+    sessionManagement: local?.sessionManagement === true && remote?.sessionManagement === true,
   };
 }
 

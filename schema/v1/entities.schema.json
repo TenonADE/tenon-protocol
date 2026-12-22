@@ -106,6 +106,8 @@
         "readOnly": {"type": "boolean"},
         "canDelegate": {"type": "boolean"},
         "unattended": {"type": "boolean", "default": false},
+        "archived": {"type": "boolean", "default": false},
+        "pinned": {"type": "boolean", "default": false},
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
         "parentSessionId": {"type": "string", "minLength": 1},

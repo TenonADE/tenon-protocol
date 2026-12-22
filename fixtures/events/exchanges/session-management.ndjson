@@ -1,0 +1,14 @@
+{"type":"Request","requestId":"add","command":{"type":"AddProject","path":"/work/app"}}
+{"type":"Response","requestId":"add","result":{"type":"Project","id":"/work/app","deviceId":"mac","name":"app","path":"/work/app"}}
+{"type":"Request","requestId":"projects","command":{"type":"ListProjects","subscribe":true}}
+{"type":"Response","requestId":"projects","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"/work/app","deviceId":"mac","name":"app","path":"/work/app"}]}}
+{"type":"Request","requestId":"sessions","command":{"type":"ListSessions","subscribe":true}}
+{"type":"Response","requestId":"sessions","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"New","kind":"main","readOnly":false,"canDelegate":true,"config":{}}]}}
+{"type":"Request","requestId":"rename","command":{"type":"UpdateSession","sessionId":"s","title":"Fix login","pinned":true}}
+{"type":"Response","requestId":"rename","result":{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"Fix login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"pinned":true}}
+{"type":"ListChanged","list":"sessions"}
+{"type":"Request","requestId":"archive","command":{"type":"UpdateSession","sessionId":"s","archived":true}}
+{"type":"Response","requestId":"archive","result":{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"Fix login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"pinned":true,"archived":true}}
+{"type":"ListChanged","list":"sessions"}
+{"type":"Request","requestId":"all","command":{"type":"ListSessions","includeArchived":true}}
+{"type":"Response","requestId":"all","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"Fix login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"pinned":true,"archived":true}]}}

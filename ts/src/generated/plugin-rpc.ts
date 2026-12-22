@@ -471,6 +471,8 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  archived?: boolean;
+  pinned?: boolean;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   parentSessionId?: string;

@@ -72,6 +72,7 @@ describe("NDJSON 会话日志", () => {
         expect(current.status).toBe("running");
         turns.set(current.id, {
           ...current, status: event.status, ...(event.reason && { reason: event.reason }), ...(event.error && { error: event.error }),
+          ...(event.endedAt !== undefined && { endedAt: event.endedAt }),
         });
       } else if (event.type === "RunEnded") {
         const current = runs.get(event.runId)!;
@@ -141,6 +142,19 @@ describe("NDJSON 会话日志", () => {
     const output = "Running tests\n2 passed\n";
     expect(replay(command.slice(0, 7)).at(-1)).toMatchObject({ output });
     expect(replay(command).at(-1)).toMatchObject({ output, exitCode: 0 });
+  });
+
+  it("时间随条目整条替换，增量收尾时带上结束时间，未结束时不能带", () => {
+    const events = log("streaming");
+    const [user, reasoning, message] = replay(events);
+    expect(user).not.toHaveProperty("endedAt");
+    expect(reasoning!.endedAt! - reasoning!.startedAt!).toBe(1000);
+    const running = replay(events.slice(0, 10)).at(-1)!;
+    const last = { type: "ItemDelta", sessionId: "s-stream", seq: 11, itemId: running.id, field: "text", delta: "" } as const;
+    const end = { ...last, endStatus: "completed", endedAt: message!.endedAt } as const;
+    expect(applyItemDelta(running, decodeEvent(end) as typeof end)).toStrictEqual(message);
+    expect(() => decodeEvent({ ...last, delta: "x", endedAt: 1 })).toThrow(TypeError);
+    expect(() => decodeEvent({ ...end, endedAt: 1.5 })).toThrow(TypeError);
   });
 
   it("多段 diff 保留行号和文本，计划更新不产生重复卡片", () => {

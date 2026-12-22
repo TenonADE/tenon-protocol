@@ -1,14 +1,14 @@
-{"type":"SessionCreated","sessionId":"s-stream","seq":1,"session":{"type":"Session","id":"s-stream","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{"modelId":"demo","options":{"effort":"high","fast":false},"permissionMode":"approval-required","planMode":false},"canDelegate":true}}
+{"type":"SessionCreated","sessionId":"s-stream","seq":1,"session":{"type":"Session","id":"s-stream","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"config":{"modelId":"demo","options":{"effort":"high","fast":false},"permissionMode":"approval-required","planMode":false},"canDelegate":true,"createdAt":1797900000000,"updatedAt":1797900000000}}
 {"type":"RunStarted","sessionId":"s-stream","seq":2,"run":{"type":"Run","id":"run-streaming","sessionId":"s-stream","runtimeId":"r1","nativeSessionId":"native-run-streaming","status":"running"}}
-{"type":"TurnStarted","sessionId":"s-stream","seq":3,"turn":{"type":"Turn","id":"turn-streaming","runId":"run-streaming","text":"总结这个项目。","config":{"modelId":"demo","options":{"effort":"high","fast":false},"permissionMode":"approval-required","planMode":false},"status":"running"}}
-{"type":"ItemAdded","sessionId":"s-stream","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-streaming","status":"completed","text":"总结这个项目。"}}
-{"type":"ItemAdded","sessionId":"s-stream","seq":5,"item":{"type":"reasoning","id":"r1","turnId":"turn-streaming","status":"running","text":""}}
+{"type":"TurnStarted","sessionId":"s-stream","seq":3,"turn":{"type":"Turn","id":"turn-streaming","runId":"run-streaming","text":"总结这个项目。","config":{"modelId":"demo","options":{"effort":"high","fast":false},"permissionMode":"approval-required","planMode":false},"status":"running","startedAt":1797900000500}}
+{"type":"ItemAdded","sessionId":"s-stream","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"turn-streaming","status":"completed","text":"总结这个项目。","startedAt":1797900000500}}
+{"type":"ItemAdded","sessionId":"s-stream","seq":5,"item":{"type":"reasoning","id":"r1","turnId":"turn-streaming","status":"running","text":"","startedAt":1797900002000}}
 {"type":"ItemDelta","sessionId":"s-stream","seq":6,"itemId":"r1","field":"text","delta":"先确认项目用途。"}
-{"type":"ItemUpdated","sessionId":"s-stream","seq":7,"item":{"type":"reasoning","id":"r1","turnId":"turn-streaming","status":"completed","text":"先确认项目用途。"}}
-{"type":"ItemAdded","sessionId":"s-stream","seq":8,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"running","text":""}}
+{"type":"ItemUpdated","sessionId":"s-stream","seq":7,"item":{"type":"reasoning","id":"r1","turnId":"turn-streaming","status":"completed","text":"先确认项目用途。","startedAt":1797900002000,"endedAt":1797900003000}}
+{"type":"ItemAdded","sessionId":"s-stream","seq":8,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"running","text":"","startedAt":1797900003200}}
 {"type":"ItemDelta","sessionId":"s-stream","seq":9,"itemId":"m1","field":"text","delta":"Tenon "}
 {"type":"ItemDelta","sessionId":"s-stream","seq":10,"itemId":"m1","field":"text","delta":"管理跨设备会话。"}
-{"type":"ItemUpdated","sessionId":"s-stream","seq":11,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"completed","text":"Tenon 管理跨设备会话。"}}
+{"type":"ItemUpdated","sessionId":"s-stream","seq":11,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"completed","text":"Tenon 管理跨设备会话。","startedAt":1797900003200,"endedAt":1797900005400}}
 {"type":"UsageUpdated","sessionId":"s-stream","seq":12,"runId":"run-streaming","inputTokens":120,"outputTokens":18,"contextUsedTokens":138,"contextLimitTokens":128000}
-{"type":"TurnEnded","sessionId":"s-stream","seq":13,"turnId":"turn-streaming","status":"completed"}
+{"type":"TurnEnded","sessionId":"s-stream","seq":13,"turnId":"turn-streaming","status":"completed","endedAt":1797900005600}
 {"type":"RunEnded","sessionId":"s-stream","seq":14,"runId":"run-streaming","status":"completed"}

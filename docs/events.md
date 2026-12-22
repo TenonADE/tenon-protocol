@@ -34,6 +34,22 @@
 
 委派回执过大时，按[大回执的分段规则](delegation.md#大回执)传输，末段只结束回执原文的追加。
 
+## 时间
+
+时间都是毫秒整数、可选，由会话所在机的 daemon 写入。远端 Run 也用会话所在机的时钟。
+
+| 位置 | 字段 | 含义 |
+| --- | --- | --- |
+| `Session` | `createdAt`、`updatedAt` | 创建时间，最近一轮开始或正常记录结束的时间 |
+| `Turn`、`TurnEnded` | `startedAt`、`endedAt` | 本轮起止。`TurnEnded.endedAt` 折叠进 `Turn.endedAt` |
+| 全部条目 | `startedAt`、`endedAt` | 首次写入和进入终态的时间 |
+| `ItemDelta` | `endedAt` | 只随 `endStatus` 出现，折叠进条目的 `endedAt` |
+
+- 首次写入就已结束的条目（用户消息、提示、错误等）只有 `startedAt`，因为实际用时未知。审批和提问的起止时间差就是等待时长。
+- 委派有新一轮时清除 `endedAt`，`startedAt` 不变。回执送达等后续更新不改 `endedAt`。
+- 上次 daemon 异常退出而中断的轮次和条目没有 `endedAt`，也不推进 `updatedAt`，因为重启时间不是结束时间。
+- 流式输出、改配置和交接不改 `updatedAt`。它不单独推送 `SessionUpdated`。从头回放的客户端收到 `TurnStarted`、`TurnEnded` 时，用 `turn.startedAt`、`endedAt` 推进 `Session.updatedAt`。列表和快照直接返回最新值。
+
 ## 条目字段
 
 `SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。准备工作区、压缩、错误、提示、委派和交接可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。

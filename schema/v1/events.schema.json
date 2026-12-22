@@ -96,7 +96,8 @@
         "turnId": {"type": "string", "minLength": 1},
         "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
         "error": {"$ref": "entities.schema.json#/definitions/TurnError"},
-        "reason": {"type": "string", "minLength": 1}
+        "reason": {"type": "string", "minLength": 1},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["type", "sessionId", "seq", "turnId", "status"],
       "dependencies": {"error": {"properties": {"status": {"const": "failed"}}}}
@@ -134,12 +135,14 @@
         "field": {"type": "string", "enum": ["text", "output", "task", "result"]},
         "delta": {"type": "string"},
         "endStatus": {"$ref": "entities.schema.json#/definitions/EndStatus"},
-        "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
+        "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["type", "sessionId", "seq", "itemId", "field", "delta"],
       "if": {"properties": {"delta": {"const": ""}}},
       "then": {"required": ["endStatus"]},
       "dependencies": {
+        "endedAt": ["endStatus"],
         "exitCode": {"required": ["endStatus"], "properties": {"field": {"const": "output"}}}
       },
       "not": {"required": ["endStatus"], "properties": {"field": {"const": "task"}, "endStatus": {"const": "completed"}}}

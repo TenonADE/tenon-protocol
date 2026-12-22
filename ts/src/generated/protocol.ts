@@ -215,6 +215,8 @@ export type SubagentItem = {
   id: string;
   turnId: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   childSessionId: string;
   task: string;
@@ -227,6 +229,8 @@ export type ApprovalItem = {
   id: string;
   turnId: string;
   parentItemId: string;
+  startedAt?: number;
+  endedAt?: number;
   status: RequestStatus;
   prompt: string;
   /**
@@ -787,6 +791,8 @@ export interface Turn {
   status: ExecutionStatus;
   error?: TurnError;
   reason?: string;
+  startedAt?: number;
+  endedAt?: number;
 }
 export interface TurnError {
   kind:
@@ -1026,6 +1032,8 @@ export interface Session {
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceId?: string;
+  createdAt?: number;
+  updatedAt?: number;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;
@@ -1079,6 +1087,8 @@ export interface UserMessageItem {
   id: string;
   turnId: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: "completed";
   text: string;
 }
@@ -1087,6 +1097,8 @@ export interface AgentMessageItem {
   id: string;
   turnId: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   text: string;
 }
@@ -1095,6 +1107,8 @@ export interface ReasoningItem {
   id: string;
   turnId: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   text: string;
 }
@@ -1103,6 +1117,8 @@ export interface PlanItem {
   id: string;
   turnId: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   text?: string;
   steps: PlanStep[];
@@ -1116,6 +1132,8 @@ export interface ToolItem {
   id: string;
   turnId: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   kind: ToolKind;
   title: string;
@@ -1162,6 +1180,8 @@ export interface PluginActivityItem {
   id: string;
   turnId?: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   pluginId: PluginId;
   phase: "prepare" | "turnStarting" | "turnEnding";
   status: "running" | "completed" | "failed" | "cancelled";
@@ -1172,6 +1192,8 @@ export interface DelegationItem {
   id: string;
   turnId?: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   delegation: Delegation;
   task: string;
@@ -1220,6 +1242,8 @@ export interface HandoffItem {
   id: string;
   turnId?: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: "completed";
   fromRuntimeId: string;
   toRuntimeId: string;
@@ -1232,6 +1256,8 @@ export interface CompactionItem {
   id: string;
   turnId?: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: ItemStatus;
   summary?: string;
   beforeTokens?: number;
@@ -1242,6 +1268,8 @@ export interface ErrorItem {
   id: string;
   turnId?: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: "failed";
   message: string;
   retryable: boolean;
@@ -1251,6 +1279,8 @@ export interface NoticeItem {
   id: string;
   turnId?: string;
   parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
   status: "completed";
   text: string;
 }
@@ -1259,6 +1289,8 @@ export interface QuestionItem {
   id: string;
   turnId: string;
   parentItemId: string;
+  startedAt?: number;
+  endedAt?: number;
   status: RequestStatus;
   prompt: string;
   options: QuestionOption[];
@@ -1591,6 +1623,7 @@ export interface TurnEnded {
   status: EndStatus;
   error?: TurnError;
   reason?: string;
+  endedAt?: number;
 }
 export interface ItemAdded {
   type: "ItemAdded";
@@ -1613,6 +1646,7 @@ export interface ItemDelta {
   delta: string;
   endStatus?: EndStatus;
   exitCode?: number;
+  endedAt?: number;
 }
 export interface SnapshotRequired {
   type: "SnapshotRequired";

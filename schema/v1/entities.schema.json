@@ -113,7 +113,9 @@
         "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
         "forkedFrom": {"$ref": "#/definitions/ForkedFrom"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
-        "workspaceId": {"type": "string", "minLength": 1}
+        "workspaceId": {"type": "string", "minLength": 1},
+        "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["type", "id", "projectId", "runtimeId", "kind", "readOnly", "canDelegate", "config"],
       "not": {"required": ["delegatedFrom", "forkedFrom"]},
@@ -192,7 +194,9 @@
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "status": {"$ref": "#/definitions/ExecutionStatus"},
         "error": {"$ref": "#/definitions/TurnError"},
-        "reason": {"type": "string", "minLength": 1}
+        "reason": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["type", "id", "runId", "text", "config", "status"],
       "dependencies": {"error": {"properties": {"status": {"const": "failed"}}}}

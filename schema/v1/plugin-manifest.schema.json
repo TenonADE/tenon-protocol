@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "id": {"$ref": "#/definitions/PluginId"},
-    "name": {"type": "string", "minLength": 1},
+    "name": {"$ref": "#/definitions/LocalizedText"},
+    "description": {"$ref": "#/definitions/LocalizedText"},
     "version": {"type": "string", "minLength": 1},
     "api": {"const": 1},
     "entry": {"type": "string", "pattern": "^(?!/|.*(?:^|/)\\.\\.(?:/|$)|[A-Za-z]:)[^\\\\\\u0000]+$"},
+    "activation": {"type": "string", "enum": ["onDemand"]},
     "restart": {
       "type": "object",
       "properties": {
@@ -27,6 +29,93 @@
       "title": "PluginId",
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "LocalizedText": {
+      "title": "LocalizedText",
+      "anyOf": [
+        {"type": "string", "minLength": 1},
+        {
+          "type": "object",
+          "properties": {"zh": {"type": "string", "minLength": 1}, "en": {"type": "string", "minLength": 1}},
+          "required": ["zh", "en"]
+        }
+      ]
+    },
+    "PluginIcon": {
+      "title": "PluginIcon",
+      "type": "string",
+      "enum": [
+        "activity", "alert", "book", "bot", "box", "bug", "calendar", "chart", "chat", "check", "clock", "cloud", "code",
+        "database", "diff", "download", "eye", "file", "folder", "gauge", "git-branch", "git-commit", "globe", "history",
+        "image", "inbox", "key", "layers", "link", "list", "monitor", "network", "package", "play", "search", "server",
+        "settings", "shield", "sparkles", "table", "tag", "terminal", "tool", "trash", "user", "waypoints"
+      ]
+    },
+    "PluginViewId": {
+      "title": "PluginViewId",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "PluginWebEntry": {
+      "title": "PluginWebEntry",
+      "description": "插件目录内的 HTML 文件，须放在子目录里。该子目录就是客户端可以读取的界面目录。",
+      "type": "string",
+      "pattern": "^(?!/|\\.|.*/\\.|.*//)[^\\\\\\u0000?#]+/[^/\\\\\\u0000?#]+\\.html$"
+    },
+    "PluginPanel": {
+      "title": "PluginPanel",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/PluginViewId"},
+        "title": {"$ref": "#/definitions/LocalizedText"},
+        "icon": {"$ref": "#/definitions/PluginIcon"},
+        "kind": {"type": "string", "enum": ["native", "web"]},
+        "entry": {"$ref": "#/definitions/PluginWebEntry"},
+        "multiple": {"type": "boolean"},
+        "requires": {"type": "string", "enum": ["project", "session"]}
+      },
+      "required": ["id", "title", "icon", "kind"],
+      "additionalProperties": false,
+      "if": {"properties": {"kind": {"const": "web"}}},
+      "then": {"required": ["entry"]},
+      "else": {"properties": {"entry": false}}
+    },
+    "PluginCard": {
+      "title": "PluginCard",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/PluginViewId"},
+        "title": {"$ref": "#/definitions/LocalizedText"},
+        "icon": {"$ref": "#/definitions/PluginIcon"}
+      },
+      "required": ["id", "title", "icon"],
+      "additionalProperties": false
+    },
+    "PluginPage": {
+      "title": "PluginPage",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/PluginViewId"},
+        "title": {"$ref": "#/definitions/LocalizedText"},
+        "icon": {"$ref": "#/definitions/PluginIcon"},
+        "kind": {"type": "string", "enum": ["native", "web"]},
+        "entry": {"$ref": "#/definitions/PluginWebEntry"}
+      },
+      "required": ["id", "title", "icon", "kind"],
+      "additionalProperties": false,
+      "if": {"properties": {"kind": {"const": "web"}}},
+      "then": {"required": ["entry"]},
+      "else": {"properties": {"entry": false}}
+    },
+    "PluginOpener": {
+      "title": "PluginOpener",
+      "type": "object",
+      "properties": {
+        "accepts": {"type": "array", "items": {"type": "string", "enum": ["file", "diff", "url"]}, "minItems": 1, "uniqueItems": true},
+        "panel": {"$ref": "#/definitions/PluginViewId"}
+      },
+      "required": ["accepts", "panel"],
+      "additionalProperties": false
     },
     "PluginContributions": {
       "title": "PluginContributions",
@@ -47,12 +136,10 @@
         },
         "commands": {"type": "array", "items": {"$ref": "#/definitions/PluginCommand"}},
         "actions": {"type": "array", "items": {"$ref": "#/definitions/PluginAction"}},
-        "view": {
-          "type": "object",
-          "properties": {"title": {"type": "string", "minLength": 1}},
-          "required": ["title"],
-          "additionalProperties": false
-        }
+        "panels": {"type": "array", "items": {"$ref": "#/definitions/PluginPanel"}},
+        "cards": {"type": "array", "items": {"$ref": "#/definitions/PluginCard"}},
+        "pages": {"type": "array", "items": {"$ref": "#/definitions/PluginPage"}},
+        "openers": {"type": "array", "items": {"$ref": "#/definitions/PluginOpener"}}
       },
       "additionalProperties": false
     },
@@ -89,7 +176,9 @@
       "type": "object",
       "properties": {
         "id": {"type": "string", "minLength": 1},
-        "title": {"type": "string", "minLength": 1},
+        "title": {"$ref": "#/definitions/LocalizedText"},
+        "confirm": { "$ref": "#/definitions/LocalizedText", "description": "执行前先问用户的话，用于删除等不能撤销的动作。" },
+        "item": {"type": "boolean"},
         "fields": {"type": "array", "items": {"$ref": "#/definitions/PluginActionField"}}
       },
       "required": ["id", "title", "fields"],
@@ -100,7 +189,7 @@
       "type": "object",
       "properties": {
         "id": {"type": "string", "minLength": 1},
-        "title": {"type": "string", "minLength": 1},
+        "title": {"$ref": "#/definitions/LocalizedText"},
         "type": {"type": "string", "enum": ["text", "boolean", "enum", "selector"]},
         "options": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
         "source": {"type": "string", "enum": ["session", "project", "peer"]}

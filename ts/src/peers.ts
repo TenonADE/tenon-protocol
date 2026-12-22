@@ -88,6 +88,10 @@ export const commandResultTypes = {
   RemovePlugin: "Ok",
   ListPlugins: "PluginList",
   GetPluginView: "PluginView",
+  GetPluginAsset: "PluginAsset",
+  OpenPluginPanel: "PluginPanelOpened",
+  PluginPanelMessage: "Ok",
+  ClosePluginPanel: "Ok",
   InvokePluginAction: "PluginActionResult",
   SetSessionPlugins: "Session",
   CallPluginTool: "PluginToolResult",
@@ -115,6 +119,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     inputCommands: local?.inputCommands === true && remote?.inputCommands === true,
     fileSearch: local?.fileSearch === true && remote?.fileSearch === true,
     projectRemoval: local?.projectRemoval === true && remote?.projectRemoval === true,
+    pluginPanels: local?.pluginPanels === true && remote?.pluginPanels === true,
   };
 }
 

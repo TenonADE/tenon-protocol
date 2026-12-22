@@ -16,7 +16,8 @@ export type Message =
   | PeerUpdated
   | PeerStreamData
   | PluginUpdated
-  | PluginViewChanged;
+  | PluginViewChanged
+  | PluginPanelData;
 export type Command =
   | GetLanStatus
   | SetLanEnabled
@@ -99,6 +100,10 @@ export type Command =
   | RemovePlugin
   | ListPlugins
   | GetPluginView
+  | GetPluginAsset
+  | OpenPluginPanel
+  | PluginPanelMessage
+  | ClosePluginPanel
   | InvokePluginAction
   | SetSessionPlugins
   | CallPluginTool;
@@ -130,6 +135,7 @@ export type JsonValue =
   | {
       [k: string]: JsonValue;
     };
+export type PluginViewId = string;
 export type CommandResult =
   | LanStatus
   | PairingOfferResult
@@ -175,6 +181,8 @@ export type CommandResult =
   | PluginInfo
   | PluginList
   | PluginView
+  | PluginAsset
+  | PluginPanelOpened
   | PluginActionResult
   | PluginToolResult;
 export type Runtime = {
@@ -273,9 +281,24 @@ export type ApprovalItem = {
 };
 export type RequestStatus = "pending" | "answered" | "expired";
 export type McpElicitation = McpForm | McpUrl;
+export type LocalizedText =
+  | string
+  | {
+      zh: string;
+      en: string;
+    };
+/**
+ * 执行前先问用户的话，用于删除等不能撤销的动作。
+ */
+export type LocalizedText1 =
+  | string
+  | {
+      zh: string;
+      en: string;
+    };
 export type PluginActionField = {
   id: string;
-  title: string;
+  title: LocalizedText;
   type: "text" | "boolean" | "enum" | "selector";
   /**
    * @minItems 1
@@ -283,6 +306,59 @@ export type PluginActionField = {
   options?: [string, ...string[]];
   source?: "session" | "project" | "peer";
 };
+export type PluginIcon =
+  | "activity"
+  | "alert"
+  | "book"
+  | "bot"
+  | "box"
+  | "bug"
+  | "calendar"
+  | "chart"
+  | "chat"
+  | "check"
+  | "clock"
+  | "cloud"
+  | "code"
+  | "database"
+  | "diff"
+  | "download"
+  | "eye"
+  | "file"
+  | "folder"
+  | "gauge"
+  | "git-branch"
+  | "git-commit"
+  | "globe"
+  | "history"
+  | "image"
+  | "inbox"
+  | "key"
+  | "layers"
+  | "link"
+  | "list"
+  | "monitor"
+  | "network"
+  | "package"
+  | "play"
+  | "search"
+  | "server"
+  | "settings"
+  | "shield"
+  | "sparkles"
+  | "table"
+  | "tag"
+  | "terminal"
+  | "tool"
+  | "trash"
+  | "user"
+  | "waypoints";
+/**
+ * 插件目录内的 HTML 文件，须放在子目录里。该子目录就是客户端可以读取的界面目录。
+ */
+export type PluginWebEntry = string;
+export type PluginViewContent = PluginListView | PluginDetailView | PluginFormView;
+export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink;
 export type ProtocolError = UnsupportedCapability | CommandError;
 export type Capability =
   | "resume"
@@ -380,6 +456,7 @@ export interface PeerFeatures {
   inputCommands?: boolean;
   fileSearch?: boolean;
   projectRemoval?: boolean;
+  pluginPanels?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1012,12 +1089,43 @@ export interface ListPlugins {
 export interface GetPluginView {
   type: "GetPluginView";
   pluginId: PluginId;
+  viewId: PluginViewId;
+  sessionId?: string;
+  projectId?: string;
   subscribe?: boolean;
+}
+export interface GetPluginAsset {
+  type: "GetPluginAsset";
+  pluginId: PluginId;
+  path: string;
+  offset?: number;
+}
+export interface OpenPluginPanel {
+  type: "OpenPluginPanel";
+  pluginId: PluginId;
+  viewId: PluginViewId;
+  sessionId?: string;
+  projectId?: string;
+  locale?: "zh" | "en";
+  state?: JsonValue;
+}
+export interface PluginPanelMessage {
+  type: "PluginPanelMessage";
+  streamId: string;
+  payload: JsonValue;
+}
+export interface ClosePluginPanel {
+  type: "ClosePluginPanel";
+  streamId: string;
 }
 export interface InvokePluginAction {
   type: "InvokePluginAction";
   pluginId: PluginId;
   actionId: string;
+  viewId?: PluginViewId;
+  itemId?: string;
+  sessionId?: string;
+  projectId?: string;
   values: PluginActionValues;
 }
 export interface PluginActionValues {
@@ -1745,10 +1853,12 @@ export interface PluginPreview {
 }
 export interface PluginManifest {
   id: PluginId;
-  name: string;
+  name: LocalizedText;
+  description?: LocalizedText;
   version: string;
   api: 1;
   entry: string;
+  activation?: "onDemand";
   restart?: {
     max: number;
     windowSec: number;
@@ -1767,9 +1877,10 @@ export interface PluginContributions {
   };
   commands?: PluginCommand[];
   actions?: PluginAction[];
-  view?: {
-    title: string;
-  };
+  panels?: PluginPanel[];
+  cards?: PluginCard[];
+  pages?: PluginPage[];
+  openers?: PluginOpener[];
 }
 export interface PluginCommand {
   name: string;
@@ -1779,8 +1890,38 @@ export interface PluginCommand {
 }
 export interface PluginAction {
   id: string;
-  title: string;
+  title: LocalizedText;
+  confirm?: LocalizedText1;
+  item?: boolean;
   fields: PluginActionField[];
+}
+export interface PluginPanel {
+  id: PluginViewId;
+  title: LocalizedText;
+  icon: PluginIcon;
+  kind: "native" | "web";
+  entry?: PluginWebEntry;
+  multiple?: boolean;
+  requires?: "project" | "session";
+}
+export interface PluginCard {
+  id: PluginViewId;
+  title: LocalizedText;
+  icon: PluginIcon;
+}
+export interface PluginPage {
+  id: PluginViewId;
+  title: LocalizedText;
+  icon: PluginIcon;
+  kind: "native" | "web";
+  entry?: PluginWebEntry;
+}
+export interface PluginOpener {
+  /**
+   * @minItems 1
+   */
+  accepts: ["file" | "diff" | "url", ...("file" | "diff" | "url")[]];
+  panel: PluginViewId;
 }
 export interface PluginInfo {
   type: "PluginInfo";
@@ -1789,7 +1930,8 @@ export interface PluginInfo {
   manifest: PluginManifest;
   enabled: boolean;
   peer: boolean;
-  status: "disabled" | "starting" | "running" | "failed";
+  status: "disabled" | "idle" | "starting" | "running" | "failed";
+  estimatedTokens?: number;
   error?: string;
 }
 export interface PluginList {
@@ -1799,11 +1941,79 @@ export interface PluginList {
 export interface PluginView {
   type: "PluginView";
   pluginId: PluginId;
+  viewId: PluginViewId;
+  content: PluginViewContent;
+}
+export interface PluginListView {
+  type: "list";
   items: PluginViewItem[];
+  empty?: LocalizedText;
+  actions?: string[];
 }
 export interface PluginViewItem {
-  title: string;
-  detail?: string;
+  id: string;
+  title: LocalizedText;
+  detail?: LocalizedText;
+  icon?: PluginIcon;
+  tone?: "waiting" | "running" | "success" | "error";
+  link?: PluginLink;
+  actions?: string[];
+}
+export interface PluginSessionLink {
+  type: "session";
+  sessionId: string;
+}
+export interface PluginFileLink {
+  type: "file";
+  path: string;
+  line?: number;
+}
+export interface PluginDiffLink {
+  type: "diff";
+  path: string;
+}
+export interface PluginUrlLink {
+  type: "url";
+  url: string;
+}
+export interface PluginDetailView {
+  type: "detail";
+  text?: LocalizedText;
+  fields: PluginViewField[];
+  actions?: string[];
+}
+export interface PluginViewField {
+  label: LocalizedText;
+  value: LocalizedText;
+  link?: PluginLink;
+}
+export interface PluginFormView {
+  type: "form";
+  text?: LocalizedText;
+  actionId: string;
+  values?: PluginActionValues;
+}
+export interface PluginAsset {
+  type: "PluginAsset";
+  path: string;
+  offset: number;
+  size: number;
+  data: string;
+}
+export interface PluginPanelOpened {
+  type: "PluginPanelOpened";
+  streamId: string;
+  context: PluginContext;
+}
+/**
+ * 由宿主根据任务或项目填写。cwd 是任务实际使用的目录，委派任务可能是独立 worktree。
+ */
+export interface PluginContext {
+  sessionId?: string;
+  projectId?: string;
+  projectRoot?: string;
+  cwd?: string;
+  locale?: "zh" | "en";
 }
 export interface PluginActionResult {
   type: "PluginActionResult";
@@ -1936,6 +2146,7 @@ export interface UnknownEvent {
 export interface StreamEnd {
   type: "StreamEnd";
   streamId: string;
+  reason?: string;
 }
 export interface Credit {
   type: "Credit";
@@ -2046,4 +2257,12 @@ export interface PluginUpdated {
 export interface PluginViewChanged {
   type: "PluginViewChanged";
   pluginId: PluginId;
+  viewId: PluginViewId;
+  sessionId?: string;
+  projectId?: string;
+}
+export interface PluginPanelData {
+  type: "PluginPanelData";
+  streamId: string;
+  payload: JsonValue;
 }

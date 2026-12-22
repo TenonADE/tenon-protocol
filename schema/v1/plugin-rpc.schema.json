@@ -208,9 +208,12 @@
           "type": "object",
           "properties": {
             "actionId": {"type": "string", "minLength": 1},
+            "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+            "itemId": {"type": "string", "minLength": 1},
+            "context": {"$ref": "plugins.schema.json#/definitions/PluginContext"},
             "values": {"$ref": "plugins.schema.json#/definitions/PluginActionValues"}
           },
-          "required": ["actionId", "values"],
+          "required": ["actionId", "context", "values"],
           "additionalProperties": false
         }
       },
@@ -224,7 +227,115 @@
         "jsonrpc": {"const": "2.0"},
         "id": {"$ref": "#/definitions/PluginRpcId"},
         "method": {"const": "view.get"},
-        "params": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+        "params": {
+          "type": "object",
+          "properties": {
+            "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+            "context": {"$ref": "plugins.schema.json#/definitions/PluginContext"}
+          },
+          "required": ["viewId", "context"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PanelOpen": {
+      "title": "PanelOpen",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "panel.open"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "streamId": {"type": "string", "minLength": 1},
+            "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+            "context": {"$ref": "plugins.schema.json#/definitions/PluginContext"},
+            "state": {"$ref": "items.schema.json#/definitions/JsonValue"}
+          },
+          "required": ["streamId", "viewId", "context"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PanelMessage": {
+      "title": "PanelMessage",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "panel.message"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "streamId": {"type": "string", "minLength": 1},
+            "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+          },
+          "required": ["streamId", "payload"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "PanelClose": {
+      "title": "PanelClose",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "panel.close"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "streamId": {"type": "string", "minLength": 1},
+            "reason": {"type": "string", "enum": ["closed", "detached"]}
+          },
+          "required": ["streamId", "reason"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "HostPanelMessage": {
+      "title": "HostPanelMessage",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "host.panelMessage"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "streamId": {"type": "string", "minLength": 1},
+            "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+          },
+          "required": ["streamId", "payload"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HostClosePanel": {
+      "title": "HostClosePanel",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "host.closePanel"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "streamId": {"type": "string", "minLength": 1},
+            "reason": {"type": "string", "minLength": 1}
+          },
+          "required": ["streamId"],
+          "additionalProperties": false
+        }
       },
       "required": ["jsonrpc", "id", "method", "params"],
       "additionalProperties": false
@@ -319,7 +430,33 @@
       "properties": {
         "jsonrpc": {"const": "2.0"},
         "method": {"const": "view.changed"},
-        "params": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+        "params": {
+          "type": "object",
+          "properties": {
+            "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+            "sessionId": {"type": "string", "minLength": 1}
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "KeepAlive": {
+      "title": "KeepAlive",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "method": {"const": "keepAlive"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "active": {"type": "boolean"}
+          },
+          "required": ["active"],
+          "additionalProperties": false
+        }
       },
       "required": ["jsonrpc", "method", "params"],
       "additionalProperties": false
@@ -373,6 +510,9 @@
         {"$ref": "#/definitions/PeerRequest"},
         {"$ref": "#/definitions/ActionInvoke"},
         {"$ref": "#/definitions/ViewGet"},
+        {"$ref": "#/definitions/PanelOpen"},
+        {"$ref": "#/definitions/HostPanelMessage"},
+        {"$ref": "#/definitions/HostClosePanel"},
         {"$ref": "#/definitions/HostRequest"},
         {"$ref": "#/definitions/HostSendMessage"},
         {"$ref": "#/definitions/HostPeerRequest"}
@@ -383,6 +523,9 @@
       "oneOf": [
         {"$ref": "#/definitions/Progress"},
         {"$ref": "#/definitions/ViewChanged"},
+        {"$ref": "#/definitions/PanelMessage"},
+        {"$ref": "#/definitions/PanelClose"},
+        {"$ref": "#/definitions/KeepAlive"},
         {"$ref": "#/definitions/Log"},
         {"$ref": "#/definitions/CancelRequest"}
       ]
@@ -412,9 +555,9 @@
       "title": "ViewGetResult",
       "type": "object",
       "properties": {
-        "items": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/PluginViewItem"}}
+        "content": {"$ref": "plugins.schema.json#/definitions/PluginViewContent"}
       },
-      "required": ["items"],
+      "required": ["content"],
       "additionalProperties": false
     },
     "PluginRpcResult": {

@@ -84,6 +84,10 @@
     {"$ref": "plugins.schema.json#/definitions/RemovePlugin"},
     {"$ref": "plugins.schema.json#/definitions/ListPlugins"},
     {"$ref": "plugins.schema.json#/definitions/GetPluginView"},
+    {"$ref": "plugins.schema.json#/definitions/GetPluginAsset"},
+    {"$ref": "plugins.schema.json#/definitions/OpenPluginPanel"},
+    {"$ref": "plugins.schema.json#/definitions/PluginPanelMessage"},
+    {"$ref": "plugins.schema.json#/definitions/ClosePluginPanel"},
     {"$ref": "plugins.schema.json#/definitions/InvokePluginAction"},
     {"$ref": "plugins.schema.json#/definitions/SetSessionPlugins"},
     {"$ref": "plugins.schema.json#/definitions/CallPluginTool"}
@@ -771,6 +775,8 @@
         {"$ref": "plugins.schema.json#/definitions/PluginInfo"},
         {"$ref": "plugins.schema.json#/definitions/PluginList"},
         {"$ref": "plugins.schema.json#/definitions/PluginView"},
+        {"$ref": "plugins.schema.json#/definitions/PluginAsset"},
+        {"$ref": "plugins.schema.json#/definitions/PluginPanelOpened"},
         {"$ref": "plugins.schema.json#/definitions/PluginActionResult"},
         {"$ref": "plugins.schema.json#/definitions/PluginToolResult"}
       ]

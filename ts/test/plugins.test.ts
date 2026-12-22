@@ -63,7 +63,7 @@ describe("v4 插件扩展", () => {
     expect(negotiatePeerFeatures({ plugins: true }, { plugins: true }).plugins).toBe(true);
     expect(negotiatePeerFeatures({ plugins: true }).plugins).toBe(false);
     expect(negotiatePeerFeatures({ plugins: false }, { plugins: true }).plugins).toBe(false);
-    for (const name of ["plugins", "plugin-tool"]) {
+    for (const name of ["plugins", "plugin-tool", "plugin-panel"]) {
       const expected = new Map<string, string>();
       for (const frame of exchange(name)) {
         if (frame.type === "Request") {
@@ -88,6 +88,14 @@ describe("v4 插件扩展", () => {
     const result = { type: "PluginList", plugins: [plugin, plugin] };
     expect(() => decodeMessage({ type: "Response", requestId: "list", result })).toThrow(TypeError);
     expect(() => decodeMessage({ type: "PluginUpdated", pluginId: "other", plugin })).toThrow(TypeError);
+  });
+
+  it("面板的消息和状态是任意 JSON，内部的 type 不会被当成协议标签裁掉", () => {
+    const payload = { type: "unknown", nested: [{ type: 1 }, null] };
+    const open = { type: "OpenPluginPanel", pluginId: "probe", viewId: "console", state: payload };
+    expect(decodeCommand(open)).toStrictEqual(open);
+    const data = { type: "PluginPanelData", streamId: "s", payload };
+    expect(decodeMessage(data)).toStrictEqual(data);
   });
 
   it("工具调用只取 Hello 绑定的上下文，原样保留工具自己的参数", () => {

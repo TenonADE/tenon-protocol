@@ -4,5 +4,8 @@
   {"type":"Request","requestId":"r","command":{"type":"InvokePluginAction","pluginId":"probe","actionId":"echo","values":{"text":5}}},
   {"type":"Request","requestId":"r","command":{"type":"CallPluginTool","name":"probe_echo","arguments":[]}},
   {"type":"Request","requestId":"r","command":{"type":"CreateSession","runtimeId":"r1","plugins":[{"pluginId":"../probe"}]}},
-  {"type":"StreamData","streamId":"sub","event":{"type":"TurnStarted","sessionId":"root","seq":3,"turn":{"type":"Turn","id":"wake","runId":"run2","origin":{"kind":"plugin"},"text":"Check the task ledger for updates.","config":{},"status":"running"}}}
+  {"type":"StreamData","streamId":"sub","event":{"type":"TurnStarted","sessionId":"root","seq":3,"turn":{"type":"Turn","id":"wake","runId":"run2","origin":{"kind":"plugin"},"text":"Check the task ledger for updates.","config":{},"status":"running"}}},
+  {"type":"Request","requestId":"r","command":{"type":"GetPluginView","pluginId":"probe"}},
+  {"type":"Request","requestId":"r","command":{"type":"OpenPluginPanel","pluginId":"probe","viewId":"../console"}},
+  {"type":"Response","requestId":"r","result":{"type":"PluginView","pluginId":"probe","viewId":"messages","content":{"type":"list","items":[{"id":"a","title":"A","link":{"type":"url","url":"file:///etc/passwd"}}]}}}
 ]

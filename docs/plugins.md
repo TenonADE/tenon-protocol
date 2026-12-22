@@ -6,8 +6,8 @@
 
 1. 本机用户用 `InspectPlugin { path }` 预览本地目录。只读 `tenon-plugin.json` 和目录内容，不运行代码。`PluginPreview` 返回完整清单、目录摘要 `digest` 和绑定时的估算注入量 `estimatedTokens`。贡献就是权限声明，预览和安装遇到未知贡献均拒绝。
 2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可预览、安装、移除以及启停这类插件。
-3. `SetPluginEnabled { pluginId, enabled, peer?, autoBind? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
-4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId }` 提示重新读取该插件的列表。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
+3. `SetPluginEnabled { pluginId, enabled, peer?, autoBind? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程，声明 `activation: "onDemand"` 的只在使用时启动，平时状态为 `idle`。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
+4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId, viewId, sessionId?, projectId? }` 提示重新读取这个视图。面板、概览卡片、整页和打开方式见[写一个面板插件](plugin-panels.md)。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
 5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定必须提供 `pluginId`，同一 ID 只出现一次。协调角色还可指定 `projectIds`。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
 6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
 7. `contributes.commands` 声明用户命令 `{ name, description, argumentHint?, prompt }`，插件启用后对所有会话可用，无需绑定。用户在输入框选择后，正文 `prompt` 只进入那一轮的消息，不常驻注入，也不写入 harness 的配置。正文用英文。见[输入框命令](v4.md#13-输入框命令和文件查找)。
@@ -16,7 +16,7 @@
 
 ## 内置插件与项目范围
 
-- `PluginInfo.builtin` 标识发行包内的插件，由宿主写入。默认关闭，用户可启停，不能移除。宿主仅从随包目录加载此类插件。协商 `builtinPlugins` 后，已配对的远端用户也可用 `SetPluginEnabled` 启停内置插件及其 `peer`、`autoBind` 开关，其他插件返回 `Forbidden`。
+- `PluginInfo.builtin` 标识发行包内的插件，由宿主写入。默认关闭，声明 `activation: "onDemand"` 的除外：它们不注入、平时不占进程，首次出现时默认启用，用户停用后保持停用。用户从目录安装的插件一律默认关闭。用户可启停内置插件，不能移除。宿主仅从随包目录加载此类插件。协商 `builtinPlugins` 后，已配对的远端用户也可用 `SetPluginEnabled` 启停内置插件及其 `peer`、`autoBind` 开关，其他插件返回 `Forbidden`。
 - 内置插件从停用变为启用时，若声明了 `peer` 且命令省略该字段，宿主同时打开跨机开关。用户随后单独关闭的 `peer` 会保留到下次停用再启用。
 - 启用插件只启动进程，工具仍按会话绑定提供。`PluginInfo.autoBind` 出现时表示该插件还支持“对所有会话生效”，值为当前开关，默认 false。用 `SetPluginEnabled.autoBind` 修改，停用插件时恢复为 false。没有该字段的插件收到 `autoBind: true` 时返回 `Forbidden`。
 - 会话成为 Super Agent 时，即创建时绑定了 `coordinator` 插件，或由 `SetSessionPlugins` 首次绑定，宿主自动加上内置记忆的绑定，记忆未启用时一并启用，不改变 `autoBind`。返回的 `Session.plugins` 含完整绑定。此后 `SetSessionPlugins` 按提交的列表整体替换，客户端修改负责的项目时须带上要保留的绑定。
@@ -33,14 +33,16 @@
 | 内核 | `initialize`、`shutdown`、`session.bound` | `null` |
 | 内核 | `workspace.prepare`、`workspace.resolve` | `{ workspaceKey }`、`{ cwd }`，宿主核对 cwd 在插件数据目录内 |
 | 内核 | `turn.starting`、`turn.ending` | `null`，分别在送给模型前、记录 TurnEnded 前等待 |
-| 内核 | `tool.call`、`action.invoke`、`view.get` | `PluginToolResult`、`PluginActionResult`、`{ items }` |
+| 内核 | `tool.call`、`action.invoke`、`view.get` | `PluginToolResult`、`PluginActionResult`、`{ content }` |
+| 内核 | `panel.open` | `null`，插件接受打开。随后用通知 `panel.message`、`panel.close` |
 | 插件 | `host.sendMessage` | `null` |
+| 插件 | `host.panelMessage`、`host.closePanel` | `null`，前者在客户端可以接收时才返回 |
 | 插件 | `host.request` | 按只读命令返回 `Snapshot`、`DelegationTree` 或一帧 `StreamData` |
 | 插件 / 内核 | `host.peerRequest` / `peer.request` | `{ payload }`，来源由宿主从认证连接取得 |
 
-插件用通知 `progress { id, message }`、`view.changed {}` 和 `log { level, message }` 报进度、视图变化和日志。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
+插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active }` 和 `log { level, message }` 报进度、视图变化、按需启动的插件是否还有工作，以及日志。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
 
-`host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`。宿主按当前绑定及委派树过滤。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
+`host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`。宿主按当前绑定及委派树过滤，插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
 
 ## 插件活动与唤醒
 

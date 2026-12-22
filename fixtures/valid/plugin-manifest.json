@@ -1,6 +1,10 @@
 {
   "id": "probe",
   "name": "Probe",
+  "description": {
+    "zh": "演示全部贡献",
+    "en": "Shows every contribution"
+  },
   "version": "0.1.0",
   "api": 1,
   "entry": "dist/main.mjs",
@@ -78,10 +82,67 @@
             "source": "session"
           }
         ]
+      },
+      {
+        "id": "remove",
+        "title": {
+          "zh": "删除",
+          "en": "Delete"
+        },
+        "item": true,
+        "fields": []
       }
     ],
-    "view": {
-      "title": "最近消息"
-    }
+    "panels": [
+      {
+        "id": "messages",
+        "title": {
+          "zh": "最近消息",
+          "en": "Recent messages"
+        },
+        "icon": "chat",
+        "kind": "native"
+      },
+      {
+        "id": "console",
+        "title": "Console",
+        "icon": "terminal",
+        "kind": "web",
+        "entry": "ui/console.html",
+        "multiple": true,
+        "requires": "project"
+      }
+    ],
+    "cards": [
+      {
+        "id": "summary",
+        "title": {
+          "zh": "消息",
+          "en": "Messages"
+        },
+        "icon": "list"
+      }
+    ],
+    "pages": [
+      {
+        "id": "overview",
+        "title": {
+          "zh": "总览",
+          "en": "Overview"
+        },
+        "icon": "chart",
+        "kind": "web",
+        "entry": "ui/overview.html"
+      }
+    ],
+    "openers": [
+      {
+        "accepts": [
+          "file",
+          "diff"
+        ],
+        "panel": "console"
+      }
+    ]
   }
 }

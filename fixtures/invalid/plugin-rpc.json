@@ -9,5 +9,8 @@
   {"jsonrpc":"2.0","id":9,"method":"host.request","params":{"command":{"type":"ListTrustedClients"}}},
   {"jsonrpc":"2.0","id":10,"method":"$/cancelRequest","params":{"id":1}},
   {"jsonrpc":"2.0","id":13,"result":null,"error":{"code":1,"message":"bad"}},
-  {"jsonrpc":"2.0","id":14,"method":"host.sendMessage","params":{"sessionId":"root","text":"hello","unknownDelegationId":""}}
+  {"jsonrpc":"2.0","id":14,"method":"host.sendMessage","params":{"sessionId":"root","text":"hello","unknownDelegationId":""}},
+  {"jsonrpc":"2.0","id":14,"method":"panel.message","params":{"streamId":"s","payload":1}},
+  {"jsonrpc":"2.0","method":"host.panelMessage","params":{"streamId":"s","payload":1}},
+  {"jsonrpc":"2.0","method":"panel.close","params":{"streamId":"s","reason":"crashed"}}
 ]

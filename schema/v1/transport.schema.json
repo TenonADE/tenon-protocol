@@ -18,7 +18,8 @@
     {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
     {"$ref": "peers.schema.json#/definitions/PeerStreamData"},
     {"$ref": "plugins.schema.json#/definitions/PluginUpdated"},
-    {"$ref": "plugins.schema.json#/definitions/PluginViewChanged"}
+    {"$ref": "plugins.schema.json#/definitions/PluginViewChanged"},
+    {"$ref": "plugins.schema.json#/definitions/PluginPanelData"}
   ],
   "definitions": {
     "Hello": {
@@ -135,7 +136,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "StreamEnd"},
-        "streamId": {"type": "string", "minLength": 1}
+        "streamId": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1}
       },
       "required": ["type", "streamId"]
     },

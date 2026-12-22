@@ -17,6 +17,10 @@
       "types": "./dist/ts/src/plugin-manifest.d.ts",
       "import": "./dist/ts/src/plugin-manifest.js"
     },
+    "./panel": {
+      "types": "./dist/ts/src/panel.d.ts",
+      "import": "./dist/ts/src/panel.js"
+    },
     "./plugin-rpc": {
       "types": "./dist/ts/src/plugin-rpc.d.ts",
       "import": "./dist/ts/src/plugin-rpc.js"

@@ -8,5 +8,14 @@
   {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"session":{"tools":[{"name":"probe_echo","description":"原样返回一段文字。","inputSchema":{"type":"string"}}]}}},
   {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"actions":[{"id":"echo","title":"回显","fields":[{"type":"enum","id":"mode","title":"模式"}]}]}},
   {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"coordinator":"yes"}},
-  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"approvalReview":true}}
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"approvalReview":true}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"view":{"title":"旧写法"}}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":"A","icon":"list","kind":"web"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":"A","icon":"list","kind":"native","entry":"ui/a.html"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":"A","icon":"list","kind":"web","entry":"a.html"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":"A","icon":"list","kind":"web","entry":"ui/../a.html"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":"A","icon":"list","kind":"web","entry":"ui/.hidden/a.html"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":"A","icon":"<svg/>","kind":"native"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"panels":[{"id":"a","title":{"zh":"缺英文"},"icon":"list","kind":"native"}]}},
+  {"id":"probe","name":"Probe","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"openers":[{"accepts":["folder"],"panel":"a"}]}}
 ]

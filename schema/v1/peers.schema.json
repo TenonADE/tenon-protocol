@@ -37,7 +37,8 @@
         "resultSubmission": {"type": "boolean"},
         "inputCommands": {"type": "boolean"},
         "fileSearch": {"type": "boolean"},
-        "projectRemoval": {"type": "boolean"}
+        "projectRemoval": {"type": "boolean"},
+        "pluginPanels": {"type": "boolean"}
       },
       "required": []
     },

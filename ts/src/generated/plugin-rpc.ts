@@ -13,6 +13,9 @@ export type PluginRpcRequest =
   | PeerRequest
   | ActionInvoke
   | ViewGet
+  | PanelOpen
+  | HostPanelMessage
+  | HostClosePanel
   | HostRequest
   | HostSendMessage
   | HostPeerRequest;
@@ -28,7 +31,9 @@ export type JsonValue =
   | {
       [k: string]: JsonValue;
     };
-export type PluginRpcNotification = Progress | ViewChanged | Log | CancelRequest;
+export type PluginViewId = string;
+export type PluginRpcNotification =
+  Progress | ViewChanged | PanelMessage | PanelClose | KeepAlive | Log | CancelRequest;
 export type PluginRpcResult =
   | null
   | WorkspacePrepareResult
@@ -40,6 +45,61 @@ export type PluginRpcResult =
   | Snapshot
   | DelegationTree
   | StreamData;
+export type PluginViewContent = PluginListView | PluginDetailView | PluginFormView;
+export type LocalizedText =
+  | string
+  | {
+      zh: string;
+      en: string;
+    };
+export type PluginIcon =
+  | "activity"
+  | "alert"
+  | "book"
+  | "bot"
+  | "box"
+  | "bug"
+  | "calendar"
+  | "chart"
+  | "chat"
+  | "check"
+  | "clock"
+  | "cloud"
+  | "code"
+  | "database"
+  | "diff"
+  | "download"
+  | "eye"
+  | "file"
+  | "folder"
+  | "gauge"
+  | "git-branch"
+  | "git-commit"
+  | "globe"
+  | "history"
+  | "image"
+  | "inbox"
+  | "key"
+  | "layers"
+  | "link"
+  | "list"
+  | "monitor"
+  | "network"
+  | "package"
+  | "play"
+  | "search"
+  | "server"
+  | "settings"
+  | "shield"
+  | "sparkles"
+  | "table"
+  | "tag"
+  | "terminal"
+  | "tool"
+  | "trash"
+  | "user"
+  | "waypoints";
+export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type Runtime = {
   type: "Runtime";
@@ -265,8 +325,21 @@ export interface ActionInvoke {
   method: "action.invoke";
   params: {
     actionId: string;
+    viewId?: PluginViewId;
+    itemId?: string;
+    context: PluginContext;
     values: PluginActionValues;
   };
+}
+/**
+ * 由宿主根据任务或项目填写。cwd 是任务实际使用的目录，委派任务可能是独立 worktree。
+ */
+export interface PluginContext {
+  sessionId?: string;
+  projectId?: string;
+  projectRoot?: string;
+  cwd?: string;
+  locale?: "zh" | "en";
 }
 export interface PluginActionValues {
   [k: string]: string | boolean;
@@ -275,7 +348,39 @@ export interface ViewGet {
   jsonrpc: "2.0";
   id: PluginRpcId;
   method: "view.get";
-  params: {};
+  params: {
+    viewId: PluginViewId;
+    context: PluginContext;
+  };
+}
+export interface PanelOpen {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "panel.open";
+  params: {
+    streamId: string;
+    viewId: PluginViewId;
+    context: PluginContext;
+    state?: JsonValue;
+  };
+}
+export interface HostPanelMessage {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "host.panelMessage";
+  params: {
+    streamId: string;
+    payload: JsonValue;
+  };
+}
+export interface HostClosePanel {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "host.closePanel";
+  params: {
+    streamId: string;
+    reason?: string;
+  };
 }
 /**
  * 只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。
@@ -334,7 +439,33 @@ export interface Progress {
 export interface ViewChanged {
   jsonrpc: "2.0";
   method: "view.changed";
-  params: {};
+  params: {
+    viewId?: PluginViewId;
+    sessionId?: string;
+  };
+}
+export interface PanelMessage {
+  jsonrpc: "2.0";
+  method: "panel.message";
+  params: {
+    streamId: string;
+    payload: JsonValue;
+  };
+}
+export interface PanelClose {
+  jsonrpc: "2.0";
+  method: "panel.close";
+  params: {
+    streamId: string;
+    reason: "closed" | "detached";
+  };
+}
+export interface KeepAlive {
+  jsonrpc: "2.0";
+  method: "keepAlive";
+  params: {
+    active: boolean;
+  };
 }
 export interface Log {
   jsonrpc: "2.0";
@@ -366,11 +497,56 @@ export interface PeerRequestResult {
   payload: JsonValue;
 }
 export interface ViewGetResult {
+  content: PluginViewContent;
+}
+export interface PluginListView {
+  type: "list";
   items: PluginViewItem[];
+  empty?: LocalizedText;
+  actions?: string[];
 }
 export interface PluginViewItem {
-  title: string;
-  detail?: string;
+  id: string;
+  title: LocalizedText;
+  detail?: LocalizedText;
+  icon?: PluginIcon;
+  tone?: "waiting" | "running" | "success" | "error";
+  link?: PluginLink;
+  actions?: string[];
+}
+export interface PluginSessionLink {
+  type: "session";
+  sessionId: string;
+}
+export interface PluginFileLink {
+  type: "file";
+  path: string;
+  line?: number;
+}
+export interface PluginDiffLink {
+  type: "diff";
+  path: string;
+}
+export interface PluginUrlLink {
+  type: "url";
+  url: string;
+}
+export interface PluginDetailView {
+  type: "detail";
+  text?: LocalizedText;
+  fields: PluginViewField[];
+  actions?: string[];
+}
+export interface PluginViewField {
+  label: LocalizedText;
+  value: LocalizedText;
+  link?: PluginLink;
+}
+export interface PluginFormView {
+  type: "form";
+  text?: LocalizedText;
+  actionId: string;
+  values?: PluginActionValues;
 }
 export interface PluginToolResult {
   type: "PluginToolResult";

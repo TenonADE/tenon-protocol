@@ -1,0 +1,65 @@
+// 面板网页和客户端之间的约定。桌面端用 iframe，手机端用 WebView，注入同一个 window.tenonPanel。
+import type { JsonValue, PluginContext, PluginLink } from "./generated/protocol.js";
+
+export type { JsonValue, PluginContext, PluginLink };
+
+export interface PanelEnvironment {
+  locale: "zh" | "en";
+  appearance: "light" | "dark";
+  /** 颜色、圆角和字体的 --tn-* 变量，键含前缀，值已算好。客户端也会把它们写到页面的 :root。 */
+  theme: Record<string, string>;
+}
+
+export interface PanelUpdate {
+  /** 标签标题，空字符串恢复成清单里的标题。 */
+  title?: string;
+  /** 标签上的短文字，空字符串清除。 */
+  badge?: string;
+  /** 为 true 时，用户关闭标签前先确认。 */
+  confirmClose?: boolean;
+  /** 重新打开时随 panel.open 送回，序列化后最多 PANEL_STATE_BYTES 字节。 */
+  state?: JsonValue;
+}
+
+export interface TenonPanel {
+  /** 插件进程接受 panel.open 后完成。 */
+  readonly ready: Promise<{ context: PluginContext; state?: JsonValue }>;
+  readonly environment: PanelEnvironment;
+  /** 发给插件进程的 panel.message。daemon 收下后完成，连接断开时失败。 */
+  send(payload: JsonValue): Promise<void>;
+  /** 收插件进程的 host.panelMessage。返回 Promise 时，处理完才继续接收，用来限制大量输出。只有一个监听者。 */
+  onMessage(listener: (payload: JsonValue) => void | Promise<void>): void;
+  /** 语言、深浅或主题变化。 */
+  onEnvironment(listener: (environment: PanelEnvironment) => void): void;
+  /** 用户点了交给本面板打开的文件、改动或网址。 */
+  onOpen(listener: (target: PluginLink) => void): void;
+  update(change: PanelUpdate): void;
+  /** 打开任务、文件、改动或网址。网址须由用户点击触发。 */
+  open(link: PluginLink): void;
+}
+
+export const PANEL_STATE_BYTES = 16 * 1024;
+
+/** 页面加载后用它向上级窗口送一个 MessagePort，之后都走这个端口。每次加载对应一次 panel.open。 */
+export const PANEL_PORT_MESSAGE = "tenon:panel-port";
+
+export type PanelToPage =
+  | { type: "environment"; environment: PanelEnvironment }
+  | { type: "opened"; context: PluginContext; state?: JsonValue }
+  | { type: "message"; payload: JsonValue }
+  | { type: "sent"; id: number; error?: string }
+  | { type: "target"; target: PluginLink };
+
+export type PanelFromPage =
+  | { type: "received" }
+  | { type: "send"; id: number; payload: JsonValue }
+  | { type: "update"; change: PanelUpdate }
+  | { type: "open"; link: PluginLink }
+  | { type: "shortcut"; key: string };
+
+declare global {
+  interface Window {
+    /** 只在面板网页里存在。 */
+    tenonPanel: TenonPanel;
+  }
+}

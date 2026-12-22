@@ -20,6 +20,8 @@
 
 客户端和 daemon 复用 `Hello.features` 与 `Welcome.features`，通过 `negotiatePeerFeatures` 对 `plugins` 求交集。仅双方显式开启时使用[插件协议](plugins.md)。此位独立于跨机委派与 Runtime 能力。插件清单独立校验，未知权限不能在预览时被过滤。
 
+`pluginPanels` 按连接取交集，且要求 `plugins`。协商后才能发送 `GetPluginAsset`、`OpenPluginPanel`、`PluginPanelMessage` 和 `ClosePluginPanel`。已配对的远端客户端可以使用。见[写一个面板插件](plugin-panels.md#给客户端实现者)。
+
 [远端 Run 和插件通道](plugins.md#远端-run)分别用 `remoteRun` 和 `pluginPeer`。客户端到 A 也用 `remoteRun` 识别远端目录、创建、交接和镜像委派。两项能力都不改变下列跨机委派的四项条件。
 
 ### v4 会话协作
@@ -110,6 +112,8 @@
 | DecideAgentApproval / DecideRemoteApproval / SubmitResult | Ok |
 | InspectPlugin / InstallPlugin / SetPluginEnabled / RemovePlugin | PluginPreview / PluginInfo / PluginInfo / Ok |
 | ListPlugins / GetPluginView / InvokePluginAction | PluginList / PluginView / PluginActionResult |
+| GetPluginAsset / OpenPluginPanel | PluginAsset / PluginPanelOpened |
+| PluginPanelMessage / ClosePluginPanel | Ok |
 | SetSessionPlugins / CallPluginTool | Session / PluginToolResult |
 | GetPeerIdentity / BindDelegationPeer | PeerIdentity / PeerBinding |
 | PairPeer / RegisterPeerTarget / SetPeerEnabled | PeerTarget |
@@ -133,7 +137,7 @@
 - `SnapshotRequired` 是占用一份 Credit 的 `StreamData`，随后结束旧流。其 `seq` 仅提示当前水位，不能据此推进已消费的 cursor。调用 `GetSnapshot`，应用完成后用快照的 `cursor` 重新订阅。若快照超过 1 MiB，按原 cursor 继续回放日志。提示发出后 `GetSnapshot` 返回 `FrameTooLarge` 时同样保留原 cursor。
 - 快照保存每个条目的当前值 `items`、实体 `entities` 和可选的最近用量，均截至同一 `cursor`。委派和交接随条目恢复。详见[回放与快照](events.md#回放与快照)。
 
-`ListPeers.subscribe` 和 `PeerUpdated.peer` 沿用 Runtime 目录的连接级订阅规则，按 peerId 替换。跨机流使用独立的 `PeerStreamData`，每帧同样消耗一份 Credit，复用 Unsubscribe 和 StreamEnd。流内水位见[跨机恢复](peers.md#补推与确认)。
+`ListPeers.subscribe` 和 `PeerUpdated.peer` 沿用 Runtime 目录的连接级订阅规则，按 peerId 替换。跨机流使用独立的 `PeerStreamData`，每帧同样消耗一份 Credit，复用 Unsubscribe 和 StreamEnd。面板流用 `PluginPanelData`，规则相同。流内水位见[跨机恢复](peers.md#补推与确认)。
 
 ## 委派
 

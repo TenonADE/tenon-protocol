@@ -13,11 +13,125 @@
       "type": "object",
       "additionalProperties": {"anyOf": [{"type": "string"}, {"type": "boolean"}]}
     },
+    "PluginLink": {
+      "title": "PluginLink",
+      "oneOf": [
+        {"$ref": "#/definitions/PluginSessionLink"},
+        {"$ref": "#/definitions/PluginFileLink"},
+        {"$ref": "#/definitions/PluginDiffLink"},
+        {"$ref": "#/definitions/PluginUrlLink"}
+      ]
+    },
+    "PluginSessionLink": {
+      "title": "PluginSessionLink",
+      "type": "object",
+      "properties": {
+        "type": {"const": "session"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "PluginFileLink": {
+      "title": "PluginFileLink",
+      "type": "object",
+      "properties": {
+        "type": {"const": "file"},
+        "path": {"type": "string", "minLength": 1},
+        "line": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      },
+      "required": ["type", "path"]
+    },
+    "PluginDiffLink": {
+      "title": "PluginDiffLink",
+      "type": "object",
+      "properties": {
+        "type": {"const": "diff"},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "path"]
+    },
+    "PluginUrlLink": {
+      "title": "PluginUrlLink",
+      "type": "object",
+      "properties": {
+        "type": {"const": "url"},
+        "url": {"type": "string", "pattern": "^https?://"}
+      },
+      "required": ["type", "url"]
+    },
     "PluginViewItem": {
       "title": "PluginViewItem",
       "type": "object",
-      "properties": {"title": {"type": "string", "minLength": 1}, "detail": {"type": "string", "minLength": 1}},
-      "required": ["title"]
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "detail": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "icon": {"$ref": "plugin-manifest.schema.json#/definitions/PluginIcon"},
+        "tone": {"type": "string", "enum": ["waiting", "running", "success", "error"]},
+        "link": {"$ref": "#/definitions/PluginLink"},
+        "actions": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["id", "title"]
+    },
+    "PluginViewField": {
+      "title": "PluginViewField",
+      "type": "object",
+      "properties": {"label": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"}, "value": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"}, "link": {"$ref": "#/definitions/PluginLink"}},
+      "required": ["label", "value"]
+    },
+    "PluginViewContent": {
+      "title": "PluginViewContent",
+      "oneOf": [
+        {"$ref": "#/definitions/PluginListView"},
+        {"$ref": "#/definitions/PluginDetailView"},
+        {"$ref": "#/definitions/PluginFormView"}
+      ]
+    },
+    "PluginListView": {
+      "title": "PluginListView",
+      "type": "object",
+      "properties": {
+        "type": {"const": "list"},
+        "items": {"type": "array", "items": {"$ref": "#/definitions/PluginViewItem"}},
+        "empty": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "actions": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["type", "items"]
+    },
+    "PluginDetailView": {
+      "title": "PluginDetailView",
+      "type": "object",
+      "properties": {
+        "type": {"const": "detail"},
+        "text": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "fields": {"type": "array", "items": {"$ref": "#/definitions/PluginViewField"}},
+        "actions": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["type", "fields"]
+    },
+    "PluginFormView": {
+      "title": "PluginFormView",
+      "type": "object",
+      "properties": {
+        "type": {"const": "form"},
+        "text": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "actionId": {"type": "string", "minLength": 1},
+        "values": {"$ref": "#/definitions/PluginActionValues"}
+      },
+      "required": ["type", "actionId"]
+    },
+    "PluginContext": {
+      "title": "PluginContext",
+      "description": "由宿主根据任务或项目填写。cwd 是任务实际使用的目录，委派任务可能是独立 worktree。",
+      "type": "object",
+      "properties": {
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "projectRoot": {"type": "string", "minLength": 1},
+        "cwd": {"type": "string", "minLength": 1},
+        "locale": {"type": "string", "enum": ["zh", "en"]}
+      },
+      "required": []
     },
     "SessionPlugin": {
       "title": "SessionPlugin",
@@ -78,9 +192,56 @@
       "properties": {
         "type": {"const": "GetPluginView"},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
         "subscribe": {"type": "boolean"}
       },
-      "required": ["type", "pluginId"]
+      "required": ["type", "pluginId", "viewId"]
+    },
+    "GetPluginAsset": {
+      "title": "GetPluginAsset",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetPluginAsset"},
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "path": {"type": "string", "minLength": 1},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "pluginId", "path"]
+    },
+    "OpenPluginPanel": {
+      "title": "OpenPluginPanel",
+      "type": "object",
+      "properties": {
+        "type": {"const": "OpenPluginPanel"},
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "locale": {"type": "string", "enum": ["zh", "en"]},
+        "state": {"$ref": "items.schema.json#/definitions/JsonValue"}
+      },
+      "required": ["type", "pluginId", "viewId"]
+    },
+    "PluginPanelMessage": {
+      "title": "PluginPanelMessage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PluginPanelMessage"},
+        "streamId": {"type": "string", "minLength": 1},
+        "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+      },
+      "required": ["type", "streamId", "payload"]
+    },
+    "ClosePluginPanel": {
+      "title": "ClosePluginPanel",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ClosePluginPanel"},
+        "streamId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "streamId"]
     },
     "InvokePluginAction": {
       "title": "InvokePluginAction",
@@ -89,6 +250,10 @@
         "type": {"const": "InvokePluginAction"},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "actionId": {"type": "string", "minLength": 1},
+        "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+        "itemId": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
         "values": {"$ref": "#/definitions/PluginActionValues"}
       },
       "required": ["type", "pluginId", "actionId", "values"]
@@ -134,7 +299,8 @@
         "manifest": {"$ref": "plugin-manifest.schema.json"},
         "enabled": {"type": "boolean"},
         "peer": {"type": "boolean"},
-        "status": {"type": "string", "enum": ["disabled", "starting", "running", "failed"]},
+        "status": {"type": "string", "enum": ["disabled", "idle", "starting", "running", "failed"]},
+        "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "error": {"type": "string", "minLength": 1}
       },
       "required": ["type", "manifest", "enabled", "peer", "status"]
@@ -164,18 +330,54 @@
       "properties": {
         "type": {"const": "PluginView"},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
-        "items": {"type": "array", "items": {"$ref": "#/definitions/PluginViewItem"}}
+        "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+        "content": {"$ref": "#/definitions/PluginViewContent"}
       },
-      "required": ["type", "pluginId", "items"]
+      "required": ["type", "pluginId", "viewId", "content"]
+    },
+    "PluginAsset": {
+      "title": "PluginAsset",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PluginAsset"},
+        "path": {"type": "string", "minLength": 1},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "size": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "data": {"type": "string", "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "path", "offset", "size", "data"]
+    },
+    "PluginPanelOpened": {
+      "title": "PluginPanelOpened",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PluginPanelOpened"},
+        "streamId": {"type": "string", "minLength": 1},
+        "context": {"$ref": "#/definitions/PluginContext"}
+      },
+      "required": ["type", "streamId", "context"]
+    },
+    "PluginPanelData": {
+      "title": "PluginPanelData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PluginPanelData"},
+        "streamId": {"type": "string", "minLength": 1},
+        "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
+      },
+      "required": ["type", "streamId", "payload"]
     },
     "PluginViewChanged": {
       "title": "PluginViewChanged",
       "type": "object",
       "properties": {
         "type": {"const": "PluginViewChanged"},
-        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "viewId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginViewId"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1}
       },
-      "required": ["type", "pluginId"]
+      "required": ["type", "pluginId", "viewId"]
     },
     "PluginActionResult": {
       "title": "PluginActionResult",

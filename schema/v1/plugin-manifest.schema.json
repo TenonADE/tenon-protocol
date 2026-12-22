@@ -45,6 +45,7 @@
           },
           "additionalProperties": false
         },
+        "commands": {"type": "array", "items": {"$ref": "#/definitions/PluginCommand"}},
         "actions": {"type": "array", "items": {"$ref": "#/definitions/PluginAction"}},
         "view": {
           "type": "object",
@@ -69,6 +70,18 @@
         }
       },
       "required": ["name", "description", "inputSchema"],
+      "additionalProperties": false
+    },
+    "PluginCommand": {
+      "title": "PluginCommand",
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+        "description": {"type": "string", "minLength": 1},
+        "argumentHint": {"type": "string", "minLength": 1},
+        "prompt": {"type": "string", "minLength": 1}
+      },
+      "required": ["name", "description", "prompt"],
       "additionalProperties": false
     },
     "PluginAction": {

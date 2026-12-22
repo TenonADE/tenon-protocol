@@ -15,6 +15,8 @@ export const commandResultTypes = {
   ListProjects: "ListProjectsResult",
   ListDirectory: "ListDirectoryResult",
   AddProject: "Project",
+  RemoveProject: "ProjectRemoved",
+  SearchFiles: "FileMatches",
   ListRuntimes: "ListRuntimesResult",
   RefreshRuntime: "Runtime",
   RefreshQuota: "Runtime",
@@ -54,6 +56,7 @@ export const commandResultTypes = {
   GetAssistSettings: "AssistSettings",
   SetAssistSettings: "AssistSettings",
   SuggestInput: "InputSuggestion",
+  ListCommands: "CommandList",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -109,6 +112,9 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     inputSuggestions: local?.inputSuggestions === true && remote?.inputSuggestions === true,
     builtinPlugins: local?.builtinPlugins === true && remote?.builtinPlugins === true,
     resultSubmission: local?.resultSubmission === true && remote?.resultSubmission === true,
+    inputCommands: local?.inputCommands === true && remote?.inputCommands === true,
+    fileSearch: local?.fileSearch === true && remote?.fileSearch === true,
+    projectRemoval: local?.projectRemoval === true && remote?.projectRemoval === true,
   };
 }
 

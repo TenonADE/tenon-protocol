@@ -11,6 +11,8 @@
     {"$ref": "#/definitions/ListProjects"},
     {"$ref": "#/definitions/ListDirectory"},
     {"$ref": "#/definitions/AddProject"},
+    {"$ref": "#/definitions/RemoveProject"},
+    {"$ref": "#/definitions/SearchFiles"},
     {"$ref": "#/definitions/ListRuntimes"},
     {"$ref": "#/definitions/RefreshRuntime"},
     {"$ref": "#/definitions/RefreshQuota"},
@@ -50,6 +52,7 @@
     {"$ref": "#/definitions/GetAssistSettings"},
     {"$ref": "#/definitions/SetAssistSettings"},
     {"$ref": "#/definitions/SuggestInput"},
+    {"$ref": "#/definitions/ListCommands"},
     {"$ref": "#/definitions/GetSessionInjections"},
     {"$ref": "peers.schema.json#/definitions/GetPeerIdentity"},
     {"$ref": "peers.schema.json#/definitions/PairPeer"},
@@ -149,6 +152,50 @@
         "path": {"type": "string", "minLength": 1}
       },
       "required": ["type", "path"]
+    },
+    "RemoveProject": {
+      "title": "RemoveProject",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoveProject"},
+        "projectId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "projectId"]
+    },
+    "ProjectRemoved": {
+      "title": "ProjectRemoved",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ProjectRemoved"},
+        "superAgentIds": {
+          "type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true,
+          "description": "负责范围因此缩小的 Super Agent 会话。"
+        }
+      },
+      "required": ["type", "superAgentIds"]
+    },
+    "SearchFiles": {
+      "title": "SearchFiles",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SearchFiles"},
+        "projectId": {"type": "string", "minLength": 1},
+        "query": {"type": "string"},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100}
+      },
+      "required": ["type", "projectId", "query", "limit"]
+    },
+    "FileMatches": {
+      "title": "FileMatches",
+      "type": "object",
+      "properties": {
+        "type": {"const": "FileMatches"},
+        "paths": {
+          "type": "array", "items": {"type": "string", "minLength": 1},
+          "description": "相对项目目录的文件路径，最相关的在前。"
+        }
+      },
+      "required": ["type", "paths"]
     },
     "ListRuntimes": {
       "title": "ListRuntimes",
@@ -590,6 +637,40 @@
       },
       "required": ["type"]
     },
+    "ListCommands": {
+      "title": "ListCommands",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListCommands"},
+        "projectId": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type"]
+    },
+    "CommandList": {
+      "title": "CommandList",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CommandList"},
+        "commands": {"type": "array", "items": {"$ref": "#/definitions/InputCommand"}},
+        "incomplete": {"type": "boolean", "description": "Runtime 自己的命令暂时没有列出。"}
+      },
+      "required": ["type", "commands"]
+    },
+    "InputCommand": {
+      "title": "InputCommand",
+      "type": "object",
+      "properties": {
+        "source": {"type": "string", "enum": ["tenon", "plugin", "runtime", "skill"]},
+        "name": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1, "description": "选中后填在消息开头的文字。tenon 命令由客户端执行，省略此项。"},
+        "description": {"type": "string", "minLength": 1},
+        "argumentHint": {"type": "string", "minLength": 1},
+        "pluginId": {"type": "string", "minLength": 1}
+      },
+      "required": ["source", "name"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -668,6 +749,9 @@
         {"$ref": "#/definitions/AgentApproval"},
         {"$ref": "#/definitions/AssistSettings"},
         {"$ref": "#/definitions/InputSuggestion"},
+        {"$ref": "#/definitions/CommandList"},
+        {"$ref": "#/definitions/FileMatches"},
+        {"$ref": "#/definitions/ProjectRemoved"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},

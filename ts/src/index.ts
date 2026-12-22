@@ -1,6 +1,7 @@
 export type * from "./generated/protocol.js";
 export { decodeCommand, decodeEntity, decodeEvent, decodeItem, decodeMessage } from "./decode.js";
 export { canRespondToItem, sessionConfigError, unattendedDecision } from "./validation.js";
+export { tenonCommands } from "./commands.js";
 export { applyItemDelta } from "./items.js";
 export {
   canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, delegationToolsEnabled,

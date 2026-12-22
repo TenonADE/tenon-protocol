@@ -34,7 +34,10 @@
         "assistSettings": {"type": "boolean"},
         "inputSuggestions": {"type": "boolean"},
         "builtinPlugins": {"type": "boolean"},
-        "resultSubmission": {"type": "boolean"}
+        "resultSubmission": {"type": "boolean"},
+        "inputCommands": {"type": "boolean"},
+        "fileSearch": {"type": "boolean"},
+        "projectRemoval": {"type": "boolean"}
       },
       "required": []
     },

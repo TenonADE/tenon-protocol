@@ -171,7 +171,8 @@
       "properties": {
         "type": {"const": "CommandError"},
         "code": {"type": "string", "minLength": 1},
-        "message": {"type": "string", "minLength": 1}
+        "message": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1, "description": "造成这次拒绝的会话。"}
       },
       "required": ["type", "code", "message"]
     }

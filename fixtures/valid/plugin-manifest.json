@@ -39,6 +39,14 @@
         }
       ]
     },
+    "commands": [
+      {
+        "name": "review",
+        "description": "Review the current changes.",
+        "argumentHint": "[focus]",
+        "prompt": "Review the uncommitted changes in this project and list concrete problems."
+      }
+    ],
     "actions": [
       {
         "id": "echo",

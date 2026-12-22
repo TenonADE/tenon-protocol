@@ -1,12 +1,15 @@
 import { expect, it } from "vitest";
 import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
+import { decodePluginManifest } from "../src/plugin-manifest.js";
+import manifest from "../../fixtures/valid/plugin-manifest.json" with { type: "json" };
 import { exchange } from "./fixtures.js";
 
 it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能代用户调用", () => {
   const frames = exchange("desktop");
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
-  const features = { lanControl: true, projectDirectories: true, assistSettings: true, inputSuggestions: true, builtinPlugins: true };
+  const features = { lanControl: true, projectDirectories: true, assistSettings: true, inputSuggestions: true,
+    inputCommands: true, fileSearch: true, projectRemoval: true, builtinPlugins: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
   for (const key of Object.keys(features)) {
     expect(negotiatePeerFeatures(features, { ...features, [key]: false })).toMatchObject({ [key]: false });
@@ -52,6 +55,20 @@ it("命名和建议独立修改，旧响应可读，建议必须对应会话和�
   expect(decodeMessage(legacy)).toEqual(legacy);
   for (const text of ["", "one\ntwo", "a".repeat(201)]) {
     expect(() => decodeMessage(response({ type: "InputSuggestion", text }))).toThrow();
+  }
+});
+
+it("未知来源的命令单独跳过，文件查找须给出数量，插件命令须有正文", () => {
+  const known = { source: "skill", name: "release", text: "$release" };
+  const list = (commands: object[]) => ({ type: "Response", requestId: "r", result: { type: "CommandList", commands } });
+  expect(decodeMessage(list([{ source: "future", name: "x" }, known]))).toEqual(list([known]));
+  expect(() => decodeMessage(list([{ source: "skill", name: "" }]))).toThrow();
+  for (const limit of [undefined, 0, 101]) {
+    expect(() => decodeCommand({ type: "SearchFiles", projectId: "p", query: "", limit })).toThrow();
+  }
+  const { commands: [command], ...contributes } = manifest.contributes;
+  for (const wrong of [{ ...command, prompt: "" }, { ...command, name: "a b" }, { ...command, name: "a/b" }]) {
+    expect(() => decodePluginManifest({ ...manifest, contributes: { ...contributes, commands: [wrong] } })).toThrow();
   }
 });
 

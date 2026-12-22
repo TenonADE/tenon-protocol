@@ -10,6 +10,7 @@
 4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId }` 提示重新读取该插件的列表。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
 5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定必须提供 `pluginId`，同一 ID 只出现一次。协调角色还可指定 `projectIds`。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
 6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
+7. `contributes.commands` 声明用户命令 `{ name, description, argumentHint?, prompt }`，插件启用后对所有会话可用，无需绑定。用户在输入框选择后，正文 `prompt` 只进入那一轮的消息，不常驻注入，也不写入 harness 的配置。正文用英文。见[输入框命令](v4.md#13-输入框命令和文件查找)。
 
 见[插件管理样例](../fixtures/events/exchanges/plugins.ndjson)、[门面调用](../fixtures/events/exchanges/plugin-tool.ndjson)和[完整清单](../fixtures/valid/plugin-manifest.json)。
 

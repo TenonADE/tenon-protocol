@@ -26,6 +26,8 @@ export type Command =
   | ListProjects
   | ListDirectory
   | AddProject
+  | RemoveProject
+  | SearchFiles
   | ListRuntimes
   | RefreshRuntime
   | RefreshQuota
@@ -65,6 +67,7 @@ export type Command =
   | GetAssistSettings
   | SetAssistSettings
   | SuggestInput
+  | ListCommands
   | GetSessionInjections
   | GetPeerIdentity
   | PairPeer
@@ -150,6 +153,9 @@ export type CommandResult =
   | AgentApproval
   | AssistSettings
   | InputSuggestion
+  | CommandList
+  | FileMatches
+  | ProjectRemoved
   | Ok
   | Session
   | Turn
@@ -371,6 +377,9 @@ export interface PeerFeatures {
   inputSuggestions?: boolean;
   builtinPlugins?: boolean;
   resultSubmission?: boolean;
+  inputCommands?: boolean;
+  fileSearch?: boolean;
+  projectRemoval?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -423,6 +432,16 @@ export interface ListDirectory {
 export interface AddProject {
   type: "AddProject";
   path: string;
+}
+export interface RemoveProject {
+  type: "RemoveProject";
+  projectId: string;
+}
+export interface SearchFiles {
+  type: "SearchFiles";
+  projectId: string;
+  query: string;
+  limit: number;
 }
 export interface ListRuntimes {
   type: "ListRuntimes";
@@ -708,6 +727,12 @@ export interface SuggestInput {
   type: "SuggestInput";
   sessionId: string;
   turnId: string;
+}
+export interface ListCommands {
+  type: "ListCommands";
+  projectId?: string;
+  sessionId?: string;
+  runtimeId?: string;
 }
 export interface GetSessionInjections {
   type: "GetSessionInjections";
@@ -1582,6 +1607,39 @@ export interface InputSuggestion {
   type: "InputSuggestion";
   text?: string;
 }
+export interface CommandList {
+  type: "CommandList";
+  commands: InputCommand[];
+  /**
+   * Runtime 自己的命令暂时没有列出。
+   */
+  incomplete?: boolean;
+}
+export interface InputCommand {
+  source: "tenon" | "plugin" | "runtime" | "skill";
+  name: string;
+  /**
+   * 选中后填在消息开头的文字。tenon 命令由客户端执行，省略此项。
+   */
+  text?: string;
+  description?: string;
+  argumentHint?: string;
+  pluginId?: string;
+}
+export interface FileMatches {
+  type: "FileMatches";
+  /**
+   * 相对项目目录的文件路径，最相关的在前。
+   */
+  paths: string[];
+}
+export interface ProjectRemoved {
+  type: "ProjectRemoved";
+  /**
+   * 负责范围因此缩小的 Super Agent 会话。
+   */
+  superAgentIds: string[];
+}
 export interface Ok {
   type: "Ok";
 }
@@ -1707,10 +1765,17 @@ export interface PluginContributions {
     instructions?: string;
     tools?: PluginTool[];
   };
+  commands?: PluginCommand[];
   actions?: PluginAction[];
   view?: {
     title: string;
   };
+}
+export interface PluginCommand {
+  name: string;
+  description: string;
+  argumentHint?: string;
+  prompt: string;
 }
 export interface PluginAction {
   id: string;
@@ -1764,6 +1829,10 @@ export interface CommandError {
   type: "CommandError";
   code: string;
   message: string;
+  /**
+   * 造成这次拒绝的会话。
+   */
+  sessionId?: string;
 }
 export interface Cancel {
   type: "Cancel";

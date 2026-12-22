@@ -25,6 +25,7 @@ export interface PluginContributions {
     instructions?: string;
     tools?: PluginTool[];
   };
+  commands?: PluginCommand[];
   actions?: PluginAction[];
   view?: {
     title: string;
@@ -37,6 +38,12 @@ export interface PluginTool {
     type: "object";
     [k: string]: unknown;
   };
+}
+export interface PluginCommand {
+  name: string;
+  description: string;
+  argumentHint?: string;
+  prompt: string;
 }
 export interface PluginAction {
   id: string;

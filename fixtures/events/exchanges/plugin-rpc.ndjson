@@ -11,7 +11,7 @@
 {"jsonrpc":"2.0","id":4,"result":{"payload":[]}}
 {"jsonrpc":"2.0","id":5,"method":"workspace.resolve","params":{"sourcePeerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","workspaceKey":"src"}}
 {"jsonrpc":"2.0","id":5,"result":{"cwd":"/data/probe/src"}}
-{"jsonrpc":"2.0","id":"wake","method":"host.sendMessage","params":{"sessionId":"root","text":"Check the task ledger for updates."}}
+{"jsonrpc":"2.0","id":"wake","method":"host.sendMessage","params":{"sessionId":"root","text":"Check the task ledger for updates.","unknownDelegationId":"d1"}}
 {"jsonrpc":"2.0","id":"wake","result":null}
 {"jsonrpc":"2.0","id":7,"method":"turn.starting","params":{"sessionId":"root","turnId":"wake"}}
 {"jsonrpc":"2.0","id":7,"result":null}

@@ -31,6 +31,7 @@
     {"$ref": "#/definitions/CancelSession"},
     {"$ref": "#/definitions/DecideApproval"},
     {"$ref": "#/definitions/DecideAgentApproval"},
+    {"$ref": "#/definitions/SubmitResult"},
     {"$ref": "#/definitions/AnswerQuestion"},
     {"$ref": "#/definitions/Handoff"},
     {"$ref": "#/definitions/ReadHistory"},
@@ -356,6 +357,23 @@
       "required": ["type", "approvalId", "decision"],
       "if": {"properties": {"decision": {"const": "allowOnce"}}},
       "then": {"required": ["reason"]}
+    },
+    "SubmitResult": {
+      "title": "SubmitResult",
+      "description": "仅限 MCP。为当前活跃轮次提交结果，同一轮以最后一次为准。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SubmitResult"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "outcome": {"$ref": "items.schema.json#/definitions/ResultOutcome"},
+        "summary": {"type": "string", "pattern": "\\S", "maxLength": 1200},
+        "openIssues": {
+          "type": "array", "maxItems": 5,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 200}
+        },
+        "decision": {"type": "string", "pattern": "\\S", "maxLength": 300}
+      },
+      "required": ["type", "sessionId", "outcome", "summary"]
     },
     "AnswerQuestion": {
       "title": "AnswerQuestion",

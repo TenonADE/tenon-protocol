@@ -266,7 +266,8 @@
         "sessionId": {"type": "string", "minLength": 1},
         "delegationId": {"type": "string", "minLength": 1},
         "deviceId": {"type": "string", "minLength": 1},
-        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"}
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "submitResult": {"type": "boolean"}
       },
       "required": ["sessionId", "delegationId"]
     },

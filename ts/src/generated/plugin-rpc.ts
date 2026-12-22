@@ -126,6 +126,7 @@ export type SubagentItem = {
   result?: string;
 };
 export type DelegationNotification = "after_turn" | "steer" | "none";
+export type ResultOutcome = "done" | "partial" | "blocked";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ApprovalItem = {
   type: "approval";
@@ -301,7 +302,7 @@ export interface GetDelegationTree {
   sessionId: string;
 }
 /**
- * 宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。
+ * 宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。unknownDelegationId 指明在提醒哪条状态不明的直属委派，同一 revision 只送一次，送达前状态已恢复则作废。
  */
 export interface HostSendMessage {
   jsonrpc: "2.0";
@@ -310,6 +311,7 @@ export interface HostSendMessage {
   params: {
     sessionId: string;
     text: string;
+    unknownDelegationId?: string;
   };
 }
 export interface HostPeerRequest {
@@ -510,6 +512,7 @@ export interface DelegatedFrom {
   delegationId: string;
   deviceId?: string;
   peerId?: PeerId;
+  submitResult?: boolean;
 }
 export interface ForkedFrom {
   sessionId: string;
@@ -731,9 +734,29 @@ export interface DelegationReceipt {
   status: EndStatus;
   text: string;
   partial?: true;
+  summary?: ResultSummary;
   permissionMode?: DelegationPermissionMode;
   deliveredToTurnId?: string;
   reason?: string;
+}
+/**
+ * submitted 为 false 时 text 截自最后回复，其余字段省略。
+ */
+export interface ResultSummary {
+  submitted: boolean;
+  outcome?: ResultOutcome;
+  text: string;
+  /**
+   * @maxItems 5
+   */
+  openIssues?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
+  decision?: string;
 }
 export interface AttentionRef {
   deviceId: string;

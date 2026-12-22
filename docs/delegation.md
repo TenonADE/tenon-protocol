@@ -72,6 +72,22 @@ A 在准备工作区之前检查创建授权，已批准的上限记在子会话
 | `steer` | 插入正在执行的轮次，按原生送达凭据确认。发起方 Runtime 不支持 `steer` 时明确报错 | 直接唤醒 |
 | `none` | 仅更新状态和 revision，条目禁止带 `receipt`，不唤醒 | 同左 |
 
+### 结果摘要
+
+绑定协调插件的根会话直接派出的子会话，`delegatedFrom.submitResult` 为 true（`notification: "none"` 除外）。这类回执只用摘要唤醒上级。
+
+1. 子会话获得 `submit_result` 工具和一句英文说明。门面将它映射为 `SubmitResult { sessionId, outcome, summary, openIssues?, decision? }`，只能为自己的活跃轮次提交，成功回 `Ok`。`outcome` 为 `done / partial / blocked`，`summary` 最多 1200 个 Unicode 码点，`openIssues` 最多 5 条、每条 200，`decision` 最多 300。同一轮以最后一次为准。
+2. `DelegationReceipt.summary` 是可选的 `ResultSummary`。已提交时 `submitted: true`，`text` 为摘要，其余字段原样保留。没有提交时 `submitted: false`，`text` 截自最后回复。`receipt.text` 始终保留全文。
+3. 一轮正常结束却没有提交时，在同一子会话追加一次提醒轮，用 `<tenon-event kind="result">` 包装，不生成用户消息。`TurnEnded` 与提醒轮的 `TurnStarted` 原子写入，委派保持 `running`。提醒轮结束后才交一份回执，`turnId`、`status`、`text` 仍取原来那一轮，摘要取补交的内容。仍未提交就截取。
+4. 以下轮次不提醒，直接截取：由用户直接发起、取消、出错，或还有未结束的子任务、下级委派、待送达的消息。每一版 revision 都按此规则处理。
+5. 通知只含委派 ID、revision、状态、摘要和回读方法，不含全文。Runtime 不支持会话级 MCP 时不提醒，直接截取。
+
+跨机时 A 在 `AcceptRemoteDelegation.submitResult` 传递标记，由 B 提醒和汇总。B 版本旧就会忽略此字段，A 收齐回执后自行截取。普通会话之间的委派不带摘要，通知仍含全文。见[结果摘要交互](../fixtures/events/exchanges/result-submission.ndjson)。
+
+### 重启补发
+
+待送达的回执与插件消息都持久保存。重启后按会话补发，绑定的插件启动完成或失败后再投递。已交给原生端但未确认的插话不重发。带摘要的子任务因 daemon 退出而中断时，也会在重启后通知上级。
+
 ### 大回执
 
 若整帧超过 [1 MiB](connection.md#受保护的帧)，先用 `ItemUpdated` 写回执元数据、`partial: true` 和 `text` 前缀（可空）。紧接着用同一条目的 `ItemDelta`、`field: "result"` 追加正文。末段带与 `receipt.status` 相同的 `endStatus`，`applyItemDelta` 会去掉 `partial`，保留委派状态。此处结束的是这一版回执的传输，即使工作已完成也能收齐正文。未收齐前不交付半份回执。后续整条更新同样按编码后的帧大小分段。通知输入过长时可用委派键和 revision 引用原文，卡片中必须保留全文。
@@ -159,7 +175,8 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 | `list_projects` | `ListProjects` | 协调会话仅列已授权的项目 ID 和名称 |
 | `list_sessions` | `ListSessions` | 按授权项目及自身委派链筛选，保留上游链接 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮明确引用的会话 |
-| `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 默认只返回主线及子任务卡片，不递归展开子会话。显式指定子会话时重新授权 |
+| `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从本会话的卡片读最新回执全文，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。显式指定子会话时重新授权 |
+| `submit_result` | `SubmitResult` | 仅注入[总管直接派出的子会话](#结果摘要)，独立于委派工具开关 |
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |

@@ -35,6 +35,7 @@ export const commandResultTypes = {
   CancelSession: "Ok",
   DecideApproval: "Ok",
   DecideAgentApproval: "Ok",
+  SubmitResult: "Ok",
   AnswerQuestion: "Ok",
   Handoff: "Ok",
   ReadHistory: "HistoryPage",
@@ -107,6 +108,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     assistSettings: local?.assistSettings === true && remote?.assistSettings === true,
     inputSuggestions: local?.inputSuggestions === true && remote?.inputSuggestions === true,
     builtinPlugins: local?.builtinPlugins === true && remote?.builtinPlugins === true,
+    resultSubmission: local?.resultSubmission === true && remote?.resultSubmission === true,
   };
 }
 

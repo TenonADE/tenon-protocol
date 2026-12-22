@@ -48,7 +48,7 @@
 - 发起请求时写 `ItemAdded`，含唯一条目 ID、`pluginId`、`phase` 和 `status: "running"`。按插件进程和 `progress.params.id` 匹配在途 RPC，每次用同一 ID 的 `ItemUpdated` 把 `message` 替换为最新文字，不拼接、不新增条目。
 - 完成、失败或取消时整条更新为 `completed`、`failed` 或 `cancelled`，保留最新文字。没有进度则省略 `message`。忽略已结束请求的迟到通知。见[镜像会话日志](../fixtures/events/remote-mirror.ndjson)。
 - `contributes.coordinator: true` 声明协调角色，供内核为绑定会话选择 [agent 审批](delegation.md#agent-审批)的 `superAgent` 开关。插件没有审批权限。`session.bound` 仅传 `sessionId` 和 `projectRoot`。
-- `host.sendMessage` 只传 `{ sessionId, text }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。唤醒模板用英文，投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。
+- `host.sendMessage` 传 `{ sessionId, text, unknownDelegationId? }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。唤醒模板用英文，投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。消息持久保存，重启后补发。`unknownDelegationId` 表示在提醒该会话直属的一条 `unknown` 委派，同一 revision 只送一次，送达前状态已恢复则作废。
 
 见[双向 RPC](../fixtures/events/exchanges/plugin-rpc.ndjson)和[唤醒轮次](../fixtures/events/plugin-wake.ndjson)。
 

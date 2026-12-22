@@ -1,6 +1,6 @@
 import type {
-  CommandError, Delegate, Delegation, DelegationState, DelegationTree, ItemStatus, RemoteDelegationKey,
-  RemoteDelegationSubtree, Runtime, Session, SessionRef,
+  CommandError, Delegate, Delegation, DelegationReceipt, DelegationState, DelegationTree, ItemStatus, RemoteDelegationKey,
+  RemoteDelegationSubtree, ResultSummary, Runtime, Session, SessionRef,
 } from "./generated/protocol.js";
 import { checkBase } from "./peers.js";
 
@@ -29,6 +29,18 @@ export function delegationItemStatus(state: DelegationState): ItemStatus {
     case "running": case "reported": return "running";
     default: return state;
   }
+}
+
+// 长度按 Unicode 码点计，与 Schema 的 maxLength 一致。
+export function clipText(text: string, limit: number): string {
+  // 先按码元粗截，不为超长回复展开整个数组。
+  const points = [...text.slice(0, limit * 2 + 2)];
+  return points.length > limit ? points.slice(0, limit - 1).join("") + "…" : text;
+}
+
+// 没有提交结果，或对端版本旧而没带摘要时，截取最后回复。
+export function receiptSummary({ summary, text }: Pick<DelegationReceipt, "summary" | "text">): ResultSummary {
+  return summary ?? { submitted: false, text: clipText(text, 1200) };
 }
 
 // 仅创建受托会话时应用默认值。随后用 sessionConfigError 核对目标 Runtime。

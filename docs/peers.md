@@ -22,13 +22,13 @@
 
 打开原生会话后、发送首轮前复核，续聊、交接、再委派、审批、配置更改、Run 重开及降权时继续复核。停止新的越权操作，已越权的运行尝试停止，结果不明保留 unknown。权限档位不保证操作系统隔离。
 
-A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实机器及项目授权，拒绝超过任一上限的请求。A 的“允许本会话”不会改变 B 的机器或项目授权。
+A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实机器及项目授权，拒绝超过任一上限的请求。`submitResult: true` 要求 B 按[结果摘要](delegation.md#结果摘要)处理子会话。A 的“允许本会话”不会改变 B 的机器或项目授权。
 
 ## 目标和基线
 
 - 多项目 Super Agent 在 `ListDelegationTargets` 和 `Delegate` 中用 `sourceProjectId` 选择 A 上负责的项目。仓库匹配与默认 HEAD 均取自该项目。省略时沿用会话的工作目录。Super Agent 经 MCP 查询时，`DelegationTargets.peers` 列出每台已登记电脑的连接状态，包括离线的电脑。目标离线时派发直接返回 `TargetOffline`，不排队，也不改派其他电脑。
 
-- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)，不开放远端 read_session、send_message 或历史回读。
+- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)，不开放远端会话的 read_session、send_message 或历史回读。
 - B 只匹配有权访问的已登记项目。`repositoryKey` 用规范化 Git 主机、非默认端口和仓库路径，兼容 SSH、SCP、HTTPS，去凭据、查询、片段和末尾 .git，排除本地路径。多候选提示从授权目录选择。显式 `projectId` 始终指 B 的项目，无可识别来源或 scratch 须明确选择。
 - `Delegate.base` 省略时 A 固定当前 HEAD 的完整提交 ID，交给 B 的 `ResolveDelegationTarget`。Branch.value 为合法短分支名，Commit.value 为完整小写十六进制对象 ID。拒绝表达式、路径和选项，B 再用 Git 校验。不带基线时可用 `ResolvedTarget.targets` 枚举授权范围内的 Runtime 和项目。带基线时预检须返回唯一目标和 `base.resolvedCommit`，Commit 本身已是固定 ID 时可省略后者。正式受理按固定提交复核，分支移动不改变它。
 - `Delegate`、`ResolveDelegationTarget`、`AcceptRemoteDelegation` 的 `fetch?` 缺省为 false，解码不补字段。A 逐跳传递用户选择。B 禁止隐式网络拉取。缺对象且显式 true 时只从该项目自己已配置的 remote 拉取指定分支或提交，只进对象库，不接受请求指定的地址，不更新引用、索引或原工作目录。不拉取时缺提交报 RemoteCommitMissing，拉取失败报 RemoteFetchFailed。

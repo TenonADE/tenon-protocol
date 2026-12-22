@@ -46,6 +46,7 @@ export type Command =
   | CancelSession
   | DecideApproval
   | DecideAgentApproval
+  | SubmitResult
   | AnswerQuestion
   | Handoff
   | ReadHistory
@@ -107,6 +108,7 @@ export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" 
 export type SessionReferences = [string, ...string[]];
 export type AttachmentId = string;
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type DelegationBase = Branch | Commit;
@@ -368,6 +370,7 @@ export interface PeerFeatures {
   assistSettings?: boolean;
   inputSuggestions?: boolean;
   builtinPlugins?: boolean;
+  resultSubmission?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -568,6 +571,26 @@ export interface DecideAgentApproval {
   decision: "allowOnce" | "escalate";
   reason?: string;
 }
+/**
+ * 仅限 MCP。为当前活跃轮次提交结果，同一轮以最后一次为准。
+ */
+export interface SubmitResult {
+  type: "SubmitResult";
+  sessionId: string;
+  outcome: ResultOutcome;
+  summary: string;
+  /**
+   * @maxItems 5
+   */
+  openIssues?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
+  decision?: string;
+}
 export interface AnswerQuestion {
   type: "AnswerQuestion";
   sessionId: string;
@@ -767,6 +790,7 @@ export interface AcceptRemoteDelegation {
   config?: SessionConfig;
   notification: DelegationNotification;
   canDelegate: boolean;
+  submitResult?: boolean;
   parentContext: ParentContext;
 }
 export interface RemoteDelegationKey {
@@ -1152,6 +1176,7 @@ export interface DelegatedFrom {
   delegationId: string;
   deviceId?: string;
   peerId?: PeerId;
+  submitResult?: boolean;
 }
 export interface ForkedFrom {
   sessionId: string;
@@ -1335,9 +1360,29 @@ export interface DelegationReceipt {
   status: EndStatus;
   text: string;
   partial?: true;
+  summary?: ResultSummary;
   permissionMode?: DelegationPermissionMode;
   deliveredToTurnId?: string;
   reason?: string;
+}
+/**
+ * submitted 为 false 时 text 截自最后回复，其余字段省略。
+ */
+export interface ResultSummary {
+  submitted: boolean;
+  outcome?: ResultOutcome;
+  text: string;
+  /**
+   * @maxItems 5
+   */
+  openIssues?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
+  decision?: string;
 }
 export interface AttentionRef {
   deviceId: string;

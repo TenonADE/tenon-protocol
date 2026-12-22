@@ -47,6 +47,10 @@
 
 这些能力均不向 MCP 或 daemon 间的连接开放。
 
+### v4 结果提交
+
+`resultSubmission` 按 MCP 门面到 daemon 的连接取交集，确认后才列出 `submit_result` 和发送 `SubmitResult`。用户客户端和 daemon 间的连接不能发送此命令。`DelegationReceipt.summary`、`delegatedFrom.submitResult` 和 `AcceptRemoteDelegation.submitResult` 是可忽略的可选字段，无需协商。规则见[结果摘要](delegation.md#结果摘要)。
+
 ### v4 agent 审批
 
 `agentApproval` 按连接取交集，独立于插件和跨机委派。客户端、CLI 和 MCP 门面用它确认 daemon 支持[设置和作答](delegation.md#agent-审批)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
@@ -99,7 +103,7 @@
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
 | GetAgentApproval / SetAgentApproval | AgentApproval |
-| DecideAgentApproval / DecideRemoteApproval | Ok |
+| DecideAgentApproval / DecideRemoteApproval / SubmitResult | Ok |
 | InspectPlugin / InstallPlugin / SetPluginEnabled / RemovePlugin | PluginPreview / PluginInfo / PluginInfo / Ok |
 | ListPlugins / GetPluginView / InvokePluginAction | PluginList / PluginView / PluginActionResult |
 | SetSessionPlugins / CallPluginTool | Session / PluginToolResult |

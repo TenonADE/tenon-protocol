@@ -287,11 +287,33 @@
         "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
         "text": {"type": "string"},
         "partial": {"const": true},
+        "summary": {"$ref": "#/definitions/ResultSummary"},
         "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
         "deliveredToTurnId": {"type": "string", "minLength": 1},
         "reason": {"type": "string", "minLength": 1}
       },
       "required": ["turnId", "revision", "status", "text"]
+    },
+    "ResultOutcome": {
+      "title": "ResultOutcome",
+      "type": "string",
+      "enum": ["done", "partial", "blocked"]
+    },
+    "ResultSummary": {
+      "title": "ResultSummary",
+      "description": "submitted 为 false 时 text 截自最后回复，其余字段省略。",
+      "type": "object",
+      "properties": {
+        "submitted": {"type": "boolean"},
+        "outcome": {"$ref": "#/definitions/ResultOutcome"},
+        "text": {"type": "string", "maxLength": 1200},
+        "openIssues": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 200}},
+        "decision": {"type": "string", "maxLength": 300}
+      },
+      "required": ["submitted", "text"],
+      "if": {"properties": {"submitted": {"const": true}}},
+      "then": {"required": ["outcome"]},
+      "else": {"properties": {"outcome": false, "openIssues": false, "decision": false}}
     },
     "HandoffItem": {
       "title": "HandoffItem",

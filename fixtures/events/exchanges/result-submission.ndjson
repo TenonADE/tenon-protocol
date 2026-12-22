@@ -1,0 +1,6 @@
+{"type":"Hello","versions":{"min":4,"max":4},"mcp":{"sessionId":"child","runId":"run"},"features":{"resultSubmission":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"resultSubmission":true}}
+{"type":"Request","requestId":"first","command":{"type":"SubmitResult","sessionId":"child","outcome":"partial","summary":"Login works. The build passes."}}
+{"type":"Response","requestId":"first","result":{"type":"Ok"}}
+{"type":"Request","requestId":"last","command":{"type":"SubmitResult","sessionId":"child","outcome":"partial","summary":"Login works. The build passes.","openIssues":["No tests for expired tokens"],"decision":"Should expired tokens sign the user out?"}}
+{"type":"Response","requestId":"last","result":{"type":"Ok"}}

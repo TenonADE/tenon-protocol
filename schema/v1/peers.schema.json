@@ -33,7 +33,8 @@
         "projectDirectories": {"type": "boolean"},
         "assistSettings": {"type": "boolean"},
         "inputSuggestions": {"type": "boolean"},
-        "builtinPlugins": {"type": "boolean"}
+        "builtinPlugins": {"type": "boolean"},
+        "resultSubmission": {"type": "boolean"}
       },
       "required": []
     },
@@ -271,6 +272,7 @@
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"},
         "canDelegate": {"type": "boolean"},
+        "submitResult": {"type": "boolean"},
         "parentContext": {"$ref": "#/definitions/ParentContext"}
       },
       "required": ["type", "key", "targetRuntimeId", "projectId", "base", "task", "notification", "canDelegate", "parentContext"]

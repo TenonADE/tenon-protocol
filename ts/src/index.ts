@@ -4,7 +4,7 @@ export { canRespondToItem, sessionConfigError, unattendedDecision } from "./vali
 export { applyItemDelta } from "./items.js";
 export {
   canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, delegationToolsEnabled,
-  remoteDelegationPathError, resolveDelegate,
+  clipText, receiptSummary, remoteDelegationPathError, resolveDelegate,
 } from "./delegation.js";
 export { negotiateVersion, PROTOCOL_VERSIONS } from "./version.js";
 export {

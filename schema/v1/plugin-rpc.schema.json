@@ -257,7 +257,7 @@
     },
     "HostSendMessage": {
       "title": "HostSendMessage",
-      "description": "宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。",
+      "description": "宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。unknownDelegationId 指明在提醒哪条状态不明的直属委派，同一 revision 只送一次，送达前状态已恢复则作废。",
       "type": "object",
       "properties": {
         "jsonrpc": {"const": "2.0"},
@@ -265,7 +265,11 @@
         "method": {"const": "host.sendMessage"},
         "params": {
           "type": "object",
-          "properties": {"sessionId": {"type": "string", "minLength": 1}, "text": {"type": "string", "minLength": 1}},
+          "properties": {
+            "sessionId": {"type": "string", "minLength": 1},
+            "text": {"type": "string", "minLength": 1},
+            "unknownDelegationId": {"type": "string", "minLength": 1}
+          },
           "required": ["sessionId", "text"],
           "additionalProperties": false
         }

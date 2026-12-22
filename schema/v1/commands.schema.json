@@ -184,10 +184,11 @@
       "properties": {
         "type": {"const": "SearchFiles"},
         "projectId": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1, "description": "查该任务的实际工作目录，优先于 projectId。"},
         "query": {"type": "string"},
         "limit": {"type": "integer", "minimum": 1, "maximum": 100}
       },
-      "required": ["type", "projectId", "query", "limit"]
+      "required": ["type", "query", "limit"]
     },
     "FileMatches": {
       "title": "FileMatches",

@@ -32,6 +32,8 @@
 {"type":"Response","requestId":"slow","result":{"type":"CommandList","commands":[{"source":"tenon","name":"new"}],"incomplete":true}}
 {"type":"Request","requestId":"files","command":{"type":"SearchFiles","projectId":"p","query":"read","limit":20}}
 {"type":"Response","requestId":"files","result":{"type":"FileMatches","paths":["README.md","src/reader.ts"]}}
+{"type":"Request","requestId":"session-files","command":{"type":"SearchFiles","sessionId":"s","query":"read","limit":20}}
+{"type":"Response","requestId":"session-files","result":{"type":"FileMatches","paths":["src/reader.ts"]}}
 {"type":"Request","requestId":"remove","command":{"type":"RemoveProject","projectId":"p"}}
 {"type":"Response","requestId":"remove","result":{"type":"ProjectRemoved","superAgentIds":["super"]}}
 {"type":"Request","requestId":"busy","command":{"type":"RemoveProject","projectId":"p2"}}

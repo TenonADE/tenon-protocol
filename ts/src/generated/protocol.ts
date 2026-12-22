@@ -516,7 +516,11 @@ export interface RemoveProject {
 }
 export interface SearchFiles {
   type: "SearchFiles";
-  projectId: string;
+  projectId?: string;
+  /**
+   * 查该任务的实际工作目录，优先于 projectId。
+   */
+  sessionId?: string;
   query: string;
   limit: number;
 }

@@ -59,6 +59,12 @@ export const commandResultTypes = {
   SetAssistSettings: "AssistSettings",
   SuggestInput: "InputSuggestion",
   ListCommands: "CommandList",
+  ListUsageRequests: "UsageRequestPage",
+  SummarizeUsage: "UsageSummary",
+  RefreshContext: "Ok",
+  GetContextStatus: "ContextStatus",
+  GetContextSettings: "ContextSettings",
+  SetContextSettings: "ContextSettings",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -123,6 +129,8 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     projectRemoval: local?.projectRemoval === true && remote?.projectRemoval === true,
     daemonControl: local?.daemonControl === true && remote?.daemonControl === true,
     pluginPanels: local?.pluginPanels === true && remote?.pluginPanels === true,
+    usageHistory: local?.usageHistory === true && remote?.usageHistory === true,
+    contextRefresh: local?.contextRefresh === true && remote?.contextRefresh === true,
   };
 }
 

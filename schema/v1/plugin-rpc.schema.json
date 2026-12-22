@@ -145,6 +145,39 @@
       "required": ["jsonrpc", "id", "method", "params"],
       "additionalProperties": false
     },
+    "PluginScope": {
+      "title": "PluginScope",
+      "type": "object",
+      "properties": {
+        "projectId": {"type": "string", "minLength": 1},
+        "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "coordinator": {"type": "boolean"}
+      },
+      "required": ["projectId", "projectIds", "coordinator"],
+      "additionalProperties": false
+    },
+    "ContextCollect": {
+      "title": "ContextCollect",
+      "description": "会话更换上下文前，请插件提供要带进新上下文的内容。宿主按 maxTokens 截取。",
+      "type": "object",
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"$ref": "#/definitions/PluginRpcId"},
+        "method": {"const": "context.collect"},
+        "params": {
+          "type": "object",
+          "properties": {
+            "sessionId": {"type": "string", "minLength": 1},
+            "scope": {"$ref": "#/definitions/PluginScope"},
+            "maxTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+          },
+          "required": ["sessionId", "maxTokens"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "additionalProperties": false
+    },
     "ToolCall": {
       "title": "ToolCall",
       "type": "object",
@@ -157,16 +190,7 @@
           "properties": {
             "sessionId": {"type": "string", "minLength": 1},
             "projectRoot": {"type": "string", "minLength": 1},
-            "scope": {
-              "type": "object",
-              "properties": {
-                "projectId": {"type": "string", "minLength": 1},
-                "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
-                "coordinator": {"type": "boolean"}
-              },
-              "required": ["projectId", "projectIds", "coordinator"],
-              "additionalProperties": false
-            },
+            "scope": {"$ref": "#/definitions/PluginScope"},
             "name": {"type": "string", "minLength": 1},
             "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
           },
@@ -342,7 +366,7 @@
     },
     "HostRequest": {
       "title": "HostRequest",
-      "description": "只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。",
+      "description": "只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。用量查询须声明 usageHistory，范围是本机全部会话。",
       "type": "object",
       "properties": {
         "jsonrpc": {"const": "2.0"},
@@ -355,7 +379,9 @@
               "oneOf": [
                 {"$ref": "commands.schema.json#/definitions/Subscribe"},
                 {"$ref": "commands.schema.json#/definitions/GetSnapshot"},
-                {"$ref": "commands.schema.json#/definitions/GetDelegationTree"}
+                {"$ref": "commands.schema.json#/definitions/GetDelegationTree"},
+                {"$ref": "commands.schema.json#/definitions/ListUsageRequests"},
+                {"$ref": "commands.schema.json#/definitions/SummarizeUsage"}
               ]
             }
           },
@@ -507,6 +533,7 @@
         {"$ref": "#/definitions/TurnStarting"},
         {"$ref": "#/definitions/TurnEnding"},
         {"$ref": "#/definitions/ToolCall"},
+        {"$ref": "#/definitions/ContextCollect"},
         {"$ref": "#/definitions/PeerRequest"},
         {"$ref": "#/definitions/ActionInvoke"},
         {"$ref": "#/definitions/ViewGet"},
@@ -551,6 +578,19 @@
       "required": ["payload"],
       "additionalProperties": false
     },
+    "ContextCollectResult": {
+      "title": "ContextCollectResult",
+      "description": "entries 按重要程度排列，截取时先丢后面的。more 用英文说明怎样读到没带上的内容。",
+      "type": "object",
+      "properties": {
+        "title": {"type": "string", "minLength": 1},
+        "entries": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "omitted": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "more": {"type": "string", "minLength": 1}
+      },
+      "required": ["title", "entries", "omitted", "more"],
+      "additionalProperties": false
+    },
     "ViewGetResult": {
       "title": "ViewGetResult",
       "type": "object",
@@ -568,10 +608,13 @@
         {"$ref": "#/definitions/WorkspaceResolveResult"},
         {"$ref": "#/definitions/PeerRequestResult"},
         {"$ref": "#/definitions/ViewGetResult"},
+        {"$ref": "#/definitions/ContextCollectResult"},
         {"$ref": "plugins.schema.json#/definitions/PluginToolResult"},
         {"$ref": "plugins.schema.json#/definitions/PluginActionResult"},
         {"$ref": "commands.schema.json#/definitions/Snapshot"},
         {"$ref": "commands.schema.json#/definitions/DelegationTree"},
+        {"$ref": "commands.schema.json#/definitions/UsageRequestPage"},
+        {"$ref": "commands.schema.json#/definitions/UsageSummary"},
         {"$ref": "transport.schema.json#/definitions/StreamData"}
       ]
     },

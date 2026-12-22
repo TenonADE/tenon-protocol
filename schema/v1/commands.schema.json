@@ -53,6 +53,12 @@
     {"$ref": "#/definitions/SetAgentApproval"},
     {"$ref": "#/definitions/GetAssistSettings"},
     {"$ref": "#/definitions/SetAssistSettings"},
+    {"$ref": "#/definitions/ListUsageRequests"},
+    {"$ref": "#/definitions/SummarizeUsage"},
+    {"$ref": "#/definitions/RefreshContext"},
+    {"$ref": "#/definitions/GetContextStatus"},
+    {"$ref": "#/definitions/GetContextSettings"},
+    {"$ref": "#/definitions/SetContextSettings"},
     {"$ref": "#/definitions/SuggestInput"},
     {"$ref": "#/definitions/ListCommands"},
     {"$ref": "#/definitions/GetSessionInjections"},
@@ -690,6 +696,141 @@
       },
       "required": ["source", "name"]
     },
+    "ListUsageRequests": {
+      "title": "ListUsageRequests",
+      "description": "从新到旧列出模型请求。since 含本刻，until 不含。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListUsageRequests"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "since": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "until": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "cursor": {"type": "string", "minLength": 1},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100}
+      },
+      "required": ["type"]
+    },
+    "SummarizeUsage": {
+      "title": "SummarizeUsage",
+      "description": "合计模型请求。省略 groupBy 时只返回一组。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SummarizeUsage"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "since": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "until": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "groupBy": {"type": "string", "enum": ["session", "runtime", "model"]}
+      },
+      "required": ["type"]
+    },
+    "UsageRequestPage": {
+      "title": "UsageRequestPage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UsageRequestPage"},
+        "requests": {"type": "array", "items": {"$ref": "#/definitions/UsageRecord"}},
+        "nextCursor": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "requests"]
+    },
+    "UsageRecord": {
+      "title": "UsageRecord",
+      "type": "object",
+      "properties": {
+        "sessionId": {"type": "string", "minLength": 1},
+        "childSessionId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "runId": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "request": {"$ref": "events.schema.json#/definitions/UsageRequest"}
+      },
+      "required": ["sessionId", "runtimeId", "runId", "request"]
+    },
+    "UsageSummary": {
+      "title": "UsageSummary",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UsageSummary"},
+        "groups": {"type": "array", "items": {"$ref": "#/definitions/UsageGroup"}}
+      },
+      "required": ["type", "groups"]
+    },
+    "UsageGroup": {
+      "title": "UsageGroup",
+      "description": "key 是分组所用的会话、Runtime 或模型，harness 未报告模型时省略。",
+      "type": "object",
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "main": {"$ref": "#/definitions/UsageTotals"},
+        "subagents": {"$ref": "#/definitions/UsageTotals"}
+      },
+      "required": ["main", "subagents"]
+    },
+    "UsageTotals": {
+      "title": "UsageTotals",
+      "type": "object",
+      "properties": {
+        "requests": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "inputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "cacheReadTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "cacheWriteTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "outputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["requests", "inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens"]
+    },
+    "RefreshContext": {
+      "title": "RefreshContext",
+      "description": "仅限 Super Agent 会话。换成同一 Runtime 的新原生会话，带上 Tenon 整理的内容。",
+      "type": "object",
+      "properties": {"type": {"const": "RefreshContext"}, "sessionId": {"type": "string", "minLength": 1}},
+      "required": ["type", "sessionId"]
+    },
+    "GetContextStatus": {
+      "title": "GetContextStatus",
+      "type": "object",
+      "properties": {"type": {"const": "GetContextStatus"}, "sessionId": {"type": "string", "minLength": 1}},
+      "required": ["type", "sessionId"]
+    },
+    "ContextStatus": {
+      "title": "ContextStatus",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ContextStatus"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "canRefresh": {"type": "boolean"},
+        "suggestRefresh": {"type": "boolean"},
+        "autoRefresh": {"type": "boolean"},
+        "usedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "limitTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "cacheExpiresAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "sessionId", "canRefresh", "suggestRefresh", "autoRefresh"]
+    },
+    "GetContextSettings": {
+      "title": "GetContextSettings",
+      "type": "object",
+      "properties": {"type": {"const": "GetContextSettings"}},
+      "required": ["type"]
+    },
+    "SetContextSettings": {
+      "title": "SetContextSettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetContextSettings"},
+        "autoRefreshPercent": {"type": "integer", "minimum": 50, "maximum": 100}
+      },
+      "required": ["type", "autoRefreshPercent"]
+    },
+    "ContextSettings": {
+      "title": "ContextSettings",
+      "description": "autoRefreshPercent 为 100 时关闭自动更换。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ContextSettings"},
+        "autoRefreshPercent": {"type": "integer", "minimum": 50, "maximum": 100, "default": 65}
+      },
+      "required": ["type", "autoRefreshPercent"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -772,6 +913,10 @@
         {"$ref": "#/definitions/CommandList"},
         {"$ref": "#/definitions/FileMatches"},
         {"$ref": "#/definitions/ProjectRemoved"},
+        {"$ref": "#/definitions/UsageRequestPage"},
+        {"$ref": "#/definitions/UsageSummary"},
+        {"$ref": "#/definitions/ContextStatus"},
+        {"$ref": "#/definitions/ContextSettings"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},

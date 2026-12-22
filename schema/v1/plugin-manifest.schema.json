@@ -126,6 +126,8 @@
         "peer": {"type": "boolean"},
         "coordinator": {"type": "boolean"},
         "sessionMessages": {"type": "boolean"},
+        "contextRefresh": {"type": "boolean"},
+        "usageHistory": {"type": "boolean", "description": "可以用 host.request 查询本机全部会话的模型请求记录和汇总，不含对话内容。"},
         "session": {
           "type": "object",
           "properties": {

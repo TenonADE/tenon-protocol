@@ -1,0 +1,15 @@
+{"type":"SessionCreated","sessionId":"s-context","seq":1,"session":{"type":"Session","id":"s-context","projectId":"p1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"super-agent"},{"pluginId":"memory"}]}}
+{"type":"RunStarted","sessionId":"s-context","seq":2,"run":{"type":"Run","id":"run-old","sessionId":"s-context","runtimeId":"r1","nativeSessionId":"native-run-old","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-context","seq":3,"turn":{"type":"Turn","id":"t1","runId":"run-old","text":"先别发布。","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-context","seq":4,"item":{"type":"userMessage","id":"u1","turnId":"t1","status":"completed","text":"先别发布。"}}
+{"type":"ItemAdded","sessionId":"s-context","seq":5,"item":{"type":"agentMessage","id":"m1","turnId":"t1","status":"completed","text":"好的，等你确认。"}}
+{"type":"TurnEnded","sessionId":"s-context","seq":6,"turnId":"t1","status":"completed"}
+{"type":"ItemAdded","sessionId":"s-context","seq":7,"item":{"type":"contextRefresh","id":"c0","status":"failed","trigger":"auto","sections":[],"estimatedTokens":0,"reason":"Runtime start failed"}}
+{"type":"RunEnded","sessionId":"s-context","seq":8,"runId":"run-old","status":"completed"}
+{"type":"RunStarted","sessionId":"s-context","seq":9,"run":{"type":"Run","id":"run-new","sessionId":"s-context","runtimeId":"r1","nativeSessionId":"native-run-new","status":"running"}}
+{"type":"ItemAdded","sessionId":"s-context","seq":10,"item":{"type":"contextRefresh","id":"c1","status":"completed","trigger":"manual","estimatedTokens":118,"sections":[{"kind":"plugin","pluginId":"memory","count":1,"omitted":0,"estimatedTokens":9,"text":"- release: Ship on Fridays only."},{"kind":"plugin","pluginId":"super-agent","count":0,"omitted":0,"estimatedTokens":0,"text":"","error":"Plugin did not provide its content"},{"kind":"userMessages","count":0,"omitted":0,"estimatedTokens":0,"text":""},{"kind":"recentMessages","count":2,"omitted":0,"estimatedTokens":18,"text":"- User: 先别发布。\n- You: 好的，等你确认。"}]}}
+{"type":"TurnStarted","sessionId":"s-context","seq":11,"turn":{"type":"Turn","id":"t2","runId":"run-new","text":"现在有什么限制？","config":{},"status":"running"}}
+{"type":"ItemAdded","sessionId":"s-context","seq":12,"item":{"type":"userMessage","id":"u2","turnId":"t2","status":"completed","text":"现在有什么限制？"}}
+{"type":"ItemAdded","sessionId":"s-context","seq":13,"item":{"type":"agentMessage","id":"m2","turnId":"t2","status":"completed","text":"你说过先别发布。"}}
+{"type":"TurnEnded","sessionId":"s-context","seq":14,"turnId":"t2","status":"completed"}
+{"type":"RunEnded","sessionId":"s-context","seq":15,"runId":"run-new","status":"completed"}

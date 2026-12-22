@@ -21,6 +21,7 @@ export function checkPluginRpcResult(request: PluginRpcRequest, result: unknown)
     case "workspace.resolve": expected = "plugin-rpc.schema.json#/definitions/WorkspaceResolveResult"; break;
     case "peer.request": case "host.peerRequest": expected = "plugin-rpc.schema.json#/definitions/PeerRequestResult"; break;
     case "view.get": expected = "plugin-rpc.schema.json#/definitions/ViewGetResult"; break;
+    case "context.collect": expected = "plugin-rpc.schema.json#/definitions/ContextCollectResult"; break;
     case "tool.call": expected = "plugins.schema.json#/definitions/PluginToolResult"; break;
     case "action.invoke": expected = "plugins.schema.json#/definitions/PluginActionResult"; break;
     case "host.request":
@@ -28,6 +29,8 @@ export function checkPluginRpcResult(request: PluginRpcRequest, result: unknown)
         case "Subscribe": expected = "transport.schema.json#/definitions/StreamData"; break;
         case "GetSnapshot": expected = "commands.schema.json#/definitions/Snapshot"; break;
         case "GetDelegationTree": expected = "commands.schema.json#/definitions/DelegationTree"; break;
+        case "ListUsageRequests": expected = "commands.schema.json#/definitions/UsageRequestPage"; break;
+        case "SummarizeUsage": expected = "commands.schema.json#/definitions/UsageSummary"; break;
       }
       break;
     default:

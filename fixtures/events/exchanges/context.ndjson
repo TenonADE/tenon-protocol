@@ -1,0 +1,14 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"usageHistory":true,"contextRefresh":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"usageHistory":true,"contextRefresh":true}}
+{"type":"Request","requestId":"1","command":{"type":"GetContextStatus","sessionId":"s-context"}}
+{"type":"Response","requestId":"1","result":{"type":"ContextStatus","sessionId":"s-context","canRefresh":true,"suggestRefresh":true,"autoRefresh":false,"usedTokens":164000,"limitTokens":200000,"cacheExpiresAt":1790003600000}}
+{"type":"Request","requestId":"2","command":{"type":"SetContextSettings","autoRefreshPercent":70}}
+{"type":"Response","requestId":"2","result":{"type":"ContextSettings","autoRefreshPercent":70}}
+{"type":"Request","requestId":"3","command":{"type":"GetContextSettings"}}
+{"type":"Response","requestId":"3","result":{"type":"ContextSettings","autoRefreshPercent":70}}
+{"type":"Request","requestId":"4","command":{"type":"RefreshContext","sessionId":"s-context"}}
+{"type":"Response","requestId":"4","result":{"type":"Ok"}}
+{"type":"Request","requestId":"5","command":{"type":"ListUsageRequests","sessionId":"s-context","limit":2}}
+{"type":"Response","requestId":"5","result":{"type":"UsageRequestPage","requests":[{"sessionId":"s-context","childSessionId":"s-child","runtimeId":"r1","runId":"run-child","turnId":"t-child","request":{"at":1790000001000,"model":"claude-haiku","inputTokens":300,"subagent":true}},{"sessionId":"s-context","runtimeId":"r1","runId":"run-old","turnId":"t1","request":{"at":1790000000000,"model":"claude-opus","inputTokens":20,"cacheReadTokens":100,"cacheWriteTokens":0,"outputTokens":18}}],"nextCursor":"41"}}
+{"type":"Request","requestId":"6","command":{"type":"SummarizeUsage","since":1790000000000,"until":1790086400000,"groupBy":"model"}}
+{"type":"Response","requestId":"6","result":{"type":"UsageSummary","groups":[{"key":"claude-opus","main":{"requests":1,"inputTokens":20,"cacheReadTokens":100,"cacheWriteTokens":0,"outputTokens":18},"subagents":{"requests":0,"inputTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":0}},{"key":"claude-haiku","main":{"requests":0,"inputTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":0},"subagents":{"requests":1,"inputTokens":300,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":0}}]}}

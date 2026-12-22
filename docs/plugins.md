@@ -22,7 +22,7 @@
 - 会话成为 Super Agent 时，即创建时绑定了 `coordinator` 插件，或由 `SetSessionPlugins` 首次绑定，宿主自动加上内置记忆的绑定，记忆未启用时一并启用，不改变 `autoBind`。返回的 `Session.plugins` 含完整绑定。此后 `SetSessionPlugins` 按提交的列表整体替换，客户端修改负责的项目时须带上要保留的绑定。
 - 独立会话可选择一个声明 `coordinator` 的插件。`projectIds` 必须包含工作目录对应的 `Session.projectId`，项目须已登记且不得重复。省略时只管理当前项目。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话不继承父会话的协调角色。
 - 内置记忆插件用 `tool.call.params.scope { projectId, projectIds, coordinator }` 接收宿主确认的项目和角色。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
-- 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主不在提示中附加记忆内容或索引。
+- 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主平时不在提示中附加记忆内容或索引，只在 Super Agent [更换上下文](#更换上下文)时带上它的私有记忆。
 
 ## 子进程
 
@@ -33,16 +33,33 @@
 | 内核 | `initialize`、`shutdown`、`session.bound` | `null` |
 | 内核 | `workspace.prepare`、`workspace.resolve` | `{ workspaceKey }`、`{ cwd }`，宿主核对 cwd 在插件数据目录内 |
 | 内核 | `turn.starting`、`turn.ending` | `null`，分别在送给模型前、记录 TurnEnded 前等待 |
+| 内核 | `context.collect` | `{ title, entries[], omitted, more }`，更换上下文时带给新原生会话的内容 |
 | 内核 | `tool.call`、`action.invoke`、`view.get` | `PluginToolResult`、`PluginActionResult`、`{ content }` |
 | 内核 | `panel.open` | `null`，插件接受打开。随后用通知 `panel.message`、`panel.close` |
 | 插件 | `host.sendMessage` | `null` |
 | 插件 | `host.panelMessage`、`host.closePanel` | `null`，前者在客户端可以接收时才返回 |
-| 插件 | `host.request` | 按只读命令返回 `Snapshot`、`DelegationTree` 或一帧 `StreamData` |
+| 插件 | `host.request` | 按只读命令返回 `Snapshot`、`DelegationTree`、一帧 `StreamData`、`UsageRequestPage` 或 `UsageSummary` |
 | 插件 / 内核 | `host.peerRequest` / `peer.request` | `{ payload }`，来源由宿主从认证连接取得 |
 
 插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active }` 和 `log { level, message }` 报进度、视图变化、是否还有工作，以及日志。`keepAlive` 对所有插件有效：为 true 时 daemon 算忙碌，退出或升级前会先问用户，按需启动的插件也不会停下。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
 
-`host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`。宿主按当前绑定及委派树过滤，插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
+`host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`，以及[查询用量](#查询用量)的两个命令。前三个由宿主按当前绑定及委派树过滤，插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
+
+### 查询用量
+
+声明 `contributes.usageHistory: true` 的插件可以用 `host.request` 发送 `ListUsageRequests` 和 `SummarizeUsage`，参数、返回值和保留上限同[客户端命令](v4.md#14-用量记录和更换上下文)。没有声明时返回 `PermissionDenied`。
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"host.request","params":{"command":{"type":"SummarizeUsage","since":1790000000000,"groupBy":"model"}}}
+```
+
+查询范围是这台电脑上的全部会话，无需绑定，传 `sessionId` 只看一个会话。结果只有时间、模型、token 数和各种 ID，不含对话内容。读取会话正文仍受绑定限制。
+
+### 更换上下文
+
+声明 `contributes.contextRefresh: true` 的插件，在绑定的会话[更换上下文](v4.md#14-用量记录和更换上下文)时收到 `context.collect { sessionId, scope?, maxTokens }`。`scope` 只发给内置插件，含义同 `tool.call`。
+
+`entries` 按重要性从高到低排列，宿主从前往后放，放满为止。`omitted` 是插件自己没有列出的条数，`more` 用一句英文说明怎么读其余内容。单个插件最多约 4,000 token，全部插件合计最多约 8,000 token。插件报错、返回格式不符或 5 秒内没有回复时，宿主跳过它的内容并在条目中注明，不影响更换。
 
 ## 插件活动与唤醒
 

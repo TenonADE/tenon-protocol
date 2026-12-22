@@ -21,6 +21,8 @@
     "peer": true,
     "coordinator": true,
     "sessionMessages": true,
+    "contextRefresh": true,
+    "usageHistory": true,
     "session": {
       "instructions": "Use probe_echo to echo text.",
       "tools": [

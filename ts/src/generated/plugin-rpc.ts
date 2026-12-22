@@ -10,6 +10,7 @@ export type PluginRpcRequest =
   | TurnStarting
   | TurnEnding
   | ToolCall
+  | ContextCollect
   | PeerRequest
   | ActionInvoke
   | ViewGet
@@ -40,10 +41,13 @@ export type PluginRpcResult =
   | WorkspaceResolveResult
   | PeerRequestResult
   | ViewGetResult
+  | ContextCollectResult
   | PluginToolResult
   | PluginActionResult
   | Snapshot
   | DelegationTree
+  | UsageRequestPage
+  | UsageSummary
   | StreamData;
 export type PluginViewContent = PluginListView | PluginDetailView | PluginFormView;
 export type LocalizedText =
@@ -162,6 +166,7 @@ export type SessionItem =
   | SubagentItem
   | DelegationItem
   | HandoffItem
+  | ContextRefreshItem
   | CompactionItem
   | ErrorItem
   | NoticeItem
@@ -298,17 +303,31 @@ export interface ToolCall {
   params: {
     sessionId: string;
     projectRoot: string;
-    scope?: {
-      projectId: string;
-      projectIds: string[];
-      coordinator: boolean;
-    };
+    scope?: PluginScope;
     name: string;
     arguments: PluginToolArguments;
   };
 }
+export interface PluginScope {
+  projectId: string;
+  projectIds: string[];
+  coordinator: boolean;
+}
 export interface PluginToolArguments {
   [k: string]: JsonValue;
+}
+/**
+ * 会话更换上下文前，请插件提供要带进新上下文的内容。宿主按 maxTokens 截取。
+ */
+export interface ContextCollect {
+  jsonrpc: "2.0";
+  id: PluginRpcId;
+  method: "context.collect";
+  params: {
+    sessionId: string;
+    scope?: PluginScope;
+    maxTokens: number;
+  };
 }
 export interface PeerRequest {
   jsonrpc: "2.0";
@@ -383,14 +402,14 @@ export interface HostClosePanel {
   };
 }
 /**
- * 只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。
+ * 只读访问绑定会话及其委派树。Subscribe 从 cursor 等待一帧 StreamData。用量查询须声明 usageHistory，范围是本机全部会话。
  */
 export interface HostRequest {
   jsonrpc: "2.0";
   id: PluginRpcId;
   method: "host.request";
   params: {
-    command: Subscribe | GetSnapshot | GetDelegationTree;
+    command: Subscribe | GetSnapshot | GetDelegationTree | ListUsageRequests | SummarizeUsage;
   };
 }
 export interface Subscribe {
@@ -405,6 +424,27 @@ export interface GetSnapshot {
 export interface GetDelegationTree {
   type: "GetDelegationTree";
   sessionId: string;
+}
+/**
+ * 从新到旧列出模型请求。since 含本刻，until 不含。
+ */
+export interface ListUsageRequests {
+  type: "ListUsageRequests";
+  sessionId?: string;
+  since?: number;
+  until?: number;
+  cursor?: string;
+  limit?: number;
+}
+/**
+ * 合计模型请求。省略 groupBy 时只返回一组。
+ */
+export interface SummarizeUsage {
+  type: "SummarizeUsage";
+  sessionId?: string;
+  since?: number;
+  until?: number;
+  groupBy?: "session" | "runtime" | "model";
 }
 /**
  * 宿主核对 sessionMessages 权限，只能发给当前插件直接绑定的会话。unknownDelegationId 指明在提醒哪条状态不明的直属委派，同一 revision 只送一次，送达前状态已恢复则作废。
@@ -547,6 +587,15 @@ export interface PluginFormView {
   text?: LocalizedText;
   actionId: string;
   values?: PluginActionValues;
+}
+/**
+ * entries 按重要程度排列，截取时先丢后面的。more 用英文说明怎样读到没带上的内容。
+ */
+export interface ContextCollectResult {
+  title: string;
+  entries: string[];
+  omitted: number;
+  more: string;
 }
 export interface PluginToolResult {
   type: "PluginToolResult";
@@ -973,6 +1022,31 @@ export interface HandoffItem {
   replayBudgetTokens?: number;
   replayedTokens: number;
 }
+export interface ContextRefreshItem {
+  type: "contextRefresh";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed" | "failed";
+  trigger: "manual" | "auto";
+  sections: ContextSection[];
+  estimatedTokens: number;
+  reason?: string;
+}
+/**
+ * 带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。
+ */
+export interface ContextSection {
+  kind: "plugin" | "userMessages" | "recentMessages";
+  pluginId?: PluginId;
+  count: number;
+  omitted: number;
+  estimatedTokens: number;
+  text: string;
+  error?: string;
+}
 export interface CompactionItem {
   type: "compaction";
   id: string;
@@ -1071,6 +1145,28 @@ export interface UsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  request?: UsageRequest;
+  context?: ContextCategory[];
+  costUsd?: number;
+  cacheTtlSeconds?: number;
+  lastRequestAt?: number;
+}
+/**
+ * 一次模型请求。inputTokens 不含缓存读写。calls 表示 harness 只给出了这几次请求的合计。
+ */
+export interface UsageRequest {
+  at: number;
+  model?: string;
+  inputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  outputTokens?: number;
+  calls?: number;
+  subagent?: boolean;
+}
+export interface ContextCategory {
+  name: string;
+  tokens: number;
 }
 export interface DelegationTree {
   type: "DelegationTree";
@@ -1079,6 +1175,38 @@ export interface DelegationTree {
   rootDeviceId: string;
   delegations: Delegation[];
   incompleteDevices?: string[];
+}
+export interface UsageRequestPage {
+  type: "UsageRequestPage";
+  requests: UsageRecord[];
+  nextCursor?: string;
+}
+export interface UsageRecord {
+  sessionId: string;
+  childSessionId?: string;
+  runtimeId: string;
+  runId: string;
+  turnId?: string;
+  request: UsageRequest;
+}
+export interface UsageSummary {
+  type: "UsageSummary";
+  groups: UsageGroup[];
+}
+/**
+ * key 是分组所用的会话、Runtime 或模型，harness 未报告模型时省略。
+ */
+export interface UsageGroup {
+  key?: string;
+  main: UsageTotals;
+  subagents: UsageTotals;
+}
+export interface UsageTotals {
+  requests: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
 }
 export interface StreamData {
   type: "StreamData";

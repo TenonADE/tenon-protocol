@@ -69,6 +69,12 @@ export type Command =
   | SetAgentApproval
   | GetAssistSettings
   | SetAssistSettings
+  | ListUsageRequests
+  | SummarizeUsage
+  | RefreshContext
+  | GetContextStatus
+  | GetContextSettings
+  | SetContextSettings
   | SuggestInput
   | ListCommands
   | GetSessionInjections
@@ -165,6 +171,10 @@ export type CommandResult =
   | CommandList
   | FileMatches
   | ProjectRemoved
+  | UsageRequestPage
+  | UsageSummary
+  | ContextStatus
+  | ContextSettings
   | Ok
   | Session
   | Turn
@@ -237,6 +247,7 @@ export type SessionItem =
   | SubagentItem
   | DelegationItem
   | HandoffItem
+  | ContextRefreshItem
   | CompactionItem
   | ErrorItem
   | NoticeItem
@@ -461,6 +472,8 @@ export interface PeerFeatures {
   projectRemoval?: boolean;
   daemonControl?: boolean;
   pluginPanels?: boolean;
+  usageHistory?: boolean;
+  contextRefresh?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -813,6 +826,45 @@ export interface AssistModel {
   mode: "auto" | "model" | "off";
   runtimeId?: string;
   model?: string;
+}
+/**
+ * 从新到旧列出模型请求。since 含本刻，until 不含。
+ */
+export interface ListUsageRequests {
+  type: "ListUsageRequests";
+  sessionId?: string;
+  since?: number;
+  until?: number;
+  cursor?: string;
+  limit?: number;
+}
+/**
+ * 合计模型请求。省略 groupBy 时只返回一组。
+ */
+export interface SummarizeUsage {
+  type: "SummarizeUsage";
+  sessionId?: string;
+  since?: number;
+  until?: number;
+  groupBy?: "session" | "runtime" | "model";
+}
+/**
+ * 仅限 Super Agent 会话。换成同一 Runtime 的新原生会话，带上 Tenon 整理的内容。
+ */
+export interface RefreshContext {
+  type: "RefreshContext";
+  sessionId: string;
+}
+export interface GetContextStatus {
+  type: "GetContextStatus";
+  sessionId: string;
+}
+export interface GetContextSettings {
+  type: "GetContextSettings";
+}
+export interface SetContextSettings {
+  type: "SetContextSettings";
+  autoRefreshPercent: number;
 }
 export interface SuggestInput {
   type: "SuggestInput";
@@ -1574,6 +1626,31 @@ export interface HandoffItem {
   replayBudgetTokens?: number;
   replayedTokens: number;
 }
+export interface ContextRefreshItem {
+  type: "contextRefresh";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed" | "failed";
+  trigger: "manual" | "auto";
+  sections: ContextSection[];
+  estimatedTokens: number;
+  reason?: string;
+}
+/**
+ * 带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。
+ */
+export interface ContextSection {
+  kind: "plugin" | "userMessages" | "recentMessages";
+  pluginId?: PluginId;
+  count: number;
+  omitted: number;
+  estimatedTokens: number;
+  text: string;
+  error?: string;
+}
 export interface CompactionItem {
   type: "compaction";
   id: string;
@@ -1665,6 +1742,28 @@ export interface UsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  request?: UsageRequest;
+  context?: ContextCategory[];
+  costUsd?: number;
+  cacheTtlSeconds?: number;
+  lastRequestAt?: number;
+}
+/**
+ * 一次模型请求。inputTokens 不含缓存读写。calls 表示 harness 只给出了这几次请求的合计。
+ */
+export interface UsageRequest {
+  at: number;
+  model?: string;
+  inputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  outputTokens?: number;
+  calls?: number;
+  subagent?: boolean;
+}
+export interface ContextCategory {
+  name: string;
+  tokens: number;
 }
 export interface DelegationTree {
   type: "DelegationTree";
@@ -1765,6 +1864,55 @@ export interface ProjectRemoved {
    * 负责范围因此缩小的 Super Agent 会话。
    */
   superAgentIds: string[];
+}
+export interface UsageRequestPage {
+  type: "UsageRequestPage";
+  requests: UsageRecord[];
+  nextCursor?: string;
+}
+export interface UsageRecord {
+  sessionId: string;
+  childSessionId?: string;
+  runtimeId: string;
+  runId: string;
+  turnId?: string;
+  request: UsageRequest;
+}
+export interface UsageSummary {
+  type: "UsageSummary";
+  groups: UsageGroup[];
+}
+/**
+ * key 是分组所用的会话、Runtime 或模型，harness 未报告模型时省略。
+ */
+export interface UsageGroup {
+  key?: string;
+  main: UsageTotals;
+  subagents: UsageTotals;
+}
+export interface UsageTotals {
+  requests: number;
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+}
+export interface ContextStatus {
+  type: "ContextStatus";
+  sessionId: string;
+  canRefresh: boolean;
+  suggestRefresh: boolean;
+  autoRefresh: boolean;
+  usedTokens?: number;
+  limitTokens?: number;
+  cacheExpiresAt?: number;
+}
+/**
+ * autoRefreshPercent 为 100 时关闭自动更换。
+ */
+export interface ContextSettings {
+  type: "ContextSettings";
+  autoRefreshPercent: number;
 }
 export interface Ok {
   type: "Ok";
@@ -1889,6 +2037,11 @@ export interface PluginContributions {
   peer?: boolean;
   coordinator?: boolean;
   sessionMessages?: boolean;
+  contextRefresh?: boolean;
+  /**
+   * 可以用 host.request 查询本机全部会话的模型请求记录和汇总，不含对话内容。
+   */
+  usageHistory?: boolean;
   session?: {
     instructions?: string;
     tools?: PluginTool[];
@@ -2223,6 +2376,10 @@ export interface RemoteUsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  request?: UsageRequest;
+  context?: ContextCategory[];
+  costUsd?: number;
+  cacheTtlSeconds?: number;
 }
 export interface RemoteTurnEnded {
   type: "TurnEnded";

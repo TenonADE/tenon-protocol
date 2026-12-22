@@ -90,6 +90,11 @@ export interface PluginContributions {
   peer?: boolean;
   coordinator?: boolean;
   sessionMessages?: boolean;
+  contextRefresh?: boolean;
+  /**
+   * 可以用 host.request 查询本机全部会话的模型请求记录和汇总，不含对话内容。
+   */
+  usageHistory?: boolean;
   session?: {
     instructions?: string;
     tools?: PluginTool[];

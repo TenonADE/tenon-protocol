@@ -12,6 +12,7 @@
     {"$ref": "#/definitions/SubagentItem"},
     {"$ref": "#/definitions/DelegationItem"},
     {"$ref": "#/definitions/HandoffItem"},
+    {"$ref": "#/definitions/ContextRefreshItem"},
     {"$ref": "#/definitions/CompactionItem"},
     {"$ref": "#/definitions/ErrorItem"},
     {"$ref": "#/definitions/NoticeItem"},
@@ -336,6 +337,43 @@
       "if": {"properties": {"method": {"const": "native"}}},
       "then": {"properties": {"replayedTokens": {"const": 0}, "replayBudgetTokens": false}},
       "else": {"required": ["replayBudgetTokens"]}
+    },
+    "ContextRefreshItem": {
+      "title": "ContextRefreshItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "contextRefresh"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"type": "string", "enum": ["completed", "failed"]},
+        "trigger": {"type": "string", "enum": ["manual", "auto"]},
+        "sections": {"type": "array", "items": {"$ref": "#/definitions/ContextSection"}},
+        "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "status", "trigger", "sections", "estimatedTokens"],
+      "if": {"properties": {"status": {"const": "failed"}}},
+      "then": {"required": ["reason"]}
+    },
+    "ContextSection": {
+      "title": "ContextSection",
+      "description": "带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。",
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "enum": ["plugin", "userMessages", "recentMessages"]},
+        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "omitted": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "text": {"type": "string"},
+        "error": {"type": "string", "minLength": 1}
+      },
+      "required": ["kind", "count", "omitted", "estimatedTokens", "text"],
+      "if": {"properties": {"kind": {"const": "plugin"}}},
+      "then": {"required": ["pluginId"]}
     },
     "CompactionItem": {
       "title": "CompactionItem",

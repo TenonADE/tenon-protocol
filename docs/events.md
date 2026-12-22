@@ -52,7 +52,7 @@
 
 ## 条目字段
 
-`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。准备工作区、压缩、错误、提示、委派和交接可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
+`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。准备工作区、压缩、错误、提示、委派、交接和更换上下文可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
@@ -64,6 +64,7 @@
 | `subagent` | `childSessionId`、`task`、`result?`、`reason?` | 一般状态。成功时必须有 `result`，原文不得裁剪。`task` 为空串时只允许 `failed` 或 `completed`，且必须有 `reason` |
 | `delegation` | `delegation`、`task`、`notification`、`receipt?`、`reason?` | 一般状态，细分状态在 `delegation.state`。多次回执更新同一条目 |
 | `handoff` | `fromRuntimeId`、`toRuntimeId`、`method`、`replayedTokens`、`replayBudgetTokens?` | `completed`。原生续接回放量为 0，回放时记录预算 |
+| `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。失败时必带 `reason`，旧的原生会话继续使用 |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
@@ -153,6 +154,14 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 
 `UsageUpdated` 按 `runId` 报告最新 `inputTokens`、`outputTokens`，可带 `contextUsedTokens`、`contextLimitTokens`。同一 Run 后报的计数覆盖前值，客户端不累加各帧。只有原生端提供单次增量时才由驱动在去重后累计。上下文占用是当前值，压缩后可下降，不能用累计输入输出相加推算。未知的上下文数值省略，零用量和未知值有区别。
 
+下列可选字段只在 harness 自己给出时出现，不估算。
+
+- `request` 是刚完成的一次模型请求：完成时间 `at`、`model`、`inputTokens`（不含缓存）、`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`。harness 只给整轮合计时用 `calls` 注明包含几次请求。子 agent 的请求带 `subagent: true`，不影响主线的占用和 `lastRequestAt`。没有 `request` 的帧只更新累计值或占用。
+- `context[]` 按类别列出上下文占用 `{ name, tokens }`，名称沿用 harness 的原文。`costUsd` 是当前原生会话的累计费用。
+- `cacheTtlSeconds` 是最近一次写入缓存的保留时长，`lastRequestAt` 是主线最近一次请求的时间。daemon 在后续帧中沿用上次的值。
+
+逐次请求的历史用 [`ListUsageRequests`](v4.md#14-用量记录和更换上下文) 查询。
+
 ## 可回放样例
 
 [fixtures/events/](../fixtures/events/) 顶层的 NDJSON 每行一个 `SessionEvent`，无 `StreamData` 外壳。各文件独立从 `seq = 1` 开始。可逐行 `JSON.parse` 后用 `decodeEvent` 校验，也可以包入 `StreamData.event` 测试传输层。[回放测试](../ts/test/events.test.ts) 演示了断点续传。
@@ -172,6 +181,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | [elicitation](../fixtures/events/elicitation.ndjson) · [设置和回答](../fixtures/events/exchanges/settings.ndjson) | 切换无人值守、自动审批、提交结构化表单、拒绝 URL |
 | [quota-error](../fixtures/events/quota-error.ndjson) · [Runtime](../fixtures/events/exchanges/runtime.ndjson) | 原生重试、最终额度错误及恢复时间，目录刷新、窗口更新及 CLI 更新出错 |
 | [临时工作区](../fixtures/events/exchanges/scratch.ndjson) · [分叉](../fixtures/events/exchanges/fork.ndjson) | 更新错误交给无项目会话，同工作区委派、交接。分叉样例以 handoff 日志为源 |
+| [context-refresh](../fixtures/events/context-refresh.ndjson) · [命令](../fixtures/events/exchanges/context.ndjson) | 自动更换失败后沿用旧 Run，手动更换后换新的原生会话。设置阈值、查询用量明细和汇总 |
 | [compaction](../fixtures/events/compaction.ndjson) | 压缩事件记录摘要，使用量从 97000 降到 2600，累计计数仍独立更新 |
 | [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
 | [delegation-parent](../fixtures/events/delegation-parent.ndjson) 与 [delegation-child](../fixtures/events/delegation-child.ndjson) | 主线中一张委派卡，子会话两轮，逐轮回执 |

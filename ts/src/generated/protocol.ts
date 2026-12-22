@@ -1537,6 +1537,7 @@ export interface PeerTarget {
   name: string;
   state: "disabled" | "connecting" | "online" | "offline" | "error";
   outboundEnabled: boolean;
+  outboundRegistered?: boolean;
   access?: PeerAccess;
   features?: PeerFeatures;
   error?: string;

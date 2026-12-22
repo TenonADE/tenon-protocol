@@ -356,6 +356,7 @@
         "name": {"type": "string", "minLength": 1},
         "state": {"type": "string", "enum": ["disabled", "connecting", "online", "offline", "error"]},
         "outboundEnabled": {"type": "boolean"},
+        "outboundRegistered": {"type": "boolean"},
         "access": {"$ref": "#/definitions/PeerAccess"},
         "features": {"$ref": "#/definitions/PeerFeatures"},
         "error": {"type": "string", "minLength": 1}

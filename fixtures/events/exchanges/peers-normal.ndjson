@@ -7,7 +7,7 @@
 {"type":"Request","requestId":"register","command":{"type":"RegisterPeerTarget","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","deviceId":"host-lab","name":"Lab","addresses":["192.0.2.10:4040","[2001:db8::1]:4040"],"pairedClientId":"desktop"}}
 {"type":"Response","requestId":"register","result":{"type":"PeerTarget","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","deviceId":"host-lab","name":"Lab","state":"connecting","outboundEnabled":true}}
 {"type":"Request","requestId":"list","command":{"type":"ListPeers","subscribe":true}}
-{"type":"Response","requestId":"list","result":{"type":"PeerList","peers":[{"type":"PeerTarget","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","deviceId":"host-lab","name":"Lab","state":"connecting","outboundEnabled":true}]}}
+{"type":"Response","requestId":"list","result":{"type":"PeerList","peers":[{"type":"PeerTarget","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","deviceId":"host-lab","name":"Lab","state":"connecting","outboundEnabled":true,"outboundRegistered":true}]}}
 {"type":"Request","requestId":"initial","command":{"type":"GetPeerGrant","peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y"}}
 {"type":"Response","requestId":"initial","result":{"type":"PeerGrant","peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","enabled":true,"access":"full","projectOverrides":[],"policyRevision":0}}
 {"type":"Request","requestId":"grant","command":{"type":"SetPeerGrant","peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","enabled":true,"access":"full","projectOverrides":[{"projectId":"p","access":"collaborate"}]}}

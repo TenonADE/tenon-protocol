@@ -29,11 +29,11 @@
 
 ### 创建前授权
 
-跨 harness 创建时，按发起会话与目标的有效档位比较，顺序为 `approval-required < auto-accept-edits < auto < full-access`。更高档位需要用户授权。例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档、降档或同一 harness 不发创建授权卡。
+本机、跨机和镜像委派创建会话前，无论是否使用同一 harness，都比较发起会话与目标会话的有效档位，顺序为 `approval-required < auto-accept-edits < auto < full-access`。更高档位需要用户授权。例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档或降档不发创建授权卡。harness 自带的原生子 agent 不经过此授权。
 
 1. `Delegate` 直接返回 `state: "queued"` 的委派，`permissionRequest` 包含目标 `harness`、`parentMode` 和 `requestedMode`。没有 `decision` 时等人，尚无子会话。重启和重发都不能触发执行。
 2. 用户发 `DecideDelegation { sessionId, delegationId, decision }`。仅接受一次有效决定。拒绝后状态为 `cancelled`，同意后复核目标，再沿同一委派 ID 和条目创建。待答卡也能主动取消。已失效的作答返回 `NotPending`。
-3. `allowOnce` 只批准本次创建。`allowSession` 以发起会话 ID 生效，后续跨项目、机器和 harness 沿用，换 Run 或重启后保留。子会话、分叉和其他会话各自独立。两种许可都保持父会话原档位，目标机限制继续生效。`deny` 不创建会话。
+3. `allowOnce` 只批准本次创建。`allowSession` 以发起会话 ID 生效，此后该会话创建更高权限的会话时自动获准，跨项目、机器和 harness 沿用，换 Run 或重启后保留。子会话、分叉和其他会话各自独立。两种许可都保持父会话原档位，目标机限制继续生效。`deny` 不创建会话。
 4. 此决定仅限用户。普通审批、上级 agent 的 `approve`、无人值守和插件均不能处理。
 
 ### 镜像委派

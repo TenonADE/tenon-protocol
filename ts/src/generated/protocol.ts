@@ -63,6 +63,7 @@ export type Command =
   | SetAgentApproval
   | GetAssistSettings
   | SetAssistSettings
+  | SuggestInput
   | GetSessionInjections
   | GetPeerIdentity
   | PairPeer
@@ -146,6 +147,7 @@ export type CommandResult =
   | GlobalDelegationTools
   | AgentApproval
   | AssistSettings
+  | InputSuggestion
   | Ok
   | Session
   | Turn
@@ -364,6 +366,7 @@ export interface PeerFeatures {
   lanControl?: boolean;
   projectDirectories?: boolean;
   assistSettings?: boolean;
+  inputSuggestions?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -669,12 +672,18 @@ export interface GetAssistSettings {
 }
 export interface SetAssistSettings {
   type: "SetAssistSettings";
-  title: AssistModel;
+  title?: AssistModel;
+  suggestion?: AssistModel;
 }
 export interface AssistModel {
   mode: "auto" | "model" | "off";
   runtimeId?: string;
   model?: string;
+}
+export interface SuggestInput {
+  type: "SuggestInput";
+  sessionId: string;
+  turnId: string;
 }
 export interface GetSessionInjections {
   type: "GetSessionInjections";
@@ -1520,6 +1529,11 @@ export interface AgentApproval {
 export interface AssistSettings {
   type: "AssistSettings";
   title: AssistModel;
+  suggestion?: AssistModel;
+}
+export interface InputSuggestion {
+  type: "InputSuggestion";
+  text?: string;
 }
 export interface Ok {
   type: "Ok";

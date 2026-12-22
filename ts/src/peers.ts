@@ -52,6 +52,7 @@ export const commandResultTypes = {
   SetAgentApproval: "AgentApproval",
   GetAssistSettings: "AssistSettings",
   SetAssistSettings: "AssistSettings",
+  SuggestInput: "InputSuggestion",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -104,6 +105,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     lanControl: local?.lanControl === true && remote?.lanControl === true,
     projectDirectories: local?.projectDirectories === true && remote?.projectDirectories === true,
     assistSettings: local?.assistSettings === true && remote?.assistSettings === true,
+    inputSuggestions: local?.inputSuggestions === true && remote?.inputSuggestions === true,
   };
 }
 

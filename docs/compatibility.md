@@ -41,6 +41,7 @@
 - `lanControl` 允许在本机 Unix socket 使用 `SetLanEnabled`，其余 LAN 管理命令维持原调用条件。
 - `projectDirectories` 支持用户客户端用 `ListDirectory` 选择文件夹。远端 `AddProject` 同时要求此位及 `sessionManagement`，本机添加仍只要求后者。
 - `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
+- `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
 
 这些能力均不向 MCP 或 daemon 间的连接开放。
 
@@ -78,6 +79,7 @@
 | CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
 | ListDirectory | ListDirectoryResult |
 | GetAssistSettings / SetAssistSettings | AssistSettings |
+| SuggestInput | InputSuggestion |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | AddProject / UpdateSession | Project / Session |
 | RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |

@@ -13,7 +13,7 @@ Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4
 | `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
 | `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
 | [docs/plugins.md](docs/plugins.md) | 插件命令、会话绑定和活动条目，独立入口 `@tenonade/protocol/plugin-manifest` 与 `@tenonade/protocol/plugin-rpc` |
-| [docs/v4.md](docs/v4.md) | 会话授权、Runtime、工作区、任务管理、多电脑和自动命名 |
+| [docs/v4.md](docs/v4.md) | 会话授权、Runtime、工作区、任务管理、多电脑、自动命名和输入建议 |
 | [docs/events.md](docs/events.md) | 条目、快照、模型和权限配置、原生事件映射及可回放的 [NDJSON 样例](fixtures/events/) |
 | [docs/delegation.md](docs/delegation.md) | 委派树、回执、agent 审批、取消、交接、注入量和 MCP 工具映射 |
 | [docs/compatibility.md](docs/compatibility.md) | 版本协商、消息演进、请求响应与事件续传 |

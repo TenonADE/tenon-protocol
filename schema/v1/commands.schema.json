@@ -48,6 +48,7 @@
     {"$ref": "#/definitions/SetAgentApproval"},
     {"$ref": "#/definitions/GetAssistSettings"},
     {"$ref": "#/definitions/SetAssistSettings"},
+    {"$ref": "#/definitions/SuggestInput"},
     {"$ref": "#/definitions/GetSessionInjections"},
     {"$ref": "peers.schema.json#/definitions/GetPeerIdentity"},
     {"$ref": "peers.schema.json#/definitions/PairPeer"},
@@ -524,9 +525,11 @@
       "type": "object",
       "properties": {
         "type": {"const": "SetAssistSettings"},
-        "title": {"$ref": "#/definitions/AssistModel"}
+        "title": {"$ref": "#/definitions/AssistModel"},
+        "suggestion": {"$ref": "#/definitions/AssistModel"}
       },
-      "required": ["type", "title"]
+      "required": ["type"],
+      "minProperties": 2
     },
     "AssistModel": {
       "title": "AssistModel",
@@ -545,9 +548,29 @@
       "type": "object",
       "properties": {
         "type": {"const": "AssistSettings"},
-        "title": {"$ref": "#/definitions/AssistModel"}
+        "title": {"$ref": "#/definitions/AssistModel"},
+        "suggestion": {"$ref": "#/definitions/AssistModel"}
       },
       "required": ["type", "title"]
+    },
+    "SuggestInput": {
+      "title": "SuggestInput",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SuggestInput"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "turnId"]
+    },
+    "InputSuggestion": {
+      "title": "InputSuggestion",
+      "type": "object",
+      "properties": {
+        "type": {"const": "InputSuggestion"},
+        "text": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\r\\n]+$"}
+      },
+      "required": ["type"]
     },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
@@ -626,6 +649,7 @@
         {"$ref": "#/definitions/GlobalDelegationTools"},
         {"$ref": "#/definitions/AgentApproval"},
         {"$ref": "#/definitions/AssistSettings"},
+        {"$ref": "#/definitions/InputSuggestion"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},

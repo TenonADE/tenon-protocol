@@ -1,5 +1,5 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true}}
 {"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
@@ -16,3 +16,9 @@
 {"type":"Response","requestId":"set","result":{"type":"AssistSettings","title":{"mode":"model","runtimeId":"r","model":"small"}}}
 {"type":"Request","requestId":"off","command":{"type":"SetAssistSettings","title":{"mode":"off"}}}
 {"type":"Response","requestId":"off","result":{"type":"AssistSettings","title":{"mode":"off"}}}
+{"type":"Request","requestId":"suggestion","command":{"type":"SetAssistSettings","suggestion":{"mode":"auto"}}}
+{"type":"Response","requestId":"suggestion","result":{"type":"AssistSettings","title":{"mode":"off"},"suggestion":{"mode":"auto"}}}
+{"type":"Request","requestId":"next","command":{"type":"SuggestInput","sessionId":"s","turnId":"t"}}
+{"type":"Response","requestId":"next","result":{"type":"InputSuggestion","text":"跑一下测试"}}
+{"type":"Request","requestId":"stale","command":{"type":"SuggestInput","sessionId":"s","turnId":"old"}}
+{"type":"Response","requestId":"stale","result":{"type":"InputSuggestion"}}

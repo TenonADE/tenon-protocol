@@ -31,7 +31,8 @@
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},
-        "assistSettings": {"type": "boolean"}
+        "assistSettings": {"type": "boolean"},
+        "inputSuggestions": {"type": "boolean"}
       },
       "required": []
     },

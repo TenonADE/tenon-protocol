@@ -6,7 +6,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const frames = exchange("desktop");
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
-  const features = { lanControl: true, projectDirectories: true, assistSettings: true };
+  const features = { lanControl: true, projectDirectories: true, assistSettings: true, inputSuggestions: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
   for (const key of Object.keys(features)) {
     expect(negotiatePeerFeatures(features, { ...features, [key]: false })).toMatchObject({ [key]: false });
@@ -34,6 +34,25 @@ it("拒绝不完整的目录、内网开关和指定模型，忽略未知模式"
     expect(() => decodeCommand({ type: "SetAssistSettings", title })).toThrow();
   }
   expect(decodeCommand({ type: "SetAssistSettings", title: { mode: "future" } })).toBeUndefined();
+});
+
+it("命名和建议独立修改，旧响应可读，建议必须对应会话和轮次", () => {
+  const title = { mode: "off" };
+  const suggestion = { mode: "model", runtimeId: "r", model: "m" };
+  for (const change of [{ title }, { suggestion }, { title, suggestion }]) {
+    const command = { type: "SetAssistSettings", ...change };
+    expect(decodeCommand(command)).toEqual(command);
+  }
+  expect(() => decodeCommand({ type: "SetAssistSettings" })).toThrow();
+  expect(() => decodeCommand({ type: "SetAssistSettings", suggestion: { mode: "model" } })).toThrow();
+  expect(() => decodeCommand({ type: "SuggestInput", sessionId: "s" })).toThrow();
+  expect(() => decodeCommand({ type: "SuggestInput", turnId: "t" })).toThrow();
+  const response = (result: object) => ({ type: "Response", requestId: "r", result });
+  const legacy = response({ type: "AssistSettings", title });
+  expect(decodeMessage(legacy)).toEqual(legacy);
+  for (const text of ["", "one\ntwo", "a".repeat(201)]) {
+    expect(() => decodeMessage(response({ type: "InputSuggestion", text }))).toThrow();
+  }
 });
 
 it("分支可缺省，实体新增字段只读，不接受客户端指定来源或工作区", () => {

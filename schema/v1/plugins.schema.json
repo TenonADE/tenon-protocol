@@ -27,7 +27,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "session"},
-        "sessionId": {"type": "string", "minLength": 1}
+        "sessionId": {"type": "string", "minLength": 1},
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"}
       },
       "required": ["type", "sessionId"]
     },
@@ -59,6 +60,28 @@
       },
       "required": ["type", "url"]
     },
+    "PluginItemPlace": {
+      "title": "PluginItemPlace",
+      "description": "一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1}
+      }
+    },
+    "PluginViewGroup": {
+      "title": "PluginViewGroup",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "empty": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "collapsed": {"type": "boolean"}
+      },
+      "required": ["id", "title"]
+    },
     "PluginViewItem": {
       "title": "PluginViewItem",
       "type": "object",
@@ -68,6 +91,10 @@
         "detail": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
         "icon": {"$ref": "plugin-manifest.schema.json#/definitions/PluginIcon"},
         "tone": {"type": "string", "enum": ["waiting", "running", "success", "error"]},
+        "group": {"type": "string", "minLength": 1},
+        "status": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
+        "place": {"$ref": "#/definitions/PluginItemPlace"},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "link": {"$ref": "#/definitions/PluginLink"},
         "actions": {"type": "array", "items": {"type": "string", "minLength": 1}}
       },
@@ -93,6 +120,8 @@
       "properties": {
         "type": {"const": "list"},
         "items": {"type": "array", "items": {"$ref": "#/definitions/PluginViewItem"}},
+        "groups": {"type": "array", "items": {"$ref": "#/definitions/PluginViewGroup"}},
+        "badge": {"type": "string", "minLength": 1},
         "empty": {"$ref": "plugin-manifest.schema.json#/definitions/LocalizedText"},
         "actions": {"type": "array", "items": {"type": "string", "minLength": 1}}
       },

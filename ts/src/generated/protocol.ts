@@ -2224,6 +2224,8 @@ export interface PluginView {
 export interface PluginListView {
   type: "list";
   items: PluginViewItem[];
+  groups?: PluginViewGroup[];
+  badge?: string;
   empty?: LocalizedText;
   actions?: string[];
 }
@@ -2233,12 +2235,26 @@ export interface PluginViewItem {
   detail?: LocalizedText;
   icon?: PluginIcon;
   tone?: "waiting" | "running" | "success" | "error";
+  group?: string;
+  status?: LocalizedText;
+  place?: PluginItemPlace;
+  updatedAt?: number;
   link?: PluginLink;
   actions?: string[];
+}
+/**
+ * 一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。
+ */
+export interface PluginItemPlace {
+  peerId?: PeerId;
+  sessionId?: string;
+  projectId?: string;
+  runtimeId?: string;
 }
 export interface PluginSessionLink {
   type: "session";
   sessionId: string;
+  peerId?: PeerId;
 }
 export interface PluginFileLink {
   type: "file";
@@ -2252,6 +2268,12 @@ export interface PluginDiffLink {
 export interface PluginUrlLink {
   type: "url";
   url: string;
+}
+export interface PluginViewGroup {
+  id: string;
+  title: LocalizedText;
+  empty?: LocalizedText;
+  collapsed?: boolean;
 }
 export interface PluginDetailView {
   type: "detail";

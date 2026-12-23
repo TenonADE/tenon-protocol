@@ -169,7 +169,7 @@ tenon plugin view hello notes
 | `activation: "onDemand"` | 打开时才启动，见[进程何时运行](#进程何时运行) |
 | `contributes.panels[]` | 右侧边栏的面板：`id`、`title`、`icon`、`kind`，web 另需 `entry` |
 | `panels[].multiple` | 允许同时打开多个标签，例如终端。省略时再次打开会切到已有标签 |
-| `panels[].requires` | `project` 需要这台电脑上的项目目录，`session` 需要打开的任务。不满足时不出现在选择列表里，daemon 也会拒绝 |
+| `panels[].requires` | `project` 需要这台电脑上的项目目录，`session` 需要打开的任务。不满足时不出现在选择列表里，daemon 也会拒绝。协调插件（`coordinator`）的面板只在绑定了它的任务里出现 |
 | `contributes.openers[]` | `{ accepts, panel }`，用这个 web 面板打开 `file`、`diff` 或 `url` |
 | `contributes.cards[]` | 任务概览里的一段 native 内容：`id`、`title`、`icon` |
 | `contributes.pages[]` | 左侧图标栏的整页入口，字段同面板，没有 `multiple` 和 `requires` |
@@ -201,16 +201,25 @@ tenon plugin view hello notes
 `view.get { viewId, context }` 返回 `{ content }`，`content` 是下面三种之一：
 
 ```ts
-{ type: "list", items: Item[], empty?: Text, actions?: string[] }
+{ type: "list", items: Item[], groups?: Group[], badge?: string, empty?: Text, actions?: string[] }
 { type: "detail", text?: Text, fields: { label: Text, value: Text, link?: Link }[], actions?: string[] }
 { type: "form", text?: Text, actionId: string, values?: Record<string, string | boolean> }
 
 type Text = string | { zh: string; en: string };
-type Item = { id: string; title: Text; detail?: Text; icon?: Icon; tone?: "waiting" | "running" | "success" | "error"; link?: Link; actions?: string[] };
-type Link = { type: "session"; sessionId: string } | { type: "file"; path: string; line?: number } | { type: "diff"; path: string } | { type: "url"; url: string };
+type Item = { id: string; title: Text; detail?: Text; icon?: Icon; tone?: "waiting" | "running" | "success" | "error"; link?: Link; actions?: string[];
+  group?: string; status?: Text; place?: Place; updatedAt?: number };
+type Group = { id: string; title: Text; empty?: Text; collapsed?: boolean };
+type Place = { peerId?: string; sessionId?: string; projectId?: string; runtimeId?: string };
+type Link = { type: "session"; sessionId: string; peerId?: string } | { type: "file"; path: string; line?: number } | { type: "diff"; path: string } | { type: "url"; url: string };
 ```
 
-`actions` 和 `actionId` 填清单里的动作 ID。`link` 让整行可点：任务直接打开，文件和改动交给能打开它们的面板，网址用浏览器或面板打开。
+`actions` 和 `actionId` 填清单里的动作 ID。`link` 让整行可点：任务直接打开，文件和改动交给能打开它们的面板，网址用浏览器或面板打开。任务在另一台电脑上时填 `peerId`，取自 `Delegation.targetPeerId`。
+
+列表还可以这样用，客户端不认识的字段会忽略，各项仍按原顺序列出：
+
+- **分段**：`groups` 按顺序给出各段标题，项目用 `group` 归到某一段。没有内容的段显示 `empty`，省略 `empty` 就不显示这一段。`collapsed` 的段默认收起。不属于任何一段的项目排在最前。
+- **说明一项工作**：`status` 显示在标题右侧，颜色随 `tone`。`place` 只填 ID，客户端换成电脑、项目和助手的名称，省略 `peerId` 表示插件所在的电脑，`sessionId` 用来认出在别的电脑上运行的镜像任务。`updatedAt` 是毫秒时间戳，显示为“5 分钟前”。
+- **角标**：`badge` 显示在面板标签上，例如等用户处理的数量。
 
 数据变化时发通知 `view.changed { viewId?, sessionId? }`，客户端会重新读取。省略 `viewId` 表示全部视图，省略 `sessionId` 表示所有任务。
 

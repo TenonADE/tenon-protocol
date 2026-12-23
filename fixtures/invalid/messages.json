@@ -519,8 +519,9 @@
           "id": "m1"
         },
         "throughSeq": 6,
-        "method": "native",
-        "replayedTokens": 0
+        "method": "replay",
+        "replayedTokens": 89,
+        "replayBudgetTokens": 16000
       }
     }
   },

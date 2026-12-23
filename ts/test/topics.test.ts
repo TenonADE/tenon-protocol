@@ -52,6 +52,20 @@ describe("话题", () => {
     }
   });
 
+  it("从消息开的话题不用原生分叉，第一个条目是带过来的内容", () => {
+    const frames = exchange("topics");
+    const session = frames.flatMap(f => f.type === "Response" && f.requestId === "from" && f.result.type === "Session" ? [f.result] : [])[0];
+    const link = session.forkedFrom!;
+    expect(log("topic-main")[link.throughSeq - 1]).toMatchObject({ item: { id: link.at.id } });
+    const events = frames.flatMap(f => f.type === "StreamData" ? [f.event] : []);
+    expect(events.map(e => e.seq)).toEqual(events.map((_, index) => index + 1));
+    expect(events[0]).toMatchObject({ type: "SessionCreated", session });
+    const first = events.flatMap(e => e.type === "ItemAdded" ? [e.item] : [])[0];
+    if (first.type !== "contextRefresh") throw new Error("第一个条目不是 contextRefresh");
+    expect(first.trigger).toBe("manual");
+    expect(link).toMatchObject({ method: "replay", replayBudgetTokens: 16_000, replayedTokens: first.estimatedTokens });
+  });
+
   it("只有开始提议时权限不能高于主对话", () => {
     const frames = exchange("topics");
     const outcome = (id: string) => frames.find(f => (f.type === "Response" || f.type === "Error") && f.requestId === id);

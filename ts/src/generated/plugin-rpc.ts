@@ -337,6 +337,10 @@ export interface PluginScope {
   projectId: string;
   projectIds: string[];
   coordinator: boolean;
+  /**
+   * 只允许读取。话题读取主对话的内容时为 true。
+   */
+  readOnly?: boolean;
 }
 export interface PluginToolArguments {
   [k: string]: JsonValue;

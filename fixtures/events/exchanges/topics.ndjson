@@ -23,6 +23,8 @@
 {"type":"Request","requestId":"fork","command":{"type":"ForkSession","sessionId":"lead","at":{"kind":"item","id":"m1"}}}
 {"type":"Error","requestId":"fork","error":{"type":"CommandError","code":"Forbidden","message":"Open a topic from this message instead"}}
 {"type":"Request","requestId":"higher","command":{"type":"OpenTopic","sessionId":"lead","config":{"permissionMode":"full-access"}}}
-{"type":"Error","requestId":"higher","error":{"type":"CommandError","code":"PermissionDenied","message":"A topic cannot exceed the permission mode of its Super Agent"}}
+{"type":"Response","requestId":"higher","result":{"type":"Session","projectId":"home","runtimeId":"claude","kind":"main","readOnly":false,"id":"t-full","canDelegate":false,"config":{"permissionMode":"full-access"},"plugins":[{"pluginId":"memory"}],"topicOf":"lead"}}
+{"type":"Request","requestId":"higher-proposal","command":{"type":"OpenTopic","sessionId":"lead","proposal":{"itemId":"proposal","topicId":"p2"},"config":{"permissionMode":"full-access"}}}
+{"type":"Error","requestId":"higher-proposal","error":{"type":"CommandError","code":"PermissionDenied","message":"A proposed topic cannot exceed the permission mode of its Super Agent"}}
 {"type":"Request","requestId":"delegate","command":{"type":"Delegate","sessionId":"t-next","delegationId":"d","targetRuntimeId":"codex","canDelegate":false,"task":"实现"}}
 {"type":"Error","requestId":"delegate","error":{"type":"CommandError","code":"DelegationNotAllowed","message":"Session cannot delegate"}}

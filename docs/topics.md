@@ -51,7 +51,7 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 2. `message { text, attachments?, references?, remoteReferences? }` 是第一条消息，各字段规则和所需能力同 `SendTurn`。省略时只创建，不开始轮次。
 3. 省略 `runtimeId` 时沿用主对话的 Runtime 和 `remote`。指定时在本机的这个 Runtime 上运行。
 4. 省略 `config` 时，同一 Runtime 沿用主对话的整份配置，换 Runtime 只带主对话的 `permissionMode`。传入时整份采用。Runtime 不支持所选配置时按 [`sessionConfigError`](events.md#配置随新一轮生效) 报错，不自动换档。
-5. 话题的实际权限不能高于主对话，用 `higherPermission(主对话, 话题)` 判断，超出报 `PermissionDenied`。例如主对话为 `auto` 时不能用只支持 `full-access` 的 Pi。`unattended` 总是从 false 开始。
+5. 开始提议（`proposal`）时，话题的实际权限不能高于主对话，用 `higherPermission(主对话, 话题)` 判断，超出报 `PermissionDenied`。例如主对话为 `auto` 时不能用只支持 `full-access` 的 Pi。用户用其他三种方式开话题时自己选定配置，可以高于主对话。`unattended` 总是从 false 开始。
 6. 传了 `title` 时 `titleSource` 为 `user`。提议的标题记为 `delegation`，自动命名不会覆盖。都没有时按[自动命名](v4.md#12-自动命名和输入建议)处理。
 7. 从消息开始时截点规则同 `ForkSession`。主对话正在回复时也可以开，截点本身须已落定，不能安全使用原生分叉时改用回放。回放预算固定为默认的 16,000 token。换了 Runtime 一律回放。
 8. 接着旧话题开时，旧话题须空闲。新话题的第一个条目是 `contextRefresh`，`trigger` 为 `manual`，列出带过来的内容。
@@ -66,7 +66,7 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | `InvalidArguments` | `continueFrom` 不是这个 Super Agent 的话题 |
 | `InvalidForkPoint` | `at` 无效、跨会话或尚未落定 |
 | `SessionBusy` | 旧话题正在回复、有待答请求或后台子任务 |
-| `PermissionDenied` | 权限高于主对话 |
+| `PermissionDenied` | 开始提议时，权限高于主对话 |
 | `ForkFailed` / `ContextRefreshFailed` | 原生分叉失败，或打不开带整理内容的新会话 |
 
 对 Super Agent 或话题调用 `ForkSession` 一律报 `Forbidden`。客户端应改用带 `at` 的 `OpenTopic`，话题上不提供分出操作。
@@ -130,5 +130,16 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | 启用了 coordinator 的 Super Agent | `propose_topics` | `ProposeTopics` |
 | 话题 | `submit_topic` | `SubmitTopic` |
 | 话题 | `read_session` | `GetSnapshot`、`Subscribe`、`Unsubscribe`，只能读 `topicOf` 指向的主对话 |
+| 话题 | `memory_list`、`memory_search`、`memory_item` | `CallPluginTool`，`memory_item` 只能用 `op: "read"` |
+| 话题 | `task` | `CallPluginTool`，只能用 `op: "list"` |
 
-其他会话调用报 `PermissionDenied`，没有活跃轮次时报 `TurnNotActive`。
+`propose_topics` 和 `submit_topic` 由其他会话调用时报 `PermissionDenied`，没有活跃轮次时报 `TurnNotActive`。
+
+### 读取私有记忆和任务清单
+
+话题可以读主对话的私有记忆、负责项目的记忆和任务清单，写入都由主对话完成。
+
+- 记忆工具在主对话绑定并启用内置记忆时提供，`task` 在主对话的内置总管插件启用时提供。话题仍不绑定 coordinator，`Session.plugins` 里看不到它，也得不到它的说明、面板和唤醒。
+- 话题调用这些工具时，宿主传给插件的 `tool.call.params.sessionId` 是主对话的 ID，`scope` 取主对话的范围并带 `readOnly: true`。`projectRoot` 也取自主对话。话题不能自己指定这些值。
+- 插件在 `readOnly` 时拒绝写操作，门面收到 `PluginError`。见[插件约定](plugins.md#内置插件与项目范围)。
+- 接着旧话题开时，向这些插件发的 `context.collect` 用同样的 `sessionId` 和 `scope`。

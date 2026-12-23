@@ -40,7 +40,7 @@ describe("话题", () => {
     expect(sessions.get("again")).toStrictEqual(sessions.get("start"));
     const lead = sessions.get("lead")!;
     expect(lead).not.toHaveProperty("topicOf");
-    for (const id of ["blank", "from", "start", "next"]) {
+    for (const id of ["blank", "from", "start", "next", "higher"]) {
       expect(sessions.get(id)).toMatchObject({ topicOf: lead.id, canDelegate: false, projectId: lead.projectId });
       expect(sessions.get(id)!.plugins?.some(p => p.pluginId === "super-agent")).toBe(false);
     }
@@ -50,6 +50,21 @@ describe("话题", () => {
       { kind: "subagent", readOnly: true, parentSessionId: "lead", parentItemId: "i" }]) {
       expect(() => decodeEntity({ ...topic, ...change })).toThrow(TypeError);
     }
+  });
+
+  it("只有开始提议时权限不能高于主对话", () => {
+    const frames = exchange("topics");
+    const outcome = (id: string) => frames.find(f => (f.type === "Response" || f.type === "Error") && f.requestId === id);
+    expect(outcome("higher")).toMatchObject({ result: { topicOf: "lead", config: { permissionMode: "full-access" } } });
+    expect(outcome("higher-proposal")).toMatchObject({ error: { code: "PermissionDenied" } });
+  });
+
+  it("插件范围可以标为只读，缺省时保持原样", () => {
+    const scope = { projectId: "home", projectIds: ["desktop"], coordinator: true };
+    const call = (value: object) => ({ jsonrpc: "2.0", id: 1, method: "tool.call",
+      params: { sessionId: "lead", projectRoot: "/tenon/agents/lead", name: "task", arguments: { op: "list" }, scope: value } });
+    for (const value of [scope, { ...scope, readOnly: true }]) expect(decodePluginRpc(call(value))).toStrictEqual(call(value));
+    expect(() => decodePluginRpc(call({ ...scope, readOnly: "true" }))).toThrow();
   });
 
   it("交回在两边各有一条，按版次配对，只有主对话带送达状态", () => {

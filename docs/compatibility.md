@@ -78,6 +78,8 @@
 
 `Session.topicOf`、`topicProposal` 和 `topicResult` 无需协商。旧客户端忽略前者，把话题当成普通会话，并跳过后两种条目。daemon 不支持 `topics` 时，客户端不显示开话题的入口。规则见[话题](topics.md)。
 
+插件 RPC 的 `PluginScope.readOnly` 只随宿主给内置插件的 `scope` 出现，只在为 true 时发送。`PluginScope` 不接受未声明的字段，旧版内置插件会拒绝带它的请求，不会当成可写执行。内置插件随 daemon 一起发布，须同步更新。其他插件收不到 `scope`，不受影响。
+
 ### v4 远端消息
 
 `remoteMessages` 支持 [`SendRemoteMessage`](peers.md#给已派出的任务发消息)，在 MCP 门面到 A、A 到 B 两段连接上分别取交集。A 到 B 还要求下列四项跨机委派能力。B 不支持时 A 报 `PeerUnsupported`，不发送命令，已有的委派照常工作。用户客户端直连 B 用 `SendTurn`，不使用此能力。

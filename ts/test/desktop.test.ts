@@ -9,7 +9,8 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
   const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, inputSuggestions: true,
-    inputCommands: true, fileSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true };
+    inputCommands: true, fileSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true,
+    logManagement: true, displaySettings: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
   for (const key of Object.keys(features)) {
     expect(negotiatePeerFeatures(features, { ...features, [key]: false })).toMatchObject({ [key]: false });
@@ -18,11 +19,77 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const expected = new Map<string, string>();
   for (const frame of frames) {
     if (frame.type === "Request") {
+      expect(decodeCommand(frame.command)).toStrictEqual(frame.command);
       expect(canUsePeerCommand("full", frame.command)).toBe(false);
       expected.set(frame.requestId, commandResultTypes[frame.command.type]);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));
   }
+});
+
+it("旧 v4 连接没有日志和显示设置能力，电脑和项目仍可省略图标", () => {
+  const device = { type: "Device", id: "d", name: "mini" };
+  const welcome = { type: "Welcome", versions: { min: 4, max: 4 }, version: 4, device, features: { sessionManagement: true } };
+  expect(decodeMessage(welcome)).toStrictEqual(welcome);
+  const current = { sessionManagement: true, logManagement: true, displaySettings: true };
+  expect(negotiatePeerFeatures(current, welcome.features)).toMatchObject({
+    sessionManagement: true, logManagement: false, displaySettings: false,
+  });
+  const project = { type: "Project", id: "p", name: "app", deviceId: "d", path: "/app" };
+  const list = { type: "Response", requestId: "r", result: { type: "ListProjectsResult", projects: [project] } };
+  expect(decodeMessage(list)).toStrictEqual(list);
+  expect(decodeEntity({ ...project, futureIcon: { type: "image" } })).toStrictEqual(project);
+});
+
+it("测试日志只传开关，开启时必须返回到期时间，关闭时省略", () => {
+  const command = { type: "SetTestLogging", enabled: true };
+  expect(decodeCommand({ ...command, duration: 10 })).toStrictEqual(command);
+  expect(() => decodeCommand({ type: "SetTestLogging" })).toThrow();
+  expect(() => decodeCommand({ ...command, enabled: 1 })).toThrow();
+  const status = { type: "LogStatus", testEnabled: false, sizeBytes: 0, writeStopped: false };
+  const read = (changes: object) => decodeMessage({ type: "Response", requestId: "r", result: { ...status, ...changes } });
+  for (const changes of [{ testEnabled: true }, { testExpiresAt: 123 }, { testEnabled: 1 }, { writeStopped: "yes" }]) {
+    expect(() => read(changes)).toThrow();
+  }
+  for (const value of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+    expect(() => read({ sizeBytes: value })).toThrow();
+    expect(() => read({ testEnabled: true, testExpiresAt: value })).toThrow();
+  }
+});
+
+it("电脑和项目至少改一项，可分别恢复默认，调用者不能指定路径或身份", () => {
+  for (const base of [{ type: "UpdateDevice" }, { type: "UpdateProject", projectId: "p" }]) {
+    const ignored = { deviceId: "other", id: "other", path: "/other", hostname: "other" };
+    expect(() => decodeCommand({ ...base, ...ignored })).toThrow();
+    for (const name of ["", "  ", "a".repeat(201), false]) expect(() => decodeCommand({ ...base, name })).toThrow();
+    for (const change of [{ name: "新名称" }, { name: null }, { icon: null }, { icon: { type: "builtin", name: "folder" } }]) {
+      const command = { ...base, ...change };
+      expect(decodeCommand({ ...command, ...ignored })).toStrictEqual(command);
+    }
+  }
+  expect(() => decodeCommand({ type: "UpdateProject", name: "app" })).toThrow();
+  expect(() => decodeCommand({ type: "UpdateProject", projectId: "", icon: null })).toThrow();
+});
+
+it("图标只接受单个表情或有界内置名称，命令和实体使用相同校验", () => {
+  const device = { type: "Device", id: "d", name: "mini" };
+  const command = { type: "UpdateDevice" };
+  const builtin = { type: "builtin", name: "git-branch", color: "dark-blue" };
+  const emoji = (emoji: string) => ({ type: "emoji", emoji });
+  for (const icon of [emoji("❤"), emoji("🇨🇦"), emoji("👩🏽‍💻"), builtin]) {
+    expect(decodeCommand({ ...command, icon: { ...icon, url: "ignored" } })).toStrictEqual({ ...command, icon });
+    const notice = { type: "DeviceUpdated", device: { ...device, icon } };
+    expect(decodeMessage(notice)).toStrictEqual(notice);
+  }
+  for (const icon of ["🎨", {}, emoji(""), emoji("a"), emoji("🎨🎨"), emoji("🎨".repeat(17)),
+    { type: "builtin" }, { ...builtin, name: "a".repeat(65) }, { ...builtin, name: "https://example.org/icon" },
+    { ...builtin, color: "#fff" }, { ...builtin, color: "a".repeat(33) }]) {
+    expect(() => decodeCommand({ ...command, icon })).toThrow();
+    expect(() => decodeEntity({ ...device, icon })).toThrow();
+  }
+  expect(() => decodeEntity({ ...device, icon: null })).toThrow();
+  expect(() => decodeMessage({ type: "DeviceUpdated" })).toThrow();
+  expect(decodeCommand({ ...command, name: "new", icon: { type: "image" } })).toBeUndefined();
 });
 
 it("拒绝不完整的目录、内网开关和指定模型，忽略未知模式", () => {

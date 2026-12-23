@@ -1,5 +1,5 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true,"logManagement":true,"displaySettings":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true,"logManagement":true,"displaySettings":true},"device":{"type":"Device","id":"b","name":"mini"}}
 {"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
@@ -8,6 +8,27 @@
 {"type":"Response","requestId":"root","result":{"type":"ListDirectoryResult","path":"/","directories":[{"name":"home","path":"/home","isGitRepository":false}]}}
 {"type":"Request","requestId":"add","command":{"type":"AddProject","path":"/home/dev/app"}}
 {"type":"Response","requestId":"add","result":{"type":"Project","id":"p","deviceId":"b","name":"app","path":"/home/dev/app","repository":{"id":"repo","root":"/home/dev/app","branch":"main","worktree":false}}}
+{"type":"Request","requestId":"logs","command":{"type":"GetLogStatus"}}
+{"type":"Response","requestId":"logs","result":{"type":"LogStatus","testEnabled":false,"sizeBytes":4096,"writeStopped":false}}
+{"type":"Request","requestId":"test-on","command":{"type":"SetTestLogging","enabled":true}}
+{"type":"Response","requestId":"test-on","result":{"type":"LogStatus","testEnabled":true,"sizeBytes":4096,"writeStopped":false,"testExpiresAt":1800007200000}}
+{"type":"Request","requestId":"test-off","command":{"type":"SetTestLogging","enabled":false}}
+{"type":"Response","requestId":"test-off","result":{"type":"LogStatus","testEnabled":false,"sizeBytes":4096,"writeStopped":true}}
+{"type":"Request","requestId":"clear","command":{"type":"ClearLogs"}}
+{"type":"Response","requestId":"clear","result":{"type":"LogStatus","testEnabled":false,"sizeBytes":0,"writeStopped":false}}
+{"type":"Request","requestId":"device","command":{"type":"UpdateDevice","name":"工作电脑","icon":{"type":"emoji","emoji":"👩🏽‍💻"}}}
+{"type":"Response","requestId":"device","result":{"type":"Device","id":"b","name":"工作电脑","icon":{"type":"emoji","emoji":"👩🏽‍💻"}}}
+{"type":"DeviceUpdated","device":{"type":"Device","id":"b","name":"工作电脑"}}
+{"type":"Request","requestId":"projects","command":{"type":"ListProjects","subscribe":true}}
+{"type":"Response","requestId":"projects","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"p","deviceId":"b","name":"app","path":"/home/dev/app","repository":{"id":"repo","root":"/home/dev/app","branch":"main","worktree":false}}]}}
+{"type":"Request","requestId":"project","command":{"type":"UpdateProject","projectId":"p","name":"客户端","icon":{"type":"builtin","name":"git-branch","color":"blue"}}}
+{"type":"Response","requestId":"project","result":{"type":"Project","id":"p","deviceId":"b","name":"客户端","path":"/home/dev/app","repository":{"id":"repo","root":"/home/dev/app","branch":"main","worktree":false},"icon":{"type":"builtin","name":"git-branch","color":"blue"}}}
+{"type":"ListChanged","list":"projects"}
+{"type":"Request","requestId":"refresh","command":{"type":"ListProjects"}}
+{"type":"Response","requestId":"refresh","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"p","deviceId":"b","name":"客户端","path":"/home/dev/app","repository":{"id":"repo","root":"/home/dev/app","branch":"main","worktree":false},"icon":{"type":"builtin","name":"git-branch","color":"blue"}}]}}
+{"type":"Request","requestId":"reset","command":{"type":"UpdateProject","projectId":"p","name":null,"icon":null}}
+{"type":"Response","requestId":"reset","result":{"type":"Project","id":"p","deviceId":"b","name":"app","path":"/home/dev/app","repository":{"id":"repo","root":"/home/dev/app","branch":"main","worktree":false}}}
+{"type":"ListChanged","list":"projects"}
 {"type":"Request","requestId":"sessions","command":{"type":"ListSessions"}}
 {"type":"Response","requestId":"sessions","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"Fix login","titleSource":"generated","workspace":{"path":"/work/fix","branch":"fix/login","worktree":true}}]}}
 {"type":"Request","requestId":"get","command":{"type":"GetAssistSettings"}}

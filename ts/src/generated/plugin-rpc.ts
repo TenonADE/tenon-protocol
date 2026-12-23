@@ -105,6 +105,7 @@ export type PluginIcon =
   | "waypoints";
 export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
+export type DisplayIcon = EmojiIcon | BuiltinIcon;
 export type Runtime = {
   type: "Runtime";
   id: string;
@@ -669,6 +670,16 @@ export interface Device {
   type: "Device";
   id: string;
   name: string;
+  icon?: DisplayIcon;
+}
+export interface EmojiIcon {
+  type: "emoji";
+  emoji: string;
+}
+export interface BuiltinIcon {
+  type: "builtin";
+  name: string;
+  color?: string;
 }
 export interface Project {
   type: "Project";
@@ -676,6 +687,7 @@ export interface Project {
   id: string;
   deviceId: string;
   name: string;
+  icon?: DisplayIcon;
   path: string;
   repository?: ProjectRepository;
 }

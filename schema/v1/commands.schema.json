@@ -5,6 +5,10 @@
   "oneOf": [
     {"$ref": "#/definitions/GetDaemonStatus"},
     {"$ref": "#/definitions/StopDaemon"},
+    {"$ref": "#/definitions/GetLogStatus"},
+    {"$ref": "#/definitions/SetTestLogging"},
+    {"$ref": "#/definitions/ClearLogs"},
+    {"$ref": "#/definitions/UpdateDevice"},
     {"$ref": "#/definitions/GetLanStatus"},
     {"$ref": "#/definitions/SetLanEnabled"},
     {"$ref": "#/definitions/CreatePairingOffer"},
@@ -13,6 +17,7 @@
     {"$ref": "#/definitions/ListProjects"},
     {"$ref": "#/definitions/ListDirectory"},
     {"$ref": "#/definitions/AddProject"},
+    {"$ref": "#/definitions/UpdateProject"},
     {"$ref": "#/definitions/RemoveProject"},
     {"$ref": "#/definitions/SearchFiles"},
     {"$ref": "#/definitions/ListRuntimes"},
@@ -119,6 +124,46 @@
       "properties": { "type": {"const": "StopDaemon"} },
       "required": ["type"]
     },
+    "GetLogStatus": {
+      "title": "GetLogStatus",
+      "type": "object",
+      "properties": {"type": {"const": "GetLogStatus"}},
+      "required": ["type"]
+    },
+    "SetTestLogging": {
+      "title": "SetTestLogging",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetTestLogging"},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "enabled"]
+    },
+    "ClearLogs": {
+      "title": "ClearLogs",
+      "type": "object",
+      "properties": {"type": {"const": "ClearLogs"}},
+      "required": ["type"]
+    },
+    "DisplayNameUpdate": {
+      "title": "DisplayNameUpdate",
+      "anyOf": [{"type": "string", "maxLength": 200, "pattern": "\\S"}, {"type": "null"}]
+    },
+    "DisplayIconUpdate": {
+      "title": "DisplayIconUpdate",
+      "anyOf": [{"$ref": "entities.schema.json#/definitions/DisplayIcon"}, {"type": "null"}]
+    },
+    "UpdateDevice": {
+      "title": "UpdateDevice",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateDevice"},
+        "name": {"$ref": "#/definitions/DisplayNameUpdate"},
+        "icon": {"$ref": "#/definitions/DisplayIconUpdate"}
+      },
+      "required": ["type"],
+      "minProperties": 2
+    },
     "GetLanStatus": {
       "title": "GetLanStatus",
       "type": "object",
@@ -182,6 +227,18 @@
         "path": {"type": "string", "minLength": 1}
       },
       "required": ["type", "path"]
+    },
+    "UpdateProject": {
+      "title": "UpdateProject",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateProject"},
+        "projectId": {"type": "string", "minLength": 1},
+        "name": {"$ref": "#/definitions/DisplayNameUpdate"},
+        "icon": {"$ref": "#/definitions/DisplayIconUpdate"}
+      },
+      "required": ["type", "projectId"],
+      "minProperties": 3
     },
     "RemoveProject": {
       "title": "RemoveProject",
@@ -923,6 +980,8 @@
       "title": "CommandResult",
       "oneOf": [
         {"$ref": "#/definitions/DaemonStatus"},
+        {"$ref": "#/definitions/LogStatus"},
+        {"$ref": "entities.schema.json#/definitions/Device"},
         {"$ref": "#/definitions/LanStatus"},
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
@@ -987,6 +1046,21 @@
         "busy": {"type": "boolean"}
       },
       "required": ["type", "busy"]
+    },
+    "LogStatus": {
+      "title": "LogStatus",
+      "type": "object",
+      "properties": {
+        "type": {"const": "LogStatus"},
+        "testEnabled": {"type": "boolean"},
+        "testExpiresAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "sizeBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "writeStopped": {"type": "boolean"}
+      },
+      "required": ["type", "testEnabled", "sizeBytes", "writeStopped"],
+      "if": {"properties": {"testEnabled": {"const": true}}},
+      "then": {"required": ["testExpiresAt"]},
+      "else": {"not": {"required": ["testExpiresAt"]}}
     },
     "LanStatus": {
       "title": "LanStatus",

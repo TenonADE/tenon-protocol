@@ -12,13 +12,40 @@
     {"$ref": "#/definitions/Delegation"}
   ],
   "definitions": {
+    "DisplayIcon": {
+      "title": "DisplayIcon",
+      "oneOf": [
+        {"$ref": "#/definitions/EmojiIcon"},
+        {"$ref": "#/definitions/BuiltinIcon"}
+      ]
+    },
+    "EmojiIcon": {
+      "title": "EmojiIcon",
+      "type": "object",
+      "properties": {
+        "type": {"const": "emoji"},
+        "emoji": {"type": "string", "maxLength": 16, "format": "emoji"}
+      },
+      "required": ["type", "emoji"]
+    },
+    "BuiltinIcon": {
+      "title": "BuiltinIcon",
+      "type": "object",
+      "properties": {
+        "type": {"const": "builtin"},
+        "name": {"type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
+        "color": {"type": "string", "maxLength": 32, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"}
+      },
+      "required": ["type", "name"]
+    },
     "Device": {
       "title": "Device",
       "type": "object",
       "properties": {
         "type": {"const": "Device"},
         "id": {"type": "string", "minLength": 1},
-        "name": {"type": "string", "minLength": 1}
+        "name": {"type": "string", "minLength": 1},
+        "icon": {"$ref": "#/definitions/DisplayIcon"}
       },
       "required": ["type", "id", "name"]
     },
@@ -31,6 +58,7 @@
         "id": {"type": "string", "minLength": 1},
         "deviceId": {"type": "string", "minLength": 1},
         "name": {"type": "string", "minLength": 1},
+        "icon": {"$ref": "#/definitions/DisplayIcon"},
         "path": {"type": "string", "minLength": 1},
         "repository": {"$ref": "#/definitions/ProjectRepository"}
       },

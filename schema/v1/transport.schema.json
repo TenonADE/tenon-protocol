@@ -10,6 +10,7 @@
     {"$ref": "#/definitions/Response"},
     {"$ref": "#/definitions/Error"},
     {"$ref": "#/definitions/Cancel"},
+    {"$ref": "#/definitions/DeviceUpdated"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
     {"$ref": "#/definitions/StreamData"},
@@ -102,6 +103,15 @@
         "requestId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "requestId"]
+    },
+    "DeviceUpdated": {
+      "title": "DeviceUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DeviceUpdated"},
+        "device": {"$ref": "entities.schema.json#/definitions/Device"}
+      },
+      "required": ["type", "device"]
     },
     "RuntimeUpdated": {
       "title": "RuntimeUpdated",

@@ -39,6 +39,8 @@
         "fileSearch": {"type": "boolean"},
         "projectRemoval": {"type": "boolean"},
         "daemonControl": {"type": "boolean"},
+        "logManagement": {"type": "boolean"},
+        "displaySettings": {"type": "boolean"},
         "pluginPanels": {"type": "boolean"},
         "usageHistory": {"type": "boolean"},
         "contextRefresh": {"type": "boolean"},

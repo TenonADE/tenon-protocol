@@ -23,5 +23,10 @@ export type Schema = {
 };
 export type Document = Schema & { $id: string; title: string; definitions: Record<string, Schema> };
 
+// 单个 Unicode 推荐表情序列，也接受省略表情样式选择符的单个图形（如 ❤）。
+export const formats = {
+  emoji: new RegExp("^(?:\\p{RGI_Emoji}|[\\p{Extended_Pictographic}&&\\p{Emoji}])$", "v"),
+};
+
 export const schemas: Document[] = [transport, commands, entities, events, items, capabilities, peers, remoteRun, manifest, plugins];
 export { commands, entities, events, items, manifest, transport };

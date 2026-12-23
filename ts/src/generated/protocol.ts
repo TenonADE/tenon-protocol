@@ -8,6 +8,7 @@ export type Message =
   | Response
   | Error
   | Cancel
+  | DeviceUpdated
   | RuntimeUpdated
   | ListChanged
   | StreamData
@@ -18,9 +19,14 @@ export type Message =
   | PluginUpdated
   | PluginViewChanged
   | PluginPanelData;
+export type DisplayIcon = EmojiIcon | BuiltinIcon;
 export type Command =
   | GetDaemonStatus
   | StopDaemon
+  | GetLogStatus
+  | SetTestLogging
+  | ClearLogs
+  | UpdateDevice
   | GetLanStatus
   | SetLanEnabled
   | CreatePairingOffer
@@ -29,6 +35,7 @@ export type Command =
   | ListProjects
   | ListDirectory
   | AddProject
+  | UpdateProject
   | RemoveProject
   | SearchFiles
   | ListRuntimes
@@ -121,6 +128,8 @@ export type Command =
   | InvokePluginAction
   | SetSessionPlugins
   | CallPluginTool;
+export type DisplayNameUpdate = string | null;
+export type DisplayIconUpdate = DisplayIcon | null;
 export type PeerId = string;
 export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
@@ -167,6 +176,8 @@ export type JsonValue =
 export type PluginViewId = string;
 export type CommandResult =
   | DaemonStatus
+  | LogStatus
+  | Device
   | LanStatus
   | PairingOfferResult
   | ListTrustedClientsResult
@@ -501,6 +512,8 @@ export interface PeerFeatures {
   fileSearch?: boolean;
   projectRemoval?: boolean;
   daemonControl?: boolean;
+  logManagement?: boolean;
+  displaySettings?: boolean;
   pluginPanels?: boolean;
   usageHistory?: boolean;
   contextRefresh?: boolean;
@@ -519,6 +532,16 @@ export interface Device {
   type: "Device";
   id: string;
   name: string;
+  icon?: DisplayIcon;
+}
+export interface EmojiIcon {
+  type: "emoji";
+  emoji: string;
+}
+export interface BuiltinIcon {
+  type: "builtin";
+  name: string;
+  color?: string;
 }
 export interface Reject {
   type: "Reject";
@@ -535,6 +558,21 @@ export interface GetDaemonStatus {
 }
 export interface StopDaemon {
   type: "StopDaemon";
+}
+export interface GetLogStatus {
+  type: "GetLogStatus";
+}
+export interface SetTestLogging {
+  type: "SetTestLogging";
+  enabled: boolean;
+}
+export interface ClearLogs {
+  type: "ClearLogs";
+}
+export interface UpdateDevice {
+  type: "UpdateDevice";
+  name?: DisplayNameUpdate;
+  icon?: DisplayIconUpdate;
 }
 export interface GetLanStatus {
   type: "GetLanStatus";
@@ -565,6 +603,12 @@ export interface ListDirectory {
 export interface AddProject {
   type: "AddProject";
   path: string;
+}
+export interface UpdateProject {
+  type: "UpdateProject";
+  projectId: string;
+  name?: DisplayNameUpdate;
+  icon?: DisplayIconUpdate;
 }
 export interface RemoveProject {
   type: "RemoveProject";
@@ -1315,6 +1359,13 @@ export interface DaemonStatus {
   type: "DaemonStatus";
   busy: boolean;
 }
+export interface LogStatus {
+  type: "LogStatus";
+  testEnabled: boolean;
+  testExpiresAt?: number;
+  sizeBytes: number;
+  writeStopped: boolean;
+}
 export interface LanStatus {
   type: "LanStatus";
   enabled: boolean;
@@ -1345,6 +1396,7 @@ export interface Project {
   id: string;
   deviceId: string;
   name: string;
+  icon?: DisplayIcon;
   path: string;
   repository?: ProjectRepository;
 }
@@ -2407,6 +2459,10 @@ export interface CommandError {
 export interface Cancel {
   type: "Cancel";
   requestId: string;
+}
+export interface DeviceUpdated {
+  type: "DeviceUpdated";
+  device: Device;
 }
 export interface RuntimeUpdated {
   type: "RuntimeUpdated";

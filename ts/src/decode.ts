@@ -1,5 +1,5 @@
 import { Ajv } from "ajv";
-import { commands, entities, events, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
+import { commands, entities, events, formats, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
 import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem, SessionPlugin } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
@@ -7,7 +7,7 @@ import { checkAddress, parsePairingLink } from "./connection/pairing.js";
 import { checkBase, checkProjectGrants, checkRemoteReceipt } from "./peers.js";
 import { checkRange } from "./version.js";
 
-const ajv = new Ajv({ schemas, ownProperties: true });
+const ajv = new Ajv({ schemas, formats, ownProperties: true });
 const skip = Symbol("unknown variant");
 
 function resolve(ref: string, current: Document): [Schema, Document] {
@@ -20,6 +20,10 @@ function project(value: unknown, schema: Schema, doc: Document): unknown {
   // 安装预览必须完整展示权限声明，清单整体交给 Ajv，不能跳过陌生的贡献或动作字段。
   if (doc === manifest) return value;
   if (schema.$ref) return project(value, ...resolve(schema.$ref, doc));
+  // 可置空的引用在非空时仍需按目标结构投影，避免保留图标中的未知字段。
+  if (value !== null && schema.anyOf?.length === 2 && schema.anyOf[0].$ref && schema.anyOf[1].type === "null") {
+    return project(value, schema.anyOf[0], doc);
+  }
 
   if (Array.isArray(value) && schema.items) {
     const items = schema.items;

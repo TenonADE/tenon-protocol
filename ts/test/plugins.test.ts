@@ -56,6 +56,15 @@ describe("stdio JSON-RPC 2.0", () => {
     const request = log<PluginRpcRequest>("exchanges/plugin-rpc").find(frame => frame.method === "workspace.prepare")!;
     expect(() => checkPluginRpcResult(request, { cwd: "/work" })).toThrow(TypeError);
   });
+
+  it("插件读取快照时也校验电脑的表情图标", () => {
+    const request: PluginRpcRequest = { jsonrpc: "2.0", id: 1, method: "host.request",
+      params: { command: { type: "GetSnapshot", sessionId: "s" } } };
+    const snapshot = (emoji: string) => ({ type: "Snapshot", sessionId: "s", cursor: 0, items: [],
+      entities: [{ type: "Device", id: "d", name: "mini", icon: { type: "emoji", emoji } }] });
+    checkPluginRpcResult(request, snapshot("🎨"));
+    expect(() => checkPluginRpcResult(request, snapshot("🎨🎨"))).toThrow(TypeError);
+  });
 });
 
 describe("v4 插件扩展", () => {

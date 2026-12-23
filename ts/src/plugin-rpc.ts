@@ -1,11 +1,11 @@
 import { Ajv } from "ajv";
 import rpc from "../../schema/v1/plugin-rpc.schema.json" with { type: "json" };
-import { schemas } from "./schemas.js";
+import { formats, schemas } from "./schemas.js";
 import type { PluginRpcMessage, PluginRpcRequest } from "./generated/plugin-rpc.js";
 
 export type * from "./generated/plugin-rpc.js";
 
-const ajv = new Ajv({ schemas, ownProperties: true });
+const ajv = new Ajv({ schemas, formats, ownProperties: true });
 const validate = ajv.compile<PluginRpcMessage>(rpc);
 
 export function decodePluginRpc(input: unknown): PluginRpcMessage {

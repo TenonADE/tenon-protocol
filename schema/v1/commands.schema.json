@@ -11,6 +11,8 @@
     {"$ref": "#/definitions/UpdateDevice"},
     {"$ref": "#/definitions/GetLanStatus"},
     {"$ref": "#/definitions/SetLanEnabled"},
+    {"$ref": "#/definitions/GetRelayStatus"},
+    {"$ref": "#/definitions/SetRelay"},
     {"$ref": "#/definitions/CreatePairingOffer"},
     {"$ref": "#/definitions/ListTrustedClients"},
     {"$ref": "#/definitions/RevokeTrustedClient"},
@@ -183,6 +185,24 @@
         "type": {"const": "SetLanEnabled"},
         "enabled": {"type": "boolean"},
         "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+      },
+      "required": ["type", "enabled"]
+    },
+    "GetRelayStatus": {
+      "title": "GetRelayStatus",
+      "type": "object",
+      "properties": { "type": {"const": "GetRelayStatus"} },
+      "required": ["type"]
+    },
+    "SetRelay": {
+      "title": "SetRelay",
+      "description": "省略 url 或 accessToken 时沿用已保存的值。更换 url 时必须同时提供 accessToken。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetRelay"},
+        "enabled": {"type": "boolean"},
+        "url": {"type": "string", "minLength": 1},
+        "accessToken": {"type": "string", "minLength": 1}
       },
       "required": ["type", "enabled"]
     },
@@ -1130,6 +1150,7 @@
         {"$ref": "#/definitions/LogStatus"},
         {"$ref": "entities.schema.json#/definitions/Device"},
         {"$ref": "#/definitions/LanStatus"},
+        {"$ref": "#/definitions/RelayStatus"},
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
@@ -1218,6 +1239,19 @@
         "port": {"type": "integer", "minimum": 1, "maximum": 65535}
       },
       "required": ["type", "enabled", "port"]
+    },
+    "RelayStatus": {
+      "title": "RelayStatus",
+      "description": "state 只在开启时出现，reason 只在 state 为 stopped 时出现。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RelayStatus"},
+        "enabled": {"type": "boolean"},
+        "url": {"type": "string", "minLength": 1},
+        "state": {"type": "string", "enum": ["connecting", "online", "stopped"]},
+        "reason": {"type": "string", "enum": ["unauthorized", "routeDenied", "unsupportedVersion", "replaced"]}
+      },
+      "required": ["type", "enabled"]
     },
     "PairingOfferResult": {
       "title": "PairingOfferResult",

@@ -57,6 +57,10 @@
 
 `heartbeat` 按连接取交集，只向已配对的用户客户端开放，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后客户端发送 `Ping`，daemon 回应 `Pong`，双方按[心跳](#心跳)的规则判断断线。未协商时不能发送这两种消息。
 
+### v4 relay 管理
+
+`relayControl` 按连接取交集，只在本机 Unix socket 上开放。协商后才能发送 `GetRelayStatus` 和 `SetRelay`。规则见 [relay](v4.md#relay)，样例见[交互样例](../fixtures/events/exchanges/relay.ndjson)。
+
 ### v4 多电脑和自动命名
 
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
@@ -132,6 +136,7 @@
 
 ## 演进与解码
 
+- 主机没开 relay 时，配对链接与原来完全一样，旧客户端照常使用。开启后链接多带 `relay` 和 `route`，旧客户端只接受原来的五种参数，会当成无效链接拒绝，即使里面有能直连的地址。升级客户端，或在主机上关闭 relay 后重新生成链接。链接的 `v` 仍为 1，已完成的配对不受影响。
 - 配对链接、mDNS TXT 的 `v` 和握手前缀的版本标记描述连接格式，独立于上层协议版本。改变握手、密钥派生或记录布局需要新的连接格式版本。连接载荷复用 Schema 和 Ajv 校验，忽略新增字段。未知握手标签、拒绝原因、错误方向和无效格式都终止连接，不能跳过认证或回退到明文。
 - v4 的现有必填字段是基线。后续新增字段都可选，缺省时维持原行为。保留旧字段的读取能力，不把可选改为必填，不收窄取值范围，不改变既有字段含义。破坏兼容的改动需要新的协议版本。
 - 对象联合用 `oneOf`，各分支在 `definitions` 中命名并提供 `title`，以必填的 `type.const` 区分。同一联合内标签唯一，旧标签不能改作他用。标量的固定取值用 `enum`。
@@ -149,6 +154,7 @@
 | GetLogStatus / SetTestLogging / ClearLogs | LogStatus |
 | UpdateDevice / UpdateProject | Device / Project |
 | GetLanStatus / SetLanEnabled | LanStatus |
+| GetRelayStatus / SetRelay | RelayStatus |
 | CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
 | ListDirectory | ListDirectoryResult |
 | GetAssistSettings / SetAssistSettings | AssistSettings |

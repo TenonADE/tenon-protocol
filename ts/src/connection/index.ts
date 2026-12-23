@@ -10,9 +10,9 @@ export {
   MAX_CHUNK_DATA_BYTES,
 } from "./protected-records.js";
 export {
-  MDNS_SERVICE_TYPE, PairingOffer, derivePairingPsk, encodePairingLink, parsePairingLink, parseMdnsTxt,
+  MDNS_SERVICE_TYPE, PairingOffer, checkRelayUrl, derivePairingPsk, encodePairingLink, parsePairingLink, parseMdnsTxt,
 } from "./pairing.js";
-export type { PairingLink } from "./pairing.js";
+export type { PairingLink, PairingRelay } from "./pairing.js";
 export { decodeConnectionPayload } from "./payload.js";
 export type {
   ClientHello, HostHello, ConnectionPayload, ConnectionReject, ConnectionRejectReason,

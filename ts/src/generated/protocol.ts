@@ -32,6 +32,8 @@ export type Command =
   | UpdateDevice
   | GetLanStatus
   | SetLanEnabled
+  | GetRelayStatus
+  | SetRelay
   | CreatePairingOffer
   | ListTrustedClients
   | RevokeTrustedClient
@@ -208,6 +210,7 @@ export type CommandResult =
   | LogStatus
   | Device
   | LanStatus
+  | RelayStatus
   | PairingOfferResult
   | ListTrustedClientsResult
   | ListProjectsResult
@@ -559,6 +562,7 @@ export interface PeerFeatures {
   sessionActivity?: boolean;
   snapshotPaging?: boolean;
   heartbeat?: boolean;
+  relayControl?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -625,6 +629,18 @@ export interface SetLanEnabled {
   type: "SetLanEnabled";
   enabled: boolean;
   port?: number;
+}
+export interface GetRelayStatus {
+  type: "GetRelayStatus";
+}
+/**
+ * 省略 url 或 accessToken 时沿用已保存的值。更换 url 时必须同时提供 accessToken。
+ */
+export interface SetRelay {
+  type: "SetRelay";
+  enabled: boolean;
+  url?: string;
+  accessToken?: string;
 }
 export interface CreatePairingOffer {
   type: "CreatePairingOffer";
@@ -1595,6 +1611,16 @@ export interface LanStatus {
   type: "LanStatus";
   enabled: boolean;
   port: number;
+}
+/**
+ * state 只在开启时出现，reason 只在 state 为 stopped 时出现。
+ */
+export interface RelayStatus {
+  type: "RelayStatus";
+  enabled: boolean;
+  url?: string;
+  state?: "connecting" | "online" | "stopped";
+  reason?: "unauthorized" | "routeDenied" | "unsupportedVersion" | "replaced";
 }
 export interface PairingOfferResult {
   type: "PairingOfferResult";

@@ -89,6 +89,7 @@ send(Hello(versions: protocolVersions, features: features));
 
 - `decodeMessage` 返回 `null` 表示跳过该消息，结构损坏时抛出 `FormatException`。它只检查结构和类型，取值范围和跨字段约束由 daemon 检查。
 - `finish` 或 `open` 抛出异常后必须关闭连接，不能重试同一个握手或会话。被拒绝时 `finish` 抛出 `ConnectionRejected`。
+- `PairingLink.relay` 是主机的 relay 地址和 `routeId`，主机没开 relay 时为 `null`。有 relay 时 `addresses` 可能为空。
 - Dart 包只实现客户端一侧，不签发邀请，也不解析 mDNS。
 
 ## 会话事件 v2

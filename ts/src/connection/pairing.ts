@@ -8,11 +8,19 @@ const LINK_PREFIX = "tenon://pair?";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
+/** 主机所在的 relay 和它在那里的路由。 */
+export interface PairingRelay {
+  url: string;
+  routeId: string;
+}
+
 export interface PairingLink {
   deviceId: string;
   publicKey: Uint8Array;
   secret: Uint8Array;
+  /** 只有带 relay 时才可以为空。 */
   addresses: string[];
+  relay?: PairingRelay;
 }
 
 function encodeBase64Url(bytes: Uint8Array, size: number): string {
@@ -47,6 +55,21 @@ export function checkAddress(address: string): void {
   }
 }
 
+/** 只接受 wss://<host>[:port]，本机回环地址也可以用 ws://。不带路径、凭据和末尾斜杠。 */
+export function checkRelayUrl(url: string): void {
+  const match = /^(wss?):\/\/((\[[^\]]*\]|[^:]*)(?::\d+)?)$/.exec(url);
+  if (!match || (match[1] === "ws" && !["localhost", "127.0.0.1", "[::1]"].includes(match[3]!))) {
+    throw new TypeError("invalid relay url");
+  }
+  checkAddress(match[2] === match[3] ? match[2] + ":443" : match[2]!);
+}
+
+function checkRelay({ url, routeId }: PairingRelay): void {
+  checkRelayUrl(url);
+  // 32 字节哈希的 base32，最后一个字符只有 1 位有效。
+  if (!/^rt-[a-z2-7]{51}[aq]$/.test(routeId)) throw new TypeError("invalid route id");
+}
+
 export function encodePairingLink(link: PairingLink): string {
   const query = new URLSearchParams({
     v: "1",
@@ -54,10 +77,15 @@ export function encodePairingLink(link: PairingLink): string {
     pk: encodeBase64Url(link.publicKey, 32),
     secret: encodeBase64Url(link.secret, 16),
   });
-  if (!link.addresses.length) throw new TypeError("missing address");
+  if (!link.addresses.length && !link.relay) throw new TypeError("missing address");
   for (const address of link.addresses) {
     checkAddress(address);
     query.append("addr", address);
+  }
+  if (link.relay) {
+    checkRelay(link.relay);
+    query.set("relay", link.relay.url);
+    query.set("route", link.relay.routeId);
   }
   return LINK_PREFIX + query;
 }
@@ -66,16 +94,19 @@ export function parsePairingLink(link: string): PairingLink {
   if (!link.startsWith(LINK_PREFIX) || /[#\s]/u.test(link)) throw new TypeError("invalid pairing link");
   const query = new URLSearchParams(link.slice(LINK_PREFIX.length));
   const addresses = query.getAll("addr");
-  // 除 addr 外每个参数恰好出现一次。
-  if (query.size !== 4 + addresses.length || !addresses.length || query.get("v") !== "1") {
+  const relay = query.has("relay") ? { url: query.get("relay")!, routeId: query.get("route") ?? "" } : undefined;
+  // 除 addr 外每个参数恰好出现一次，relay 和 route 一起出现或一起省略。
+  if (query.size !== 4 + addresses.length + (relay ? 2 : 0) || !(addresses.length || relay) || query.get("v") !== "1") {
     throw new TypeError("invalid pairing parameters");
   }
   addresses.forEach(checkAddress);
+  if (relay) checkRelay(relay);
   return {
     deviceId: checkText(query.get("id") ?? ""),
     publicKey: decodeBase64Url(query.get("pk") ?? "", 32),
     secret: decodeBase64Url(query.get("secret") ?? "", 16),
     addresses,
+    ...(relay && { relay }),
   };
 }
 

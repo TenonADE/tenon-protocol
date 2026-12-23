@@ -15,6 +15,8 @@ export const commandResultTypes = {
   UpdateDevice: "Device",
   GetLanStatus: "LanStatus",
   SetLanEnabled: "LanStatus",
+  GetRelayStatus: "RelayStatus",
+  SetRelay: "RelayStatus",
   CreatePairingOffer: "PairingOfferResult",
   ListTrustedClients: "ListTrustedClientsResult",
   RevokeTrustedClient: "Ok",
@@ -160,6 +162,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     sessionActivity: local?.sessionActivity === true && remote?.sessionActivity === true,
     snapshotPaging: local?.snapshotPaging === true && remote?.snapshotPaging === true,
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
+    relayControl: local?.relayControl === true && remote?.relayControl === true,
   };
 }
 

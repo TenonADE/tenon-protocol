@@ -99,7 +99,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -140,6 +140,7 @@ final class PeerFeatures {
       sessionActivity: o.optional('sessionActivity', asBool),
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
+      relayControl: o.optional('relayControl', asBool),
     );
   }
 
@@ -179,6 +180,7 @@ final class PeerFeatures {
   final bool? sessionActivity;
   final bool? snapshotPaging;
   final bool? heartbeat;
+  final bool? relayControl;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -217,6 +219,7 @@ final class PeerFeatures {
     'sessionActivity': ?sessionActivity,
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
+    'relayControl': ?relayControl,
   };
 }
 
@@ -379,6 +382,8 @@ sealed class Command {
     'UpdateDevice' => UpdateDevice.fromJson(json),
     'GetLanStatus' => GetLanStatus.fromJson(json),
     'SetLanEnabled' => SetLanEnabled.fromJson(json),
+    'GetRelayStatus' => GetRelayStatus.fromJson(json),
+    'SetRelay' => SetRelay.fromJson(json),
     'CreatePairingOffer' => CreatePairingOffer.fromJson(json),
     'ListTrustedClients' => ListTrustedClients.fromJson(json),
     'RevokeTrustedClient' => RevokeTrustedClient.fromJson(json),
@@ -620,6 +625,46 @@ final class SetLanEnabled implements Command {
     'type': 'SetLanEnabled',
     'enabled': enabled,
     'port': ?port,
+  };
+}
+
+final class GetRelayStatus implements Command {
+  const GetRelayStatus();
+
+  factory GetRelayStatus.fromJson(Object? json) {
+    JsonObject(json, 'GetRelayStatus');
+    return const GetRelayStatus();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetRelayStatus',
+  };
+}
+
+/// 省略 url 或 accessToken 时沿用已保存的值。更换 url 时必须同时提供 accessToken。
+final class SetRelay implements Command {
+  const SetRelay({required this.enabled, this.url, this.accessToken});
+
+  factory SetRelay.fromJson(Object? json) {
+    final o = JsonObject(json, 'SetRelay');
+    return SetRelay(
+      enabled: o.required('enabled', asBool),
+      url: o.optional('url', asString),
+      accessToken: o.optional('accessToken', asString),
+    );
+  }
+
+  final bool enabled;
+  final String? url;
+  final String? accessToken;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SetRelay',
+    'enabled': enabled,
+    'url': ?url,
+    'accessToken': ?accessToken,
   };
 }
 
@@ -4148,6 +4193,7 @@ sealed class CommandResult {
     'LogStatus' => LogStatus.fromJson(json),
     'Device' => Device.fromJson(json),
     'LanStatus' => LanStatus.fromJson(json),
+    'RelayStatus' => RelayStatus.fromJson(json),
     'PairingOfferResult' => PairingOfferResult.fromJson(json),
     'ListTrustedClientsResult' => ListTrustedClientsResult.fromJson(json),
     'ListProjectsResult' => ListProjectsResult.fromJson(json),
@@ -4274,6 +4320,58 @@ final class LanStatus implements CommandResult {
     'enabled': enabled,
     'port': port,
   };
+}
+
+/// state 只在开启时出现，reason 只在 state 为 stopped 时出现。
+final class RelayStatus implements CommandResult {
+  const RelayStatus({required this.enabled, this.url, this.state, this.reason});
+
+  factory RelayStatus.fromJson(Object? json) {
+    final o = JsonObject(json, 'RelayStatus');
+    return RelayStatus(
+      enabled: o.required('enabled', asBool),
+      url: o.optional('url', asString),
+      state: o.optional('state', RelayStatusState.fromJson),
+      reason: o.optional('reason', RelayStatusReason.fromJson),
+    );
+  }
+
+  final bool enabled;
+  final String? url;
+  final RelayStatusState? state;
+  final RelayStatusReason? reason;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'RelayStatus',
+    'enabled': enabled,
+    'url': ?url,
+    if (state case final v?) 'state': v.value,
+    if (reason case final v?) 'reason': v.value,
+  };
+}
+
+enum RelayStatusState {
+  connecting('connecting'),
+  online('online'),
+  stopped('stopped');
+
+  const RelayStatusState(this.value);
+  factory RelayStatusState.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+enum RelayStatusReason {
+  unauthorized('unauthorized'),
+  routeDenied('routeDenied'),
+  unsupportedVersion('unsupportedVersion'),
+  replaced('replaced');
+
+  const RelayStatusReason(this.value);
+  factory RelayStatusReason.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class PairingOfferResult implements CommandResult {

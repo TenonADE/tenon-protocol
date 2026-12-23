@@ -16,9 +16,23 @@ mDNS 服务类型为 `_tenon._tcp`。TXT 必含 UTF-8 的 `v=1`、`id`（设备 
 tenon://pair?v=1&id=<deviceId>&pk=<publicKey>&secret=<secret>&addr=<host:port>&addr=<host:port>
 ```
 
-- 查询参数按 UTF-8 表单规则转义。只允许上面五种参数，`addr` 至少一个，其他各一个。不接受片段。地址可以是 DNS 名、IPv4 或方括号括起的 IPv6，端口为十进制 1–65535。见[完整样本](../fixtures/connection/tenon-v1.json)。
+主机开启 [relay](#经-relay-连接) 时，末尾再加两个参数：
+
+```text
+&relay=<wss://host[:port]>&route=<routeId>
+```
+
+- 查询参数按 UTF-8 表单规则转义。只允许上面七种参数。`relay` 和 `route` 一起出现或一起省略，各一个。`addr` 可以有多个，没有 `relay` 时至少一个，有 `relay` 时可以没有。其他参数各一个。不接受片段。地址可以是 DNS 名、IPv4 或方括号括起的 IPv6，端口为十进制 1–65535。`relay` 不带路径、查询、凭据和末尾斜杠，`ws://` 只接受 `localhost`、`127.0.0.1` 和 `[::1]`，供本机测试。`route` 是 `rt-` 加 52 个小写 base32 字符。见[完整样本](../fixtures/connection/tenon-v1.json)。
 - `pk` 和 `secret` 使用无填充、规范的 base64url，分别解码为 32 字节公钥和 16 字节高熵随机秘密。PSK 为 HKDF-SHA256 的 32 字节输出，IKM 为原始秘密，salt 为空，info 为 UTF-8 的 `tenon/pair/v1`。无需人工比对短码。
 - 所有入站连接共享同一份邀请。主机以签发时间为准，满 300 秒失效。首包认证成功且协议版本相交后，同步占用一次，再保存客户端公钥。失败的认证不会占用机会。保存失败或响应丢失时不回滚占用。
+
+## 经 relay 连接
+
+relay 是用户自建的转发服务，在两端之间接成一条透明的二进制通道，见 [relay 协议](../../relay/docs/protocol.md)。通道内的握手、加密帧、信任和业务消息与直连相同。
+
+- 客户端把 `relay` 和 `route` 与主机公钥一起保存，用 `new WebSocket(relay + "/client", ["tenon-relay.v1", route])` 连接。打开后照常发送首包，完成握手才算连上。
+- `route` 不是秘密，但知道它的人可以占用连接名额，不要写进日志。只凭它通不过握手。
+- 电脑之间只直连。`PairPeer` 和 desktop 遇到带 relay 的链接时只用其中的地址，没有地址时不能配对。
 
 ## 关联 daemon
 

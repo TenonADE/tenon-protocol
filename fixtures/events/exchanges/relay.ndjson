@@ -1,0 +1,12 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"relayControl":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"relayControl":true}}
+{"type":"Request","requestId":"initial","command":{"type":"GetRelayStatus"}}
+{"type":"Response","requestId":"initial","result":{"type":"RelayStatus","enabled":false}}
+{"type":"Request","requestId":"enable","command":{"type":"SetRelay","enabled":true,"url":"wss://relay.example.com","accessToken":"example-access-token-0123456789abcdef"}}
+{"type":"Response","requestId":"enable","result":{"type":"RelayStatus","enabled":true,"url":"wss://relay.example.com","state":"connecting"}}
+{"type":"Request","requestId":"online","command":{"type":"GetRelayStatus"}}
+{"type":"Response","requestId":"online","result":{"type":"RelayStatus","enabled":true,"url":"wss://relay.example.com","state":"online"}}
+{"type":"Request","requestId":"stopped","command":{"type":"GetRelayStatus"}}
+{"type":"Response","requestId":"stopped","result":{"type":"RelayStatus","enabled":true,"url":"wss://relay.example.com","state":"stopped","reason":"unauthorized"}}
+{"type":"Request","requestId":"disable","command":{"type":"SetRelay","enabled":false}}
+{"type":"Response","requestId":"disable","result":{"type":"RelayStatus","enabled":false,"url":"wss://relay.example.com"}}

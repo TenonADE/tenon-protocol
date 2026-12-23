@@ -157,6 +157,45 @@ void main() {
         expect(() => PairingLink.parse(invalid), throwsFormatException, reason: invalid);
       }
     });
+
+    test('可以带 relay 和路由，此时允许没有地址', () {
+      final relay = vector['relay']! as Json;
+      final url = relay['url']! as String;
+      final routeId = relay['routeId']! as String;
+      final full = relay['link']! as String;
+      final both = PairingLink.parse(full);
+      expect(both.addresses, vector['addresses']);
+      expect((both.relay?.url, both.relay?.routeId), (url, routeId));
+      final only = PairingLink.parse(relay['relayOnlyLink']! as String);
+      expect(only.addresses, isEmpty);
+      expect((only.relay?.url, only.relay?.routeId), (url, routeId));
+      expect(PairingLink.parse(link).relay, isNull);
+
+      final route = '&route=$routeId';
+      String withRelay(String address) => '$link&relay=${Uri.encodeQueryComponent(address)}$route';
+      for (final address in [
+        'wss://a',
+        'wss://[2001:db8::1]:443',
+        'ws://127.0.0.1:8787',
+        'ws://localhost',
+        'ws://[::1]:1',
+      ]) {
+        expect(PairingLink.parse(withRelay(address)).relay?.url, address);
+      }
+      for (final invalid in [
+        '$link&relay=${Uri.encodeQueryComponent(url)}',
+        '$link$route',
+        '$full$route',
+        '$full&relay=wss%3A%2F%2Fa',
+        full.replaceFirst(route, '&route='),
+        full.substring(0, full.length - 1),
+        '${full.substring(0, full.length - 1)}b',
+        full.replaceFirst('rt-b', 'rt-B'),
+        for (final address in relay['invalidUrls']! as List) withRelay(address as String),
+      ]) {
+        expect(() => PairingLink.parse(invalid), throwsFormatException, reason: invalid);
+      }
+    });
   });
 
   group('加密帧', () {

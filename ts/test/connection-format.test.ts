@@ -50,6 +50,31 @@ describe("配对链接", () => {
     expect(() => encodePairingLink({ ...fields, addresses: [] })).toThrow(TypeError);
     expect(() => derivePairingPsk(new Uint8Array(15))).toThrow(TypeError);
   });
+
+  it("可以带 relay 和路由，此时允许没有地址", () => {
+    const { url, routeId, link: full, relayOnlyLink } = vector.relay;
+    const relay = { url, routeId };
+    expect(parsePairingLink(full)).toEqual({ ...fields, relay });
+    expect(encodePairingLink({ ...fields, relay })).toBe(full);
+    expect(parsePairingLink(relayOnlyLink)).toEqual({ ...fields, addresses: [], relay });
+    expect(encodePairingLink({ ...fields, addresses: [], relay })).toBe(relayOnlyLink);
+
+    const route = "&route=" + routeId;
+    for (const invalid of [
+      link + "&relay=" + encodeURIComponent(url), link + route, full + route, full + "&relay=wss%3A%2F%2Fa",
+      full.replace(route, "&route="), full.slice(0, -1), full.slice(0, -1) + "b", full.replace("rt-b", "rt-B"),
+    ]) {
+      expect(() => parsePairingLink(invalid), invalid).toThrow(TypeError);
+    }
+    const withRelay = (address: string) => link + "&relay=" + encodeURIComponent(address) + route;
+    for (const address of ["wss://a", "wss://[2001:db8::1]:443", "ws://127.0.0.1:8787", "ws://localhost", "ws://[::1]:1"]) {
+      expect(parsePairingLink(withRelay(address)).relay).toEqual({ url: address, routeId });
+    }
+    for (const address of vector.relay.invalidUrls) {
+      expect(() => parsePairingLink(withRelay(address)), address).toThrow(TypeError);
+      expect(() => encodePairingLink({ ...fields, relay: { url: address, routeId } }), address).toThrow(TypeError);
+    }
+  });
 });
 
 describe("mDNS TXT", () => {

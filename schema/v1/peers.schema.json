@@ -53,7 +53,8 @@
         "questionBatches": {"type": "boolean"},
         "sessionActivity": {"type": "boolean"},
         "snapshotPaging": {"type": "boolean"},
-        "heartbeat": {"type": "boolean"}
+        "heartbeat": {"type": "boolean"},
+        "relayControl": {"type": "boolean"}
       },
       "required": []
     },

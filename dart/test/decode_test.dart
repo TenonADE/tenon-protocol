@@ -58,7 +58,7 @@ void main() {
     });
 
     test('跳过包含未知消息、命令或枚举的整条消息', () {
-      expect(decodeMessage({'type': 'Ping'}), isNull);
+      expect(decodeMessage({'type': 'FutureMessage'}), isNull);
       expect(decodeMessage(fixture('unknown/command.json')), isNull);
       expect(
         decodeMessage({

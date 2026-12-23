@@ -1,0 +1,4 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"heartbeat":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"heartbeat":true}}
+{"type":"Ping"}
+{"type":"Pong"}

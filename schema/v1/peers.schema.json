@@ -52,7 +52,8 @@
         "remoteMessages": {"type": "boolean"},
         "questionBatches": {"type": "boolean"},
         "sessionActivity": {"type": "boolean"},
-        "snapshotPaging": {"type": "boolean"}
+        "snapshotPaging": {"type": "boolean"},
+        "heartbeat": {"type": "boolean"}
       },
       "required": []
     },

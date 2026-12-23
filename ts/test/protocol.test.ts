@@ -65,7 +65,7 @@ describe("向前兼容", () => {
   });
 
   it("丢弃整个未知消息，以及包含未知命令或枚举值的独立消息", () => {
-    expect(decodeMessage({ type: "Ping" })).toBeUndefined();
+    expect(decodeMessage({ type: "FutureMessage" })).toBeUndefined();
     expect(decodeMessage(futureCommand)).toBeUndefined();
     expect(decodeCommand(futureCommand.command)).toBeUndefined();
     expect(decodeMessage({

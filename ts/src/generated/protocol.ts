@@ -15,6 +15,8 @@ export type Message =
   | StreamData
   | StreamEnd
   | Credit
+  | Ping
+  | Pong
   | PeerUpdated
   | PeerStreamData
   | PluginUpdated
@@ -556,6 +558,7 @@ export interface PeerFeatures {
   questionBatches?: boolean;
   sessionActivity?: boolean;
   snapshotPaging?: boolean;
+  heartbeat?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -2944,6 +2947,18 @@ export interface Credit {
   type: "Credit";
   streamId: string;
   credit: number;
+}
+/**
+ * 客户端定时发送，协商 heartbeat 后才能用。
+ */
+export interface Ping {
+  type: "Ping";
+}
+/**
+ * daemon 对 Ping 的回应。
+ */
+export interface Pong {
+  type: "Pong";
 }
 export interface PeerUpdated {
   type: "PeerUpdated";

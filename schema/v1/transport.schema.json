@@ -17,6 +17,8 @@
     {"$ref": "#/definitions/StreamData"},
     {"$ref": "#/definitions/StreamEnd"},
     {"$ref": "#/definitions/Credit"},
+    {"$ref": "#/definitions/Ping"},
+    {"$ref": "#/definitions/Pong"},
     {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
     {"$ref": "peers.schema.json#/definitions/PeerStreamData"},
     {"$ref": "plugins.schema.json#/definitions/PluginUpdated"},
@@ -180,6 +182,24 @@
         "credit": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
       },
       "required": ["type", "streamId", "credit"]
+    },
+    "Ping": {
+      "title": "Ping",
+      "description": "客户端定时发送，协商 heartbeat 后才能用。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Ping"}
+      },
+      "required": ["type"]
+    },
+    "Pong": {
+      "title": "Pong",
+      "description": "daemon 对 Ping 的回应。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "Pong"}
+      },
+      "required": ["type"]
     },
     "VersionRange": {
       "title": "VersionRange",

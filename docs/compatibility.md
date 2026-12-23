@@ -53,6 +53,10 @@
 
 `snapshotPaging` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `GetSnapshot` 可带 `limit` 和 `before`，结果可带 `before`、`outsideItems` 和 `truncatedItems`。未协商时传 `limit` 报 `PeerUnsupported`。不传 `limit` 时返回整份快照，与是否协商无关。协商后 `SnapshotRequired` 的条件也不同，见[请求与流](#请求与流)。插件的 `host.request` 忽略这两个参数。规则见[分页](events.md#分页)。
 
+### v4 心跳
+
+`heartbeat` 按连接取交集，只向已配对的用户客户端开放，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后客户端发送 `Ping`，daemon 回应 `Pong`，双方按[心跳](#心跳)的规则判断断线。未协商时不能发送这两种消息。
+
 ### v4 多电脑和自动命名
 
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
@@ -209,6 +213,27 @@
 - 快照保存每个条目的当前值 `items`、实体 `entities` 和可选的最近用量，均截至同一 `cursor`。委派和交接随条目恢复。详见[回放与快照](events.md#回放与快照)。
 
 `ListPeers.subscribe` 和 `PeerUpdated.peer` 沿用 Runtime 目录的连接级订阅规则，按 peerId 替换。跨机流使用独立的 `PeerStreamData`，每帧同样消耗一份 Credit，复用 Unsubscribe 和 StreamEnd。面板流用 `PluginPanelData`，规则相同。流内水位见[跨机恢复](peers.md#补推与确认)。
+
+## 心跳
+
+手机断网、App 被系统挂起或电脑休眠时，TCP 可能几分钟都不报告断开。WebSocket ping 不会穿过 relay，WebRTC DataChannel 也没有 ping，所以在加密通道内用 `Ping` 和 `Pong` 探测。两者没有其他字段，不消耗 Credit，不写日志，不进会话事件。见[交互样例](../fixtures/events/exchanges/heartbeat.ndjson)。
+
+协商 `heartbeat` 后，从 `Welcome` 开始执行：
+
+| 谁 | 做什么 | 时间 |
+| --- | --- | --- |
+| 客户端 | 发送 `Ping`，不论有没有其他消息往来 | 每 15 秒 |
+| 客户端 | 没收到任何消息，断开并重连 | 连续 45 秒 |
+| 客户端 | App 回到前台，立即发送 `Ping`，没收到任何消息就断开并重连 | 10 秒 |
+| daemon | 收到 `Ping` 回应 `Pong`，发送积压时不回 | 立即 |
+| daemon | 没收到任何消息，关闭连接并释放订阅 | 连续 60 秒 |
+
+- 收到的任何消息都证明对方还在，包括不认识的消息，不要只等 `Pong`。
+- 间隔固定，不能改成“空闲时才发”。客户端只收不发时，例如一直收到推送，daemon 会一直收不到消息而误关连接。`Ping` 加密后约 40 字节，前台每小时往返不到 1 MB。
+- 45 秒按最大的消息定。一条消息最大 1 MiB，收全之前客户端看不到任何进展，`Pong` 也排在它后面。45 秒允许链路慢到约 24 KB/s。再短会让慢网络在打开长会话时反复断线、重取、再断线。上传大消息时 `Ping` 同样排在后面。
+- daemon 的时限比客户端长。daemon 卡住或电脑休眠后恢复时，先到期的连接已经被客户端放弃。
+- daemon 的发送缓冲有积压时不回 `Pong`。积压的内容到达后同样证明 daemon 还在，排完后会回应下一次 `Ping`。
+- App 切到后台时停掉两个计时器，不为心跳保活。60 秒内回来，原连接可以继续用；超过后 daemon 已经关闭连接，由回到前台时的检查发现，重连后从 cursor 续传。
 
 ## 委派
 

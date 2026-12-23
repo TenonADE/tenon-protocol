@@ -20,6 +20,8 @@ sealed class Message {
     'StreamData' => StreamData.fromJson(json),
     'StreamEnd' => StreamEnd.fromJson(json),
     'Credit' => Credit.fromJson(json),
+    'Ping' => Ping.fromJson(json),
+    'Pong' => Pong.fromJson(json),
     'PeerUpdated' => PeerUpdated.fromJson(json),
     'PeerStreamData' => PeerStreamData.fromJson(json),
     'PluginUpdated' => PluginUpdated.fromJson(json),
@@ -97,7 +99,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -137,6 +139,7 @@ final class PeerFeatures {
       questionBatches: o.optional('questionBatches', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
       snapshotPaging: o.optional('snapshotPaging', asBool),
+      heartbeat: o.optional('heartbeat', asBool),
     );
   }
 
@@ -175,6 +178,7 @@ final class PeerFeatures {
   final bool? questionBatches;
   final bool? sessionActivity;
   final bool? snapshotPaging;
+  final bool? heartbeat;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -212,6 +216,7 @@ final class PeerFeatures {
     'questionBatches': ?questionBatches,
     'sessionActivity': ?sessionActivity,
     'snapshotPaging': ?snapshotPaging,
+    'heartbeat': ?heartbeat,
   };
 }
 
@@ -10195,6 +10200,36 @@ final class Credit implements Message {
     'type': 'Credit',
     'streamId': streamId,
     'credit': credit,
+  };
+}
+
+/// 客户端定时发送，协商 heartbeat 后才能用。
+final class Ping implements Message {
+  const Ping();
+
+  factory Ping.fromJson(Object? json) {
+    JsonObject(json, 'Ping');
+    return const Ping();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'Ping',
+  };
+}
+
+/// daemon 对 Ping 的回应。
+final class Pong implements Message {
+  const Pong();
+
+  factory Pong.fromJson(Object? json) {
+    JsonObject(json, 'Pong');
+    return const Pong();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'Pong',
   };
 }
 

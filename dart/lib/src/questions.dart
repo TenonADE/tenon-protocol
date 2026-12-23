@@ -26,7 +26,7 @@ bool _matchesField(McpFormField field, Object? value) {
   bool isOption(Object? id) => field.options?.any((option) => option.id == id) ?? false;
   return switch (field.kind) {
     McpFormFieldKind.string => value is String && inRange(value.runes.length, field.minLength, field.maxLength),
-    McpFormFieldKind.integer => value is int && inRange(value, field.minimum, field.maximum),
+    McpFormFieldKind.integer => _isSafeInteger(value) && inRange(value! as num, field.minimum, field.maximum),
     McpFormFieldKind.number => value is num && value.isFinite && inRange(value, field.minimum, field.maximum),
     McpFormFieldKind.boolean => value is bool,
     McpFormFieldKind.select => isOption(value),
@@ -37,3 +37,7 @@ bool _matchesField(McpFormField field, Object? value) {
           value.every(isOption),
   };
 }
+
+/// 与 JS 的 Number.isSafeInteger 一致，`3.0` 也算整数。
+bool _isSafeInteger(Object? value) =>
+    value is num && value >= -9007199254740991 && value <= 9007199254740991 && value % 1 == 0;

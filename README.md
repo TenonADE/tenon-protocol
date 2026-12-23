@@ -80,8 +80,11 @@ socket.add(handshake.firstMessage);
 final (host, session) = handshake.finish(firstReply);
 
 // 握手后每条二进制 WebSocket 消息是一帧加密的 JSON。
-socket.add(session.seal(utf8.encode(jsonEncode(message.toJson()))));
-final message = decodeMessage(jsonDecode(utf8.decode(session.open(bytes))));
+void send(Message message) => socket.add(session.seal(utf8.encode(jsonEncode(message.toJson()))));
+Message? receive(Uint8List bytes) => decodeMessage(jsonDecode(utf8.decode(session.open(bytes))));
+
+// 先发 Hello，收到 Welcome 后才能发 Request。收到 Reject 表示没有共同版本。
+send(Hello(versions: protocolVersions, features: features));
 ```
 
 - `decodeMessage` 返回 `null` 表示跳过该消息，结构损坏时抛出 `FormatException`。它只检查结构和类型，取值范围和跨字段约束由 daemon 检查。

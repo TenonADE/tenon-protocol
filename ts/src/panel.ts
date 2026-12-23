@@ -21,14 +21,31 @@ export interface PanelUpdate {
   state?: JsonValue;
 }
 
+/** 内置整页用入口文件声明可选能力，客户端选定加载哪台电脑的网页前就能识别。 */
+export function panelCapabilities(entry?: string): { multiHost?: true } {
+  return entry?.endsWith("/multi-host.html") ? { multiHost: true } : {};
+}
+
+export interface PanelHost {
+  id: string;
+  name: string;
+  /** 客户端绘制的图标（data URL）。 */
+  icon: string;
+  status: "opening" | "ready" | "offline" | "outdated" | "disabled" | "failed";
+  /** 仅 ready 时存在。每次打开都不同，重连后旧通道的消息不再有效。 */
+  channel?: number;
+}
+
 export interface TenonPanel {
   /** 插件进程接受 panel.open 后完成。 */
   readonly ready: Promise<{ context: PluginContext; state?: JsonValue }>;
   readonly environment: PanelEnvironment;
   /** 发给插件进程的 panel.message。daemon 收下后完成，连接断开时失败。 */
-  send(payload: JsonValue): Promise<void>;
+  send(payload: JsonValue, channel?: number): Promise<void>;
   /** 收插件进程的 host.panelMessage。返回 Promise 时，处理完才继续接收，用来限制大量输出。只有一个监听者。 */
-  onMessage(listener: (payload: JsonValue) => void | Promise<void>): void;
+  onMessage(listener: (payload: JsonValue, channel?: number) => void | Promise<void>): void;
+  /** 仅支持多机的内置整页。订阅勾选的电脑，首次及变化时给全量。省略 channel 仍与本机页面进程通信。 */
+  onHosts?(listener: (hosts: PanelHost[]) => void): void;
   /** 语言、深浅或主题变化。 */
   onEnvironment(listener: (environment: PanelEnvironment) => void): void;
   /** 用户点了交给本面板打开的文件、改动或网址。 */
@@ -46,13 +63,14 @@ export const PANEL_PORT_MESSAGE = "tenon:panel-port";
 export type PanelToPage =
   | { type: "environment"; environment: PanelEnvironment }
   | { type: "opened"; context: PluginContext; state?: JsonValue }
-  | { type: "message"; payload: JsonValue }
+  | { type: "hosts"; hosts: PanelHost[] }
+  | { type: "message"; payload: JsonValue; channel?: number }
   | { type: "sent"; id: number; error?: string }
   | { type: "target"; target: PluginLink };
 
 export type PanelFromPage =
-  | { type: "received" }
-  | { type: "send"; id: number; payload: JsonValue }
+  | { type: "received"; channel?: number }
+  | { type: "send"; id: number; payload: JsonValue; channel?: number }
   | { type: "update"; change: PanelUpdate }
   | { type: "open"; link: PluginLink }
   | { type: "shortcut"; key: string };

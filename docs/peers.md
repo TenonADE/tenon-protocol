@@ -47,7 +47,7 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 A 从可信记录构造 `parentContext`，包括根、从根到父会话的 path、发起方实际权限、unattended 和能否 steer。普通 Delegate 不能提供这些授权依据。B 核验来源与路径，使用 `remoteDelegationPathError` 计入本机及跨机深度。根为 0，最多五层。节点按 (deviceId, sessionId) 比较，跨机边须带 parentDeviceId、rootDeviceId。B 的受托会话和后代只能在 B 内按 canDelegate 派发，禁止派回 A。交接和分叉保留工作区及来源限制。
 
-RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳过未收齐的回执。RemoteDelegationSubtree.anchor 是该键的跨机入边，delegations 只含 B 内部的后代，保留全树深度和根。RemoteTreeChanged 提示重新读取。A 合并入整树，远端不可见时标记 incompleteDevices。树只含元数据。逐层取消穿过空闲节点，遇跨机边传 CancelRemoteDelegation，按 cancelId 持久去重。断线保留 cancelPending 与 unknown，重连核实轮次再补同一次取消，避免误伤新轮次。Ok 仅表示受理。
+RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳过未收齐的回执。RemoteDelegationSubtree.anchor 是该键的跨机入边，delegations 只含 B 内部的后代，保留全树深度和根。RemoteTreeChanged 提示重新读取。A 合并入整树，远端不可见时标记 incompleteDevices。对方在线但拒绝读取某个项目时，只略去那棵子树。树只含元数据。逐层取消穿过空闲节点，遇跨机边传 CancelRemoteDelegation，按 cancelId 持久去重。断线保留 cancelPending 与 unknown，重连核实轮次再补同一次取消，避免误伤新轮次。Ok 仅表示受理。
 
 ## 补推与确认
 

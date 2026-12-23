@@ -1,0 +1,24 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"peerBinding":true,"remoteDelegation":true,"delegationSync":true,"remoteAttention":true,"remoteMessages":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"peerBinding":true,"remoteDelegation":true,"delegationSync":true,"remoteAttention":true,"remoteMessages":true}}
+{"type":"Request","requestId":"watch","command":{"type":"WatchRemoteDelegation","key":{"parentSessionId":"lead","delegationId":"d1"},"afterRevision":1,"afterChangeSeq":5}}
+{"type":"Response","requestId":"watch","result":{"type":"Subscribed","streamId":"watch","highWater":5,"revision":1}}
+{"type":"Credit","streamId":"watch","credit":8}
+{"type":"Request","requestId":"turn","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"d1"},"messageId":"m1","text":"再补一个过期用例。"}}
+{"type":"Response","requestId":"turn","result":{"type":"Ok"}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteDelegationChanged","key":{"parentSessionId":"lead","delegationId":"d1"},"changeSeq":6,"revision":1,"childSessionId":"child","state":"running"}}
+{"type":"Request","requestId":"retry","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"d1"},"messageId":"m1","text":"再补一个过期用例。"}}
+{"type":"Response","requestId":"retry","result":{"type":"Ok"}}
+{"type":"Request","requestId":"changed","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"d1"},"messageId":"m1","text":"改做别的。"}}
+{"type":"Error","requestId":"changed","error":{"type":"CommandError","code":"RequestConflict","message":"Message ID already used"}}
+{"type":"Request","requestId":"busy","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"d1"},"messageId":"m2","text":"另起一轮。"}}
+{"type":"Error","requestId":"busy","error":{"type":"CommandError","code":"TurnBusy","message":"Session is busy"}}
+{"type":"Request","requestId":"steer","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"d1"},"messageId":"m3","text":"只改测试。","steer":true}}
+{"type":"Response","requestId":"steer","result":{"type":"Ok"}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteReceipt","key":{"parentSessionId":"lead","delegationId":"d1"},"changeSeq":7,"revision":2,"turnId":"child-2","receipt":{"turnId":"child-2","revision":2,"status":"completed","text":"已补上过期用例。"}}}
+{"type":"Request","requestId":"ack","command":{"type":"AckRemoteReceipt","key":{"parentSessionId":"lead","delegationId":"d1"},"revision":2,"turnId":"child-2"}}
+{"type":"Response","requestId":"ack","result":{"type":"Ok"}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteDelegationChanged","key":{"parentSessionId":"lead","delegationId":"d1"},"changeSeq":8,"revision":2,"childSessionId":"child","state":"completed"}}
+{"type":"Request","requestId":"late","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"d1"},"messageId":"m4","text":"还有一处。","steer":true}}
+{"type":"Error","requestId":"late","error":{"type":"CommandError","code":"TurnNotActive","message":"No active turn"}}
+{"type":"Request","requestId":"other","command":{"type":"SendRemoteMessage","key":{"parentSessionId":"lead","delegationId":"gone"},"messageId":"m5","text":"继续。"}}
+{"type":"Error","requestId":"other","error":{"type":"CommandError","code":"NotFound","message":"Unknown remote delegation"}}

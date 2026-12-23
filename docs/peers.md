@@ -15,7 +15,7 @@
 | 机器与项目取低 | 允许的操作 | 子会话上限 |
 | --- | --- | --- |
 | read-only | ResolveDelegationTarget（禁止 fetch）、ListPeerProjects、ListPeerSessions、ReadPeerSession、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
-| collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval | auto |
+| collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval、SendRemoteMessage | auto |
 | full | 同协作档 | full-access |
 
 用 `effectivePeerAccess` 和 `canUsePeerCommand` 校验范围，`remotePermissionError` 复核执行档位。先核对机器与项目上限，再按[创建前授权](delegation.md#创建前授权)决定能否超出发起会话的档位。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时仍优先 auto，否则取原生默认。Pi 只能 full-access，协作档明确拒绝并提示需要完全档。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended，协作档拒绝无人值守执行。
@@ -26,9 +26,9 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 ## 目标和基线
 
-- 多项目 Super Agent 在 `ListDelegationTargets` 和 `Delegate` 中用 `sourceProjectId` 选择 A 上负责的项目。仓库匹配与默认 HEAD 均取自该项目。省略时沿用会话的工作目录。Super Agent 经 MCP 查询时，`DelegationTargets.peers` 列出每台已登记电脑的连接状态，包括离线的电脑。目标离线时派发直接返回 `TargetOffline`，不排队，也不改派其他电脑。
+- 多项目 Super Agent 在 `ListDelegationTargets` 和 `Delegate` 中用 `sourceProjectId` 选择 A 上负责的项目。仓库匹配与默认 HEAD 均取自该项目。省略时沿用会话的项目。Super Agent 自己的目录没有仓库，须指定 `sourceProjectId` 或 B 的 `projectId`。Super Agent 经 MCP 查询时，`DelegationTargets.peers` 列出每台已登记电脑的连接状态，包括离线的电脑。目标离线时派发直接返回 `TargetOffline`，不排队，也不改派其他电脑。
 
-- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)。远端会话只能按[读取会话](#读取会话)回读，不开放 send_message。
+- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)。其他远端会话只能按[读取会话](#读取会话)回读，消息只能[发给自己派出的任务](#给已派出的任务发消息)。
 - B 只匹配有权访问的已登记项目。`repositoryKey` 用规范化 Git 主机、非默认端口和仓库路径，兼容 SSH、SCP、HTTPS，去凭据、查询、片段和末尾 .git，排除本地路径。多候选提示从授权目录选择。显式 `projectId` 始终指 B 的项目，无可识别来源或 scratch 须明确选择。
 - Super Agent 向自己负责的远端项目派任务，省略 `base` 和 `sourceProjectId` 时，A 发 `ResolveDelegationTarget { projectId, head: true }`，由 B 固定该项目当前的 HEAD。
 - 其余情况省略 `Delegate.base` 时，A 固定当前 HEAD 的完整提交 ID，交给 B 的 `ResolveDelegationTarget`。Branch.value 为合法短分支名，Commit.value 为完整小写十六进制对象 ID。拒绝表达式、路径和选项，B 再用 Git 校验。不带基线时可用 `ResolvedTarget.targets` 枚举授权范围内的 Runtime 和项目。带基线时预检须返回唯一目标和 `base.resolvedCommit`，Commit 本身已是固定 ID 时可省略后者。正式受理按固定提交复核，分支移动不改变它。
@@ -40,6 +40,37 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 双方协商 `remoteProjects` 后，A 的 daemon 可以查询 B。`ListPeerProjects` 返回已登记的项目，不含无项目会话。`ListPeerSessions { projectId }` 返回该项目最近 50 个未归档的主会话，还有更多时带 `truncated: true`。`ReadPeerSession { sessionId, projectIds?, cursor? }` 返回 `HistoryPage`，从最近一页向前翻，只含用户消息和模型回复。会话不在 `projectIds` 内，或所属项目已移除时，返回 `NotFound`。
 
 三条命令都只读，任何已启用的授权档位都可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
+
+## 给已派出的任务发消息
+
+发起会话可以给自己派到 B 的子会话发新一轮消息，或插入正在进行的一轮。要求[协商 `remoteMessages`](compatibility.md#v4-远端消息)。见[交互样例](../fixtures/events/exchanges/remote-message.ndjson)。
+
+`SendRemoteMessage { key: { parentSessionId, delegationId }, messageId, text, steer? }` 成功返回 `Ok`。MCP 门面发给 A，A 核对后把同一命令发给 B。用户仍在 B 的连接上用 `SendTurn` 和 `SteerTurn`。
+
+1. **定位**：只能用委派键，命令不接受会话 ID。A 要求 `parentSessionId` 等于 MCP 绑定的会话，委派由它直接派出且子会话在 B。B 从认证连接取来源，按来源和 `key` 找到受理记录，只操作该记录绑定的子会话。下级再派出的会话和 B 上的其他会话都无法指定。镜像委派的子会话在 A，仍用本机命令。
+2. **方式**：省略 `steer` 或传 false 时开始新一轮，子会话须空闲。`steer: true` 插入正在进行的一轮。A 不知道 B 当前的轮次 ID，由 B 取子会话此时的活跃轮次，没有时报 `TurnNotActive`，不改为新开一轮。
+3. **权限**：只读档拒绝。B 按续聊的规则复核机器与项目授权、受理时记录的上限和子会话的实际档位。命令不能改配置，也不带附件和引用。
+4. **返回时机**：新一轮在 B 提交 `TurnStarted` 后返回，插话在原生端确认送达后返回。
+5. **后续**：B 照常推 `RemoteDelegationChanged`，新一轮开始时为 `running`，结束后 `revision` 加 1，按原委派的 `notification` 交回执。插话不单独产生回执。这一轮由上级发起，[结果摘要](delegation.md#结果摘要)的提醒照常适用。
+
+`messageId` 是持久幂等键，与来源和 `key` 一起在 B 保存。
+
+- 同键、同 `text` 和 `steer` 重发，返回原来的结果，不再投递。省略 `steer` 与 false 等价。同时到达的请求等待同一次投递。内容不同报 `RequestConflict`。
+- B 把新一轮的 `TurnStarted` 和键原子写入。插话在交给原生端之前先记下键，中途退出或未获确认时，这个键此后一直返回 `SteerUnconfirmed`，不再投递。
+- 投递前被 B 拒绝，或原生端明确拒绝的请求不占用键，条件恢复后可用同一个键重试。
+- A 发送前已离线报 `TargetOffline`，不排队。发出后断线报 `MessageUnconfirmed`，A 不自动重发。重连后用同一个 `messageId` 重发即可得到确定结果，不会重复投递。换新的 `messageId` 才表示另一条消息。门面在报错时给出 `messageId`。
+
+| 错误码 | 触发条件 |
+| --- | --- |
+| `NotFound` | A 或 B 没有这个委派，或尚无子会话 |
+| `InvalidArguments` | 子会话不在 B |
+| `PermissionDenied` | 不是调用方自己派出的，或超出授权档位 |
+| `TargetOffline` / `PeerUnsupported` | 对方离线，或版本较旧 |
+| `TurnBusy` / `TurnNotActive` | 开新一轮时正在回复，或插话时没有活跃轮次 |
+| `SessionBusy` | 正在等审批或回答而不能插话，或委派的取消尚未确认 |
+| `UnsupportedCapability` | 子会话的 Runtime 不支持 `steer` |
+| `SteerUnconfirmed` / `MessageUnconfirmed` | 原生端没有确认，或等待 B 答复时断线 |
+| `RequestConflict` | 同一 `messageId` 的内容不同 |
 
 ## 幂等、路径与树
 

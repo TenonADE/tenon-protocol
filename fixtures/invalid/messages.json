@@ -356,5 +356,184 @@
         "kind": "transport"
       }
     }
+  },
+  {
+    "type": "Request",
+    "requestId": "two-sources",
+    "command": {
+      "type": "OpenTopic",
+      "sessionId": "lead",
+      "at": {
+        "kind": "item",
+        "id": "m1"
+      },
+      "continueFrom": "topic"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "archive-without-source",
+    "command": {
+      "type": "OpenTopic",
+      "sessionId": "lead",
+      "archivePrevious": true
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "rewrite-proposal",
+    "command": {
+      "type": "OpenTopic",
+      "sessionId": "lead",
+      "proposal": {
+        "itemId": "proposal",
+        "topicId": "p1"
+      },
+      "message": {
+        "text": "改写"
+      }
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "empty-message",
+    "command": {
+      "type": "OpenTopic",
+      "sessionId": "lead",
+      "message": {
+        "text": ""
+      }
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "no-topics",
+    "command": {
+      "type": "ProposeTopics",
+      "sessionId": "lead",
+      "topics": []
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "no-evidence",
+    "command": {
+      "type": "SubmitTopic",
+      "sessionId": "topic",
+      "conclusion": "完成"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "both-evidence",
+    "command": {
+      "type": "SubmitTopic",
+      "sessionId": "topic",
+      "conclusion": "完成",
+      "evidence": [
+        "a"
+      ],
+      "noEvidenceReason": "b"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "blank-conclusion",
+    "command": {
+      "type": "SubmitTopic",
+      "sessionId": "topic",
+      "conclusion": " ",
+      "evidence": [
+        "a"
+      ]
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "topic-delegates",
+    "result": {
+      "type": "Session",
+      "projectId": "home",
+      "runtimeId": "claude",
+      "kind": "main",
+      "readOnly": false,
+      "id": "t",
+      "canDelegate": true,
+      "config": {
+        "permissionMode": "auto"
+      },
+      "plugins": [
+        {
+          "pluginId": "memory"
+        }
+      ],
+      "topicOf": "lead"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "topic-of-self",
+    "result": {
+      "type": "Session",
+      "projectId": "home",
+      "runtimeId": "claude",
+      "kind": "main",
+      "readOnly": false,
+      "id": "lead",
+      "canDelegate": false,
+      "config": {
+        "permissionMode": "auto"
+      },
+      "plugins": [
+        {
+          "pluginId": "memory"
+        }
+      ],
+      "topicOf": "lead"
+    }
+  },
+  {
+    "type": "Response",
+    "requestId": "topic-source",
+    "result": {
+      "type": "Session",
+      "projectId": "home",
+      "runtimeId": "claude",
+      "kind": "main",
+      "readOnly": false,
+      "id": "t",
+      "canDelegate": false,
+      "config": {
+        "permissionMode": "auto"
+      },
+      "plugins": [
+        {
+          "pluginId": "memory"
+        }
+      ],
+      "topicOf": "lead",
+      "forkedFrom": {
+        "sessionId": "other",
+        "at": {
+          "kind": "item",
+          "id": "m1"
+        },
+        "throughSeq": 6,
+        "method": "native",
+        "replayedTokens": 0
+      }
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "no-message-id",
+    "command": {
+      "type": "SendRemoteMessage",
+      "key": {
+        "parentSessionId": "lead",
+        "delegationId": "d1"
+      },
+      "text": "继续"
+    }
   }
 ]

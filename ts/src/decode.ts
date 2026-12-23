@@ -112,6 +112,8 @@ function checkEntity(entity: Entity) {
       throw new TypeError("Invalid fork source or replay budget");
     }
   }
+  if (entity.type === "Session" && entity.topicOf && (entity.topicOf === entity.id ||
+      (entity.forkedFrom && entity.forkedFrom.sessionId !== entity.topicOf))) throw new TypeError("Invalid topic owner");
   if (entity.type === "Delegation") checkDelegation(entity);
   if (entity.type !== "Runtime") return;
   if (entity.quota) {
@@ -157,6 +159,21 @@ function checkItem(item: SessionItem, sessionId?: string) {
     }
     if (receipt?.deliveredToTurnId && item.notification === "after_turn" && receipt.deliveredToTurnId === item.turnId) {
       throw new TypeError("Deferred receipt delivered to the initiating turn");
+    }
+  }
+  if (item.type === "topicProposal") {
+    checkIds(item.topics);
+    const started = item.topics.flatMap(topic => topic.topicSessionId ?? []);
+    if (new Set(started).size !== started.length || (sessionId && started.includes(sessionId))) {
+      throw new TypeError("Invalid proposed topic session");
+    }
+  }
+  if (item.type === "topicResult") {
+    const { topicSessionId, mainSessionId, turnId, deliveredToTurnId } = item;
+    // 话题侧记在交回的那一轮，主对话侧记在轮次外，只有后者有送达状态。
+    if (topicSessionId === mainSessionId || (sessionId === topicSessionId && (!turnId || deliveredToTurnId))
+      || (sessionId === mainSessionId && turnId) || (sessionId && sessionId !== topicSessionId && sessionId !== mainSessionId)) {
+      throw new TypeError("Invalid topic result");
     }
   }
   if (item.type === "handoff" && (item.fromRuntimeId === item.toRuntimeId

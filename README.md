@@ -17,6 +17,7 @@ Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4
 | [docs/v4.md](docs/v4.md) | 会话授权、Runtime、工作区、任务管理、多电脑、自动命名、输入建议、输入框命令和文件查找 |
 | [docs/events.md](docs/events.md) | 条目、快照、模型和权限配置、原生事件映射及可回放的 [NDJSON 样例](fixtures/events/) |
 | [docs/delegation.md](docs/delegation.md) | 委派树、回执、agent 审批、取消、交接、注入量和 MCP 工具映射 |
+| [docs/topics.md](docs/topics.md) | Super Agent 的独立工作目录，话题的打开、提议和交回 |
 | [docs/compatibility.md](docs/compatibility.md) | 版本协商、消息演进、请求响应与事件续传 |
 | [docs/connection.md](docs/connection.md) | 身份、配对链接、mDNS、线上字节格式、拒绝原因与安全边界 |
 | [docs/peers.md](docs/peers.md) | 单向配对授权、跨机委派、工作区和回执补推 |

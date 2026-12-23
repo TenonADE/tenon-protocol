@@ -45,6 +45,9 @@ export type Command =
   | UpdateRuntime
   | CreateSession
   | ForkSession
+  | OpenTopic
+  | ProposeTopics
+  | SubmitTopic
   | SetUnattended
   | ListSessions
   | UpdateSession
@@ -109,6 +112,7 @@ export type Command =
   | AckRemoteReceipt
   | DecideRemoteApproval
   | CancelRemoteDelegation
+  | SendRemoteMessage
   | GetRemoteDelegationTree
   | ListRemoteRuntimes
   | OpenRemoteRun
@@ -134,6 +138,7 @@ export type DisplayIconUpdate = DisplayIcon | null;
 export type PeerId = string;
 export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+export type AttachmentId = string;
 /**
  * @minItems 1
  */
@@ -153,7 +158,6 @@ export type RemoteSessionReferences = [
     title?: string;
   }[]
 ];
-export type AttachmentId = string;
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -287,6 +291,8 @@ export type SessionItem =
   | DelegationItem
   | HandoffItem
   | ContextRefreshItem
+  | TopicProposalItem
+  | TopicResultItem
   | CompactionItem
   | ErrorItem
   | NoticeItem
@@ -522,6 +528,8 @@ export interface PeerFeatures {
   remoteProjects?: boolean;
   instructionSettings?: boolean;
   steerReferences?: boolean;
+  topics?: boolean;
+  remoteMessages?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -669,7 +677,7 @@ export interface SessionPlugin {
    */
   projectIds?: [string, ...string[]];
   /**
-   * Super Agent 负责的其他电脑上的项目。须同时给出 projectIds。
+   * Super Agent 负责的其他电脑上的项目。daemon 返回时同时给出 projectIds。
    *
    * @minItems 1
    */
@@ -705,6 +713,106 @@ export interface ForkSession {
 export interface ForkPoint {
   kind: "turn" | "item";
   id: string;
+}
+/**
+ * 仅限用户。at、continueFrom、proposal 最多给一项，都省略时从零开始。
+ */
+export interface OpenTopic {
+  type: "OpenTopic";
+  /**
+   * Super Agent 的会话 ID。
+   */
+  sessionId: string;
+  at?: ForkPoint;
+  /**
+   * 接着这个话题开，它须属于同一个 Super Agent。
+   */
+  continueFrom?: string;
+  /**
+   * 同时归档 continueFrom 指定的话题。
+   */
+  archivePrevious?: boolean;
+  proposal?: TopicProposalRef;
+  runtimeId?: string;
+  config?: SessionConfig;
+  title?: string;
+  message?: TopicMessage;
+}
+/**
+ * topicProposal 条目中的一项。标题和第一句话取自该项。
+ */
+export interface TopicProposalRef {
+  itemId: string;
+  topicId: string;
+}
+/**
+ * 话题的第一条消息，各字段含义同 SendTurn。
+ */
+export interface TopicMessage {
+  text: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  attachments?: [AttachmentId, ...AttachmentId[]];
+  references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
+}
+/**
+ * 仅限 MCP。Super Agent 在当前活跃轮次提议话题，由用户决定是否开始。
+ */
+export interface ProposeTopics {
+  type: "ProposeTopics";
+  sessionId: string;
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  topics:
+    | [TopicDraft]
+    | [TopicDraft, TopicDraft]
+    | [TopicDraft, TopicDraft, TopicDraft]
+    | [TopicDraft, TopicDraft, TopicDraft, TopicDraft]
+    | [TopicDraft, TopicDraft, TopicDraft, TopicDraft, TopicDraft];
+}
+export interface TopicDraft {
+  title: string;
+  /**
+   * 开始后发出的第一句话。
+   */
+  message: string;
+  /**
+   * 这个话题要定的事。
+   */
+  toDecide: string;
+}
+/**
+ * 仅限 MCP。话题在当前活跃轮次交回结论，可以多次交回。
+ */
+export interface SubmitTopic {
+  type: "SubmitTopic";
+  sessionId: string;
+  conclusion: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  evidence?: [string, ...string[]];
+  noEvidenceReason?: string;
+  /**
+   * @maxItems 5
+   */
+  openIssues?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
+  /**
+   * @maxItems 50
+   */
+  files?: string[];
 }
 export interface SetUnattended {
   type: "SetUnattended";
@@ -1163,6 +1271,22 @@ export interface CancelRemoteDelegation {
   key: RemoteDelegationKey;
   cancelId: string;
 }
+/**
+ * 发起会话给自己派到对端的子会话发消息。MCP 门面发给 A，A 再原样发给 B。
+ */
+export interface SendRemoteMessage {
+  type: "SendRemoteMessage";
+  key: RemoteDelegationKey;
+  /**
+   * 幂等键。结果不明时用同一个值重发。
+   */
+  messageId: string;
+  text: string;
+  /**
+   * 插入子会话正在进行的一轮。省略时开始新一轮。
+   */
+  steer?: boolean;
+}
 export interface GetRemoteDelegationTree {
   type: "GetRemoteDelegationTree";
   key: RemoteDelegationKey;
@@ -1524,6 +1648,10 @@ export interface Session {
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   superAgentSettings?: SuperAgentSettings;
+  /**
+   * 这个会话是话题，值为所属 Super Agent 的会话 ID。
+   */
+  topicOf?: string;
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
@@ -1819,6 +1947,88 @@ export interface ContextSection {
   estimatedTokens: number;
   text: string;
   error?: string;
+}
+/**
+ * Super Agent 提议的话题，写在主对话里。不等待用户，不算待处理事项。
+ */
+export interface TopicProposalItem {
+  type: "topicProposal";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  topics:
+    | [ProposedTopic]
+    | [ProposedTopic, ProposedTopic]
+    | [ProposedTopic, ProposedTopic, ProposedTopic]
+    | [ProposedTopic, ProposedTopic, ProposedTopic, ProposedTopic]
+    | [ProposedTopic, ProposedTopic, ProposedTopic, ProposedTopic, ProposedTopic];
+}
+export interface ProposedTopic {
+  /**
+   * 由 daemon 分配，在条目内唯一。
+   */
+  id: string;
+  title: string;
+  message: string;
+  toDecide: string;
+  /**
+   * 开始后的话题会话。省略表示未开始。
+   */
+  topicSessionId?: string;
+}
+/**
+ * 话题的一次交回，在话题和主对话里各写一条。
+ */
+export interface TopicResultItem {
+  type: "topicResult";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  topicSessionId: string;
+  mainSessionId: string;
+  /**
+   * 这个话题第几次交回。
+   */
+  revision: number;
+  conclusion: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  evidence?: [string, ...string[]];
+  noEvidenceReason?: string;
+  /**
+   * @maxItems 5
+   */
+  openIssues?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
+  /**
+   * @maxItems 50
+   */
+  files?: string[];
+  /**
+   * 话题记录目录的绝对路径。
+   */
+  recordPath: string;
+  /**
+   * 只用于主对话的条目，收到这次交回的主对话轮次。
+   */
+  deliveredToTurnId?: string;
 }
 export interface CompactionItem {
   type: "compaction";

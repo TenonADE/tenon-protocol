@@ -9,7 +9,7 @@
 - `ts/`：TypeScript 包，含 Ajv 解码器、版本协商、委派、连接实现和 `ts/test/` 下的测试。
 - `ts/src/generated/` 下的 `protocol.ts`、`connection.ts`、`plugin-manifest.ts` 和 `plugin-rpc.ts` 随仓库提交；它们和构建输出 `ts/dist/` 都不能手改。
 - `fixtures/`：合法、非法和未知变体的 JSON 样本、事件回放用的 NDJSON 和连接测试向量。
-- `docs/`：业务契约、兼容规则、会话事件、委派和连接规范。
+- `docs/`：业务契约、兼容规则、会话事件、委派、话题和连接规范。
 - `patches/`：pnpm 为 `@noble/curves` 应用的 TypeScript 类型声明补丁。
 
 ## 修改协议

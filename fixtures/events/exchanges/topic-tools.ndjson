@@ -1,0 +1,12 @@
+{"type":"Hello","versions":{"min":4,"max":4},"mcp":{"sessionId":"lead","runId":"run-lead"},"features":{"topics":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"topics":true}}
+{"type":"Request","requestId":"propose","command":{"type":"ProposeTopics","sessionId":"lead","topics":[{"title":"登录方案","message":"先比较两种登录方案，再给出建议。","toDecide":"选哪种登录方案"},{"title":"发布节奏","message":"整理发布节奏的选项。","toDecide":"多久发布一次"}]}}
+{"type":"Response","requestId":"propose","result":{"type":"Ok"}}
+{"type":"Hello","versions":{"min":4,"max":4},"mcp":{"sessionId":"t-login","runId":"run-login"},"features":{"topics":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"topics":true}}
+{"type":"Request","requestId":"missing","command":{"type":"SubmitTopic","sessionId":"t-login","conclusion":"采用系统浏览器登录。","evidence":["src/auth.ts:42 已支持回调地址"],"openIssues":["过期后是否自动重试"],"files":["notes/missing.md"]}}
+{"type":"Error","requestId":"missing","error":{"type":"CommandError","code":"InvalidArguments","message":"File not found: notes/missing.md"}}
+{"type":"Request","requestId":"submit","command":{"type":"SubmitTopic","sessionId":"t-login","conclusion":"采用系统浏览器登录。","evidence":["src/auth.ts:42 已支持回调地址"],"openIssues":["过期后是否自动重试"],"files":["notes/login.md"]}}
+{"type":"Response","requestId":"submit","result":{"type":"Ok"}}
+{"type":"Request","requestId":"revise","command":{"type":"SubmitTopic","sessionId":"t-login","conclusion":"采用系统浏览器登录，过期后重试一次。","noEvidenceReason":"由用户直接决定"}}
+{"type":"Response","requestId":"revise","result":{"type":"Ok"}}

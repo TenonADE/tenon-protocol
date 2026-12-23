@@ -187,6 +187,8 @@ export type SessionItem =
   | DelegationItem
   | HandoffItem
   | ContextRefreshItem
+  | TopicProposalItem
+  | TopicResultItem
   | CompactionItem
   | ErrorItem
   | NoticeItem
@@ -775,6 +777,10 @@ export interface Session {
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   superAgentSettings?: SuperAgentSettings;
+  /**
+   * 这个会话是话题，值为所属 Super Agent 的会话 ID。
+   */
+  topicOf?: string;
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
@@ -796,7 +802,7 @@ export interface SessionPlugin {
    */
   projectIds?: [string, ...string[]];
   /**
-   * Super Agent 负责的其他电脑上的项目。须同时给出 projectIds。
+   * Super Agent 负责的其他电脑上的项目。daemon 返回时同时给出 projectIds。
    *
    * @minItems 1
    */
@@ -1135,6 +1141,88 @@ export interface ContextSection {
   estimatedTokens: number;
   text: string;
   error?: string;
+}
+/**
+ * Super Agent 提议的话题，写在主对话里。不等待用户，不算待处理事项。
+ */
+export interface TopicProposalItem {
+  type: "topicProposal";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  topics:
+    | [ProposedTopic]
+    | [ProposedTopic, ProposedTopic]
+    | [ProposedTopic, ProposedTopic, ProposedTopic]
+    | [ProposedTopic, ProposedTopic, ProposedTopic, ProposedTopic]
+    | [ProposedTopic, ProposedTopic, ProposedTopic, ProposedTopic, ProposedTopic];
+}
+export interface ProposedTopic {
+  /**
+   * 由 daemon 分配，在条目内唯一。
+   */
+  id: string;
+  title: string;
+  message: string;
+  toDecide: string;
+  /**
+   * 开始后的话题会话。省略表示未开始。
+   */
+  topicSessionId?: string;
+}
+/**
+ * 话题的一次交回，在话题和主对话里各写一条。
+ */
+export interface TopicResultItem {
+  type: "topicResult";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  topicSessionId: string;
+  mainSessionId: string;
+  /**
+   * 这个话题第几次交回。
+   */
+  revision: number;
+  conclusion: string;
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  evidence?: [string, ...string[]];
+  noEvidenceReason?: string;
+  /**
+   * @maxItems 5
+   */
+  openIssues?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
+  /**
+   * @maxItems 50
+   */
+  files?: string[];
+  /**
+   * 话题记录目录的绝对路径。
+   */
+  recordPath: string;
+  /**
+   * 只用于主对话的条目，收到这次交回的主对话轮次。
+   */
+  deliveredToTurnId?: string;
 }
 export interface CompactionItem {
   type: "compaction";

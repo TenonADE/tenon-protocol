@@ -13,6 +13,8 @@
     {"$ref": "#/definitions/DelegationItem"},
     {"$ref": "#/definitions/HandoffItem"},
     {"$ref": "#/definitions/ContextRefreshItem"},
+    {"$ref": "#/definitions/TopicProposalItem"},
+    {"$ref": "#/definitions/TopicResultItem"},
     {"$ref": "#/definitions/CompactionItem"},
     {"$ref": "#/definitions/ErrorItem"},
     {"$ref": "#/definitions/NoticeItem"},
@@ -358,6 +360,71 @@
       "required": ["type", "id", "status", "trigger", "sections", "estimatedTokens"],
       "if": {"properties": {"status": {"const": "failed"}}},
       "then": {"required": ["reason"]}
+    },
+    "TopicProposalItem": {
+      "title": "TopicProposalItem",
+      "description": "Super Agent 提议的话题，写在主对话里。不等待用户，不算待处理事项。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "topicProposal"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "topics": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"$ref": "#/definitions/ProposedTopic"}}
+      },
+      "required": ["type", "id", "turnId", "status", "topics"]
+    },
+    "ProposedTopic": {
+      "title": "ProposedTopic",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "description": "由 daemon 分配，在条目内唯一。"},
+        "title": {"type": "string", "pattern": "\\S", "maxLength": 80},
+        "message": {"type": "string", "pattern": "\\S", "maxLength": 2000},
+        "toDecide": {"type": "string", "pattern": "\\S", "maxLength": 300},
+        "topicSessionId": {"type": "string", "minLength": 1, "description": "开始后的话题会话。省略表示未开始。"}
+      },
+      "required": ["id", "title", "message", "toDecide"]
+    },
+    "TopicResultItem": {
+      "title": "TopicResultItem",
+      "description": "话题的一次交回，在话题和主对话里各写一条。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "topicResult"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "topicSessionId": {"type": "string", "minLength": 1},
+        "mainSessionId": {"type": "string", "minLength": 1},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "这个话题第几次交回。"},
+        "conclusion": {"type": "string", "pattern": "\\S", "maxLength": 4000},
+        "evidence": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 1000}
+        },
+        "noEvidenceReason": {"type": "string", "pattern": "\\S", "maxLength": 300},
+        "openIssues": {
+          "type": "array", "maxItems": 5,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 200}
+        },
+        "files": {
+          "type": "array", "maxItems": 50, "uniqueItems": true,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 1024}
+        },
+        "recordPath": {"type": "string", "minLength": 1, "description": "话题记录目录的绝对路径。"},
+        "deliveredToTurnId": {"type": "string", "minLength": 1, "description": "只用于主对话的条目，收到这次交回的主对话轮次。"}
+      },
+      "required": ["type", "id", "status", "topicSessionId", "mainSessionId", "revision", "conclusion", "recordPath"],
+      "if": {"required": ["evidence"]},
+      "then": {"properties": {"noEvidenceReason": false}},
+      "else": {"required": ["noEvidenceReason"]}
     },
     "ContextSection": {
       "title": "ContextSection",

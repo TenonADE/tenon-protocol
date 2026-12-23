@@ -72,6 +72,16 @@
 
 `Turn` 和 `userMessage` 的 `remoteReferences` 是可忽略的可选字段。规则见[其他电脑的项目和会话](v4.md#15-其他电脑的项目和会话)。
 
+### v4 话题
+
+`topics` 按连接取交集。用户客户端和 CLI 确认后才能发送 `OpenTopic`，或创建[不带项目的 Super Agent](topics.md#独立工作目录)。MCP 门面确认后才列出 `propose_topics` 和 `submit_topic`，发送 `ProposeTopics` 和 `SubmitTopic`。daemon 间的连接不开放。`OpenTopic.message` 带附件或引用时，还需要 `SendTurn` 对应的能力。
+
+`Session.topicOf`、`topicProposal` 和 `topicResult` 无需协商。旧客户端忽略前者，把话题当成普通会话，并跳过后两种条目。daemon 不支持 `topics` 时，客户端不显示开话题的入口。规则见[话题](topics.md)。
+
+### v4 远端消息
+
+`remoteMessages` 支持 [`SendRemoteMessage`](peers.md#给已派出的任务发消息)，在 MCP 门面到 A、A 到 B 两段连接上分别取交集。A 到 B 还要求下列四项跨机委派能力。B 不支持时 A 报 `PeerUnsupported`，不发送命令，已有的委派照常工作。用户客户端直连 B 用 `SendTurn`，不使用此能力。
+
 ### v4 agent 审批
 
 `agentApproval` 按连接取交集，独立于插件和跨机委派。客户端和 CLI 用它确认 daemon 支持[全局设置](delegation.md#agent-审批)，MCP 门面用它确认支持作答。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
@@ -124,6 +134,8 @@
 | RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |
 | CheckRuntimeUpdate | RuntimeUpdateInfo |
 | CreateSession / ForkSession / SetUnattended | Session |
+| OpenTopic | Session |
+| ProposeTopics / SubmitTopic | Ok |
 | SendTurn / ReplyToReference | Turn |
 | ReadReference | HistoryPage |
 | SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
@@ -149,7 +161,7 @@
 | ListRemoteProjects | RemoteProjects |
 | ListPeerProjects / ListPeerSessions / ReadPeerSession | ListProjectsResult / ListSessionsResult / HistoryPage |
 | GetPeerGrant / SetPeerGrant | PeerGrant |
-| ForgetPeer / AckRemoteReceipt / CancelRemoteDelegation | Ok |
+| ForgetPeer / AckRemoteReceipt / CancelRemoteDelegation / SendRemoteMessage | Ok |
 | ListDelegationTargets / ResolveDelegationTarget | DelegationTargets / ResolvedTarget |
 | AcceptRemoteDelegation / GetRemoteDelegation | RemoteDelegationStatus |
 | WatchRemoteDelegation / GetRemoteDelegationTree | Subscribed / RemoteDelegationSubtree |

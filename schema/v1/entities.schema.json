@@ -163,6 +163,7 @@
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
         "superAgentSettings": {"$ref": "#/definitions/SuperAgentSettings"},
+        "topicOf": {"type": "string", "minLength": 1, "description": "这个会话是话题，值为所属 Super Agent 的会话 ID。"},
         "parentSessionId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},
         "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
@@ -175,6 +176,9 @@
       },
       "required": ["type", "id", "projectId", "runtimeId", "kind", "readOnly", "canDelegate", "config"],
       "not": {"required": ["delegatedFrom", "forkedFrom"]},
+      "dependencies": {
+        "topicOf": {"properties": {"kind": {"const": "main"}, "canDelegate": {"const": false}, "delegatedFrom": false}}
+      },
       "if": {"properties": {"kind": {"const": "subagent"}}},
       "then": {
         "properties": {"readOnly": {"const": true}, "canDelegate": {"const": false}, "delegatedFrom": false, "forkedFrom": false},

@@ -179,11 +179,10 @@
           "type": "array",
           "items": {"$ref": "#/definitions/ManagedRemoteProject"},
           "minItems": 1,
-          "description": "Super Agent 负责的其他电脑上的项目。须同时给出 projectIds。"
+          "description": "Super Agent 负责的其他电脑上的项目。daemon 返回时同时给出 projectIds。"
         }
       },
-      "required": ["pluginId"],
-      "dependencies": {"remoteProjects": ["projectIds"]}
+      "required": ["pluginId"]
     },
     "ManagedRemoteProject": {
       "title": "ManagedRemoteProject",

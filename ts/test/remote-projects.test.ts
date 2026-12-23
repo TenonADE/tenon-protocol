@@ -20,7 +20,8 @@ it("远端项目须指明电脑，且不能重复或替代本机项目", () => {
   const create = (binding: object) => () => decodeCommand({ type: "CreateSession", runtimeId: "r", projectId: "p",
     plugins: [{ pluginId: "super-agent", ...binding }] });
   expect(create({ projectIds: ["p"], remoteProjects: [project] })).not.toThrow();
-  for (const binding of [{ remoteProjects: [project] }, { projectIds: ["p"], remoteProjects: [] },
+  expect(create({ remoteProjects: [project] })).not.toThrow();
+  for (const binding of [{ projectIds: ["p"], remoteProjects: [] },
     { projectIds: ["p"], remoteProjects: [project, { ...project, name: "again" }] },
     { projectIds: ["p"], remoteProjects: [{ projectId: "api" }] }]) expect(create(binding)).toThrow();
   expect(() => decodeCommand({ type: "ListDelegationTargets", sessionId: "s", projectId: "api" })).toThrow();

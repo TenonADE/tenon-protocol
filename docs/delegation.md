@@ -179,8 +179,9 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |
 | `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从本会话的卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
+| `propose_topics` / `submit_topic` | `ProposeTopics` / `SubmitTopic` | 分别只给 Super Agent 和话题，见[会话工具](topics.md#会话工具) |
 | `submit_result` | `SubmitResult` | 仅注入[总管直接派出的子会话](#结果摘要)，独立于委派工具开关 |
-| `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |
+| `send_message` | `SendTurn`、`SteerTurn` 或 `SendRemoteMessage` | 续聊发新轮，明确要求插入时指定活跃轮次。派到其他电脑的任务用 `delegationId` 指定，见[给已派出的任务发消息](peers.md#给已派出的任务发消息) |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |
 | `approve` | `DecideAgentApproval` | `allowOnce`，原因必填 |

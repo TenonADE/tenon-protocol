@@ -192,5 +192,74 @@
     "sessionId": "root",
     "agentApproval": null,
     "roleInstructions": null
+  },
+  {
+    "type": "OpenTopic",
+    "sessionId": "lead"
+  },
+  {
+    "type": "OpenTopic",
+    "sessionId": "lead",
+    "at": {
+      "kind": "turn",
+      "id": "t1"
+    },
+    "message": {
+      "text": "继续聊",
+      "references": [
+        "s1"
+      ]
+    }
+  },
+  {
+    "type": "OpenTopic",
+    "sessionId": "lead",
+    "continueFrom": "topic",
+    "archivePrevious": true
+  },
+  {
+    "type": "OpenTopic",
+    "sessionId": "lead",
+    "proposal": {
+      "itemId": "proposal",
+      "topicId": "p1"
+    },
+    "runtimeId": "r1"
+  },
+  {
+    "type": "ProposeTopics",
+    "sessionId": "lead",
+    "topics": [
+      {
+        "title": "登录方案",
+        "message": "先比较两种登录方案，再给出建议。",
+        "toDecide": "选哪种登录方案"
+      }
+    ]
+  },
+  {
+    "type": "SubmitTopic",
+    "sessionId": "topic",
+    "conclusion": "保持现状。",
+    "noEvidenceReason": "由用户直接决定"
+  },
+  {
+    "type": "SendRemoteMessage",
+    "key": {
+      "parentSessionId": "lead",
+      "delegationId": "d1"
+    },
+    "messageId": "m1",
+    "text": "继续。"
+  },
+  {
+    "type": "SendRemoteMessage",
+    "key": {
+      "parentSessionId": "lead",
+      "delegationId": "d1"
+    },
+    "messageId": "m2",
+    "text": "先停一下。",
+    "steer": true
   }
 ]

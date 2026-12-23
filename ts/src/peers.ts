@@ -31,6 +31,9 @@ export const commandResultTypes = {
   UpdateRuntime: "Runtime",
   CreateSession: "Session",
   ForkSession: "Session",
+  OpenTopic: "Session",
+  ProposeTopics: "Ok",
+  SubmitTopic: "Ok",
   SetUnattended: "Session",
   ListSessions: "ListSessionsResult",
   UpdateSession: "Session",
@@ -95,6 +98,7 @@ export const commandResultTypes = {
   AckRemoteReceipt: "Ok",
   DecideRemoteApproval: "Ok",
   CancelRemoteDelegation: "Ok",
+  SendRemoteMessage: "Ok",
   GetRemoteDelegationTree: "RemoteDelegationSubtree",
   ListRemoteRuntimes: "RemoteRuntimes",
   OpenRemoteRun: "RemoteRun",
@@ -149,6 +153,8 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     remoteProjects: local?.remoteProjects === true && remote?.remoteProjects === true,
     instructionSettings: local?.instructionSettings === true && remote?.instructionSettings === true,
     steerReferences: local?.steerReferences === true && remote?.steerReferences === true,
+    topics: local?.topics === true && remote?.topics === true,
+    remoteMessages: local?.remoteMessages === true && remote?.remoteMessages === true,
   };
 }
 
@@ -221,7 +227,7 @@ export function canUsePeerCommand(access: PeerAccess, command: Command): boolean
       // 未指定时还需等目标 Runtime 选出候选档位，再复核一次。
       return !remotePermissionError(access, authorizedMode ?? permissionMode, command.config?.permissionMode, unattended);
     }
-    case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval":
+    case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval": case "SendRemoteMessage":
       return access !== "read-only";
     default:
       return false;

@@ -47,7 +47,9 @@
         "contextRefresh": {"type": "boolean"},
         "remoteProjects": {"type": "boolean"},
         "instructionSettings": {"type": "boolean"},
-        "steerReferences": {"type": "boolean"}
+        "steerReferences": {"type": "boolean"},
+        "topics": {"type": "boolean"},
+        "remoteMessages": {"type": "boolean"}
       },
       "required": []
     },
@@ -388,6 +390,19 @@
         "cancelId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "key", "cancelId"]
+    },
+    "SendRemoteMessage": {
+      "title": "SendRemoteMessage",
+      "description": "发起会话给自己派到对端的子会话发消息。MCP 门面发给 A，A 再原样发给 B。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SendRemoteMessage"},
+        "key": {"$ref": "#/definitions/RemoteDelegationKey"},
+        "messageId": {"type": "string", "minLength": 1, "description": "幂等键。结果不明时用同一个值重发。"},
+        "text": {"type": "string", "minLength": 1},
+        "steer": {"type": "boolean", "default": false, "description": "插入子会话正在进行的一轮。省略时开始新一轮。"}
+      },
+      "required": ["type", "key", "messageId", "text"]
     },
     "GetRemoteDelegationTree": {
       "title": "GetRemoteDelegationTree",

@@ -27,6 +27,9 @@
     {"$ref": "#/definitions/UpdateRuntime"},
     {"$ref": "#/definitions/CreateSession"},
     {"$ref": "#/definitions/ForkSession"},
+    {"$ref": "#/definitions/OpenTopic"},
+    {"$ref": "#/definitions/ProposeTopics"},
+    {"$ref": "#/definitions/SubmitTopic"},
     {"$ref": "#/definitions/SetUnattended"},
     {"$ref": "#/definitions/ListSessions"},
     {"$ref": "#/definitions/UpdateSession"},
@@ -91,6 +94,7 @@
     {"$ref": "peers.schema.json#/definitions/AckRemoteReceipt"},
     {"$ref": "peers.schema.json#/definitions/DecideRemoteApproval"},
     {"$ref": "peers.schema.json#/definitions/CancelRemoteDelegation"},
+    {"$ref": "peers.schema.json#/definitions/SendRemoteMessage"},
     {"$ref": "peers.schema.json#/definitions/GetRemoteDelegationTree"},
     {"$ref": "remote-run.schema.json#/definitions/ListRemoteRuntimes"},
     {"$ref": "remote-run.schema.json#/definitions/OpenRemoteRun"},
@@ -359,6 +363,109 @@
         "replayBudgetTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "default": 16000}
       },
       "required": ["type", "sessionId", "at"]
+    },
+    "OpenTopic": {
+      "title": "OpenTopic",
+      "description": "仅限用户。at、continueFrom、proposal 最多给一项，都省略时从零开始。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "OpenTopic"},
+        "sessionId": {"type": "string", "minLength": 1, "description": "Super Agent 的会话 ID。"},
+        "at": {"$ref": "entities.schema.json#/definitions/ForkPoint"},
+        "continueFrom": {"type": "string", "minLength": 1, "description": "接着这个话题开，它须属于同一个 Super Agent。"},
+        "archivePrevious": {"type": "boolean", "default": false, "description": "同时归档 continueFrom 指定的话题。"},
+        "proposal": {"$ref": "#/definitions/TopicProposalRef"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "title": {"type": "string", "maxLength": 200, "pattern": "\\S"},
+        "message": {"$ref": "#/definitions/TopicMessage"}
+      },
+      "required": ["type", "sessionId"],
+      "dependencies": {
+        "at": {"properties": {"continueFrom": false, "proposal": false}},
+        "continueFrom": {"properties": {"proposal": false}},
+        "archivePrevious": ["continueFrom"],
+        "proposal": {"properties": {"title": false, "message": false}}
+      }
+    },
+    "TopicProposalRef": {
+      "title": "TopicProposalRef",
+      "description": "topicProposal 条目中的一项。标题和第一句话取自该项。",
+      "type": "object",
+      "properties": {
+        "itemId": {"type": "string", "minLength": 1},
+        "topicId": {"type": "string", "minLength": 1}
+      },
+      "required": ["itemId", "topicId"]
+    },
+    "TopicMessage": {
+      "title": "TopicMessage",
+      "description": "话题的第一条消息，各字段含义同 SendTurn。",
+      "type": "object",
+      "properties": {
+        "text": {"type": "string"},
+        "attachments": {
+          "type": "array",
+          "items": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
+          "uniqueItems": true, "minItems": 1, "maxItems": 20
+        },
+        "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"}
+      },
+      "required": ["text"],
+      "if": {"not": {"required": ["attachments"]}},
+      "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
+    },
+    "ProposeTopics": {
+      "title": "ProposeTopics",
+      "description": "仅限 MCP。Super Agent 在当前活跃轮次提议话题，由用户决定是否开始。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ProposeTopics"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "topics": {
+          "type": "array", "minItems": 1, "maxItems": 5,
+          "items": {"$ref": "#/definitions/TopicDraft"}
+        }
+      },
+      "required": ["type", "sessionId", "topics"]
+    },
+    "TopicDraft": {
+      "title": "TopicDraft",
+      "type": "object",
+      "properties": {
+        "title": {"type": "string", "pattern": "\\S", "maxLength": 80},
+        "message": {"type": "string", "pattern": "\\S", "maxLength": 2000, "description": "开始后发出的第一句话。"},
+        "toDecide": {"type": "string", "pattern": "\\S", "maxLength": 300, "description": "这个话题要定的事。"}
+      },
+      "required": ["title", "message", "toDecide"]
+    },
+    "SubmitTopic": {
+      "title": "SubmitTopic",
+      "description": "仅限 MCP。话题在当前活跃轮次交回结论，可以多次交回。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SubmitTopic"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "conclusion": {"type": "string", "pattern": "\\S", "maxLength": 4000},
+        "evidence": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 1000}
+        },
+        "noEvidenceReason": {"type": "string", "pattern": "\\S", "maxLength": 300},
+        "openIssues": {
+          "type": "array", "maxItems": 5,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 200}
+        },
+        "files": {
+          "type": "array", "maxItems": 50, "uniqueItems": true,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 1024}
+        }
+      },
+      "required": ["type", "sessionId", "conclusion"],
+      "if": {"required": ["evidence"]},
+      "then": {"properties": {"noEvidenceReason": false}},
+      "else": {"required": ["noEvidenceReason"]}
     },
     "SetUnattended": {
       "title": "SetUnattended",

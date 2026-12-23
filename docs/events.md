@@ -52,7 +52,7 @@
 
 ## 条目字段
 
-`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。准备工作区、压缩、错误、提示、委派、交接和更换上下文可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
+`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。准备工作区、压缩、错误、提示、委派、交接、更换上下文和收到话题交回可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
@@ -65,6 +65,8 @@
 | `delegation` | `delegation`、`task`、`notification`、`receipt?`、`reason?` | 一般状态，细分状态在 `delegation.state`。多次回执更新同一条目 |
 | `handoff` | `fromRuntimeId`、`toRuntimeId`、`method`、`replayedTokens`、`replayBudgetTokens?` | `completed`。原生续接回放量为 0，回放时记录预算 |
 | `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。失败时必带 `reason`，旧的原生会话继续使用 |
+| `topicProposal` | `topics[]`，每项 `id`、`title`、`message`、`toDecide`、`topicSessionId?` | `completed`。每项以有无 `topicSessionId` 区分是否已开始，见[提议话题](topics.md#提议话题) |
+| `topicResult` | `topicSessionId`、`mainSessionId`、`revision`、`conclusion`、`evidence[]?`、`noEvidenceReason?`、`openIssues[]?`、`files[]?`、`recordPath`、`deliveredToTurnId?` | `completed`。话题和主对话各一条，见[交回结论](topics.md#交回结论) |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
@@ -186,6 +188,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | [quota-error](../fixtures/events/quota-error.ndjson) · [Runtime](../fixtures/events/exchanges/runtime.ndjson) | 原生重试、最终额度错误及恢复时间，目录刷新、窗口更新及 CLI 更新出错 |
 | [临时工作区](../fixtures/events/exchanges/scratch.ndjson) · [分叉](../fixtures/events/exchanges/fork.ndjson) | 更新错误交给无项目会话，同工作区委派、交接。分叉样例以 handoff 日志为源 |
 | [context-refresh](../fixtures/events/context-refresh.ndjson) · [命令](../fixtures/events/exchanges/context.ndjson) | 自动更换失败后沿用旧 Run，手动更换后换新的原生会话。设置阈值、查询用量明细和汇总 |
+| [topic-main](../fixtures/events/topic-main.ndjson) 与 [topic-session](../fixtures/events/topic-session.ndjson) | 提议中的一项开始后写入话题 ID。两次交回在两边各有一条，主对话先收到再标明送达轮次 |
 | [compaction](../fixtures/events/compaction.ndjson) | 压缩事件记录摘要，使用量从 97000 降到 2600，累计计数仍独立更新 |
 | [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
 | [delegation-parent](../fixtures/events/delegation-parent.ndjson) 与 [delegation-child](../fixtures/events/delegation-child.ndjson) | 主线中一张委派卡，子会话两轮，逐轮回执 |

@@ -50,7 +50,8 @@
         "steerReferences": {"type": "boolean"},
         "topics": {"type": "boolean"},
         "remoteMessages": {"type": "boolean"},
-        "questionBatches": {"type": "boolean"}
+        "questionBatches": {"type": "boolean"},
+        "sessionActivity": {"type": "boolean"}
       },
       "required": []
     },

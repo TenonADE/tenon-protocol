@@ -11,6 +11,7 @@ export type Message =
   | DeviceUpdated
   | RuntimeUpdated
   | ListChanged
+  | ActivityUpdated
   | StreamData
   | StreamEnd
   | Credit
@@ -553,6 +554,7 @@ export interface PeerFeatures {
   topics?: boolean;
   remoteMessages?: boolean;
   questionBatches?: boolean;
+  sessionActivity?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1710,6 +1712,10 @@ export interface ListSessionsResult {
    * 跨电脑读取时只给出最近的会话。
    */
   truncated?: boolean;
+  /**
+   * sessions 里每个会话的活动摘要，协商 sessionActivity 后才有。
+   */
+  activities?: ActivitySummary[];
 }
 export interface Session {
   type: "Session";
@@ -1765,6 +1771,21 @@ export interface SessionWorkspace {
   path: string;
   branch?: string;
   worktree?: boolean;
+}
+/**
+ * 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。
+ */
+export interface ActivitySummary {
+  sessionId: string;
+  status?: ExecutionStatus;
+  /**
+   * 这个会话里等用户处理的条目数，不含下级会话。
+   */
+  waitingCount: number;
+  /**
+   * 与 Session.updatedAt 相同，旧数据没有。
+   */
+  updatedAt?: number;
 }
 /**
  * 对 Subscribe 的响应始终带 highWater。
@@ -2801,6 +2822,10 @@ export interface RuntimeUpdated {
 export interface ListChanged {
   type: "ListChanged";
   list: "projects" | "sessions";
+}
+export interface ActivityUpdated {
+  type: "ActivityUpdated";
+  activity: ActivitySummary;
 }
 export interface StreamData {
   type: "StreamData";

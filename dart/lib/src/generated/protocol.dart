@@ -16,6 +16,7 @@ sealed class Message {
     'DeviceUpdated' => DeviceUpdated.fromJson(json),
     'RuntimeUpdated' => RuntimeUpdated.fromJson(json),
     'ListChanged' => ListChanged.fromJson(json),
+    'ActivityUpdated' => ActivityUpdated.fromJson(json),
     'StreamData' => StreamData.fromJson(json),
     'StreamEnd' => StreamEnd.fromJson(json),
     'Credit' => Credit.fromJson(json),
@@ -96,7 +97,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -134,6 +135,7 @@ final class PeerFeatures {
       topics: o.optional('topics', asBool),
       remoteMessages: o.optional('remoteMessages', asBool),
       questionBatches: o.optional('questionBatches', asBool),
+      sessionActivity: o.optional('sessionActivity', asBool),
     );
   }
 
@@ -170,6 +172,7 @@ final class PeerFeatures {
   final bool? topics;
   final bool? remoteMessages;
   final bool? questionBatches;
+  final bool? sessionActivity;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -205,6 +208,7 @@ final class PeerFeatures {
     'topics': ?topics,
     'remoteMessages': ?remoteMessages,
     'questionBatches': ?questionBatches,
+    'sessionActivity': ?sessionActivity,
   };
 }
 
@@ -4849,25 +4853,29 @@ enum RuntimeUpdateInfoMethod {
 }
 
 final class ListSessionsResult implements CommandResult {
-  const ListSessionsResult({required this.sessions, this.truncated});
+  const ListSessionsResult({required this.sessions, this.truncated, this.activities});
 
   factory ListSessionsResult.fromJson(Object? json) {
     final o = JsonObject(json, 'ListSessionsResult');
     return ListSessionsResult(
       sessions: o.required('sessions', listOf(Session.fromJson)),
       truncated: o.optional('truncated', asBool),
+      activities: o.optional('activities', listOf(ActivitySummary.fromJson)),
     );
   }
 
   final List<Session> sessions;
   /// 跨电脑读取时只给出最近的会话。
   final bool? truncated;
+  /// sessions 里每个会话的活动摘要，协商 sessionActivity 后才有。
+  final List<ActivitySummary>? activities;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'ListSessionsResult',
     'sessions': [for (final e in sessions) e.toJson()],
     'truncated': ?truncated,
+    if (activities case final v?) 'activities': [for (final e in v) e.toJson()],
   };
 }
 
@@ -5097,6 +5105,35 @@ final class SessionWorkspace {
     'path': path,
     'branch': ?branch,
     'worktree': ?worktree,
+  };
+}
+
+/// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。
+final class ActivitySummary {
+  const ActivitySummary({required this.sessionId, this.status, required this.waitingCount, this.updatedAt});
+
+  factory ActivitySummary.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ActivitySummary(
+      sessionId: o.required('sessionId', asString),
+      status: o.optional('status', ExecutionStatus.fromJson),
+      waitingCount: o.required('waitingCount', asInt),
+      updatedAt: o.optional('updatedAt', asInt),
+    );
+  }
+
+  final String sessionId;
+  final ExecutionStatus? status;
+  /// 这个会话里等用户处理的条目数，不含下级会话。
+  final int waitingCount;
+  /// 与 Session.updatedAt 相同，旧数据没有。
+  final int? updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'sessionId': sessionId,
+    if (status case final v?) 'status': v.value,
+    'waitingCount': waitingCount,
+    'updatedAt': ?updatedAt,
   };
 }
 
@@ -9662,6 +9699,25 @@ enum ListChangedList {
   factory ListChangedList.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class ActivityUpdated implements Message {
+  const ActivityUpdated({required this.activity});
+
+  factory ActivityUpdated.fromJson(Object? json) {
+    final o = JsonObject(json, 'ActivityUpdated');
+    return ActivityUpdated(
+      activity: o.required('activity', ActivitySummary.fromJson),
+    );
+  }
+
+  final ActivitySummary activity;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ActivityUpdated',
+    'activity': activity.toJson(),
+  };
 }
 
 final class StreamData implements Message {

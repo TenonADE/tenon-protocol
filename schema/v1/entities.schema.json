@@ -276,6 +276,23 @@
       },
       "required": ["id", "name", "mimeType", "size"]
     },
+    "ActivitySummary": {
+      "title": "ActivitySummary",
+      "description": "会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。",
+      "type": "object",
+      "properties": {
+        "sessionId": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/definitions/ExecutionStatus"},
+        "waitingCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "这个会话里等用户处理的条目数，不含下级会话。"
+        },
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "与 Session.updatedAt 相同，旧数据没有。"}
+      },
+      "required": ["sessionId", "waitingCount"]
+    },
     "Turn": {
       "title": "Turn",
       "type": "object",

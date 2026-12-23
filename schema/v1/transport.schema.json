@@ -13,6 +13,7 @@
     {"$ref": "#/definitions/DeviceUpdated"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
+    {"$ref": "#/definitions/ActivityUpdated"},
     {"$ref": "#/definitions/StreamData"},
     {"$ref": "#/definitions/StreamEnd"},
     {"$ref": "#/definitions/Credit"},
@@ -140,6 +141,15 @@
         "list": {"type": "string", "enum": ["projects", "sessions"]}
       },
       "required": ["type", "list"]
+    },
+    "ActivityUpdated": {
+      "title": "ActivityUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ActivityUpdated"},
+        "activity": {"$ref": "entities.schema.json#/definitions/ActivitySummary"}
+      },
+      "required": ["type", "activity"]
     },
     "StreamData": {
       "title": "StreamData",

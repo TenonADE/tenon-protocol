@@ -157,6 +157,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     topics: local?.topics === true && remote?.topics === true,
     remoteMessages: local?.remoteMessages === true && remote?.remoteMessages === true,
     questionBatches: local?.questionBatches === true && remote?.questionBatches === true,
+    sessionActivity: local?.sessionActivity === true && remote?.sessionActivity === true,
   };
 }
 

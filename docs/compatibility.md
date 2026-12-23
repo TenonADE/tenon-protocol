@@ -45,6 +45,10 @@
 
 `sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
 
+### v4 会话活动摘要
+
+`sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。
+
 ### v4 多电脑和自动命名
 
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
@@ -191,7 +195,7 @@
 `commandResultTypes` 供请求方核对成功结果。授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
 
 - `ListRuntimes` 立即返回当前目录。传 `subscribe: true` 同时订阅本连接的变更，先收列表，再收 `RuntimeUpdated.runtime`，按 ID 替换整个 Runtime。同一连接重复订阅只推一次，传 `false` 取消，省略则保持订阅状态。断线后重新请求列表并订阅。此类通知无需会话，不记日志、不消耗 Credit，写入受阻时可合并同一 Runtime 的更新。
-- `ListProjects.subscribe` 和 `ListSessions.subscribe` 沿用同样的连接级订阅规则。列表变化时推送 `ListChanged { list }`，客户端收到后重新读取对应列表。它不带内容，短时间内的多次变化可合并成一条。新建会话和会话属性改变都会触发 `sessions`，轮次起止只更新 `updatedAt`，不触发。
+- `ListProjects.subscribe` 和 `ListSessions.subscribe` 沿用同样的连接级订阅规则。列表变化时推送 `ListChanged { list }`，客户端收到后重新读取对应列表。它不带内容，短时间内的多次变化可合并成一条。新建会话和会话属性改变都会触发 `sessions`，轮次起止只更新 `updatedAt`，不触发。协商到 `sessionActivity` 后，轮次起止和待处理数的变化由 `ActivityUpdated { activity }` 推送，按 `sessionId` 替换，见[活动摘要](v4.md#活动摘要)。
 - [名称和图标](v4.md#名称和图标)变化时，项目沿用 `ListChanged { list: "projects" }`。电脑以 `Welcome.device` 为初值，协商到 `displaySettings` 后自动接收 `DeviceUpdated { device }`，无需订阅，不消耗 Credit。旧端不接收此通知。
 - 每个会话独立分配从 1 开始、严格递增的安全整数 `seq`。事件由 `(sessionId, seq)` 唯一标识。消费端按会话去重，按顺序处理后保存 cursor。占位事件同样推进该会话的 cursor。
 - `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。`highWater` 表示订阅建立时的最高已提交序号，对 `Subscribe` 的响应始终带上，`WatchRemoteRun` 的响应不带。客户端据此区分补推的历史和实时事件，单次回读也据此结束。它不推进 cursor。

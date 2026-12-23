@@ -24,6 +24,24 @@ it("UpdateSession 至少改一项，标题不能空白或过长", () => {
   }
 });
 
+it("活动摘要随列表和推送给出，要求双方都支持，读不懂的状态只跳过这一条", () => {
+  const frames = exchange("session-activity");
+  const [list] = frames.flatMap(frame => frame.type === "Response" && frame.result.type === "ListSessionsResult" ? [frame] : []);
+  if (list?.result.type !== "ListSessionsResult") throw new Error("Expected list");
+  const { sessions, activities } = list.result;
+  expect(activities!.map(a => a.sessionId)).toEqual(sessions.map(s => s.id));
+  expect(activities![1]).not.toHaveProperty("status");
+  const future = { ...activities![0], status: "paused" };
+  expect(decodeMessage({ ...list, result: { ...list.result, activities: [future, activities![1]] } }))
+    .toMatchObject({ result: { sessions, activities: [activities![1]] } });
+  expect(decodeMessage({ type: "ActivityUpdated", activity: future })).toBeUndefined();
+  expect(() => decodeMessage({ type: "ActivityUpdated", activity: { sessionId: "s", waitingCount: -1 } })).toThrow(TypeError);
+
+  const feature = { sessionActivity: true };
+  expect(negotiatePeerFeatures(feature, feature).sessionActivity).toBe(true);
+  expect(negotiatePeerFeatures(feature, { sessionManagement: true }).sessionActivity).toBe(false);
+});
+
 it("跳过陌生列表的变化通知", () => {
   expect(decodeMessage({ type: "ListChanged", list: "projects" })).toBeDefined();
   expect(decodeMessage({ type: "ListChanged", list: "labels" })).toBeUndefined();

@@ -1316,7 +1316,12 @@
           "type": "array",
           "items": {"$ref": "entities.schema.json#/definitions/Session"}
         },
-        "truncated": {"type": "boolean", "description": "跨电脑读取时只给出最近的会话。"}
+        "truncated": {"type": "boolean", "description": "跨电脑读取时只给出最近的会话。"},
+        "activities": {
+          "type": "array",
+          "description": "sessions 里每个会话的活动摘要，协商 sessionActivity 后才有。",
+          "items": {"$ref": "entities.schema.json#/definitions/ActivitySummary"}
+        }
       },
       "required": ["type", "sessions"]
     },

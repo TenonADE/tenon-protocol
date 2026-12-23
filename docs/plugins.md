@@ -23,7 +23,7 @@
 - 不带项目的新会话可绑定一个声明 `coordinator` 的插件，在[自己的目录](topics.md#独立工作目录)里运行。`projectIds` 是负责的本机项目，须已登记且不得重复。`remoteProjects` 另列[其他电脑上的项目](v4.md#15-其他电脑的项目和会话)。没有负责的本机项目时，daemon 返回 `[Session.projectId]`。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话和话题不继承协调角色。
 - 内置插件用 `tool.call.params.scope { projectId, projectIds, coordinator, readOnly? }` 接收宿主确认的项目和角色。其他电脑上的项目在 `projectIds` 中写作 `<peerId>:<projectId>`，记忆存在会话所在的电脑。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
 - `scope.readOnly` 缺省为 false。[话题](topics.md#读取私有记忆和任务清单)调用内置记忆和总管插件时，宿主传主对话的 `sessionId` 和范围，并带 `readOnly: true`。此时插件只允许 `memory_list`、`memory_search`、`memory_item` 的 `read` 和 `task` 的 `list`，其余操作返回 RPC 错误，不改动数据。
-- 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主平时不在提示中附加记忆内容或索引，只在 Super Agent [更换上下文](#更换上下文)时带上它的私有记忆。
+- 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主平时不在提示中附加记忆内容或索引，只在 Super Agent [更换上下文](#更换上下文)或[带上下文开话题](topics.md#开话题)时带上它的私有记忆。
 
 ### Super Agent 角色说明
 
@@ -65,7 +65,7 @@
 
 ### 更换上下文
 
-声明 `contributes.contextRefresh: true` 的插件，在绑定的会话[更换上下文](v4.md#14-用量记录和更换上下文)时收到 `context.collect { sessionId, scope?, maxTokens }`。`scope` 只发给内置插件，含义同 `tool.call`。
+声明 `contributes.contextRefresh: true` 的插件，在绑定的会话[更换上下文](v4.md#14-用量记录和更换上下文)时收到 `context.collect { sessionId, scope?, maxTokens }`。用 `at` 或 `continueFrom` [开话题](topics.md#开话题)时，新话题可用的这类插件也会收到，包括[只读](topics.md#读取私有记忆和任务清单)提供的记忆和任务清单。`scope` 只发给内置插件，含义同 `tool.call`。
 
 `entries` 按重要性从高到低排列，宿主从前往后放，放满为止。`omitted` 是插件自己没有列出的条数，`more` 用一句英文说明怎么读其余内容。单个插件最多约 4,000 token，全部插件合计最多约 8,000 token。插件报错、返回格式不符或 5 秒内没有回复时，宿主跳过它的内容并在条目中注明，不影响更换。
 

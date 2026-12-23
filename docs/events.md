@@ -64,7 +64,7 @@
 | `subagent` | `childSessionId`、`task`、`result?`、`reason?` | 一般状态。成功时必须有 `result`，原文不得裁剪。`task` 为空串时只允许 `failed` 或 `completed`，且必须有 `reason` |
 | `delegation` | `delegation`、`task`、`notification`、`receipt?`、`reason?` | 一般状态，细分状态在 `delegation.state`。多次回执更新同一条目 |
 | `handoff` | `fromRuntimeId`、`toRuntimeId`、`method`、`replayedTokens`、`replayBudgetTokens?` | `completed`。原生续接回放量为 0，回放时记录预算 |
-| `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。失败时必带 `reason`，旧的原生会话继续使用 |
+| `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。也是用 `at` 或 `continueFrom` [开的话题](topics.md#开话题)的第一个条目。失败时必带 `reason`，旧的原生会话继续使用 |
 | `topicProposal` | `topics[]`，每项 `id`、`title`、`message`、`toDecide`、`topicSessionId?` | `completed`。每项以有无 `topicSessionId` 区分是否已开始，见[提议话题](topics.md#提议话题) |
 | `topicResult` | `topicSessionId`、`mainSessionId`、`revision`、`conclusion`、`evidence[]?`、`noEvidenceReason?`、`openIssues[]?`、`files[]?`、`recordPath`、`deliveredToTurnId?` | `completed`。话题和主对话各一条，见[交回结论](topics.md#交回结论) |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |

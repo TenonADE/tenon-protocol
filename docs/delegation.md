@@ -164,7 +164,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | `NotFound` / `InvalidSessionConfig` | 找不到会话、项目、Runtime 或委派，或模型选项不合法 |
 | `TargetOffline` | 派出前确认目标设备离线 |
 | `SessionBusy` / `InvalidHandoffTarget` | 交接时仍有活跃轮次，或目标与当前 Runtime 相同 |
-| `HistoryUnavailable` / `InvalidHistoryCursor` | 当前 Run 没有交接或分叉的回读范围，或游标无效、已失效 |
+| `HistoryUnavailable` / `InvalidHistoryCursor` | 当前 Run 没有交接、分叉、更换上下文或带上下文开话题产生的回读范围，或游标无效、已失效 |
 | `FrameTooLarge` | 请求或快照超过单帧上限，快照恢复遵循[兼容规则](compatibility.md#请求与流) |
 
 ## 建议的 MCP 工具清单
@@ -186,7 +186,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |
 | `approve` | `DecideAgentApproval` | `allowOnce`，原因必填 |
 | `escalate` | `DecideAgentApproval` | `escalate`，原因可选 |
-| `read_history` | `ReadHistory` | 独立于委派工具开关，仅在交接或分叉出现回放缺口时注入，限当前会话和 Run |
+| `read_history` | `ReadHistory` | 独立于委派工具开关，仅在交接、分叉、更换上下文或[带上下文开话题](topics.md#开话题)出现回放缺口时注入，限当前会话和 Run |
 
 ## 示例讲解
 

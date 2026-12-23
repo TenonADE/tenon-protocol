@@ -43,8 +43,8 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 | 方式 | 字段 | 新话题的上下文 |
 | --- | --- | --- |
 | 从零开始 | 三个来源都省略 | 空 |
-| 从主对话的消息开始 | `at`，同 `ForkSession` 的 `ForkPoint` | 主对话中截至该点（含）的主线 |
-| 接着旧话题开 | `continueFrom`，可带 `archivePrevious: true` | 按[更换上下文](v4.md#14-用量记录和更换上下文)的规则拼成，更早的内容用 `ReadHistory` 回读 |
+| 从主对话的消息开始 | `at`，同 `ForkSession` 的 `ForkPoint` | 按[更换上下文](v4.md#14-用量记录和更换上下文)的规则拼成，只含截点（含）之前的主线，更早的内容用 `ReadHistory` 回读 |
+| 接着旧话题开 | `continueFrom`，可带 `archivePrevious: true` | 同样按更换上下文的规则拼成，取自旧话题的主线，更早的内容用 `ReadHistory` 回读 |
 | 开始一项提议 | `proposal { itemId, topicId }` | 空，随即发出提议的第一句话 |
 
 1. `at`、`continueFrom` 和 `proposal` 最多给一项。`archivePrevious` 只能和 `continueFrom` 一起用。`proposal` 不能带 `title` 和 `message`。违反时请求解码失败。
@@ -53,8 +53,8 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 4. 省略 `config` 时，同一 Runtime 沿用主对话的整份配置，换 Runtime 只带主对话的 `permissionMode`。传入时整份采用。Runtime 不支持所选配置时按 [`sessionConfigError`](events.md#配置随新一轮生效) 报错，不自动换档。
 5. 开始提议（`proposal`）时，话题的实际权限不能高于主对话，用 `higherPermission(主对话, 话题)` 判断，超出报 `PermissionDenied`。例如主对话为 `auto` 时不能用只支持 `full-access` 的 Pi。用户用其他三种方式开话题时自己选定配置，可以高于主对话。`unattended` 总是从 false 开始。
 6. 传了 `title` 时 `titleSource` 为 `user`。提议的标题记为 `delegation`，自动命名不会覆盖。都没有时按[自动命名](v4.md#12-自动命名和输入建议)处理。
-7. 从消息开始时截点规则同 `ForkSession`。主对话正在回复时也可以开，截点本身须已落定，不能安全使用原生分叉时改用回放。回放预算固定为默认的 16,000 token。换了 Runtime 一律回放。
-8. 接着旧话题开时，旧话题须空闲。新话题的第一个条目是 `contextRefresh`，`trigger` 为 `manual`，列出带过来的内容。
+7. 从消息开始时截点规则同 `ForkSession`。主对话正在回复时也可以开，截点本身须已落定。不使用 Runtime 的原生分叉，无论 `capabilities.fork` 如何、是否换了 Runtime。`forkedFrom` 记录来源和截点，`method` 恒为 `replay`，`replayBudgetTokens` 为更换上下文的总量上限 16,000，`replayedTokens` 等于第一个条目的 `estimatedTokens`。`ReadHistory` 不能读到截点之后的内容。
+8. 用 `at` 或 `continueFrom` 开的话题，第一个条目是 `contextRefresh`，`trigger` 为 `manual`，列出带过来的内容。用 `continueFrom` 时，旧话题须空闲。
 
 daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、`archivePrevious` 的归档，以及提议条目的更新。任何一步失败都不留下话题，也不归档旧话题。提交后再发送第一条消息。此时发送失败不影响 `OpenTopic` 的结果，话题保留，原因写在话题的日志里。
 
@@ -67,7 +67,7 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | `InvalidForkPoint` | `at` 无效、跨会话或尚未落定 |
 | `SessionBusy` | 旧话题正在回复、有待答请求或后台子任务 |
 | `PermissionDenied` | 开始提议时，权限高于主对话 |
-| `ForkFailed` / `ContextRefreshFailed` | 原生分叉失败，或打不开带整理内容的新会话 |
+| `ContextRefreshFailed` | 用 `at` 或 `continueFrom` 时，打不开带整理内容的新会话 |
 
 对 Super Agent 或话题调用 `ForkSession` 一律报 `Forbidden`。客户端应改用带 `at` 的 `OpenTopic`，话题上不提供分出操作。
 
@@ -142,4 +142,4 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 - 记忆工具在主对话绑定并启用内置记忆时提供，`task` 在主对话的内置总管插件启用时提供。话题仍不绑定 coordinator，`Session.plugins` 里看不到它，也得不到它的说明、面板和唤醒。
 - 话题调用这些工具时，宿主传给插件的 `tool.call.params.sessionId` 是主对话的 ID，`scope` 取主对话的范围并带 `readOnly: true`。`projectRoot` 也取自主对话。话题不能自己指定这些值。
 - 插件在 `readOnly` 时拒绝写操作，门面收到 `PluginError`。见[插件约定](plugins.md#内置插件与项目范围)。
-- 接着旧话题开时，向这些插件发的 `context.collect` 用同样的 `sessionId` 和 `scope`。
+- 用 `at` 或 `continueFrom` 开话题时，向这些插件发的 `context.collect` 用同样的 `sessionId` 和 `scope`。插件返回的是当前内容，不按截点回溯。

@@ -11,6 +11,7 @@
     {"$ref": "#/definitions/Error"},
     {"$ref": "#/definitions/Cancel"},
     {"$ref": "#/definitions/DeviceUpdated"},
+    {"$ref": "#/definitions/HostRoutes"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
     {"$ref": "#/definitions/ActivityUpdated"},
@@ -125,6 +126,27 @@
         "device": {"$ref": "entities.schema.json#/definitions/Device"}
       },
       "required": ["type", "device"]
+    },
+    "HostRoutes": {
+      "title": "HostRoutes",
+      "description": "主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "HostRoutes"},
+        "addresses": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "relay": {"$ref": "#/definitions/HostRelay"}
+      },
+      "required": ["type", "addresses"]
+    },
+    "HostRelay": {
+      "title": "HostRelay",
+      "description": "与配对链接的 relay 和 route 含义相同。routeId 不写进日志。",
+      "type": "object",
+      "properties": {
+        "url": {"type": "string", "minLength": 1},
+        "routeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["url", "routeId"]
     },
     "RuntimeUpdated": {
       "title": "RuntimeUpdated",

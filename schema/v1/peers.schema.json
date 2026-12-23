@@ -54,7 +54,8 @@
         "sessionActivity": {"type": "boolean"},
         "snapshotPaging": {"type": "boolean"},
         "heartbeat": {"type": "boolean"},
-        "relayControl": {"type": "boolean"}
+        "relayControl": {"type": "boolean"},
+        "hostRoutes": {"type": "boolean"}
       },
       "required": []
     },

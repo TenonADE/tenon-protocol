@@ -163,6 +163,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     snapshotPaging: local?.snapshotPaging === true && remote?.snapshotPaging === true,
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
     relayControl: local?.relayControl === true && remote?.relayControl === true,
+    hostRoutes: local?.hostRoutes === true && remote?.hostRoutes === true,
   };
 }
 

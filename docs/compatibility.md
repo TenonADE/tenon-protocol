@@ -57,6 +57,10 @@
 
 `heartbeat` 按连接取交集，只向已配对的用户客户端开放，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后客户端发送 `Ping`，daemon 回应 `Pong`，双方按[心跳](#心跳)的规则判断断线。未协商时不能发送这两种消息。
 
+### v4 主机地址
+
+`hostRoutes` 按连接取交集，只向已配对的用户客户端开放，直连和经 relay 均可，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后 daemon 在 `Welcome` 之后立即发送 `HostRoutes`，内容变化时再发。没有新命令，无需订阅，不消耗 Credit。未协商时收不到此消息。规则见[更新主机地址](connection.md#更新主机地址)，样例见[交互样例](../fixtures/events/exchanges/host-routes.ndjson)。
+
 ### v4 relay 管理
 
 `relayControl` 按连接取交集，只在本机 Unix socket 上开放。协商后才能发送 `GetRelayStatus` 和 `SetRelay`。规则见 [relay](v4.md#relay)，样例见[交互样例](../fixtures/events/exchanges/relay.ndjson)。

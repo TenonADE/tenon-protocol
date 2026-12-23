@@ -14,6 +14,7 @@ sealed class Message {
     'Error' => Error.fromJson(json),
     'Cancel' => Cancel.fromJson(json),
     'DeviceUpdated' => DeviceUpdated.fromJson(json),
+    'HostRoutes' => HostRoutes.fromJson(json),
     'RuntimeUpdated' => RuntimeUpdated.fromJson(json),
     'ListChanged' => ListChanged.fromJson(json),
     'ActivityUpdated' => ActivityUpdated.fromJson(json),
@@ -99,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -141,6 +142,7 @@ final class PeerFeatures {
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
       relayControl: o.optional('relayControl', asBool),
+      hostRoutes: o.optional('hostRoutes', asBool),
     );
   }
 
@@ -181,6 +183,7 @@ final class PeerFeatures {
   final bool? snapshotPaging;
   final bool? heartbeat;
   final bool? relayControl;
+  final bool? hostRoutes;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -220,6 +223,7 @@ final class PeerFeatures {
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
     'relayControl': ?relayControl,
+    'hostRoutes': ?hostRoutes,
   };
 }
 
@@ -9776,6 +9780,50 @@ final class DeviceUpdated implements Message {
   Map<String, Object?> toJson() => {
     'type': 'DeviceUpdated',
     'device': device.toJson(),
+  };
+}
+
+/// 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。
+final class HostRoutes implements Message {
+  const HostRoutes({required this.addresses, this.relay});
+
+  factory HostRoutes.fromJson(Object? json) {
+    final o = JsonObject(json, 'HostRoutes');
+    return HostRoutes(
+      addresses: o.required('addresses', listOf(asString)),
+      relay: o.optional('relay', HostRelay.fromJson),
+    );
+  }
+
+  final List<String> addresses;
+  final HostRelay? relay;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'HostRoutes',
+    'addresses': addresses,
+    if (relay case final v?) 'relay': v.toJson(),
+  };
+}
+
+/// 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+final class HostRelay {
+  const HostRelay({required this.url, required this.routeId});
+
+  factory HostRelay.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return HostRelay(
+      url: o.required('url', asString),
+      routeId: o.required('routeId', asString),
+    );
+  }
+
+  final String url;
+  final String routeId;
+
+  Map<String, Object?> toJson() => {
+    'url': url,
+    'routeId': routeId,
   };
 }
 

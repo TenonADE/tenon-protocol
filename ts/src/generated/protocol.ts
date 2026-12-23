@@ -9,6 +9,7 @@ export type Message =
   | Error
   | Cancel
   | DeviceUpdated
+  | HostRoutes
   | RuntimeUpdated
   | ListChanged
   | ActivityUpdated
@@ -563,6 +564,7 @@ export interface PeerFeatures {
   snapshotPaging?: boolean;
   heartbeat?: boolean;
   relayControl?: boolean;
+  hostRoutes?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -2864,6 +2866,21 @@ export interface Cancel {
 export interface DeviceUpdated {
   type: "DeviceUpdated";
   device: Device;
+}
+/**
+ * 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。
+ */
+export interface HostRoutes {
+  type: "HostRoutes";
+  addresses: string[];
+  relay?: HostRelay;
+}
+/**
+ * 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+ */
+export interface HostRelay {
+  url: string;
+  routeId: string;
 }
 export interface RuntimeUpdated {
   type: "RuntimeUpdated";

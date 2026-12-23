@@ -97,7 +97,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -136,6 +136,7 @@ final class PeerFeatures {
       remoteMessages: o.optional('remoteMessages', asBool),
       questionBatches: o.optional('questionBatches', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
+      snapshotPaging: o.optional('snapshotPaging', asBool),
     );
   }
 
@@ -173,6 +174,7 @@ final class PeerFeatures {
   final bool? remoteMessages;
   final bool? questionBatches;
   final bool? sessionActivity;
+  final bool? snapshotPaging;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -209,6 +211,7 @@ final class PeerFeatures {
     'remoteMessages': ?remoteMessages,
     'questionBatches': ?questionBatches,
     'sessionActivity': ?sessionActivity,
+    'snapshotPaging': ?snapshotPaging,
   };
 }
 
@@ -1955,21 +1958,29 @@ final class Unsubscribe implements Command {
 }
 
 final class GetSnapshot implements Command {
-  const GetSnapshot({required this.sessionId});
+  const GetSnapshot({required this.sessionId, this.limit, this.before});
 
   factory GetSnapshot.fromJson(Object? json) {
     final o = JsonObject(json, 'GetSnapshot');
     return GetSnapshot(
       sessionId: o.required('sessionId', asString),
+      limit: o.optional('limit', asInt),
+      before: o.optional('before', asString),
     );
   }
 
   final String sessionId;
+  /// 只取最近这么多条，协商 snapshotPaging 后才能传。省略时返回整份快照。
+  final int? limit;
+  /// 上一次结果里的 before，取它之前的一页。
+  final String? before;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'GetSnapshot',
     'sessionId': sessionId,
+    'limit': ?limit,
+    'before': ?before,
   };
 }
 
@@ -5164,7 +5175,7 @@ final class Subscribed implements CommandResult {
 }
 
 final class Snapshot implements CommandResult {
-  const Snapshot({required this.sessionId, required this.cursor, required this.entities, required this.items, this.usage});
+  const Snapshot({required this.sessionId, required this.cursor, required this.entities, required this.items, this.usage, this.before, this.outsideItems, this.truncatedItems});
 
   factory Snapshot.fromJson(Object? json) {
     final o = JsonObject(json, 'Snapshot');
@@ -5174,6 +5185,9 @@ final class Snapshot implements CommandResult {
       entities: o.required('entities', listOf(Entity.fromJson)),
       items: o.required('items', listOf(SessionItem.fromJson)),
       usage: o.optional('usage', UsageUpdated.fromJson),
+      before: o.optional('before', asString),
+      outsideItems: o.optional('outsideItems', listOf(SessionItem.fromJson)),
+      truncatedItems: o.optional('truncatedItems', listOf(asString)),
     );
   }
 
@@ -5182,6 +5196,12 @@ final class Snapshot implements CommandResult {
   final List<Entity> entities;
   final List<SessionItem> items;
   final UsageUpdated? usage;
+  /// 前面还有条目，取更早一页时原样传回。省略表示已到开头。
+  final String? before;
+  /// 不在 items 这一段里，但未结束或被引用的更早条目。
+  final List<SessionItem>? outsideItems;
+  /// 因为单帧上限而截短了内容的条目 ID。
+  final List<String>? truncatedItems;
 
   @override
   Map<String, Object?> toJson() => {
@@ -5191,6 +5211,9 @@ final class Snapshot implements CommandResult {
     'entities': [for (final e in entities) e.toJson()],
     'items': [for (final e in items) e.toJson()],
     if (usage case final v?) 'usage': v.toJson(),
+    'before': ?before,
+    if (outsideItems case final v?) 'outsideItems': [for (final e in v) e.toJson()],
+    'truncatedItems': ?truncatedItems,
   };
 }
 

@@ -19,7 +19,39 @@
 2. `ItemUpdated.item` 在原位置**整条替换**，包括正文、内容块、步骤等。没有传回的可选字段消失。`id`、`type`、`turnId` 和 `parentItemId` 保持不变。原生终稿可以修正已发的增量。上例最终只显示一条回复。
 3. `ItemDelta` 只对同会话已存在的 `itemId` 有效，通常要求 `running`。委派回执的分段传输以 `receipt.partial` 为准。按 `field` 把 `delta` 原样接到末尾，保留空格、换行和 Unicode。可合批相邻的同条目、同字段增量，不能跨越更新或其他事件重排。TS 端在解码和去重后可调用 `applyItemDelta(item, event)`，返回新条目，目标不符会抛错。
 4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。`SessionUpdated.session` 整体替换原 Session，`TurnEnded.error` 折叠进对应的 `Turn.error`。每个委派在 `items` 中只有一张最新卡片，含当前状态和最新收到的回执。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
-5. `SnapshotRequired` 是流控制提示，消耗一份 Credit。应用快照前保留原 cursor。快照超过帧上限时从原 cursor 逐条补推。详见[兼容规则](compatibility.md#请求与流)。
+5. `SnapshotRequired` 是流控制提示，消耗一份 Credit。应用快照前保留原 cursor。快照超过帧上限时从原 cursor 逐条补推。协商了[分页](#分页)的连接改为按窗口重取。详见[兼容规则](compatibility.md#请求与流)。
+
+### 分页
+
+协商 [`snapshotPaging`](compatibility.md#v4-分页快照) 后，打开会话时用 `GetSnapshot { sessionId, limit }` 只取最近 `limit` 条（1 到 500），再用 `GetSnapshot { sessionId, limit, before }` 往前翻。见[交互样例](../fixtures/events/exchanges/snapshot-paging.ndjson)。
+
+| `Snapshot` 字段 | 首屏 | 更早的一页 |
+| --- | --- | --- |
+| `items` | 最近一段连续的条目，按首次插入顺序 | `before` 之前紧邻的一段，顺序相同 |
+| `before?` | 前面还有条目，原样传回取下一页。省略表示已到开头 | 相同 |
+| `outsideItems?` | 这一段之前所有未结束的条目（`pending`、`running`），以及被引用的条目 | 只有被引用的条目 |
+| `truncatedItems?` | 内容被截短的条目 ID | 相同 |
+| `entities` | 当前 Session、最近两轮、当前 Run，以及返回的条目所属的 Turn 和 Run | 只有返回的条目所属的 Turn 和 Run |
+| `usage?` | 最近一次用量 | 不带 |
+| `cursor` | 从这里订阅 | 只说明读取时点，不能用来推进 cursor 或重新订阅 |
+
+**返回内容**
+
+- **引用齐全**：条目的 `parentItemId`、`userMessage.answersTo.itemId` 指向的条目，以及 `turnId`、`runId` 指向的实体，都在同一次结果里。引用的条目不在 `items` 里就放进 `outsideItems`，逐级补全。反过来不保证：只看到工具时，它更早结束的子条目要翻到那一页才有。`deliveredToTurnId` 这类只作记录的 ID 不补。
+- **轮次**：最近两轮总在首屏里，所以进行中的一轮和上一轮的结果都看得到。`Turn.text` 固定为空串，输入看 `userMessage`。同类实体按开始顺序排列。
+- **大小**：一页放不下 `limit` 条时提前截止，用 `before` 继续取，会话不为空时 `items` 至少有一条。因此条数少于 `limit` 不代表到了开头，只看有没有 `before`。
+- **截短**：单独一条，或它与引用的条目合计放不下时才截短。首屏未结束的条目合计最多占半帧，超出时也截短。截短时先去掉 diff 正文并标 `truncated: true`，再把长文字只留末尾，工具仍放不下时省略 `content` 和 `rawInput`。ID、状态和可选的决定不变，审批照常回答。没有单独取回全文的命令。
+
+**客户端怎么合并**
+
+1. `items` 组成时间线。`outsideItems` 另存，不插进时间线，其中等用户处理的条目要单独显示。查找父条目、统计待处理事项时两处都看。
+2. `ItemUpdated` 的条目不在手里时，说明它在窗口之前。按 ID 存进 `outsideItems` 那一处，不能追加到时间线末尾。已结束的条目重新等待（如恢复的提问卡）也由此得知。
+3. `ItemDelta` 的条目不在手里时忽略。运行中的条目首屏都已给出，之后才开始运行的先有 `ItemAdded` 或 `ItemUpdated`，所以只有陌生类型的条目会这样。截短的条目照常追加。
+4. 更早的一页接在时间线前面。条目已在手里时保留手里的值，只把它从 `outsideItems` 那一处移到页里的位置。例外：手里的是截短且已结束的，而页里是完整的，就换成页里的。轮次和 Run 也以手里的为准。
+5. 会话有变化时照常处理事件，不必暂停翻页，也不必理会旧页的 `cursor`。条目从不删除，新条目只会排在最后，`before` 一直有效。旧页可能比已处理的事件新，随后到的 `ItemUpdated` 会整条替换，最终一致。
+6. 收到 `SnapshotRequired` 或断线后无法续传时，带 `limit` 重取首屏，丢弃原来的时间线、`outsideItems`、已翻的页和还没返回的翻页请求，再从新的 `cursor` 订阅。
+
+`before` 不是本会话条目时报 `InvalidCursor`。
 
 ### 增量字段与大输出
 
@@ -191,6 +223,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | [context-refresh](../fixtures/events/context-refresh.ndjson) · [命令](../fixtures/events/exchanges/context.ndjson) | 自动更换失败后沿用旧 Run，手动更换后换新的原生会话。设置阈值、查询用量明细和汇总 |
 | [topic-main](../fixtures/events/topic-main.ndjson) 与 [topic-session](../fixtures/events/topic-session.ndjson) | 提议中的一项开始后写入话题 ID。两次交回在两边各有一条，主对话先收到再标明送达轮次 |
 | [question-batch](../fixtures/events/question-batch.ndjson) · [命令](../fixtures/events/exchanges/question-batch.ndjson) | 第一次回答没有送到，卡片恢复等待后重新回答。第二张卡被普通消息跳过。命令样例含重发、两台设备同时回答和插话回答 |
+| [snapshot-paging](../fixtures/events/exchanges/snapshot-paging.ndjson) | 首屏外还有等待中的审批和它的工具，翻两页到开头，最早一页有截短的输出 |
 | [compaction](../fixtures/events/compaction.ndjson) | 压缩事件记录摘要，使用量从 97000 降到 2600，累计计数仍独立更新 |
 | [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
 | [delegation-parent](../fixtures/events/delegation-parent.ndjson) 与 [delegation-child](../fixtures/events/delegation-child.ndjson) | 主线中一张委派卡，子会话两轮，逐轮回执 |

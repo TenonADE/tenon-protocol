@@ -702,9 +702,12 @@
       "type": "object",
       "properties": {
         "type": {"const": "GetSnapshot"},
-        "sessionId": {"type": "string", "minLength": 1}
+        "sessionId": {"type": "string", "minLength": 1},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 500, "description": "只取最近这么多条，协商 snapshotPaging 后才能传。省略时返回整份快照。"},
+        "before": {"type": "string", "minLength": 1, "description": "上一次结果里的 before，取它之前的一页。"}
       },
-      "required": ["type", "sessionId"]
+      "required": ["type", "sessionId"],
+      "dependencies": {"before": ["limit"]}
     },
     "Delegate": {
       "title": "Delegate",
@@ -1349,7 +1352,18 @@
           "items": {"$ref": "entities.schema.json"}
         },
         "items": {"type": "array", "items": {"$ref": "items.schema.json"}},
-        "usage": {"$ref": "events.schema.json#/definitions/UsageUpdated"}
+        "usage": {"$ref": "events.schema.json#/definitions/UsageUpdated"},
+        "before": {"type": "string", "minLength": 1, "description": "前面还有条目，取更早一页时原样传回。省略表示已到开头。"},
+        "outsideItems": {
+          "type": "array",
+          "description": "不在 items 这一段里，但未结束或被引用的更早条目。",
+          "items": {"$ref": "items.schema.json"}
+        },
+        "truncatedItems": {
+          "type": "array",
+          "description": "因为单帧上限而截短了内容的条目 ID。",
+          "items": {"type": "string", "minLength": 1}
+        }
       },
       "required": ["type", "sessionId", "cursor", "entities", "items"]
     },

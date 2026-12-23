@@ -336,9 +336,10 @@ export function decodeMessage(input: unknown): Message | undefined {
       if (result.totalEstimatedTokens !== total) throw new TypeError("Injection total mismatch");
     }
     if (result.type === "Snapshot") {
-      checkIds(result.items);
-      checkIds(result.items.flatMap(item => item.type === "delegation" ? [item.delegation] : []));
-      for (const item of result.items) checkItem(item, result.sessionId);
+      const items = [...result.outsideItems ?? [], ...result.items];
+      checkIds(items);
+      checkIds(items.flatMap(item => item.type === "delegation" ? [item.delegation] : []));
+      for (const item of items) checkItem(item, result.sessionId);
       result.entities.forEach(checkEntity);
       if (result.usage && (result.usage.sessionId !== result.sessionId || result.usage.seq > result.cursor)) {
         throw new TypeError("Event outside snapshot");

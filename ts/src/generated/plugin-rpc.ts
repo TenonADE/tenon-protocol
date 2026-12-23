@@ -477,6 +477,14 @@ export interface Subscribe {
 export interface GetSnapshot {
   type: "GetSnapshot";
   sessionId: string;
+  /**
+   * 只取最近这么多条，协商 snapshotPaging 后才能传。省略时返回整份快照。
+   */
+  limit?: number;
+  /**
+   * 上一次结果里的 before，取它之前的一页。
+   */
+  before?: string;
 }
 export interface GetDelegationTree {
   type: "GetDelegationTree";
@@ -692,6 +700,18 @@ export interface Snapshot {
   entities: Entity[];
   items: SessionItem[];
   usage?: UsageUpdated;
+  /**
+   * 前面还有条目，取更早一页时原样传回。省略表示已到开头。
+   */
+  before?: string;
+  /**
+   * 不在 items 这一段里，但未结束或被引用的更早条目。
+   */
+  outsideItems?: SessionItem[];
+  /**
+   * 因为单帧上限而截短了内容的条目 ID。
+   */
+  truncatedItems?: string[];
 }
 export interface Device {
   type: "Device";

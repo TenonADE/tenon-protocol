@@ -49,6 +49,10 @@
 
 `sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。
 
+### v4 分页快照
+
+`snapshotPaging` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `GetSnapshot` 可带 `limit` 和 `before`，结果可带 `before`、`outsideItems` 和 `truncatedItems`。未协商时传 `limit` 报 `PeerUnsupported`。不传 `limit` 时返回整份快照，与是否协商无关。协商后 `SnapshotRequired` 的条件也不同，见[请求与流](#请求与流)。插件的 `host.request` 忽略这两个参数。规则见[分页](events.md#分页)。
+
 ### v4 多电脑和自动命名
 
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
@@ -201,6 +205,7 @@
 - `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。`highWater` 表示订阅建立时的最高已提交序号，对 `Subscribe` 的响应始终带上，`WatchRemoteRun` 的响应不带。客户端据此区分补推的历史和实时事件，单次回读也据此结束。它不推进 cursor。
 - 每条流初始额度为 0。`Credit.credit` 增加可发送的 `StreamData` 条数，每条携带一个事件并消耗一个额度。无额度时暂停数据发送。控制消息不占额度。`Unsubscribe` 指定流，`StreamEnd` 标记结束。
 - `SnapshotRequired` 是占用一份 Credit 的 `StreamData`，随后结束旧流。其 `seq` 仅提示当前水位，不能据此推进已消费的 cursor。调用 `GetSnapshot`，应用完成后用快照的 `cursor` 重新订阅。若快照超过 1 MiB，按原 cursor 继续回放日志。提示发出后 `GetSnapshot` 返回 `FrameTooLarge` 时同样保留原 cursor。
+- 协商 `snapshotPaging` 的连接积压过多时一律收到 `SnapshotRequired`，daemon 不再检查整份快照放不放得下。客户端必须带 `limit` 重取，取整份快照可能超限，沿原 cursor 重订又会收到同样的提示。
 - 快照保存每个条目的当前值 `items`、实体 `entities` 和可选的最近用量，均截至同一 `cursor`。委派和交接随条目恢复。详见[回放与快照](events.md#回放与快照)。
 
 `ListPeers.subscribe` 和 `PeerUpdated.peer` 沿用 Runtime 目录的连接级订阅规则，按 peerId 替换。跨机流使用独立的 `PeerStreamData`，每帧同样消耗一份 Credit，复用 Unsubscribe 和 StreamEnd。面板流用 `PluginPanelData`，规则相同。流内水位见[跨机恢复](peers.md#补推与确认)。

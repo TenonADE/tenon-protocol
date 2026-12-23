@@ -75,6 +75,8 @@ export type Command =
   | GetContextStatus
   | GetContextSettings
   | SetContextSettings
+  | GetInstructionSettings
+  | SetInstructionSettings
   | SuggestInput
   | ListCommands
   | GetSessionInjections
@@ -194,6 +196,7 @@ export type CommandResult =
   | UsageSummary
   | ContextStatus
   | ContextSettings
+  | InstructionSettings
   | Ok
   | Session
   | Turn
@@ -229,6 +232,10 @@ export type Runtime = {
   quota?: QuotaSnapshot;
   discoveryError?: string;
   models: RuntimeModel[];
+  /**
+   * 不选模型时使用的模型，是 models 中某一项的 id。读不到时省略。
+   */
+  defaultModelId?: string;
   capabilities: RuntimeCapabilities;
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
@@ -498,6 +505,8 @@ export interface PeerFeatures {
   usageHistory?: boolean;
   contextRefresh?: boolean;
   remoteProjects?: boolean;
+  instructionSettings?: boolean;
+  steerReferences?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -694,6 +703,8 @@ export interface ReplyToReference {
 }
 export interface SteerTurn {
   type: "SteerTurn";
+  references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
   sessionId: string;
   turnId: string;
   /**
@@ -908,6 +919,13 @@ export interface GetContextSettings {
 export interface SetContextSettings {
   type: "SetContextSettings";
   autoRefreshPercent: number;
+}
+export interface GetInstructionSettings {
+  type: "GetInstructionSettings";
+}
+export interface SetInstructionSettings {
+  type: "SetInstructionSettings";
+  base: boolean;
 }
 export interface SuggestInput {
   type: "SuggestInput";
@@ -1476,6 +1494,9 @@ export interface SessionWorkspace {
   branch?: string;
   worktree?: boolean;
 }
+/**
+ * 对 Subscribe 的响应始终带 highWater。
+ */
 export interface Subscribed {
   type: "Subscribed";
   highWater?: number;
@@ -2029,6 +2050,10 @@ export interface ContextStatus {
 export interface ContextSettings {
   type: "ContextSettings";
   autoRefreshPercent: number;
+}
+export interface InstructionSettings {
+  type: "InstructionSettings";
+  base: boolean;
 }
 export interface Ok {
   type: "Ok";

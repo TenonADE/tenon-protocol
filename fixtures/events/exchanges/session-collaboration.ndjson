@@ -2,6 +2,8 @@
 {"type":"Response","requestId":"new","result":{"type":"Session","id":"lead","kind":"main","readOnly":false,"runtimeId":"claude","projectId":"desktop","plugins":[{"pluginId":"super-agent","projectIds":["desktop","protocol"]}],"canDelegate":true,"config":{"permissionMode":"auto"}}}
 {"type":"Request","requestId":"use","command":{"type":"SendTurn","sessionId":"lead","text":"Review the old discussion","references":["prior"]}}
 {"type":"Response","requestId":"use","result":{"type":"Turn","id":"t","runId":"r","status":"running","config":{},"text":"Review the old discussion","references":["prior"]}}
+{"type":"Request","requestId":"steer","command":{"type":"SteerTurn","sessionId":"lead","turnId":"t","text":"Also check this one","references":["other"],"remoteReferences":[{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","sessionId":"far","title":"Release notes"}]}}
+{"type":"Response","requestId":"steer","result":{"type":"Ok"}}
 {"type":"Request","requestId":"open","command":{"type":"Delegate","sessionId":"lead","delegationId":"review","targetRuntimeId":"pi","projectId":"protocol","task":"Review the protocol","canDelegate":false}}
 {"type":"Response","requestId":"open","result":{"type":"Delegation","id":"review","parentSessionId":"lead","rootSessionId":"lead","depth":1,"deviceId":"local","runtimeId":"pi","projectId":"protocol","canDelegate":false,"state":"queued","revision":0,"permissionMode":"full-access","permissionRequest":{"parentMode":"auto","requestedMode":"full-access","harness":"pi"}}}
 {"type":"Request","requestId":"approve","command":{"type":"DecideDelegation","sessionId":"lead","delegationId":"review","decision":"allowSession"}}

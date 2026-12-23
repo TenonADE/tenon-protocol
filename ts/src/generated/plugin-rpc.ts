@@ -116,6 +116,10 @@ export type Runtime = {
   quota?: QuotaSnapshot;
   discoveryError?: string;
   models: RuntimeModel[];
+  /**
+   * 不选模型时使用的模型，是 models 中某一项的 id。读不到时省略。
+   */
+  defaultModelId?: string;
   capabilities: RuntimeCapabilities;
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;

@@ -59,6 +59,8 @@
     {"$ref": "#/definitions/GetContextStatus"},
     {"$ref": "#/definitions/GetContextSettings"},
     {"$ref": "#/definitions/SetContextSettings"},
+    {"$ref": "#/definitions/GetInstructionSettings"},
+    {"$ref": "#/definitions/SetInstructionSettings"},
     {"$ref": "#/definitions/SuggestInput"},
     {"$ref": "#/definitions/ListCommands"},
     {"$ref": "#/definitions/GetSessionInjections"},
@@ -379,6 +381,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "SteerTurn"},
+        "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "sessionId": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
         "attachments": {
@@ -838,6 +842,30 @@
       },
       "required": ["type", "autoRefreshPercent"]
     },
+    "GetInstructionSettings": {
+      "title": "GetInstructionSettings",
+      "type": "object",
+      "properties": {"type": {"const": "GetInstructionSettings"}},
+      "required": ["type"]
+    },
+    "SetInstructionSettings": {
+      "title": "SetInstructionSettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetInstructionSettings"},
+        "base": {"type": "boolean"}
+      },
+      "required": ["type", "base"]
+    },
+    "InstructionSettings": {
+      "title": "InstructionSettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "InstructionSettings"},
+        "base": {"type": "boolean", "default": true}
+      },
+      "required": ["type", "base"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -924,6 +952,7 @@
         {"$ref": "#/definitions/UsageSummary"},
         {"$ref": "#/definitions/ContextStatus"},
         {"$ref": "#/definitions/ContextSettings"},
+        {"$ref": "#/definitions/InstructionSettings"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},
@@ -1075,6 +1104,7 @@
     },
     "Subscribed": {
       "title": "Subscribed",
+      "description": "对 Subscribe 的响应始终带 highWater。",
       "type": "object",
       "properties": {
         "type": {"const": "Subscribed"},

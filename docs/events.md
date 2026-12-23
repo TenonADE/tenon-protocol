@@ -125,7 +125,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 
 ### 配置随新一轮生效
 
-`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。`discoveryStatus` 为 `discovering`（探测中）、`ready`（目录就绪）、`not-installed`（未安装）、`not-logged-in`（未登录）或 `failed`（探测失败，附单行 `discoveryError`，最多 160 字符）。缺省按 `ready` 读取。其余状态提供驱动的静态能力和空模型列表，客户端可[订阅目录更新](compatibility.md#请求与流)。`RefreshRuntime` 单独刷新，详见 [v4](v4.md)。
+`ListRuntimesResult.runtimes[]` 的每个 Runtime 返回 `models[]` 和 `capabilities`。`discoveryStatus` 为 `discovering`（探测中）、`ready`（目录就绪）、`not-installed`（未安装）、`not-logged-in`（未登录）或 `failed`（探测失败，附单行 `discoveryError`，最多 160 字符）。缺省按 `ready` 读取。其余状态提供驱动的静态能力和空模型列表，客户端可[订阅目录更新](compatibility.md#请求与流)。`defaultModelId` 是用户不选模型时实际使用的模型，取值为 `models[]` 中的 id，读不到时省略。项目自己的配置可能另有指定，不计入。`RefreshRuntime` 单独刷新，详见 [v4](v4.md)。
 
 模型有 `id`、`label`、`optionDescriptors[]`。描述符共享 `id` 和 `label`，`select` 给出非空 `options: [{id,label}]` 和可选的默认选项 ID `defaultValue`，`boolean` 的 `defaultValue` 是可选布尔值。模型、描述符和选项 ID 在各自列表内唯一。无法列出可选模型时提供空列表，仍可用 harness 默认设置。
 

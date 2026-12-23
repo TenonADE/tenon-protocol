@@ -1,5 +1,5 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
 {"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
@@ -42,3 +42,7 @@
 {"type":"Response","requestId":"daemon","result":{"type":"DaemonStatus","busy":true}}
 {"type":"Request","requestId":"stop","command":{"type":"StopDaemon"}}
 {"type":"Error","requestId":"stop","error":{"type":"CommandError","code":"DaemonBusy","message":"Tasks are still running"}}
+{"type":"Request","requestId":"instructions","command":{"type":"SetInstructionSettings","base":false}}
+{"type":"Response","requestId":"instructions","result":{"type":"InstructionSettings","base":false}}
+{"type":"Request","requestId":"instructions-get","command":{"type":"GetInstructionSettings"}}
+{"type":"Response","requestId":"instructions-get","result":{"type":"InstructionSettings","base":false}}

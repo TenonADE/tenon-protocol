@@ -26,7 +26,7 @@
 
 ### v4 会话协作
 
-`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读和回复分别用 `ReadReference`、`ReplyToReference`。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
+`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读和回复分别用 `ReadReference`、`ReplyToReference`。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。`SteerTurn` 带 `references` 或 `remoteReferences` 前还须确认 `steerReferences`，后者同时要求 `remoteProjects`。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
 
 ### v4 附件
 
@@ -44,6 +44,7 @@
 - `projectDirectories` 支持用户客户端用 `ListDirectory` 选择文件夹。远端 `AddProject` 同时要求此位及 `sessionManagement`，本机添加仍只要求后者。
 - `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
 - `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
+- `instructionSettings` 支持用户客户端用 `GetInstructionSettings` 和 `SetInstructionSettings` 读写所连 daemon 的基础说明开关。
 - `inputCommands` 支持 `ListCommands`，`fileSearch` 支持 `SearchFiles`。
 - `projectRemoval` 支持 `RemoveProject`。远端调用沿用 `AddProject` 的权限，只需已配对。
 - `daemonControl` 支持 `GetDaemonStatus` 和 `StopDaemon`，只在本机 Unix socket 上协商。
@@ -110,6 +111,7 @@
 | RefreshContext | Ok |
 | GetContextStatus | ContextStatus |
 | GetContextSettings / SetContextSettings | ContextSettings |
+| GetInstructionSettings / SetInstructionSettings | InstructionSettings |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | AddProject / UpdateSession | Project / Session |
 | RemoveProject / SearchFiles | ProjectRemoved / FileMatches |
@@ -153,7 +155,7 @@
 - `ListRuntimes` 立即返回当前目录。传 `subscribe: true` 同时订阅本连接的变更，先收列表，再收 `RuntimeUpdated.runtime`，按 ID 替换整个 Runtime。同一连接重复订阅只推一次，传 `false` 取消，省略则保持订阅状态。断线后重新请求列表并订阅。此类通知无需会话，不记日志、不消耗 Credit，写入受阻时可合并同一 Runtime 的更新。
 - `ListProjects.subscribe` 和 `ListSessions.subscribe` 沿用同样的连接级订阅规则。列表变化时推送 `ListChanged { list }`，客户端收到后重新读取对应列表。它不带内容，短时间内的多次变化可合并成一条。新建会话和会话属性改变都会触发 `sessions`，轮次起止只更新 `updatedAt`，不触发。
 - 每个会话独立分配从 1 开始、严格递增的安全整数 `seq`。事件由 `(sessionId, seq)` 唯一标识。消费端按会话去重，按顺序处理后保存 cursor。占位事件同样推进该会话的 cursor。
-- `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。可选的 `highWater` 表示订阅建立时的最高已提交序号，单次回读可据此结束。它不推进 cursor。
+- `Subscribe.cursor` 必填，0 表示从头读取，其他值表示已处理到该序号。只发送大于它的事件。返回的 `Subscribed.streamId` 标识本次流。`highWater` 表示订阅建立时的最高已提交序号，对 `Subscribe` 的响应始终带上，`WatchRemoteRun` 的响应不带。客户端据此区分补推的历史和实时事件，单次回读也据此结束。它不推进 cursor。
 - 每条流初始额度为 0。`Credit.credit` 增加可发送的 `StreamData` 条数，每条携带一个事件并消耗一个额度。无额度时暂停数据发送。控制消息不占额度。`Unsubscribe` 指定流，`StreamEnd` 标记结束。
 - `SnapshotRequired` 是占用一份 Credit 的 `StreamData`，随后结束旧流。其 `seq` 仅提示当前水位，不能据此推进已消费的 cursor。调用 `GetSnapshot`，应用完成后用快照的 `cursor` 重新订阅。若快照超过 1 MiB，按原 cursor 继续回放日志。提示发出后 `GetSnapshot` 返回 `FrameTooLarge` 时同样保留原 cursor。
 - 快照保存每个条目的当前值 `items`、实体 `entities` 和可选的最近用量，均截至同一 `cursor`。委派和交接随条目恢复。详见[回放与快照](events.md#回放与快照)。

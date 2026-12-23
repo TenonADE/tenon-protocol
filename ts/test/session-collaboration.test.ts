@@ -28,7 +28,13 @@ it("多项目绑定、会话引用和用户授权按 v4 协商", () => {
 it("引用是用户输入的结构化字段，来源只能由宿主写入", () => {
   const cmd = { type: "SendTurn", sessionId: "a", text: "why?", references: ["b", "c"] };
   expect(decodeCommand({ ...cmd, replyFrom: "x" })).toEqual(cmd);
-  for (const references of [[], ["a"], ["b", "b"]]) expect(() => decodeCommand({ ...cmd, references })).toThrow();
+  const steer = { ...cmd, type: "SteerTurn", turnId: "t", remoteReferences: [{ peerId: "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc", sessionId: "d" }] };
+  expect(decodeCommand(steer)).toEqual(steer);
+  expect(negotiatePeerFeatures({ steerReferences: true }, { steerReferences: true }).steerReferences).toBe(true);
+  expect(negotiatePeerFeatures({ steerReferences: true }, {}).steerReferences).toBe(false);
+  for (const references of [[], ["a"], ["b", "b"]]) {
+    for (const command of [cmd, steer]) expect(() => decodeCommand({ ...command, references })).toThrow();
+  }
   const item = { type: "userMessage", id: "i", turnId: "t", status: "completed", text: "answer", replyFrom: "a" };
   expect(decodeItem(item)).toEqual(item);
   for (const command of [{ type: "ReadReference", sessionId: "b" }, { type: "ReplyToReference", sessionId: "b", text: "Hi" }]) {

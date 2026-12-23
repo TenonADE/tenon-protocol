@@ -71,6 +71,7 @@
         "quota": {"$ref": "#/definitions/QuotaSnapshot"},
         "discoveryError": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\r\\n]+$"},
         "models": {"type": "array", "items": {"$ref": "capabilities.schema.json#/definitions/RuntimeModel"}},
+        "defaultModelId": {"type": "string", "minLength": 1, "description": "不选模型时使用的模型，是 models 中某一项的 id。读不到时省略。"},
         "capabilities": {"$ref": "capabilities.schema.json"}
       },
       "required": ["type", "id", "deviceId", "harness", "accountId", "models", "capabilities"],

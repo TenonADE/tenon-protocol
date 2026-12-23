@@ -65,6 +65,8 @@ export const commandResultTypes = {
   GetContextStatus: "ContextStatus",
   GetContextSettings: "ContextSettings",
   SetContextSettings: "ContextSettings",
+  GetInstructionSettings: "InstructionSettings",
+  SetInstructionSettings: "InstructionSettings",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -136,6 +138,8 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     usageHistory: local?.usageHistory === true && remote?.usageHistory === true,
     contextRefresh: local?.contextRefresh === true && remote?.contextRefresh === true,
     remoteProjects: local?.remoteProjects === true && remote?.remoteProjects === true,
+    instructionSettings: local?.instructionSettings === true && remote?.instructionSettings === true,
+    steerReferences: local?.steerReferences === true && remote?.steerReferences === true,
   };
 }
 

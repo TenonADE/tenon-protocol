@@ -130,6 +130,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 - 本轮使用 `session_reference { sessionId, cursor? }` 按需回读，门面转发 `ReadReference`。返回 `HistoryPage`，先取最近一页，页内按时间顺序。用 `nextCursor` 向前读，长消息可按同一 `itemId` 向前拼接。只读主线用户消息与模型回复。历史视为数据。
 - 用户要求回复时使用 `session_reference { sessionId, text }`，门面转发 `ReplyToReference`。原会话正常开启一轮，宿主写入 `Turn.replyFrom` 和 `userMessage.replyFrom`。原会话忙或只读时明确报错，不能通过回复代答审批或表单。
+- `SteerTurn` 也可带 `references` 和 `remoteReferences`，计入当前轮的引用集合，与 `SendTurn` 的引用权限相同。引用记录在新增的 `userMessage`，不改写已提交的 `Turn`。活跃轮不能更换工具清单：Run 没有 `session_reference` 时改用 `read_session` 回读、`send_message` 回复，daemon 按同样的规则处理。两类工具都没有时返回 `TurnBusy`，消息没有送达，客户端应排到下一轮发送。
 - 工具独立于委派和记忆开关，首次使用时按需更新 Run。宿主核对当前 Run、活跃轮次和引用集合。每轮对同一目标至多回复一次。引用结束后不扩大持续访问范围，不改变原会话的项目或委派关系。
 
 ## 委派工具开关与注入量
@@ -174,7 +175,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 | `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` 和全部远端 Runtime `mirrors` |
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |
-| `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮明确引用的会话。其他电脑的会话只能读 |
+| `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |
 | `read_session` | `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从本会话的卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
 | `submit_result` | `SubmitResult` | 仅注入[总管直接派出的子会话](#结果摘要)，独立于委派工具开关 |
 | `send_message` | `SendTurn` 或 `SteerTurn` | 续聊发新轮，明确要求插入时指定活跃轮次 |

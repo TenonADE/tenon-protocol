@@ -42,7 +42,9 @@
         "pluginPanels": {"type": "boolean"},
         "usageHistory": {"type": "boolean"},
         "contextRefresh": {"type": "boolean"},
-        "remoteProjects": {"type": "boolean"}
+        "remoteProjects": {"type": "boolean"},
+        "instructionSettings": {"type": "boolean"},
+        "steerReferences": {"type": "boolean"}
       },
       "required": []
     },

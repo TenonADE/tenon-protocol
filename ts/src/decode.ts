@@ -201,7 +201,7 @@ function checkEvent(event: SessionEvent) {
 }
 
 function checkCommand(command: Command) {
-  if (command.type === "SendTurn" && command.references?.includes(command.sessionId)) {
+  if ((command.type === "SendTurn" || command.type === "SteerTurn") && command.references?.includes(command.sessionId)) {
     throw new TypeError("Cannot reference the current session");
   }
   if (command.type === "Delegate" && command.sourceProjectId &&
@@ -221,7 +221,7 @@ function checkCommand(command: Command) {
   if (command.type === "PairPeer") parsePairingLink(command.link);
   if (command.type === "RegisterPeerTarget") command.addresses.forEach(checkAddress);
   if (command.type === "SetPeerGrant" && command.projectOverrides) checkProjectGrants(command.projectOverrides);
-  if ("base" in command && command.base) checkBase(command.base, command.type === "AcceptRemoteDelegation");
+  if ("base" in command && command.base && command.type !== "SetInstructionSettings") checkBase(command.base, command.type === "AcceptRemoteDelegation");
   if (command.type === "ResolveDelegationTarget" && command.fetch && !command.base) {
     throw new TypeError("Fetch requires a base");
   }

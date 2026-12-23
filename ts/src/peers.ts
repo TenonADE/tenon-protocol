@@ -75,6 +75,10 @@ export const commandResultTypes = {
   SetPeerGrant: "PeerGrant",
   ForgetPeer: "Ok",
   ListDelegationTargets: "DelegationTargets",
+  ListRemoteProjects: "RemoteProjects",
+  ListPeerProjects: "ListProjectsResult",
+  ListPeerSessions: "ListSessionsResult",
+  ReadPeerSession: "HistoryPage",
   BindDelegationPeer: "PeerBinding",
   ResolveDelegationTarget: "ResolvedTarget",
   AcceptRemoteDelegation: "RemoteDelegationStatus",
@@ -131,6 +135,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     pluginPanels: local?.pluginPanels === true && remote?.pluginPanels === true,
     usageHistory: local?.usageHistory === true && remote?.usageHistory === true,
     contextRefresh: local?.contextRefresh === true && remote?.contextRefresh === true,
+    remoteProjects: local?.remoteProjects === true && remote?.remoteProjects === true,
   };
 }
 
@@ -193,7 +198,7 @@ export function canUsePeerCommand(access: PeerAccess, command: Command): boolean
     }
     case "WatchRemoteRun": case "ResolveRemoteCallback":
       return access !== "read-only";
-    case "ListRemoteRuntimes":
+    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":
       return true;
     case "ResolveDelegationTarget":

@@ -1,0 +1,18 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionCollaboration":true,"plugins":true,"remoteProjects":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionCollaboration":true,"plugins":true,"remoteProjects":true}}
+{"type":"Request","requestId":"list","command":{"type":"ListRemoteProjects","sessionId":"lead"}}
+{"type":"Response","requestId":"list","result":{"type":"RemoteProjects","computers":[{"peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","name":"Studio","state":"online","projects":[{"id":"/srv/api","name":"api"},{"id":"/srv/old","name":"old","unavailable":"removed"}]}]}}
+{"type":"Request","requestId":"new","command":{"type":"CreateSession","runtimeId":"claude","projectId":"desktop","plugins":[{"pluginId":"super-agent","projectIds":["desktop"],"remoteProjects":[{"peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","projectId":"/srv/api"}]}]}}
+{"type":"Response","requestId":"new","result":{"type":"Session","id":"lead","kind":"main","readOnly":false,"runtimeId":"claude","projectId":"desktop","canDelegate":true,"config":{},"plugins":[{"pluginId":"super-agent","projectIds":["desktop"],"remoteProjects":[{"peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","projectId":"/srv/api","name":"api","computer":"Studio"}]}]}}
+{"type":"Request","requestId":"targets","command":{"type":"ListDelegationTargets","sessionId":"lead","peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","projectId":"/srv/api"}}
+{"type":"Response","requestId":"targets","result":{"type":"DelegationTargets","targets":[]}}
+{"type":"Request","requestId":"use","command":{"type":"SendTurn","sessionId":"lead","text":"Continue the login work","remoteReferences":[{"peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","sessionId":"prior","title":"Login"}]}}
+{"type":"Response","requestId":"use","result":{"type":"Turn","id":"t","runId":"r","status":"running","config":{},"text":"Continue the login work","remoteReferences":[{"peerId":"2J47rXlDfb7Z-ENBgwT0YP8Fx_6B_kqVd6gEy5Nn_2Y","sessionId":"prior","title":"Login"}]}}
+{"type":"Request","requestId":"projects","command":{"type":"ListPeerProjects"}}
+{"type":"Response","requestId":"projects","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"/srv/api","deviceId":"studio","name":"api","path":"/srv/api"}]}}
+{"type":"Request","requestId":"sessions","command":{"type":"ListPeerSessions","projectId":"/srv/api"}}
+{"type":"Response","requestId":"sessions","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"prior","kind":"main","readOnly":false,"runtimeId":"codex","projectId":"/srv/api","title":"Login","canDelegate":true,"config":{}}],"truncated":true}}
+{"type":"Request","requestId":"read","command":{"type":"ReadPeerSession","sessionId":"prior","projectIds":["/srv/api"]}}
+{"type":"Response","requestId":"read","result":{"type":"HistoryPage","sessionId":"prior","messages":[]}}
+{"type":"Request","requestId":"head","command":{"type":"ResolveDelegationTarget","targetRuntimeId":"claude","projectId":"/srv/api","head":true}}
+{"type":"Error","requestId":"head","error":{"type":"CommandError","code":"RemoteProjectMissing","message":"Project is no longer registered"}}

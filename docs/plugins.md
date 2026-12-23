@@ -20,8 +20,8 @@
 - 内置插件从停用变为启用时，若声明了 `peer` 且命令省略该字段，宿主同时打开跨机开关。用户随后单独关闭的 `peer` 会保留到下次停用再启用。
 - 启用插件只启动进程，工具仍按会话绑定提供。`PluginInfo.autoBind` 出现时表示该插件还支持“对所有会话生效”，值为当前开关，默认 false。用 `SetPluginEnabled.autoBind` 修改，停用插件时恢复为 false。没有该字段的插件收到 `autoBind: true` 时返回 `Forbidden`。
 - 会话成为 Super Agent 时，即创建时绑定了 `coordinator` 插件，或由 `SetSessionPlugins` 首次绑定，宿主自动加上内置记忆的绑定，记忆未启用时一并启用，不改变 `autoBind`。返回的 `Session.plugins` 含完整绑定。此后 `SetSessionPlugins` 按提交的列表整体替换，客户端修改负责的项目时须带上要保留的绑定。
-- 独立会话可选择一个声明 `coordinator` 的插件。`projectIds` 必须包含工作目录对应的 `Session.projectId`，项目须已登记且不得重复。省略时只管理当前项目。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话不继承父会话的协调角色。
-- 内置记忆插件用 `tool.call.params.scope { projectId, projectIds, coordinator }` 接收宿主确认的项目和角色。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
+- 独立会话可选择一个声明 `coordinator` 的插件。`projectIds` 必须包含工作目录对应的 `Session.projectId`，项目须已登记且不得重复。`remoteProjects` 另列[其他电脑上的项目](v4.md#15-其他电脑的项目和会话)。省略时只管理当前项目。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话不继承父会话的协调角色。
+- 内置记忆插件用 `tool.call.params.scope { projectId, projectIds, coordinator }` 接收宿主确认的项目和角色。其他电脑上的项目在 `projectIds` 中写作 `<peerId>:<projectId>`，记忆存在会话所在的电脑。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
 - 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主平时不在提示中附加记忆内容或索引，只在 Super Agent [更换上下文](#更换上下文)时带上它的私有记忆。
 
 ## 子进程

@@ -87,6 +87,10 @@ export type Command =
   | SetPeerGrant
   | ForgetPeer
   | ListDelegationTargets
+  | ListRemoteProjects
+  | ListPeerProjects
+  | ListPeerSessions
+  | ReadPeerSession
   | BindDelegationPeer
   | ResolveDelegationTarget
   | AcceptRemoteDelegation
@@ -122,6 +126,21 @@ export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" 
  * @minItems 1
  */
 export type SessionReferences = [string, ...string[]];
+/**
+ * @minItems 1
+ */
+export type RemoteSessionReferences = [
+  {
+    peerId: PeerId;
+    sessionId: string;
+    title?: string;
+  },
+  ...{
+    peerId: PeerId;
+    sessionId: string;
+    title?: string;
+  }[]
+];
 export type AttachmentId = string;
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
@@ -183,6 +202,7 @@ export type CommandResult =
   | PeerList
   | PeerGrant
   | DelegationTargets
+  | RemoteProjects
   | PeerBinding
   | ResolvedTarget
   | RemoteDelegationStatus
@@ -474,6 +494,7 @@ export interface PeerFeatures {
   pluginPanels?: boolean;
   usageHistory?: boolean;
   contextRefresh?: boolean;
+  remoteProjects?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -589,6 +610,24 @@ export interface SessionPlugin {
    * @minItems 1
    */
   projectIds?: [string, ...string[]];
+  /**
+   * Super Agent 负责的其他电脑上的项目。须同时给出 projectIds。
+   *
+   * @minItems 1
+   */
+  remoteProjects?: [ManagedRemoteProject, ...ManagedRemoteProject[]];
+}
+export interface ManagedRemoteProject {
+  peerId: PeerId;
+  projectId: string;
+  /**
+   * 由 daemon 在选定时填写，对方离线时仍能显示。
+   */
+  name?: string;
+  /**
+   * 电脑名称，由 daemon 填写。
+   */
+  computer?: string;
 }
 export interface SessionConfig {
   modelId?: string;
@@ -630,6 +669,7 @@ export interface UpdateSession {
 export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
   sessionId: string;
   /**
    * @minItems 1
@@ -932,6 +972,36 @@ export interface ListDelegationTargets {
   sourceProjectId?: string;
   sessionId: string;
   peerId?: PeerId;
+  /**
+   * peerId 指定的电脑上的项目。
+   */
+  projectId?: string;
+}
+export interface ListRemoteProjects {
+  type: "ListRemoteProjects";
+  /**
+   * 同时列出这个 Super Agent 已选但当前不可用的项目。
+   */
+  sessionId?: string;
+}
+export interface ListPeerProjects {
+  type: "ListPeerProjects";
+}
+export interface ListPeerSessions {
+  type: "ListPeerSessions";
+  peerId?: PeerId;
+  projectId: string;
+}
+export interface ReadPeerSession {
+  type: "ReadPeerSession";
+  sessionId: string;
+  /**
+   * 会话须属于其中一个项目。用户明确引用的会话省略此项。
+   *
+   * @minItems 1
+   */
+  projectIds?: [string, ...string[]];
+  cursor?: string;
 }
 export interface BindDelegationPeer {
   type: "BindDelegationPeer";
@@ -945,6 +1015,10 @@ export interface ResolveDelegationTarget {
   projectId?: string;
   repositoryKey?: string;
   base?: DelegationBase;
+  /**
+   * 用 projectId 指定的项目当前的 HEAD 作为基线，不能同时给出 base。
+   */
+  head?: true;
   fetch?: boolean;
 }
 export interface AcceptRemoteDelegation {
@@ -1059,6 +1133,7 @@ export interface RemoteSend {
 export interface Turn {
   type: "Turn";
   references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
   replyFrom?: string;
   origin?: {
     kind: "plugin";
@@ -1347,6 +1422,10 @@ export interface RuntimeUpdateInfo {
 export interface ListSessionsResult {
   type: "ListSessionsResult";
   sessions: Session[];
+  /**
+   * 跨电脑读取时只给出最近的会话。
+   */
+  truncated?: boolean;
 }
 export interface Session {
   type: "Session";
@@ -1427,6 +1506,7 @@ export interface DelegationPermissionRequest {
 export interface UserMessageItem {
   type: "userMessage";
   references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
   replyFrom?: string;
   id: string;
   turnId: string;
@@ -1975,6 +2055,24 @@ export interface DelegationPeer {
   name: string;
   state: "disabled" | "connecting" | "online" | "offline" | "error";
   error?: string;
+}
+export interface RemoteProjects {
+  type: "RemoteProjects";
+  computers: RemoteComputer[];
+}
+export interface RemoteComputer {
+  peerId: PeerId;
+  name: string;
+  state: "disabled" | "connecting" | "online" | "offline" | "error";
+  error?: string;
+  projects: {
+    id: string;
+    name: string;
+    /**
+     * 已选项目当前不能使用的原因。
+     */
+    unavailable?: "offline" | "removed" | "revoked" | "unsupported";
+  }[];
 }
 export interface PeerBinding {
   type: "PeerBinding";

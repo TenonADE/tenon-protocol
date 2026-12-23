@@ -128,6 +128,21 @@ export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
  * @minItems 1
  */
 export type SessionReferences = [string, ...string[]];
+/**
+ * @minItems 1
+ */
+export type RemoteSessionReferences = [
+  {
+    peerId: PeerId;
+    sessionId: string;
+    title?: string;
+  },
+  ...{
+    peerId: PeerId;
+    sessionId: string;
+    title?: string;
+  }[]
+];
 export type Delegation = {
   type: "Delegation";
   permissionRequest?: DelegationPermissionRequest;
@@ -737,6 +752,24 @@ export interface SessionPlugin {
    * @minItems 1
    */
   projectIds?: [string, ...string[]];
+  /**
+   * Super Agent 负责的其他电脑上的项目。须同时给出 projectIds。
+   *
+   * @minItems 1
+   */
+  remoteProjects?: [ManagedRemoteProject, ...ManagedRemoteProject[]];
+}
+export interface ManagedRemoteProject {
+  peerId: PeerId;
+  projectId: string;
+  /**
+   * 由 daemon 在选定时填写，对方离线时仍能显示。
+   */
+  name?: string;
+  /**
+   * 电脑名称，由 daemon 填写。
+   */
+  computer?: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;
@@ -784,6 +817,7 @@ export interface Run {
 export interface Turn {
   type: "Turn";
   references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
   replyFrom?: string;
   origin?: {
     kind: "plugin";
@@ -830,6 +864,7 @@ export interface Commit {
 export interface UserMessageItem {
   type: "userMessage";
   references?: SessionReferences;
+  remoteReferences?: RemoteSessionReferences;
   replyFrom?: string;
   id: string;
   turnId: string;

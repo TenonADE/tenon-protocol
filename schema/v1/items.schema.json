@@ -31,6 +31,7 @@
       "properties": {
         "type": {"const": "userMessage"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "replyFrom": {"type": "string", "minLength": 1},
         "id": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},

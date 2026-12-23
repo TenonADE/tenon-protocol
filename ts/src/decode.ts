@@ -1,6 +1,6 @@
 import { Ajv } from "ajv";
 import { commands, entities, events, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
-import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem } from "./generated/protocol.js";
+import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem, SessionPlugin } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
 import { checkAddress, parsePairingLink } from "./connection/pairing.js";
@@ -87,8 +87,13 @@ function checkIds(values: { id: string }[]) {
   if (new Set(values.map(value => value.id)).size !== values.length) throw new TypeError("Duplicate ID");
 }
 
-function checkBindings(plugins: { pluginId: string }[]) {
+function checkBindings(plugins: SessionPlugin[]) {
   if (new Set(plugins.map(plugin => plugin.pluginId)).size !== plugins.length) throw new TypeError("Duplicate plugin binding");
+  for (const { remoteProjects = [] } of plugins) {
+    if (new Set(remoteProjects.map(p => p.peerId + ":" + p.projectId)).size !== remoteProjects.length) {
+      throw new TypeError("Duplicate remote project");
+    }
+  }
 }
 
 function checkEntity(entity: Entity) {

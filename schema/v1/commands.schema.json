@@ -71,6 +71,10 @@
     {"$ref": "peers.schema.json#/definitions/SetPeerGrant"},
     {"$ref": "peers.schema.json#/definitions/ForgetPeer"},
     {"$ref": "peers.schema.json#/definitions/ListDelegationTargets"},
+    {"$ref": "peers.schema.json#/definitions/ListRemoteProjects"},
+    {"$ref": "peers.schema.json#/definitions/ListPeerProjects"},
+    {"$ref": "peers.schema.json#/definitions/ListPeerSessions"},
+    {"$ref": "peers.schema.json#/definitions/ReadPeerSession"},
     {"$ref": "peers.schema.json#/definitions/BindDelegationPeer"},
     {"$ref": "peers.schema.json#/definitions/ResolveDelegationTarget"},
     {"$ref": "peers.schema.json#/definitions/AcceptRemoteDelegation"},
@@ -336,6 +340,7 @@
       "properties": {
         "type": {"const": "SendTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "sessionId": {"type": "string", "minLength": 1},
         "attachments": {
           "type": "array",
@@ -927,6 +932,7 @@
         {"$ref": "peers.schema.json#/definitions/PeerList"},
         {"$ref": "peers.schema.json#/definitions/PeerGrant"},
         {"$ref": "peers.schema.json#/definitions/DelegationTargets"},
+        {"$ref": "peers.schema.json#/definitions/RemoteProjects"},
         {"$ref": "peers.schema.json#/definitions/PeerBinding"},
         {"$ref": "peers.schema.json#/definitions/ResolvedTarget"},
         {"$ref": "peers.schema.json#/definitions/RemoteDelegationStatus"},
@@ -1062,7 +1068,8 @@
         "sessions": {
           "type": "array",
           "items": {"$ref": "entities.schema.json#/definitions/Session"}
-        }
+        },
+        "truncated": {"type": "boolean", "description": "跨电脑读取时只给出最近的会话。"}
       },
       "required": ["type", "sessions"]
     },

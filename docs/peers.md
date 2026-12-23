@@ -10,11 +10,11 @@
 
 1. B 发出邀请，A 接受并完成身份关联后，A 到 B 的出站和 B 对 A 的授权默认开启，初始档位为 `full`。授权单向，B 不因此获得对 A 的访问权。仅本机用户能管理配对、目标和授权。A 用 `SetPeerEnabled` 控制出站，B 用 `SetPeerGrant` 按来源调低档位或关闭，普通重连不重置用户选择。`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。
 2. 修改授权时省略项保持不变，`projectOverrides` 整表替换，项目不可重复，按 B 已登记项目 ID 并复核路径。每次变更递增 `policyRevision`，机器和项目取低。目录中的授权摘要仅供展示。
-3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下表所列命令。来源只可访问授权目录及自己派出的记录。任何档位都不能管理 B 的设备、授权、服务、密钥或转派其他机器。
+3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下表所列命令。来源只可访问授权目录、[已登记项目的会话主线](#读取会话)及自己派出的记录。任何档位都不能管理 B 的设备、授权、服务、密钥或转派其他机器。
 
 | 机器与项目取低 | 允许的操作 | 子会话上限 |
 | --- | --- | --- |
-| read-only | ResolveDelegationTarget（禁止 fetch）、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
+| read-only | ResolveDelegationTarget（禁止 fetch）、ListPeerProjects、ListPeerSessions、ReadPeerSession、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
 | collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval | auto |
 | full | 同协作档 | full-access |
 
@@ -28,11 +28,18 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 - 多项目 Super Agent 在 `ListDelegationTargets` 和 `Delegate` 中用 `sourceProjectId` 选择 A 上负责的项目。仓库匹配与默认 HEAD 均取自该项目。省略时沿用会话的工作目录。Super Agent 经 MCP 查询时，`DelegationTargets.peers` 列出每台已登记电脑的连接状态，包括离线的电脑。目标离线时派发直接返回 `TargetOffline`，不排队，也不改派其他电脑。
 
-- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)，不开放远端会话的 read_session、send_message 或历史回读。
+- A 先按 `(sessionId, delegationId)` 查重，再解析 `targetPeerId` 或 `targetDeviceId`。两者同时给出须一致。设备 ID 有歧义时须指定固定公钥。跨机先查远端目录，不查本机 Runtime。MCP 仅按当前 Run 和项目过滤目标、派发、读树、取消、接收回执和[直接下级审批](delegation.md#跨机审批)。远端会话只能按[读取会话](#读取会话)回读，不开放 send_message。
 - B 只匹配有权访问的已登记项目。`repositoryKey` 用规范化 Git 主机、非默认端口和仓库路径，兼容 SSH、SCP、HTTPS，去凭据、查询、片段和末尾 .git，排除本地路径。多候选提示从授权目录选择。显式 `projectId` 始终指 B 的项目，无可识别来源或 scratch 须明确选择。
-- `Delegate.base` 省略时 A 固定当前 HEAD 的完整提交 ID，交给 B 的 `ResolveDelegationTarget`。Branch.value 为合法短分支名，Commit.value 为完整小写十六进制对象 ID。拒绝表达式、路径和选项，B 再用 Git 校验。不带基线时可用 `ResolvedTarget.targets` 枚举授权范围内的 Runtime 和项目。带基线时预检须返回唯一目标和 `base.resolvedCommit`，Commit 本身已是固定 ID 时可省略后者。正式受理按固定提交复核，分支移动不改变它。
+- Super Agent 向自己负责的远端项目派任务，省略 `base` 和 `sourceProjectId` 时，A 发 `ResolveDelegationTarget { projectId, head: true }`，由 B 固定该项目当前的 HEAD。
+- 其余情况省略 `Delegate.base` 时，A 固定当前 HEAD 的完整提交 ID，交给 B 的 `ResolveDelegationTarget`。Branch.value 为合法短分支名，Commit.value 为完整小写十六进制对象 ID。拒绝表达式、路径和选项，B 再用 Git 校验。不带基线时可用 `ResolvedTarget.targets` 枚举授权范围内的 Runtime 和项目。带基线时预检须返回唯一目标和 `base.resolvedCommit`，Commit 本身已是固定 ID 时可省略后者。正式受理按固定提交复核，分支移动不改变它。
 - `Delegate`、`ResolveDelegationTarget`、`AcceptRemoteDelegation` 的 `fetch?` 缺省为 false，解码不补字段。A 逐跳传递用户选择。B 禁止隐式网络拉取。缺对象且显式 true 时只从该项目自己已配置的 remote 拉取指定分支或提交，只进对象库，不接受请求指定的地址，不更新引用、索引或原工作目录。不拉取时缺提交报 RemoteCommitMissing，拉取失败报 RemoteFetchFailed。
 - B 原子登记唯一受理记录后基于固定提交创建独立 detached worktree。子会话是普通可写 main，`delegatedFrom` 记录 A 的设备、peerId、父会话与委派 ID，`workspaceId` 定位工作区，保留 B 原项目 ID。首轮只发送一次任务原文。续聊、交接和重启保留工作区，丢失时禁止回退原目录。内核不 clone、不跨机复制代码。
+
+## 读取会话
+
+双方协商 `remoteProjects` 后，A 的 daemon 可以查询 B。`ListPeerProjects` 返回已登记的项目，不含无项目会话。`ListPeerSessions { projectId }` 返回该项目最近 50 个未归档的主会话，还有更多时带 `truncated: true`。`ReadPeerSession { sessionId, projectIds?, cursor? }` 返回 `HistoryPage`，从最近一页向前翻，只含用户消息和模型回复。会话不在 `projectIds` 内，或所属项目已移除时，返回 `NotFound`。
+
+三条命令都只读，任何已启用的授权档位都可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
 
 ## 幂等、路径与树
 
@@ -47,7 +54,7 @@ RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳�
 - 会话 seq、每条委派的结束轮次 revision 和该键的变化序号 changeSeq 独立。WatchRemoteDelegation 携带最后完整落库的 afterRevision、可选 afterChangeSeq。B 先注册监听再取一致快照，Subscribed.highWater 和 revision 分别报告变化和回执水位。按序补齐后切实时推送，首轮完成后保留订阅。重连即使变化水位已追平也须补齐缺失 revision。无变化游标时返回当前状态和待办全量。禁止轮询。
 - PeerStreamData 绑定订阅键。RemoteDelegationChanged 同一 revision 可有多次变化，按 changeSeq 去重。可选 pending 是该委派当前全部待处理事项，数组整体替换，空数组清空，省略表示不更新。待办变更、重建订阅时发送全量。AttentionRef.kind 首期为 approval、question、blocked，允许扩展。原生子任务用实际 sessionId。desktop 同时直连各台已配对电脑，直接在 B 的连接上查看、审批、回答及续聊。尚未配对时先提示连接 B。
 - [跨机审批](delegation.md#跨机审批)仅对已协商 `agentApproval` 且有作答权限的 A 发送摘要。直接下级的待答 `approval` 引用中，`agentReviewable: true` 与 `approval` 必须同时出现或同时省略。摘要只含 `prompt`、含 `allowOnce` 的实际 `options` 和父工具的 `tool.title`、`tool.kind`、`tool.inputSummary`。B 复核来源和直接父子关系，先按本轮密文规则脱敏，再用 `remoteApprovalFields(approval, source)` 构造字段。非密文传 `{ secret: false, tool, inputSummary }`，摘要取自安全的命令或关键参数。题面和输入摘要分别保留前 600 个 Unicode 码点，收端拒绝超长字段。密文传 `{ secret: true }`，仅保留标记和定位信息。问题内容、表单值、URL、密文、`rawInput` 和输出均不得传递。
-- A 仅用摘要生成直接上级的唤醒消息和展示当前待办，不另存 B 的会话正文，不开放远端会话读取。B 作答时再次校验授权和待答资格。审批结算或失效时移除引用及摘要，转交人或失去判断资格时仅保留待办定位。A 按 `changeSeq` 整体替换，不能把旧摘要合并回新引用。见[允许一次与交人](../fixtures/events/exchanges/agent-peer.ndjson)。
+- A 仅用摘要生成直接上级的唤醒消息和展示当前待办，不另存 B 的会话正文。B 作答时再次校验授权和待答资格。审批结算或失效时移除引用及摘要，转交人或失去判断资格时仅保留待办定位。A 按 `changeSeq` 整体替换，不能把旧摘要合并回新引用。见[允许一次与交人](../fixtures/events/exchanges/agent-peer.ndjson)。
 - B 将 TurnEnded、当轮回执和变化原子落库。RemoteReceipt 仅交已登记的直接父会话。turnId 是子轮次，none 仅传元数据，无 receipt 或 delta，不唤醒。其余模式保留原文。超过 1 MiB 时首帧带 partial 的 DelegationReceipt，后续同键、changeSeq、revision、turnId 的 RemoteReceipt 仅附 delta，直接使用 ItemDelta。field 固定 result，sessionId 取父会话，itemId 取 delegationId，seq 是本次回执内从 1 起的连续片号，不写入会话日志。末片 endStatus 必须等于回执状态。A 写本机会话时按实际卡片 ID 和日志序号重新分帧。
 - 用 `checkRemoteReceipt(frame, notification)` 核对登记的通知方式，使用 `remoteReceiptOrder` 识别重复和缺号，`appendRemoteReceipt` 拼接连续分片。未收齐不交付、不推进水位，断线从最后完整 revision 恢复。逐轮原子更新卡片、保存 revision、登记通知，提交后发 AckRemoteReceipt。重复回执核对原 turnId 后重发 ACK，不重复通知。缺号先核对补齐。ACK 和上级实际收到通知的 deliveredToTurnId 分开记录，B 不填后者。
 

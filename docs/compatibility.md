@@ -60,6 +60,15 @@
 
 `usageHistory` 支持用户客户端使用 `ListUsageRequests` 和 `SummarizeUsage`。`contextRefresh` 支持 `RefreshContext`、`GetContextStatus`、`GetContextSettings` 和 `SetContextSettings`。两项按连接分别取交集，不向 MCP 或 daemon 间的连接开放。插件进程按[清单声明](plugins.md#查询用量)查询用量，不看此位。`UsageUpdated` 新增的字段和 `contextRefresh` 条目无需协商。规则见[用量记录和更换上下文](v4.md#14-用量记录和更换上下文)。
 
+### v4 其他电脑的项目和会话
+
+`remoteProjects` 按连接分别取交集。
+
+- 客户端、CLI 和会话工具到 daemon：`ListRemoteProjects`、`SessionPlugin.remoteProjects`、`SendTurn.remoteReferences` 和 `ListDelegationTargets.projectId`。
+- A 的 daemon 到 B：`ListPeerProjects`、`ListPeerSessions`、`ReadPeerSession` 和 `ResolveDelegationTarget.head`。B 不支持时，A 返回 `PeerUnsupported` 并指明要升级的电脑。
+
+`Turn` 和 `userMessage` 的 `remoteReferences` 是可忽略的可选字段。规则见[其他电脑的项目和会话](v4.md#15-其他电脑的项目和会话)。
+
 ### v4 agent 审批
 
 `agentApproval` 按连接取交集，独立于插件和跨机委派。客户端、CLI 和 MCP 门面用它确认 daemon 支持[设置和作答](delegation.md#agent-审批)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
@@ -128,6 +137,8 @@
 | GetPeerIdentity / BindDelegationPeer | PeerIdentity / PeerBinding |
 | PairPeer / RegisterPeerTarget / SetPeerEnabled | PeerTarget |
 | ListPeers | PeerList |
+| ListRemoteProjects | RemoteProjects |
+| ListPeerProjects / ListPeerSessions / ReadPeerSession | ListProjectsResult / ListSessionsResult / HistoryPage |
 | GetPeerGrant / SetPeerGrant | PeerGrant |
 | ForgetPeer / AckRemoteReceipt / CancelRemoteDelegation | Ok |
 | ListDelegationTargets / ResolveDelegationTarget | DelegationTargets / ResolvedTarget |

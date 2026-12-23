@@ -41,7 +41,8 @@
         "daemonControl": {"type": "boolean"},
         "pluginPanels": {"type": "boolean"},
         "usageHistory": {"type": "boolean"},
-        "contextRefresh": {"type": "boolean"}
+        "contextRefresh": {"type": "boolean"},
+        "remoteProjects": {"type": "boolean"}
       },
       "required": []
     },
@@ -237,7 +238,48 @@
         "type": {"const": "ListDelegationTargets"},
         "sourceProjectId": {"type": "string", "minLength": 1},
         "sessionId": {"type": "string", "minLength": 1},
-        "peerId": {"$ref": "#/definitions/PeerId"}
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "projectId": {"type": "string", "minLength": 1, "description": "peerId 指定的电脑上的项目。"}
+      },
+      "required": ["type", "sessionId"],
+      "dependencies": {"projectId": ["peerId"]}
+    },
+    "ListRemoteProjects": {
+      "title": "ListRemoteProjects",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListRemoteProjects"},
+        "sessionId": {"type": "string", "minLength": 1, "description": "同时列出这个 Super Agent 已选但当前不可用的项目。"}
+      },
+      "required": ["type"]
+    },
+    "ListPeerProjects": {
+      "title": "ListPeerProjects",
+      "type": "object",
+      "properties": {"type": {"const": "ListPeerProjects"}},
+      "required": ["type"]
+    },
+    "ListPeerSessions": {
+      "title": "ListPeerSessions",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListPeerSessions"},
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "projectId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "projectId"]
+    },
+    "ReadPeerSession": {
+      "title": "ReadPeerSession",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadPeerSession"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "projectIds": {
+          "type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true,
+          "description": "会话须属于其中一个项目。用户明确引用的会话省略此项。"
+        },
+        "cursor": {"type": "string", "minLength": 1}
       },
       "required": ["type", "sessionId"]
     },
@@ -261,9 +303,11 @@
         "projectId": {"type": "string", "minLength": 1},
         "repositoryKey": {"type": "string", "minLength": 1},
         "base": {"$ref": "#/definitions/DelegationBase"},
+        "head": {"const": true, "description": "用 projectId 指定的项目当前的 HEAD 作为基线，不能同时给出 base。"},
         "fetch": {"type": "boolean", "default": false}
       },
-      "required": ["type"]
+      "required": ["type"],
+      "dependencies": {"head": {"required": ["projectId"], "not": {"required": ["base"]}}}
     },
     "AcceptRemoteDelegation": {
       "title": "AcceptRemoteDelegation",
@@ -398,6 +442,41 @@
       "type": "object",
       "properties": {"type": {"const": "DelegationTargets"}, "targets": {"type": "array", "items": {"$ref": "#/definitions/DelegationTarget"}}, "peers": {"type": "array", "items": {"$ref": "#/definitions/DelegationPeer"}}},
       "required": ["type", "targets"]
+    },
+    "RemoteProjects": {
+      "title": "RemoteProjects",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteProjects"},
+        "computers": {"type": "array", "items": {"$ref": "#/definitions/RemoteComputer"}}
+      },
+      "required": ["type", "computers"]
+    },
+    "RemoteComputer": {
+      "title": "RemoteComputer",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "#/definitions/PeerId"},
+        "name": {"type": "string", "minLength": 1},
+        "state": {"type": "string", "enum": ["disabled", "connecting", "online", "offline", "error"]},
+        "error": {"type": "string", "minLength": 1},
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "name": {"type": "string", "minLength": 1},
+              "unavailable": {
+                "type": "string", "enum": ["offline", "removed", "revoked", "unsupported"],
+                "description": "已选项目当前不能使用的原因。"
+              }
+            },
+            "required": ["id", "name"]
+          }
+        }
+      },
+      "required": ["peerId", "name", "state", "projects"]
     },
     "DelegationPeer": {
       "title": "DelegationPeer",

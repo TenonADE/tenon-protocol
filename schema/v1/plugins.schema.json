@@ -144,9 +144,27 @@
       "type": "object",
       "properties": {
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
-        "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true}
+        "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+        "remoteProjects": {
+          "type": "array",
+          "items": {"$ref": "#/definitions/ManagedRemoteProject"},
+          "minItems": 1,
+          "description": "Super Agent 负责的其他电脑上的项目。须同时给出 projectIds。"
+        }
       },
-      "required": ["pluginId"]
+      "required": ["pluginId"],
+      "dependencies": {"remoteProjects": ["projectIds"]}
+    },
+    "ManagedRemoteProject": {
+      "title": "ManagedRemoteProject",
+      "type": "object",
+      "properties": {
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "projectId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1, "description": "由 daemon 在选定时填写，对方离线时仍能显示。"},
+        "computer": {"type": "string", "minLength": 1, "description": "电脑名称，由 daemon 填写。"}
+      },
+      "required": ["peerId", "projectId"]
     },
     "InspectPlugin": {
       "title": "InspectPlugin",

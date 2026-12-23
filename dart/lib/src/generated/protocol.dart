@@ -96,7 +96,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -133,6 +133,7 @@ final class PeerFeatures {
       steerReferences: o.optional('steerReferences', asBool),
       topics: o.optional('topics', asBool),
       remoteMessages: o.optional('remoteMessages', asBool),
+      questionBatches: o.optional('questionBatches', asBool),
     );
   }
 
@@ -168,6 +169,7 @@ final class PeerFeatures {
   final bool? steerReferences;
   final bool? topics;
   final bool? remoteMessages;
+  final bool? questionBatches;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -202,6 +204,7 @@ final class PeerFeatures {
     'steerReferences': ?steerReferences,
     'topics': ?topics,
     'remoteMessages': ?remoteMessages,
+    'questionBatches': ?questionBatches,
   };
 }
 
@@ -383,6 +386,7 @@ sealed class Command {
     'OpenTopic' => OpenTopic.fromJson(json),
     'ProposeTopics' => ProposeTopics.fromJson(json),
     'SubmitTopic' => SubmitTopic.fromJson(json),
+    'AskQuestions' => AskQuestions.fromJson(json),
     'SetUnattended' => SetUnattended.fromJson(json),
     'ListSessions' => ListSessions.fromJson(json),
     'UpdateSession' => UpdateSession.fromJson(json),
@@ -1291,6 +1295,75 @@ final class SubmitTopic implements Command {
   };
 }
 
+/// 仅限 MCP。在当前活跃轮次写一张提问卡，不等待回答。
+final class AskQuestions implements Command {
+  const AskQuestions({required this.sessionId, required this.questions});
+
+  factory AskQuestions.fromJson(Object? json) {
+    final o = JsonObject(json, 'AskQuestions');
+    return AskQuestions(
+      sessionId: o.required('sessionId', asString),
+      questions: o.required('questions', listOf(BatchQuestion.fromJson)),
+    );
+  }
+
+  final String sessionId;
+  final List<BatchQuestion> questions;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'AskQuestions',
+    'sessionId': sessionId,
+    'questions': [for (final e in questions) e.toJson()],
+  };
+}
+
+final class BatchQuestion {
+  const BatchQuestion({required this.question, required this.title, required this.options});
+
+  factory BatchQuestion.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return BatchQuestion(
+      question: o.required('question', asString),
+      title: o.required('title', asString),
+      options: o.required('options', listOf(BatchOption.fromJson)),
+    );
+  }
+
+  final String question;
+  /// 处理后显示记录用的短名。
+  final String title;
+  /// 第一项是推荐。自己输入由客户端固定加在最后，不列在这里。
+  final List<BatchOption> options;
+
+  Map<String, Object?> toJson() => {
+    'question': question,
+    'title': title,
+    'options': [for (final e in options) e.toJson()],
+  };
+}
+
+final class BatchOption {
+  const BatchOption({required this.label, required this.description});
+
+  factory BatchOption.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return BatchOption(
+      label: o.required('label', asString),
+      description: o.required('description', asString),
+    );
+  }
+
+  final String label;
+  /// 一句取舍。
+  final String description;
+
+  Map<String, Object?> toJson() => {
+    'label': label,
+    'description': description,
+  };
+}
+
 final class SetUnattended implements Command {
   const SetUnattended({required this.sessionId, required this.enabled});
 
@@ -1367,7 +1440,7 @@ final class UpdateSession implements Command {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, required this.sessionId, this.attachments, required this.text, this.config});
+  const SendTurn({this.references, this.remoteReferences, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
@@ -1376,6 +1449,7 @@ final class SendTurn implements Command {
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
       sessionId: o.required('sessionId', asString),
       attachments: o.optional('attachments', listOf(asString)),
+      answers: o.optional('answers', QuestionBatchAnswers.fromJson),
       text: o.required('text', asString),
       config: o.optional('config', SessionConfig.fromJson),
     );
@@ -1385,6 +1459,7 @@ final class SendTurn implements Command {
   final List<RemoteSessionReferencesItem>? remoteReferences;
   final String sessionId;
   final List<String>? attachments;
+  final QuestionBatchAnswers? answers;
   final String text;
   final SessionConfig? config;
 
@@ -1395,8 +1470,53 @@ final class SendTurn implements Command {
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'attachments': ?attachments,
+    if (answers case final v?) 'answers': v.toJson(),
     'text': text,
     if (config case final v?) 'config': v.toJson(),
+  };
+}
+
+/// 随用户消息提交的提问卡回答。
+final class QuestionBatchAnswers {
+  const QuestionBatchAnswers({required this.itemId, required this.results});
+
+  factory QuestionBatchAnswers.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return QuestionBatchAnswers(
+      itemId: o.required('itemId', asString),
+      results: o.required('results', listOf(BatchResult.fromJson)),
+    );
+  }
+
+  /// questionBatch 条目的 ID。
+  final String itemId;
+  final List<BatchResult> results;
+
+  Map<String, Object?> toJson() => {
+    'itemId': itemId,
+    'results': [for (final e in results) e.toJson()],
+  };
+}
+
+/// 选了某项带 option，自己输入带 text，没答为空对象。
+final class BatchResult {
+  const BatchResult({this.option, this.text});
+
+  factory BatchResult.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return BatchResult(
+      option: o.optional('option', asInt),
+      text: o.optional('text', asString),
+    );
+  }
+
+  /// 所选选项的下标，从 0 开始。
+  final int? option;
+  final String? text;
+
+  Map<String, Object?> toJson() => {
+    'option': ?option,
+    'text': ?text,
   };
 }
 
@@ -1445,7 +1565,7 @@ final class ReplyToReference implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, required this.sessionId, required this.turnId, this.attachments, required this.text});
+  const SteerTurn({this.references, this.remoteReferences, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
@@ -1455,6 +1575,7 @@ final class SteerTurn implements Command {
       sessionId: o.required('sessionId', asString),
       turnId: o.required('turnId', asString),
       attachments: o.optional('attachments', listOf(asString)),
+      answers: o.optional('answers', QuestionBatchAnswers.fromJson),
       text: o.required('text', asString),
     );
   }
@@ -1464,6 +1585,7 @@ final class SteerTurn implements Command {
   final String sessionId;
   final String turnId;
   final List<String>? attachments;
+  final QuestionBatchAnswers? answers;
   final String text;
 
   @override
@@ -1474,6 +1596,7 @@ final class SteerTurn implements Command {
     'sessionId': sessionId,
     'turnId': turnId,
     'attachments': ?attachments,
+    if (answers case final v?) 'answers': v.toJson(),
     'text': text,
   };
 }
@@ -5219,6 +5342,7 @@ sealed class SessionItem {
     'contextRefresh' => ContextRefreshItem.fromJson(json),
     'topicProposal' => TopicProposalItem.fromJson(json),
     'topicResult' => TopicResultItem.fromJson(json),
+    'questionBatch' => QuestionBatchItem.fromJson(json),
     'compaction' => CompactionItem.fromJson(json),
     'error' => ErrorItem.fromJson(json),
     'notice' => NoticeItem.fromJson(json),
@@ -5236,7 +5360,7 @@ sealed class SessionItem {
 }
 
 final class UserMessageItem implements SessionItem {
-  const UserMessageItem({this.references, this.remoteReferences, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, required this.text});
+  const UserMessageItem({this.references, this.remoteReferences, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
 
   factory UserMessageItem.fromJson(Object? json) {
     final o = JsonObject(json, 'userMessage');
@@ -5251,6 +5375,7 @@ final class UserMessageItem implements SessionItem {
       endedAt: o.optional('endedAt', asInt),
       status: o.required('status', asString),
       attachments: o.optional('attachments', listOf(Attachment.fromJson)),
+      answersTo: o.optional('answersTo', AnswersTo.fromJson),
       text: o.required('text', asString),
     );
   }
@@ -5270,6 +5395,7 @@ final class UserMessageItem implements SessionItem {
   final int? endedAt;
   final String status;
   final List<Attachment>? attachments;
+  final AnswersTo? answersTo;
   final String text;
 
   @override
@@ -5285,6 +5411,7 @@ final class UserMessageItem implements SessionItem {
     'endedAt': ?endedAt,
     'status': status,
     if (attachments case final v?) 'attachments': [for (final e in v) e.toJson()],
+    if (answersTo case final v?) 'answersTo': v.toJson(),
     'text': text,
   };
 }
@@ -5312,6 +5439,29 @@ final class Attachment {
     'name': name,
     'mimeType': mimeType,
     'size': size,
+  };
+}
+
+/// 这条消息带着一张提问卡的回答。条目的 text 是 daemon 拼成的问答和用户另写的话。
+final class AnswersTo {
+  const AnswersTo({required this.itemId, this.text});
+
+  factory AnswersTo.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return AnswersTo(
+      itemId: o.required('itemId', asString),
+      text: o.optional('text', asString),
+    );
+  }
+
+  /// questionBatch 条目的 ID。
+  final String itemId;
+  /// 用户另写的话。省略表示只提交了回答。
+  final String? text;
+
+  Map<String, Object?> toJson() => {
+    'itemId': itemId,
+    'text': ?text,
   };
 }
 
@@ -6380,6 +6530,63 @@ final class TopicResultItem implements SessionItem {
     'recordPath': recordPath,
     'deliveredToTurnId': ?deliveredToTurnId,
   };
+}
+
+/// 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
+final class QuestionBatchItem implements SessionItem {
+  const QuestionBatchItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.questions, this.results});
+
+  factory QuestionBatchItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'questionBatch');
+    return QuestionBatchItem(
+      id: o.required('id', asString),
+      turnId: o.required('turnId', asString),
+      parentItemId: o.optional('parentItemId', asString),
+      startedAt: o.optional('startedAt', asInt),
+      endedAt: o.optional('endedAt', asInt),
+      status: o.required('status', QuestionBatchItemStatus.fromJson),
+      questions: o.required('questions', listOf(BatchQuestion.fromJson)),
+      results: o.optional('results', listOf(BatchResult.fromJson)),
+    );
+  }
+
+  @override
+  final String id;
+  @override
+  final String turnId;
+  @override
+  final String? parentItemId;
+  @override
+  final int? startedAt;
+  @override
+  final int? endedAt;
+  final QuestionBatchItemStatus status;
+  final List<BatchQuestion> questions;
+  final List<BatchResult>? results;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'questionBatch',
+    'id': id,
+    'turnId': turnId,
+    'parentItemId': ?parentItemId,
+    'startedAt': ?startedAt,
+    'endedAt': ?endedAt,
+    'status': status.value,
+    'questions': [for (final e in questions) e.toJson()],
+    if (results case final v?) 'results': [for (final e in v) e.toJson()],
+  };
+}
+
+enum QuestionBatchItemStatus {
+  pending('pending'),
+  answered('answered'),
+  skipped('skipped');
+
+  const QuestionBatchItemStatus(this.value);
+  factory QuestionBatchItemStatus.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class CompactionItem implements SessionItem, RemoteItem {

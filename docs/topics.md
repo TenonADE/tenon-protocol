@@ -102,10 +102,11 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | `openIssues` | 遗留问题 | 5 条，每条 200 |
 | `files` | 写过的文件，绝对路径或相对工作目录 | 50 个，不重复，每个 1,024 |
 
-1. 格式不合格或 `files` 中有不存在的文件时报 `InvalidArguments`，`message` 说明哪一项要改，供模型补全。此时不写条目、不更新记录。
-2. 成功时更新记录目录，再在同一事务里向话题和主对话各写一条 `topicResult`，内容相同，`revision` 从 1 起逐次加 1。返回 `Ok` 表示已保存，不表示主对话已收到。
-3. 记录目录 `recordPath` 是 `<工作目录>/topics/<日期-标题>/` 的绝对路径。每个话题只有一个，再次交回时更新其中的文件，路径不变。
-4. 每次交回各写一条新条目，不改旧条目的内容。同一 `topicSessionId` 中 `revision` 最大的一条为准。
+1. 话题里还没有用户亲自发的消息时报 `InvalidArguments`。Super Agent 写的第一句（带 `replyFrom`）和 daemon 的自动消息不算，用户只发附件的消息算。
+2. 格式不合格或 `files` 中有不存在的文件时也报 `InvalidArguments`，`message` 说明哪一项要改，供模型补全。报错时不写条目、不更新记录。
+3. 成功时更新记录目录，再在同一事务里向话题和主对话各写一条 `topicResult`，内容相同，`revision` 从 1 起逐次加 1。返回 `Ok` 表示已保存，不表示主对话已收到。
+4. 记录目录 `recordPath` 是 `<工作目录>/topics/<日期-标题>/` 的绝对路径。每个话题只有一个，再次交回时更新其中的文件，路径不变。
+5. 每次交回各写一条新条目，不改旧条目的内容。同一 `topicSessionId` 中 `revision` 最大的一条为准。
 
 两条 `topicResult` 都带 `topicSessionId` 和 `mainSessionId`，点击时打开另一边的会话，用 `topicSessionId` 和 `revision` 找到对应条目。`status` 固定为 `completed`。
 
@@ -117,7 +118,8 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 ### 送达主对话
 
 - 主对话空闲时开新一轮，`TurnStarted` 不带 `userMessage`。正在回复时插入当前轮。Runtime 不支持 `steer` 时等本轮结束。
-- 消息只带结论、遗留问题和 `recordPath`，不带证据。插入须有原生送达确认，新开的一轮以输入已交给原生端为准，随后用 `ItemUpdated` 写入 `deliveredToTurnId`。
+- 消息带结论、遗留问题和 `recordPath`，不带证据。主对话有未结束的委派时一并列出，每项为名称，加上本机的 `sessionId` 或其他电脑的 `delegationId`，数量有上限，没有时省略。
+- 插入须有原生送达确认，新开的一轮以输入已交给原生端为准，随后用 `ItemUpdated` 写入 `deliveredToTurnId`。
 - 待送达的交回持久保存，重启后补发。插话送达不明时不重发，规则同[重启补发](delegation.md#重启补发)。
 - 送达前又有新的交回时只送最新一版，旧版保持未送达。客户端只看最新一版的送达状态。
 

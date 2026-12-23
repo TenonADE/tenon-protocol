@@ -92,6 +92,9 @@ describe("话题", () => {
     expect(proposal.topics.map(t => t.topicSessionId)).toEqual(["t-login", undefined]);
     const first = topic.find(item => item.type === "userMessage")!;
     expect(first).toMatchObject({ text: proposal.topics[0].message, replyFrom: "lead" });
+    const spoken = topic.findIndex(item => item.type === "userMessage" && !item.replyFrom);
+    expect(spoken).toBeGreaterThan(-1);
+    expect(spoken).toBeLessThan(topic.findIndex(item => item.type === "topicResult"));
   });
 
   it("拒绝放错会话的交回条目和重复的提议", () => {

@@ -312,6 +312,9 @@ export type ApprovalItem = {
   };
   reviewingSession?: string;
   mcpServerName?: string;
+  diffs?: DiffContent[];
+  grant?: ApprovalGrant;
+  answeredOn?: AnswerDevice;
 };
 export type RequestStatus = "pending" | "answered" | "expired";
 export type McpElicitation = McpForm | McpUrl;
@@ -1764,6 +1767,30 @@ export interface NoticeItem {
   status: "completed";
   text: string;
 }
+/**
+ * 选 decision 后 harness 会记住的内容。scope 省略表示原生端没有给出生效范围。
+ */
+export interface ApprovalGrant {
+  decision: "allowSession" | "allowAlways";
+  scope?: "session" | "project" | "user";
+  rules: ApprovalRule[];
+  directories?: string[];
+  acceptEdits?: true;
+}
+/**
+ * 以后不再询问的操作。command 是完整命令，commandPrefix 是命令开头，host 是主机名，tool 是原生工具名或原生规则。
+ */
+export interface ApprovalRule {
+  type: "command" | "commandPrefix" | "host" | "tool";
+  value: string;
+}
+/**
+ * 用户作答所用的设备，由 daemon 按连接身份填写。deviceId 省略表示该客户端没有绑定所在电脑的 daemon。
+ */
+export interface AnswerDevice {
+  deviceId?: string;
+  name: string;
+}
 export interface QuestionItem {
   type: "question";
   id: string;
@@ -1779,6 +1806,7 @@ export interface QuestionItem {
   secret: boolean;
   elicitation?: McpElicitation;
   answer?: QuestionAnswer;
+  answeredOn?: AnswerDevice;
 }
 export interface QuestionOption {
   id: string;

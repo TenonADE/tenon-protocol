@@ -434,6 +434,39 @@
       "type": "string",
       "enum": ["allowOnce", "allowSession", "allowAlways", "deny", "cancel"]
     },
+    "ApprovalRule": {
+      "title": "ApprovalRule",
+      "description": "以后不再询问的操作。command 是完整命令，commandPrefix 是命令开头，host 是主机名，tool 是原生工具名或原生规则。",
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "enum": ["command", "commandPrefix", "host", "tool"]},
+        "value": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "value"]
+    },
+    "ApprovalGrant": {
+      "title": "ApprovalGrant",
+      "description": "选 decision 后 harness 会记住的内容。scope 省略表示原生端没有给出生效范围。",
+      "type": "object",
+      "properties": {
+        "decision": {"type": "string", "enum": ["allowSession", "allowAlways"]},
+        "scope": {"type": "string", "enum": ["session", "project", "user"]},
+        "rules": {"type": "array", "items": {"$ref": "#/definitions/ApprovalRule"}},
+        "directories": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "acceptEdits": {"const": true}
+      },
+      "required": ["decision", "rules"]
+    },
+    "AnswerDevice": {
+      "title": "AnswerDevice",
+      "description": "用户作答所用的设备，由 daemon 按连接身份填写。deviceId 省略表示该客户端没有绑定所在电脑的 daemon。",
+      "type": "object",
+      "properties": {
+        "deviceId": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1}
+      },
+      "required": ["name"]
+    },
     "ApprovalItem": {
       "title": "ApprovalItem",
       "type": "object",
@@ -461,12 +494,15 @@
           "required": ["sessionId", "reason"]
         },
         "reviewingSession": {"type": "string", "minLength": 1},
-        "mcpServerName": {"type": "string", "minLength": 1}
+        "mcpServerName": {"type": "string", "minLength": 1},
+        "diffs": {"type": "array", "items": {"$ref": "#/definitions/DiffContent"}},
+        "grant": {"$ref": "#/definitions/ApprovalGrant"},
+        "answeredOn": {"$ref": "#/definitions/AnswerDevice"}
       },
       "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options"],
       "if": {"properties": {"status": {"const": "answered"}}},
       "then": {"required": ["decision"]},
-      "else": {"properties": {"decision": false, "decidedBy": false}},
+      "else": {"properties": {"decision": false, "decidedBy": false, "answeredOn": false}},
       "allOf": [{
         "if": {"required": ["decidedBy"], "properties": {"decidedBy": {"const": "unattended"}}},
         "then": {"properties": {"decision": {"enum": ["allowOnce", "allowSession"]}}}
@@ -496,7 +532,8 @@
         "allowFreeText": {"type": "boolean"},
         "secret": {"type": "boolean"},
         "elicitation": {"$ref": "#/definitions/McpElicitation"},
-        "answer": {"$ref": "#/definitions/QuestionAnswer"}
+        "answer": {"$ref": "#/definitions/QuestionAnswer"},
+        "answeredOn": {"$ref": "#/definitions/AnswerDevice"}
       },
       "required": ["type", "id", "turnId", "parentItemId", "status", "prompt", "options", "multiSelect", "allowFreeText", "secret"],
       "if": {"properties": {"status": {"const": "answered"}, "secret": {"const": false}}},
@@ -504,6 +541,7 @@
       "else": {"properties": {"answer": false}},
       "not": {"properties": {"allowFreeText": {"const": false}, "options": {"type": "array", "maxItems": 0}}},
       "dependencies": {
+        "answeredOn": {"properties": {"status": {"const": "answered"}}},
         "elicitation": {
           "properties": {
             "multiSelect": {"const": false},

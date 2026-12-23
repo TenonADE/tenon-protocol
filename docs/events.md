@@ -69,8 +69,8 @@
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
 | `pluginActivity` | `pluginId`、`phase`、`message?` | `running / completed / failed / cancelled`。`prepare` 可省略 `turnId`，`turnStarting / turnEnding` 必带。按[插件进度](plugins.md#插件活动与唤醒)更新 |
-| `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`decidedByAgent?`、`reviewingSession?`、`mcpServerName?` | `pending / answered / expired`，仅已回答时必带决策 |
-| `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?`、`elicitation?` | `pending / answered / expired`，仅已回答的非密文问题带答案。MCP 表单和 URL 见 [v4](v4.md) |
+| `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`decidedByAgent?`、`reviewingSession?`、`mcpServerName?`、`diffs[]?`、`grant?`、`answeredOn?` | `pending / answered / expired`，仅已回答时必带决策 |
+| `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?`、`elicitation?`、`answeredOn?` | `pending / answered / expired`，仅已回答的非密文问题带答案。MCP 表单和 URL 见 [v4](v4.md) |
 
 ### 工具与内容块
 
@@ -97,7 +97,10 @@
 
 先记录工具，再创建挂在工具下的请求。原生回调先到时可先写 `pending` 工具，后续按同一 ID 补全。一个工具可有多个请求，每个请求分配单独的条目 ID。在对应会话中查找待处理条目，TS 可用 `canRespondToItem(item, command)` 检查 ID、种类、状态和允许的回答。daemon 在接受答案时再次核对，原子写入 `ItemUpdated`。请求因撤回、中断、重启而失效时写 `expired`，禁止重复回答。
 
-- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。在 `prompt` 中注明授权范围，人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。[上级 agent 审批](delegation.md#agent-审批)只能允许一次，记 `decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`。`reviewingSession` 只出现在提供 `allowOnce` 的待答审批中，判断结束立即移除。用户主动选 `cancel` 记作已回答。
+- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。[上级 agent 审批](delegation.md#agent-审批)只能允许一次，记 `decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`。`reviewingSession` 只出现在提供 `allowOnce` 的待答审批中，判断结束立即移除。用户主动选 `cancel` 记作已回答。
+- `approval.diffs` 是批准后将要做的改动，格式与工具的 `diff` 块相同，每个文件一块，无法得到时省略。新文件的 `oldText` 为空串，修改和覆盖已有文件时省略整文件字段。Codex、agy、Grok 沿用审批所带工具的 `diff`；Claude 由 Write、Edit、MultiEdit 的输入和会话工作目录里的现有文件算出，只读取该目录内的普通文件。条目超过单帧上限时与工具条目一样去掉正文，保留路径和增删行数，标 `truncated: true`。
+- `approval.grant` 说明选 `decision` 后 harness 会记住什么：`rules[]` 是不再询问的操作，`directories[]` 是新增的可访问文件夹，`acceptEdits` 表示不再询问文件修改。`scope` 取 `session`（本会话）、`project`（本项目）或 `user`（该用户的全部项目），原生端没说明保存位置时省略，客户端不要猜。没有结构化规则时省略整个 `grant`，授权说明仍在 `prompt` 中。
+- `answeredOn { deviceId?, name }` 记录用户在哪台设备上回答了审批或提问，由 daemon 按连接身份填写。本机 socket 记 daemon 所在电脑，局域网客户端记配对名称，绑定过所在电脑时附 `deviceId`。无人值守和上级 agent 的决定不带此字段，由谁决定仍看 `decidedBy`。
 - `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。MCP 表单整体提交，按字段名传 `mcpContent`。
 - `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
 
@@ -176,6 +179,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | [agent-approval](../fixtures/events/agent-approval.ndjson) | 直接上级判断时仍可人工回答。允许一次后保留上级和理由 |
 | [remote-mirror](../fixtures/events/remote-mirror.ndjson) | 准备工作区和两个轮次钩子各占一项，进度原位替换 |
 | [approval](../fixtures/events/approval.ndjson) | 读取工具先等待，选择 `allowOnce` 后开始执行。未提供 `allowAlways` |
+| [approval-edit](../fixtures/events/approval-edit.ndjson) | 修改文件前带上 `diffs` 和 `grant`，在另一台电脑上允许后记录 `answeredOn` |
 | [question](../fixtures/events/question.ndjson) | 同时选择两项并补充文字。命令样本的 `questionId` 对应条目 `q1` |
 | [secret](../fixtures/events/secret.ndjson) | 只允许自填的密文提问，确认回答后只保留状态 |
 | [elicitation](../fixtures/events/elicitation.ndjson) · [设置和回答](../fixtures/events/exchanges/settings.ndjson) | 切换无人值守、自动审批、提交结构化表单、拒绝 URL |

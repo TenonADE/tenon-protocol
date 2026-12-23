@@ -7,6 +7,8 @@ import { isValidQuestionAnswer } from "./validation.js";
 
 // 解码单条 Response 时尚不知道请求。调用方按 requestId 找回命令后核对。
 export const commandResultTypes = {
+  GetDaemonStatus: "DaemonStatus",
+  StopDaemon: "Ok",
   GetLanStatus: "LanStatus",
   SetLanEnabled: "LanStatus",
   CreatePairingOffer: "PairingOfferResult",
@@ -119,6 +121,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     inputCommands: local?.inputCommands === true && remote?.inputCommands === true,
     fileSearch: local?.fileSearch === true && remote?.fileSearch === true,
     projectRemoval: local?.projectRemoval === true && remote?.projectRemoval === true,
+    daemonControl: local?.daemonControl === true && remote?.daemonControl === true,
     pluginPanels: local?.pluginPanels === true && remote?.pluginPanels === true,
   };
 }

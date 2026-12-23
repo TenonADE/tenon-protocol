@@ -9,7 +9,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
   const features = { lanControl: true, projectDirectories: true, assistSettings: true, inputSuggestions: true,
-    inputCommands: true, fileSearch: true, projectRemoval: true, builtinPlugins: true };
+    inputCommands: true, fileSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
   for (const key of Object.keys(features)) {
     expect(negotiatePeerFeatures(features, { ...features, [key]: false })).toMatchObject({ [key]: false });

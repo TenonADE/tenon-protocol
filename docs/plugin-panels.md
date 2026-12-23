@@ -301,7 +301,7 @@ type Link = { type: "session"; sessionId: string } | { type: "file"; path: strin
 
 - 打开面板、显示视图或执行动作时启动，全部结束约 30 秒后停止。平时状态为 `idle`。
 - 只能贡献 `panels`、`pages`、`openers` 和 `actions`。需要工具、钩子、概览卡片等能力的插件不能使用。
-- 面板断开后还有工作要继续时，发 `keepAlive { active: true }`，做完后发 `false`。
+- 面板断开后还有工作要继续时，发 `keepAlive { active: true }`，做完后发 `false`。期间 daemon 算忙碌，退出或升级前会先问用户。
 - 随发行包内置时默认启用。用户从目录安装的仍默认关闭。
 - 崩溃后不自动重启，用户重新打开面板即重试。
 

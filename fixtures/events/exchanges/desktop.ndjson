@@ -1,5 +1,5 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"projectRemoval":true,"daemonControl":true}}
 {"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
@@ -38,3 +38,7 @@
 {"type":"Response","requestId":"remove","result":{"type":"ProjectRemoved","superAgentIds":["super"]}}
 {"type":"Request","requestId":"busy","command":{"type":"RemoveProject","projectId":"p2"}}
 {"type":"Error","requestId":"busy","error":{"type":"CommandError","code":"SessionBusy","message":"A task in this project is still active: Fix login","sessionId":"s2"}}
+{"type":"Request","requestId":"daemon","command":{"type":"GetDaemonStatus"}}
+{"type":"Response","requestId":"daemon","result":{"type":"DaemonStatus","busy":true}}
+{"type":"Request","requestId":"stop","command":{"type":"StopDaemon"}}
+{"type":"Error","requestId":"stop","error":{"type":"CommandError","code":"DaemonBusy","message":"Tasks are still running"}}

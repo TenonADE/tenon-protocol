@@ -40,7 +40,7 @@
 | 插件 | `host.request` | 按只读命令返回 `Snapshot`、`DelegationTree` 或一帧 `StreamData` |
 | 插件 / 内核 | `host.peerRequest` / `peer.request` | `{ payload }`，来源由宿主从认证连接取得 |
 
-插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active }` 和 `log { level, message }` 报进度、视图变化、按需启动的插件是否还有工作，以及日志。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
+插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active }` 和 `log { level, message }` 报进度、视图变化、是否还有工作，以及日志。`keepAlive` 对所有插件有效：为 true 时 daemon 算忙碌，退出或升级前会先问用户，按需启动的插件也不会停下。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
 
 `host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`。宿主按当前绑定及委派树过滤，插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
 

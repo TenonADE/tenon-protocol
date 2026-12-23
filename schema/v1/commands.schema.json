@@ -3,6 +3,8 @@
   "$id": "commands.schema.json",
   "title": "Command",
   "oneOf": [
+    {"$ref": "#/definitions/GetDaemonStatus"},
+    {"$ref": "#/definitions/StopDaemon"},
     {"$ref": "#/definitions/GetLanStatus"},
     {"$ref": "#/definitions/SetLanEnabled"},
     {"$ref": "#/definitions/CreatePairingOffer"},
@@ -93,6 +95,18 @@
     {"$ref": "plugins.schema.json#/definitions/CallPluginTool"}
   ],
   "definitions": {
+    "GetDaemonStatus": {
+      "title": "GetDaemonStatus",
+      "type": "object",
+      "properties": { "type": {"const": "GetDaemonStatus"} },
+      "required": ["type"]
+    },
+    "StopDaemon": {
+      "title": "StopDaemon",
+      "type": "object",
+      "properties": { "type": {"const": "StopDaemon"} },
+      "required": ["type"]
+    },
     "GetLanStatus": {
       "title": "GetLanStatus",
       "type": "object",
@@ -732,6 +746,7 @@
     "CommandResult": {
       "title": "CommandResult",
       "oneOf": [
+        {"$ref": "#/definitions/DaemonStatus"},
         {"$ref": "#/definitions/LanStatus"},
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
@@ -781,6 +796,15 @@
         {"$ref": "plugins.schema.json#/definitions/PluginActionResult"},
         {"$ref": "plugins.schema.json#/definitions/PluginToolResult"}
       ]
+    },
+    "DaemonStatus": {
+      "title": "DaemonStatus",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DaemonStatus"},
+        "busy": {"type": "boolean"}
+      },
+      "required": ["type", "busy"]
     },
     "LanStatus": {
       "title": "LanStatus",

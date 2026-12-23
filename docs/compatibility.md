@@ -46,6 +46,7 @@
 - `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
 - `inputCommands` 支持 `ListCommands`，`fileSearch` 支持 `SearchFiles`。
 - `projectRemoval` 支持 `RemoveProject`。远端调用沿用 `AddProject` 的权限，只需已配对。
+- `daemonControl` 支持 `GetDaemonStatus` 和 `StopDaemon`，只在本机 Unix socket 上协商。
 
 - `builtinPlugins` 支持[内置插件](plugins.md#内置插件与项目范围)的逐会话绑定和 `SetPluginEnabled.autoBind`，并允许已配对的用户远程启停内置插件。还要求 `plugins`。未协商到此位时不能发送 `autoBind` 或远程启停。
 
@@ -85,6 +86,7 @@
 
 | 命令 | `Response.result.type` |
 | --- | --- |
+| GetDaemonStatus / StopDaemon | DaemonStatus / Ok |
 | GetLanStatus / SetLanEnabled | LanStatus |
 | CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
 | ListDirectory | ListDirectoryResult |

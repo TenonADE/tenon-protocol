@@ -19,6 +19,8 @@ export type Message =
   | PluginViewChanged
   | PluginPanelData;
 export type Command =
+  | GetDaemonStatus
+  | StopDaemon
   | GetLanStatus
   | SetLanEnabled
   | CreatePairingOffer
@@ -137,6 +139,7 @@ export type JsonValue =
     };
 export type PluginViewId = string;
 export type CommandResult =
+  | DaemonStatus
   | LanStatus
   | PairingOfferResult
   | ListTrustedClientsResult
@@ -456,6 +459,7 @@ export interface PeerFeatures {
   inputCommands?: boolean;
   fileSearch?: boolean;
   projectRemoval?: boolean;
+  daemonControl?: boolean;
   pluginPanels?: boolean;
 }
 export interface Welcome {
@@ -479,6 +483,12 @@ export interface Request {
   type: "Request";
   requestId: string;
   command: Command;
+}
+export interface GetDaemonStatus {
+  type: "GetDaemonStatus";
+}
+export interface StopDaemon {
+  type: "StopDaemon";
 }
 export interface GetLanStatus {
   type: "GetLanStatus";
@@ -1152,6 +1162,10 @@ export interface Response {
   type: "Response";
   requestId: string;
   result: CommandResult;
+}
+export interface DaemonStatus {
+  type: "DaemonStatus";
+  busy: boolean;
 }
 export interface LanStatus {
   type: "LanStatus";

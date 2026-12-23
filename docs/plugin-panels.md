@@ -236,6 +236,8 @@ type Link = { type: "session"; sessionId: string } | { type: "file"; path: strin
 
 **大量输出时必须等 `host.panelMessage` 返回再发下一条。** 网页处理不过来时它会一直等待，这时应停止读取数据来源，例如暂停子进程的 stdout。每个面板最多有 256 条在排队，超过后返回错误。面板关闭后，等待中的请求以错误结束。
 
+**先返回 `panel.open`，再发消息。** 返回之前调用 `host.panelMessage` 会立即得到错误。打开时就要显示的内容，在返回之后发。
+
 ### 网页里的接口
 
 网页加载时已有 `window.tenonPanel`。类型来自 `@tenonade/protocol/panel`，在 TypeScript 里写 `import type {} from "@tenonade/protocol/panel"` 即可使用。
@@ -249,7 +251,7 @@ type Link = { type: "session"; sessionId: string } | { type: "file"; path: strin
 | `onEnvironment(fn)` | 语言、深浅色或主题变化 |
 | `onOpen(fn)` | 用户点了交给本面板打开的文件、改动或网址，参数是 `Link` |
 | `update({ title, badge, confirmClose, state })` | 改标签标题、角标，关闭前是否确认，以及要保存的状态。只传要改的 |
-| `open(link)` | 打开任务、文件、改动或网址。网址须由用户点击触发 |
+| `open(link)` | 打开任务、文件、改动或网址。网址须由用户在本面板里点击触发，点击别处不算 |
 
 三个 `on…` 各只保留最后一次设置的函数。设置之前到达的消息和打开目标不会丢失。
 
@@ -291,7 +293,7 @@ type Link = { type: "session"; sessionId: string } | { type: "file"; path: strin
 3. 再次收到 `panel.open` 且 `state.terminalId` 存在时接回，补发缺少的输出。这是新的 `streamId`。
 4. 收到 `closed` 时结束进程。有工作在进行时用 `confirmClose: true` 让用户先确认。
 
-用户关闭一个重启后还没点开过的标签时，客户端会先用保存的 `state` 打开，再发 `closed`，所以插件总能收到清理通知。远端客户端也可能不再回来，长期没有接回的工作应自行设定清理时间。
+用户关闭一个重启后还没点开过的标签时，客户端会先用保存的 `state` 打开，再发 `closed`，所以插件能收到清理通知。断线时关闭的标签，重新连上后同样补发，但只在桌面端没有退出、并且保存过 `state` 时有效。远端客户端也可能不再回来，长期没有接回的工作应自行设定清理时间。
 
 ## 进程何时运行
 

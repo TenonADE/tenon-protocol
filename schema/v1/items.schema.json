@@ -454,7 +454,7 @@
       "description": "与 questions 逐项对应，至少答一题。",
       "type": "array", "minItems": 1, "maxItems": 4,
       "items": {"$ref": "#/definitions/BatchResult"},
-      "contains": {"anyOf": [{"required": ["option"]}, {"required": ["text"]}]}
+      "contains": {"type": "object", "anyOf": [{"required": ["option"]}, {"required": ["text"]}]}
     },
     "BatchResult": {
       "title": "BatchResult",

@@ -1,4 +1,5 @@
 [
+  {"type":"Response","requestId":"r","result":{"type":"PluginView","pluginId":"probe","viewId":"messages","content":{"type":"list","items":[{"id":"a","title":"A","link":{"type":"session","sessionId":"root","itemId":""}}]}}},
   {"type":"Request","requestId":"r","command":{"type":"SetSessionPlugins","sessionId":"root","plugins":[{"pluginId":"probe"},{"pluginId":"probe"}]}},
   {"type":"Request","requestId":"r","command":{"type":"InstallPlugin","path":"/src/probe"}},
   {"type":"Request","requestId":"r","command":{"type":"InvokePluginAction","pluginId":"probe","actionId":"echo","values":{"text":5}}},

@@ -27,6 +27,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "session"},
+        "itemId": {"type": "string", "minLength": 1},
         "sessionId": {"type": "string", "minLength": 1},
         "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"}
       },

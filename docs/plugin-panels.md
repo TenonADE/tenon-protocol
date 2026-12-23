@@ -210,10 +210,10 @@ type Item = { id: string; title: Text; detail?: Text; icon?: Icon; tone?: "waiti
   group?: string; status?: Text; place?: Place; updatedAt?: number };
 type Group = { id: string; title: Text; empty?: Text; collapsed?: boolean };
 type Place = { peerId?: string; sessionId?: string; projectId?: string; runtimeId?: string };
-type Link = { type: "session"; sessionId: string; peerId?: string } | { type: "file"; path: string; line?: number } | { type: "diff"; path: string } | { type: "url"; url: string };
+type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: string } | { type: "file"; path: string; line?: number } | { type: "diff"; path: string } | { type: "url"; url: string };
 ```
 
-`actions` 和 `actionId` 填清单里的动作 ID。`link` 让整行可点：任务直接打开，文件和改动交给能打开它们的面板，网址用浏览器或面板打开。任务在另一台电脑上时填 `peerId`，取自 `Delegation.targetPeerId`。
+`actions` 和 `actionId` 填清单里的动作 ID。`link` 让整行可点：任务直接打开，文件和改动交给能打开它们的面板，网址用浏览器或面板打开。任务在另一台电脑上时填 `peerId`，取自 `Delegation.targetPeerId`。可用 `itemId` 指向会话里待处理的审批、提问或委派授权。打开时选中该项，若已失效，回车不能代为处理其他项。
 
 列表还可以这样用，客户端不认识的字段会忽略，各项仍按原顺序列出：
 

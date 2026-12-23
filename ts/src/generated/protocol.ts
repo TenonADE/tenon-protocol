@@ -2306,6 +2306,7 @@ export interface PluginItemPlace {
 }
 export interface PluginSessionLink {
   type: "session";
+  itemId?: string;
   sessionId: string;
   peerId?: PeerId;
 }

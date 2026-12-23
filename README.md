@@ -1,16 +1,17 @@
 # tenon-protocol
 
-Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4.md) 沿用会话事件 v2 的条目模型和局域网连接格式 v1。当前只生成 TypeScript，Dart 留到移动端接入时再做。
+Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4.md) 沿用会话事件 v2 的条目模型和局域网连接格式 v1。TypeScript 和 Dart 类型都由它生成。
 
 ## 目录
 
 | 路径 | 内容 |
 | --- | --- |
 | `schema/v1/` | 保留原目录名。`transport` 定义消息外层，`items` 和 `events` 定义 v2 会话内容，`connection` 定义 Noise 握手载荷 |
-| `tools/generate.mjs` | 分别从业务、连接、插件清单和插件 RPC 四个入口解析引用，生成或检查类型 |
+| `tools/generate.mjs` | 分别从业务、连接、插件清单和插件 RPC 四个入口解析引用，生成或检查 TypeScript 类型，并调用 `tools/generate-dart.mjs` 生成 Dart 类型 |
 | `ts/src/generated/` | 随仓库提交的四组生成类型 |
 | `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
 | `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
+| `dart/` | 手机端用的 Dart 包 `tenon_protocol`，含生成类型、解码、版本协商和客户端一侧的加密连接 |
 | `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
 | [docs/plugins.md](docs/plugins.md) | 插件命令、会话绑定和活动条目，独立入口 `@tenonade/protocol/plugin-manifest` 与 `@tenonade/protocol/plugin-rpc` |
 | [docs/plugin-panels.md](docs/plugin-panels.md) | 写一个面板插件：示例、清单、消息、网页接口和测试，网页类型在 `@tenonade/protocol/panel` |
@@ -34,6 +35,15 @@ pnpm test       # 运行 Vitest
 pnpm build      # tsc 类型检查并输出 ESM、.d.ts 及运行时 Schema 到 ts/dist/
 ```
 
+改动 Schema、`fixtures/` 或 `dart/` 后，还要检查 Dart 包：
+
+```sh
+cd dart
+dart pub get
+dart analyze
+dart test       # 与 TypeScript 共用 fixtures/
+```
+
 三个 Noble 包与 Paseo 一致，固定为 2.4.0。TypeScript 7.1.2 检查 `@noble/curves` 的条件类型 `P_F` 时会报 TS2344。[pnpm 补丁](patches/@noble__curves@2.4.0.patch) 只调整这一行声明的类型推断，保留完整类型检查。升级时复核能否移除。
 
 ## 接入 daemon 和 desktop
@@ -55,6 +65,28 @@ function handshake(json: string): Welcome | Reject {
 ```
 
 `decodeMessage`、`decodeCommand`、`decodeEntity`、`decodeItem` 和 `decodeEvent` 接受解析后的 JSON 值。返回 `undefined` 表示应跳过该消息。结构损坏会抛出 `TypeError`，握手区间矛盾会抛出 `RangeError`。未知事件返回保留原序号的 `unknown-event`。
+
+## 接入手机端
+
+在 `pubspec.yaml` 中用路径引用 `tenon_protocol: {path: ../protocol/dart}`。`tenon_protocol.dart` 提供类型、`decodeMessage`、`negotiateVersion`、`applyItemDelta` 和 `isValidQuestionAnswer`，`connection.dart` 提供配对链接解析、握手和加密帧。
+
+```dart
+import 'package:tenon_protocol/connection.dart';
+import 'package:tenon_protocol/tenon_protocol.dart';
+
+// 配对用 ClientHandshake.pair，之后用保存的 deviceId 和 publicKey 调用 ClientHandshake.reconnect。
+final handshake = ClientHandshake.pair(PairingLink.parse(link), hello: clientHello, secretKey: secretKey);
+socket.add(handshake.firstMessage);
+final (host, session) = handshake.finish(firstReply);
+
+// 握手后每条二进制 WebSocket 消息是一帧加密的 JSON。
+socket.add(session.seal(utf8.encode(jsonEncode(message.toJson()))));
+final message = decodeMessage(jsonDecode(utf8.decode(session.open(bytes))));
+```
+
+- `decodeMessage` 返回 `null` 表示跳过该消息，结构损坏时抛出 `FormatException`。它只检查结构和类型，取值范围和跨字段约束由 daemon 检查。
+- `finish` 或 `open` 抛出异常后必须关闭连接，不能重试同一个握手或会话。被拒绝时 `finish` 抛出 `ConnectionRejected`。
+- Dart 包只实现客户端一侧，不签发邀请，也不解析 mDNS。
 
 ## 会话事件 v2
 

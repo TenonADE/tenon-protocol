@@ -1,0 +1,15 @@
+name: tenon_protocol
+description: Tenon 跨端协议的 Dart 类型、解码和加密通道。
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  crypto: 3.0.8
+  cryptography: 2.9.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

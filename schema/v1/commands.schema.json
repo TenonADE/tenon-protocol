@@ -742,6 +742,8 @@
         "runtimeId": {"type": "string", "minLength": 1},
         "runId": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
+        "nativeSessionId": {"type": "string", "minLength": 1, "description": "这次请求所属 Run 的原生会话 ID，用来对应 harness 自己的记录。"},
+        "projectPath": {"type": "string", "minLength": 1, "description": "会话所属项目的目录，无项目会话省略。"},
         "request": {"$ref": "events.schema.json#/definitions/UsageRequest"}
       },
       "required": ["sessionId", "runtimeId", "runId", "request"]

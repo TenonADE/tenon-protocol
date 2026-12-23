@@ -1187,6 +1187,14 @@ export interface UsageRecord {
   runtimeId: string;
   runId: string;
   turnId?: string;
+  /**
+   * 这次请求所属 Run 的原生会话 ID，用来对应 harness 自己的记录。
+   */
+  nativeSessionId?: string;
+  /**
+   * 会话所属项目的目录，无项目会话省略。
+   */
+  projectPath?: string;
   request: UsageRequest;
 }
 export interface UsageSummary {

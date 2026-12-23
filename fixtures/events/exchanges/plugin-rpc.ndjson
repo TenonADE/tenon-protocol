@@ -26,7 +26,7 @@
 {"jsonrpc":"2.0","id":"subscribe","method":"host.request","params":{"command":{"type":"Subscribe","sessionId":"root","cursor":1}}}
 {"jsonrpc":"2.0","id":"subscribe","result":{"type":"StreamData","streamId":"sub","event":{"type":"RunStarted","sessionId":"root","seq":2,"run":{"type":"Run","id":"run2","sessionId":"root","runtimeId":"r1","nativeSessionId":"native-run2","status":"running"}}}}
 {"jsonrpc":"2.0","id":"usage","method":"host.request","params":{"command":{"type":"ListUsageRequests","since":1790000000000,"limit":1}}}
-{"jsonrpc":"2.0","id":"usage","result":{"type":"UsageRequestPage","requests":[{"sessionId":"root","runtimeId":"r1","runId":"run2","turnId":"wake","request":{"at":1790000000000,"model":"claude-opus","inputTokens":20,"cacheReadTokens":100,"outputTokens":18}}],"nextCursor":"41"}}
+{"jsonrpc":"2.0","id":"usage","result":{"type":"UsageRequestPage","requests":[{"sessionId":"root","runtimeId":"r1","runId":"run2","turnId":"wake","nativeSessionId":"native-run2","request":{"at":1790000000000,"model":"claude-opus","inputTokens":20,"cacheReadTokens":100,"outputTokens":18}}],"nextCursor":"41"}}
 {"jsonrpc":"2.0","id":"summary","method":"host.request","params":{"command":{"type":"SummarizeUsage","groupBy":"model"}}}
 {"jsonrpc":"2.0","id":"summary","result":{"type":"UsageSummary","groups":[{"key":"claude-opus","main":{"requests":1,"inputTokens":20,"cacheReadTokens":100,"cacheWriteTokens":0,"outputTokens":18},"subagents":{"requests":0,"inputTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":0}}]}}
 {"jsonrpc":"2.0","id":15,"method":"context.collect","params":{"sessionId":"root","maxTokens":4000}}

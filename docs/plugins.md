@@ -53,7 +53,7 @@
 {"jsonrpc":"2.0","id":1,"method":"host.request","params":{"command":{"type":"SummarizeUsage","since":1790000000000,"groupBy":"model"}}}
 ```
 
-查询范围是这台电脑上的全部会话，无需绑定，传 `sessionId` 只看一个会话。结果只有时间、模型、token 数和各种 ID，不含对话内容。读取会话正文仍受绑定限制。
+查询范围是这台电脑上的全部会话，无需绑定，传 `sessionId` 只看一个会话。结果只有时间、模型、token 数、项目目录和各种 ID，不含对话内容。读取会话正文仍受绑定限制。
 
 ### 更换上下文
 

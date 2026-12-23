@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import invalid from "../../fixtures/invalid/agent-approval.json" with { type: "json" };
 import injection from "../../fixtures/valid/agent-approval-tools.json" with { type: "json" };
 import {
-  canRespondToItem, canUsePeerCommand, commandResultTypes, decodeCommand, decodeItem, decodeMessage, negotiatePeerFeatures,
-  remoteApprovalFields, supportsRemoteDelegation, type ApprovalItem, type Message, type ToolItem,
+  agentApprovalEnabled, canRespondToItem, canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeItem,
+  decodeMessage, negotiatePeerFeatures, remoteApprovalFields, supportsRemoteDelegation, type ApprovalItem, type Message, type ToolItem,
 } from "../src/index.js";
 import { exchange, log } from "./fixtures.js";
 
@@ -25,7 +25,7 @@ describe("直接上级审批", () => {
     expect(() => decodeItem(item)).toThrow(TypeError);
   });
 
-  it.each(["agent-settings", "agent-tools", "agent-peer"])("%s 按连接区分命令和权限", name => {
+  it.each(["agent-settings", "super-agent-settings", "agent-tools", "agent-peer"])("%s 按连接区分命令和权限", name => {
     const expected = new Map<string, string>();
     for (const frame of exchange(name)) {
       if (frame.type === "Request") {
@@ -82,6 +82,57 @@ describe("直接上级审批", () => {
     const { agentReviewable, approval, ...locator } = push;
     expect(changes[2]).toStrictEqual([locator]);
     expect(changes[3]).toStrictEqual([]);
+  });
+});
+
+describe("Super Agent 会话设置", () => {
+  it("独立协商，完整事件与响应一致，恢复跟随时保留角色原文", () => {
+    const frames = exchange("super-agent-settings");
+    const [hello, welcome] = frames;
+    if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
+    expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject({ superAgentSettings: true, agentApproval: false });
+    expect(negotiatePeerFeatures(hello.features, { agentApproval: true }).superAgentSettings).toBe(false);
+    expect(negotiatePeerFeatures({ superAgentSettings: false }, welcome.features).superAgentSettings).toBe(false);
+
+    const sessions = frames.flatMap(f => f.type === "Response" && f.result.type === "Session" ? [f.result] : []);
+    const updates = frames.flatMap(f => f.type === "StreamData" && f.event.type === "SessionUpdated" ? [f.event.session] : []);
+    expect(updates).toStrictEqual(sessions);
+    const roleInstructions = " 先核对范围。\n再派任务。 ";
+    expect(sessions.map(s => s.superAgentSettings)).toStrictEqual([{ agentApproval: false, roleInstructions }, { roleInstructions }, undefined]);
+    const [catalog] = frames.flatMap(f => f.type === "Response" && f.result.type === "SessionInjections" ? [f.result] : []);
+    expect(catalog.items.at(-1)).toStrictEqual({
+      source: "plugin:lead", kind: "prompt", name: "roleInstructions", estimatedTokens: Math.ceil([...roleInstructions].length / 4),
+    });
+  });
+
+  it.each([true, false])("全局 superAgent 为 %s 时单独设置优先，停用后按普通会话判断", superAgent => {
+    const global = { type: "AgentApproval", sessions: false, superAgent } as const;
+    const session = { superAgentSettings: { agentApproval: !superAgent } };
+    expect(agentApprovalEnabled({}, true, global)).toBe(superAgent);
+    expect(agentApprovalEnabled({ superAgentSettings: { roleInstructions: "核对范围" } }, true, global)).toBe(superAgent);
+    expect(agentApprovalEnabled(session, true, global)).toBe(!superAgent);
+    expect(agentApprovalEnabled(session, true, { ...global, superAgent: !superAgent })).toBe(!superAgent);
+    expect(agentApprovalEnabled(session, false, global)).toBe(global.sessions);
+  });
+
+  it("只允许专用命令修改，说明最多 4000 码点，null 只用于清除", () => {
+    const base = { type: "SetSuperAgentSettings", sessionId: "root" };
+    const session = { type: "Session", id: "root", projectId: "p", runtimeId: "r", kind: "main", readOnly: false, canDelegate: true, config: {} };
+    const roleInstructions = "🌲".repeat(4000);
+    const settings = { roleInstructions };
+    expect(decodeCommand({ ...base, roleInstructions })).toStrictEqual({ ...base, roleInstructions });
+    expect(decodeEntity({ ...session, superAgentSettings: { ...settings, future: true } })).toStrictEqual({ ...session, superAgentSettings: settings });
+    for (const text of ["", "\t　", roleInstructions + "a", false]) {
+      expect(() => decodeCommand({ ...base, roleInstructions: text })).toThrow(TypeError);
+      expect(() => decodeEntity({ ...session, superAgentSettings: { roleInstructions: text } })).toThrow(TypeError);
+    }
+    for (const superAgentSettings of [{ agentApproval: null }, { roleInstructions: null }]) {
+      expect(() => decodeEntity({ ...session, superAgentSettings })).toThrow(TypeError);
+    }
+    expect(() => decodeCommand({ ...base, unknown: true })).toThrow(TypeError);
+    expect(() => decodeCommand({ ...base, sessionId: "", agentApproval: true })).toThrow(TypeError);
+    const update = { type: "UpdateSession", sessionId: "root", pinned: true };
+    expect(decodeCommand({ ...update, superAgentSettings: settings })).toStrictEqual(update);
   });
 });
 

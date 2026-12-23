@@ -74,7 +74,9 @@
 
 ### v4 agent 审批
 
-`agentApproval` 按连接取交集，独立于插件和跨机委派。客户端、CLI 和 MCP 门面用它确认 daemon 支持[设置和作答](delegation.md#agent-审批)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
+`agentApproval` 按连接取交集，独立于插件和跨机委派。客户端和 CLI 用它确认 daemon 支持[全局设置](delegation.md#agent-审批)，MCP 门面用它确认支持作答。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
+
+`superAgentSettings` 由用户客户端或 CLI 与会话所在 daemon 独立协商。双方都显式开启后才能发 [`SetSuperAgentSettings`](v4.md#super-agent-设置)。未协商到时禁止试发，已有的 `agentApproval`、`sessionManagement` 或 `plugins` 都不能替代。读取可选的 `Session.superAgentSettings` 无需协商。MCP 和 daemon 间的连接不开放该能力。
 
 ### v4 跨机能力
 
@@ -134,6 +136,7 @@
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
 | GetAgentApproval / SetAgentApproval | AgentApproval |
+| SetSuperAgentSettings | Session |
 | DecideAgentApproval / DecideRemoteApproval / SubmitResult | Ok |
 | InspectPlugin / InstallPlugin / SetPluginEnabled / RemovePlugin | PluginPreview / PluginInfo / PluginInfo / Ok |
 | ListPlugins / GetPluginView / InvokePluginAction | PluginList / PluginView / PluginActionResult |

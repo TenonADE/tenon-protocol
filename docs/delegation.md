@@ -94,11 +94,13 @@ A 在准备工作区之前检查创建授权，已批准的上限记在子会话
 
 ## Agent 审批
 
-1. 客户端和 CLI 用 `GetAgentApproval` 查询、`SetAgentApproval { sessions, superAgent }` 整体更新本机全局设置，均返回 `AgentApproval { sessions, superAgent }`。普通会话 `sessions` 默认 false。直接绑定了已启用且声明 `contributes.coordinator: true` 的插件时，按 `superAgent` 取值，默认 true。按**直接上级**选开关，内核不识别插件名。只有该项开启且实际注入委派工具时才同时注入两个审批工具及一句说明。工具不能改开关。
+1. 客户端和 CLI 用 `GetAgentApproval` 查询、`SetAgentApproval { sessions, superAgent }` 整体更新本机全局设置，均返回 `AgentApproval { sessions, superAgent }`。按**直接上级**选开关。普通会话取 `sessions`，默认 false。直接绑定已启用且声明 `contributes.coordinator: true` 的插件时，取 `Session.superAgentSettings?.agentApproval ?? AgentApproval.superAgent`，后者默认 true。[单独设置](v4.md#super-agent-设置)可双向覆盖，全局变化不影响有审批覆盖的 Super Agent。`agentApprovalEnabled(session, coordinator, global)` 只计算此开关，只有开启且实际注入委派工具时才同时注入两个审批工具及一句说明。工具不能改开关。
 2. 子会话收到含 `allowOnce` 的 `pending` 审批时，立即展示可操作的审批卡，同时交给直接上级。判断中用 `ItemUpdated` 标记 `reviewingSession` 为该上级会话 ID。复用回执送达路径，空闲就唤醒，上级忙时插入当前轮，不受 `notification` 的延迟或静默设置影响。无法送达时留给人。没有上级、未开启、未提供本次允许时也交给人。提问、密文、MCP 表单和 URL 始终交给人。子会话开启[无人值守](v4.md#2-无人值守)时按其独立规则处理审批。
 3. 门面把 `approve { approvalId, reason }`、`escalate { approvalId, reason? }` 映射为 `DecideAgentApproval { approvalId, decision, reason? }`，成功回 `Ok`。仅接受有效的 MCP 绑定，逐次复核当前会话和 Run、开关、委派授权、待答条目和可信的直接父子链接。`approvalId` 在该上级收到的待办中须唯一映射到委派键和审批条目，跨会话 ID 冲突时由门面分配唯一引用。禁止凭传入的会话 ID、根会话权限或插件身份作答。人工仍用 `DecideApproval`。
 4. `approve` 只能发 `decision: "allowOnce"`，必须给出非空白原因，不写持久许可。原子结算后记 `answered`、`decision: "allowOnce"`、`decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`，让用户看到上级和理由。`escalate` 发 `decision: "escalate"`，保持 `pending`，直接交给人，不再逐层上转或重复唤醒。高风险操作由英文说明要求模型交人，内核只核对结构和授权。
-5. 判断结束清除 `reviewingSession`。人先作答、审批撤销或过期、子会话开启无人值守、上级关闭适用开关或丧失工具权限时立即作废，丢弃迟到判断。已结算时返回 `NotPending`，无权限时返回 `PermissionDenied`。工具集在下一次打开 Run 或发送前更新。
+5. 判断结束清除 `reviewingSession`。人先作答、审批撤销或过期、子会话开启无人值守、上级的有效开关关闭或丧失工具权限时立即作废，丢弃迟到判断。更改单会话设置、恢复跟随或更改全局设置时都按新有效值复核，关闭后仍待答的请求立即交给人。已结算时返回 `NotPending`，无权限时返回 `PermissionDenied`。工具集在下一次打开 Run 或发送前更新。
+
+上述审批只处理子会话运行中由 harness 发起的请求，批准仅限 `allowOnce`。Super Agent 派出更高权限的会话仍由用户通过 `permissionRequest` 卡片[授权创建](#创建前授权)，沿用已有的会话许可。
 
 ### 跨机审批
 
@@ -139,7 +141,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 设置成功和只读的 `GetSessionInjections { sessionId }` 均返回 `SessionInjections`。`delegationToolsEnabled` 表示当前生效值，`estimated` 恒为 `true`。`items[]` 按实际注入的内容逐项列出 `source`、`name`、`kind` 和非负整数 `estimatedTokens`。`kind` 是开放字符串，内置类别为 `mcpTool`（工具定义）、`prompt`（提示片段）和 `skill`。按注入文本字符数估算，`totalEstimatedTokens` 为各项之和。空列表合计 0。只返回元数据，不泄露提示正文或凭据。它与 harness 报告的 `UsageUpdated` 分开显示。
 
-所有注入给 agent 的工具名、描述、参数说明、提示、回执和唤醒模板、插件说明一律用英文。用户任务、消息和回执原文保持不变。审批的[英文定义和说明](../fixtures/valid/agent-approval-tools.json)按每个工具紧凑 JSON、每段提示原文分别计 Unicode 码点数，除以 4 向上取整。下表是相对原有委派工具的增量，`source` 均为 `tenon`。
+Tenon 和插件提供的工具名、描述、参数说明、提示、回执和唤醒模板用英文。用户任务、消息、[角色说明](plugins.md#super-agent-角色说明)和回执原文保持不变。审批的[英文定义和说明](../fixtures/valid/agent-approval-tools.json)按每个工具紧凑 JSON、每段提示原文分别计 Unicode 码点数，除以 4 向上取整。下表是相对原有委派工具的增量，`source` 均为 `tenon`。
 
 | 名称 | 注入文字 | 码点 | 估算 token |
 | --- | --- | ---: | ---: |

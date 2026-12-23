@@ -181,5 +181,16 @@
   {
     "type": "UpdateRuntime",
     "runtimeId": "r1"
+  },
+  {
+    "type": "SetSuperAgentSettings",
+    "sessionId": "root",
+    "agentApproval": true
+  },
+  {
+    "type": "SetSuperAgentSettings",
+    "sessionId": "root",
+    "agentApproval": null,
+    "roleInstructions": null
   }
 ]

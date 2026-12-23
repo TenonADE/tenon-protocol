@@ -774,6 +774,7 @@ export interface Session {
   pinned?: boolean;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
+  superAgentSettings?: SuperAgentSettings;
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
@@ -812,6 +813,10 @@ export interface ManagedRemoteProject {
    * 电脑名称，由 daemon 填写。
    */
   computer?: string;
+}
+export interface SuperAgentSettings {
+  agentApproval?: boolean;
+  roleInstructions?: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;

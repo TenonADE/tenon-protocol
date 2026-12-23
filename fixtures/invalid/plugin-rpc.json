@@ -7,6 +7,7 @@
   {"jsonrpc":"2.0","id":7,"method":"host.sendMessage","params":{"text":"hello"}},
   {"jsonrpc":"2.0","id":8,"method":"host.request","params":{"command":{"type":"SendTurn","sessionId":"root","text":"x"}}},
   {"jsonrpc":"2.0","id":8,"method":"host.request","params":{"command":{"type":"RefreshContext","sessionId":"root"}}},
+  {"jsonrpc":"2.0","id":8,"method":"host.request","params":{"command":{"type":"SetSuperAgentSettings","sessionId":"root","agentApproval":true}}},
   {"jsonrpc":"2.0","id":8,"method":"host.request","params":{"command":{"type":"ListUsageRequests","limit":501}}},
   {"jsonrpc":"2.0","id":9,"method":"host.request","params":{"command":{"type":"ListTrustedClients"}}},
   {"jsonrpc":"2.0","id":10,"method":"$/cancelRequest","params":{"id":1}},

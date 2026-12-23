@@ -56,6 +56,7 @@
     {"$ref": "#/definitions/SetGlobalDelegationTools"},
     {"$ref": "#/definitions/GetAgentApproval"},
     {"$ref": "#/definitions/SetAgentApproval"},
+    {"$ref": "#/definitions/SetSuperAgentSettings"},
     {"$ref": "#/definitions/GetAssistSettings"},
     {"$ref": "#/definitions/SetAssistSettings"},
     {"$ref": "#/definitions/ListUsageRequests"},
@@ -669,6 +670,18 @@
         "superAgent": {"type": "boolean", "default": true}
       },
       "required": ["type", "sessions", "superAgent"]
+    },
+    "SetSuperAgentSettings": {
+      "title": "SetSuperAgentSettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetSuperAgentSettings"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "agentApproval": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
+        "roleInstructions": {"anyOf": [{"$ref": "entities.schema.json#/definitions/RoleInstructions"}, {"type": "null"}]}
+      },
+      "required": ["type", "sessionId"],
+      "minProperties": 3
     },
     "GetAssistSettings": {
       "title": "GetAssistSettings",

@@ -23,6 +23,7 @@
         "delegationSync": {"type": "boolean"},
         "remoteAttention": {"type": "boolean"},
         "agentApproval": {"type": "boolean"},
+        "superAgentSettings": {"type": "boolean"},
         "sessionCollaboration": {"type": "boolean"},
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},

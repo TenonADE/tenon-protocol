@@ -24,6 +24,13 @@
 - 内置记忆插件用 `tool.call.params.scope { projectId, projectIds, coordinator }` 接收宿主确认的项目和角色。其他电脑上的项目在 `projectIds` 中写作 `<peerId>:<projectId>`，记忆存在会话所在的电脑。用户输入及模型传参不能指定所有者、文件路径或扩大范围。显式绑定的第三方插件仍收到原有参数。
 - 记忆只声明 `memory_list`、`memory_search` 和 `memory_item`。普通会话默认访问当前项目。Super Agent 默认访问自身私有记忆，选择负责的 `projectId` 后访问项目记忆。宿主平时不在提示中附加记忆内容或索引，只在 Super Agent [更换上下文](#更换上下文)时带上它的私有记忆。
 
+### Super Agent 角色说明
+
+- coordinator 启用且直接绑定时，宿主把 `Session.superAgentSettings.roleInstructions` 作为独立的一层，原文附在插件内置说明之后，保留首尾空白和换行。未设置时不注入。只给该 Super Agent，派出的任务仍用自己的内置说明，不继承用户文字。
+- 新原生会话支持追加系统提示时写入系统提示，同一原生会话内保持不变。不能追加时（含镜像会话）随首条消息发送，上下文压缩后随下一条消息补发当前有效内容。
+- 中途新增且上下文里尚无这一层时，随下一条消息补发一次。编辑或清空不改写已送达的内容，停用或解绑也不撤回。新原生会话使用当时的设置。
+- `SessionInjections.items` 单列 `{ source: "plugin:<id>", name: "roleInstructions", kind: "prompt", estimatedTokens }`，按注入原文的 Unicode 码点数除以 4 向上取整，计入总量，不返回正文。
+
 ## 子进程
 
 `@tenonade/protocol/plugin-manifest` 导出 `PluginManifest` 和 `decodePluginManifest`。宿主还要验证入口实际位于安装目录内。`@tenonade/protocol/plugin-rpc` 导出 `PluginRpcMessage`、`decodePluginRpc` 和 `checkPluginRpcResult`。每行一个 JSON-RPC 2.0 对象，单帧最多 1 MiB。收端按方向和在途 ID 匹配回复，成功时调用 `checkPluginRpcResult(request, result)` 核对原方法。失败返回 `error { code, message }`。
@@ -67,7 +74,7 @@
 
 - 发起请求时写 `ItemAdded`，含唯一条目 ID、`pluginId`、`phase` 和 `status: "running"`。按插件进程和 `progress.params.id` 匹配在途 RPC，每次用同一 ID 的 `ItemUpdated` 把 `message` 替换为最新文字，不拼接、不新增条目。
 - 完成、失败或取消时整条更新为 `completed`、`failed` 或 `cancelled`，保留最新文字。没有进度则省略 `message`。忽略已结束请求的迟到通知。见[镜像会话日志](../fixtures/events/remote-mirror.ndjson)。
-- `contributes.coordinator: true` 声明协调角色，供内核为绑定会话选择 [agent 审批](delegation.md#agent-审批)的 `superAgent` 开关。插件没有审批权限。`session.bound` 仅传 `sessionId` 和 `projectRoot`。
+- `contributes.coordinator: true` 声明协调角色，供内核判断是否应用[单会话设置](v4.md#super-agent-设置)和选择 [agent 审批](delegation.md#agent-审批)开关。插件没有审批权限，不能修改这两项设置。`session.bound` 仅传 `sessionId` 和 `projectRoot`。
 - `host.sendMessage` 传 `{ sessionId, text, unknownDelegationId? }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。唤醒模板用英文，投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。消息持久保存，重启后补发。`unknownDelegationId` 表示在提醒该会话直属的一条 `unknown` 委派，同一 revision 只送一次，送达前状态已恢复则作废。
 
 见[双向 RPC](../fixtures/events/exchanges/plugin-rpc.ndjson)和[唤醒轮次](../fixtures/events/plugin-wake.ndjson)。

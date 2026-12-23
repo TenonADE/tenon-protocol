@@ -162,6 +162,7 @@
         "pinned": {"type": "boolean", "default": false},
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
+        "superAgentSettings": {"$ref": "#/definitions/SuperAgentSettings"},
         "parentSessionId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},
         "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
@@ -180,6 +181,18 @@
         "required": ["parentSessionId", "parentItemId"]
       },
       "else": {"properties": {"readOnly": {"const": false}, "parentSessionId": false, "parentItemId": false}}
+    },
+    "SuperAgentSettings": {
+      "title": "SuperAgentSettings",
+      "type": "object",
+      "readOnly": true,
+      "properties": {
+        "agentApproval": {"type": "boolean"},
+        "roleInstructions": {"$ref": "#/definitions/RoleInstructions"}
+      }
+    },
+    "RoleInstructions": {
+      "type": "string", "maxLength": 4000, "pattern": "\\S"
     },
     "ForkPoint": {
       "title": "ForkPoint",

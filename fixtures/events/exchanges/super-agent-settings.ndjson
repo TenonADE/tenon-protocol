@@ -1,0 +1,17 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"superAgentSettings":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"superAgentSettings":true}}
+{"type":"Request","requestId":"watch","command":{"type":"Subscribe","sessionId":"root","cursor":1}}
+{"type":"Response","requestId":"watch","result":{"type":"Subscribed","streamId":"sub","highWater":1}}
+{"type":"Request","requestId":"set","command":{"type":"SetSuperAgentSettings","sessionId":"root","agentApproval":false,"roleInstructions":" 先核对范围。\n再派任务。 "}}
+{"type":"Response","requestId":"set","result":{"type":"Session","id":"root","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"},{"pluginId":"memory"}],"superAgentSettings":{"agentApproval":false,"roleInstructions":" 先核对范围。\n再派任务。 "}}}
+{"type":"StreamData","streamId":"sub","event":{"type":"SessionUpdated","sessionId":"root","seq":2,"session":{"type":"Session","id":"root","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"},{"pluginId":"memory"}],"superAgentSettings":{"agentApproval":false,"roleInstructions":" 先核对范围。\n再派任务。 "}}}}
+{"type":"Request","requestId":"injections","command":{"type":"GetSessionInjections","sessionId":"root"}}
+{"type":"Response","requestId":"injections","result":{"type":"SessionInjections","sessionId":"root","delegationToolsEnabled":false,"estimated":true,"items":[{"source":"plugin:lead","kind":"prompt","name":"instructions","estimatedTokens":12},{"source":"plugin:lead","kind":"prompt","name":"roleInstructions","estimatedTokens":4}],"totalEstimatedTokens":16}}
+{"type":"Request","requestId":"follow","command":{"type":"SetSuperAgentSettings","sessionId":"root","agentApproval":null}}
+{"type":"Response","requestId":"follow","result":{"type":"Session","id":"root","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"},{"pluginId":"memory"}],"superAgentSettings":{"roleInstructions":" 先核对范围。\n再派任务。 "}}}
+{"type":"StreamData","streamId":"sub","event":{"type":"SessionUpdated","sessionId":"root","seq":3,"session":{"type":"Session","id":"root","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"},{"pluginId":"memory"}],"superAgentSettings":{"roleInstructions":" 先核对范围。\n再派任务。 "}}}}
+{"type":"Request","requestId":"clear","command":{"type":"SetSuperAgentSettings","sessionId":"root","roleInstructions":null}}
+{"type":"Response","requestId":"clear","result":{"type":"Session","id":"root","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"},{"pluginId":"memory"}]}}
+{"type":"StreamData","streamId":"sub","event":{"type":"SessionUpdated","sessionId":"root","seq":4,"session":{"type":"Session","id":"root","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"},{"pluginId":"memory"}]}}}
+{"type":"Request","requestId":"ordinary","command":{"type":"SetSuperAgentSettings","sessionId":"ordinary","agentApproval":true}}
+{"type":"Error","requestId":"ordinary","error":{"type":"CommandError","code":"Forbidden","message":"Only Super Agent sessions can change these settings"}}

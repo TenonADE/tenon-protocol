@@ -74,6 +74,7 @@ export type Command =
   | SetGlobalDelegationTools
   | GetAgentApproval
   | SetAgentApproval
+  | SetSuperAgentSettings
   | GetAssistSettings
   | SetAssistSettings
   | ListUsageRequests
@@ -496,6 +497,7 @@ export interface PeerFeatures {
   delegationSync?: boolean;
   remoteAttention?: boolean;
   agentApproval?: boolean;
+  superAgentSettings?: boolean;
   sessionCollaboration?: boolean;
   plugins?: boolean;
   remoteRun?: boolean;
@@ -911,6 +913,12 @@ export interface SetAgentApproval {
   type: "SetAgentApproval";
   sessions: boolean;
   superAgent: boolean;
+}
+export interface SetSuperAgentSettings {
+  type: "SetSuperAgentSettings";
+  sessionId: string;
+  agentApproval?: boolean | null;
+  roleInstructions?: string | null;
 }
 export interface GetAssistSettings {
   type: "GetAssistSettings";
@@ -1515,6 +1523,7 @@ export interface Session {
   pinned?: boolean;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
+  superAgentSettings?: SuperAgentSettings;
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
@@ -1524,6 +1533,10 @@ export interface Session {
   workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
+}
+export interface SuperAgentSettings {
+  agentApproval?: boolean;
+  roleInstructions?: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;

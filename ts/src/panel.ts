@@ -31,6 +31,8 @@ export interface PanelHost {
   name: string;
   /** 客户端绘制的图标（data URL）。 */
   icon: string;
+  /** 仅查看页面的本机附带标识。图标为 data URL，文字用于悬停和读屏。 */
+  localMark?: { icon: string; label: string };
   status: "opening" | "ready" | "offline" | "outdated" | "disabled" | "failed";
   /** 仅 ready 时存在。每次打开都不同，重连后旧通道的消息不再有效。 */
   channel?: number;

@@ -1,0 +1,28 @@
+{"type":"Hello","versions":{"min":4,"max":4},"mcp":{"sessionId":"t-export","runId":"run-1"},"features":{"topics":true,"questionBatches":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"topics":true,"questionBatches":true}}
+{"type":"Request","requestId":"ask","command":{"type":"AskQuestions","sessionId":"t-export","questions":[{"question":"首版支持哪种格式？","title":"格式","options":[{"label":"CSV","description":"Excel 能直接打开，改动最小"},{"label":"JSON","description":"方便程序读取，普通用户打不开"},{"label":"两种都做","description":"都能照顾到，测试多一倍"}]},{"question":"数据很多时怎么导出？","title":"数据多时","options":[{"label":"后台生成，好了通知","description":"页面不会卡住，要多做一个通知"},{"label":"当场下载","description":"做起来简单，超过 5 万行会超时"}]},{"question":"谁可以导出？","title":"谁能导出","options":[{"label":"只限管理员","description":"先收紧，以后容易放开"},{"label":"所有成员","description":"不用申请，客户手机号也会被带出去"}]}]}}
+{"type":"Response","requestId":"ask","result":{"type":"Ok"}}
+{"type":"Request","requestId":"ask-again","command":{"type":"AskQuestions","sessionId":"t-export","questions":[{"question":"导出的文件保留多久？","title":"保留多久","options":[{"label":"7 天","description":"够补下载，也不会一直占空间"},{"label":"30 天","description":"方便月底对账，占用约多 4 倍"}]},{"question":"手机号要不要遮住中间几位？","title":"手机号","options":[{"label":"遮住","description":"文件外传时风险小"},{"label":"完整显示","description":"方便直接联系客户"}]}]}}
+{"type":"Error","requestId":"ask-again","error":{"type":"CommandError","code":"SessionBusy","message":"Questions are waiting for the user. End your turn"}}
+{"type":"Request","requestId":"submit","command":{"type":"SubmitTopic","sessionId":"t-export","conclusion":"首版导出 CSV。","noEvidenceReason":"由用户直接决定"}}
+{"type":"Error","requestId":"submit","error":{"type":"CommandError","code":"SessionBusy","message":"Questions are waiting for the user. End your turn"}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"topics":true,"questionBatches":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"topics":true,"questionBatches":true}}
+{"type":"Request","requestId":"short","command":{"type":"SendTurn","sessionId":"t-export","answers":{"itemId":"q1","results":[{"option":0}]},"text":""}}
+{"type":"Error","requestId":"short","error":{"type":"CommandError","code":"InvalidArguments","message":"Answers do not match the questions"}}
+{"type":"Request","requestId":"unknown","command":{"type":"SendTurn","sessionId":"t-export","answers":{"itemId":"m1","results":[{"option":0},{},{"text":"管理员，加上财务两个人"}]},"text":""}}
+{"type":"Error","requestId":"unknown","error":{"type":"CommandError","code":"NotFound","message":"Unknown questions"}}
+{"type":"Request","requestId":"answer","command":{"type":"SendTurn","sessionId":"t-export","answers":{"itemId":"q1","results":[{"option":0},{},{"text":"管理员，加上财务两个人"}]},"text":""}}
+{"type":"Response","requestId":"answer","result":{"type":"Turn","id":"e2","runId":"run-1","text":"Q: 首版支持哪种格式？\nA: CSV\nQ: 数据很多时怎么导出？\nA: (no answer)\nQ: 谁可以导出？\nA: 管理员，加上财务两个人","config":{"permissionMode":"auto"},"status":"running"}}
+{"type":"Request","requestId":"answer","command":{"type":"SendTurn","sessionId":"t-export","answers":{"itemId":"q1","results":[{"option":0},{},{"text":"管理员，加上财务两个人"}]},"text":""}}
+{"type":"Response","requestId":"answer","result":{"type":"Turn","id":"e2","runId":"run-1","text":"Q: 首版支持哪种格式？\nA: CSV\nQ: 数据很多时怎么导出？\nA: (no answer)\nQ: 谁可以导出？\nA: 管理员，加上财务两个人","config":{"permissionMode":"auto"},"status":"running"}}
+{"type":"Request","requestId":"other-device","command":{"type":"SendTurn","sessionId":"t-export","answers":{"itemId":"q1","results":[{"option":0},{"option":0},{"option":0}]},"text":""}}
+{"type":"Error","requestId":"other-device","error":{"type":"CommandError","code":"NotPending","message":"Questions already answered or skipped"}}
+{"type":"Hello","versions":{"min":4,"max":4},"mcp":{"sessionId":"t-export","runId":"run-1"},"features":{"topics":true,"questionBatches":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"topics":true,"questionBatches":true}}
+{"type":"Request","requestId":"ask-next","command":{"type":"AskQuestions","sessionId":"t-export","questions":[{"question":"导出的文件保留多久？","title":"保留多久","options":[{"label":"7 天","description":"够补下载，也不会一直占空间"},{"label":"30 天","description":"方便月底对账，占用约多 4 倍"}]},{"question":"手机号要不要遮住中间几位？","title":"手机号","options":[{"label":"遮住","description":"文件外传时风险小"},{"label":"完整显示","description":"方便直接联系客户"}]}]}}
+{"type":"Response","requestId":"ask-next","result":{"type":"Ok"}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"topics":true,"questionBatches":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"topics":true,"questionBatches":true}}
+{"type":"Request","requestId":"steer","command":{"type":"SteerTurn","sessionId":"t-export","turnId":"e2","answers":{"itemId":"q2","results":[{"option":0},{"option":0}]},"text":"尽快。"}}
+{"type":"Response","requestId":"steer","result":{"type":"Ok"}}

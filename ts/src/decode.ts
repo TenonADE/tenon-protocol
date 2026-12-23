@@ -2,7 +2,7 @@ import { Ajv } from "ajv";
 import { commands, entities, events, formats, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
 import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem, SessionPlugin } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
-import { isValidQuestionAnswer, unattendedDecision } from "./validation.js";
+import { isValidBatchResults, isValidQuestionAnswer, unattendedDecision } from "./validation.js";
 import { checkAddress, parsePairingLink } from "./connection/pairing.js";
 import { checkBase, checkProjectGrants, checkRemoteReceipt } from "./peers.js";
 import { checkRange } from "./version.js";
@@ -176,6 +176,9 @@ function checkItem(item: SessionItem, sessionId?: string) {
       throw new TypeError("Invalid topic result");
     }
   }
+  if (item.type === "questionBatch" && item.results && !isValidBatchResults(item.questions, item.results)) {
+    throw new TypeError("Results do not match question batch");
+  }
   if (item.type === "handoff" && (item.fromRuntimeId === item.toRuntimeId
     || (item.replayBudgetTokens !== undefined && item.replayedTokens > item.replayBudgetTokens))) {
     throw new TypeError("Invalid handoff target or replay budget");
@@ -224,6 +227,11 @@ function checkEvent(event: SessionEvent) {
 function checkCommand(command: Command) {
   if ((command.type === "SendTurn" || command.type === "SteerTurn") && command.references?.includes(command.sessionId)) {
     throw new TypeError("Cannot reference the current session");
+  }
+  if (command.type === "AskQuestions") {
+    for (const { options } of command.questions) {
+      if (new Set(options.map(option => option.label.trim())).size !== options.length) throw new TypeError("Duplicate option label");
+    }
   }
   if (command.type === "Delegate" && command.sourceProjectId &&
     (command.workspaceProvider || !(command.targetPeerId || command.targetDeviceId))) {

@@ -80,6 +80,14 @@
 
 插件 RPC 的 `PluginScope.readOnly` 只随宿主给内置插件的 `scope` 出现，只在为 true 时发送。`PluginScope` 不接受未声明的字段，旧版内置插件会拒绝带它的请求，不会当成可写执行。内置插件随 daemon 一起发布，须同步更新。其他插件收不到 `scope`，不受影响。
 
+### v4 提问卡
+
+`questionBatches` 按连接取交集，独立于 `topics`。MCP 门面确认后才列出 `ask_questions` 和发送 `AskQuestions`，用户客户端和 CLI 确认后才能在 `SendTurn`、`SteerTurn` 中带 `answers`。daemon 间的连接不开放。规则见[提问卡](topics.md#提问卡)。
+
+- 旧 daemon 不提供这个工具，也就没有提问卡，话题照常使用 harness 自带的提问。
+- 旧客户端按未知条目跳过 `questionBatch`，看不到问题，也不计入“需要你”。用户仍能直接发消息，等待中的卡随之变为已跳过。
+- 旧客户端忽略 `userMessage.answersTo`，把 `text` 里的问答全文显示成普通消息。
+
 ### v4 远端消息
 
 `remoteMessages` 支持 [`SendRemoteMessage`](peers.md#给已派出的任务发消息)，在 MCP 门面到 A、A 到 B 两段连接上分别取交集。A 到 B 还要求下列四项跨机委派能力。B 不支持时 A 报 `PeerUnsupported`，不发送命令，已有的委派照常工作。用户客户端直连 B 用 `SendTurn`，不使用此能力。
@@ -137,7 +145,7 @@
 | CheckRuntimeUpdate | RuntimeUpdateInfo |
 | CreateSession / ForkSession / SetUnattended | Session |
 | OpenTopic | Session |
-| ProposeTopics / SubmitTopic | Ok |
+| ProposeTopics / SubmitTopic / AskQuestions | Ok |
 | SendTurn / ReplyToReference | Turn |
 | ReadReference | HistoryPage |
 | SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |

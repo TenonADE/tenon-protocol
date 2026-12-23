@@ -34,6 +34,7 @@ export const commandResultTypes = {
   OpenTopic: "Session",
   ProposeTopics: "Ok",
   SubmitTopic: "Ok",
+  AskQuestions: "Ok",
   SetUnattended: "Session",
   ListSessions: "ListSessionsResult",
   UpdateSession: "Session",
@@ -155,6 +156,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     steerReferences: local?.steerReferences === true && remote?.steerReferences === true,
     topics: local?.topics === true && remote?.topics === true,
     remoteMessages: local?.remoteMessages === true && remote?.remoteMessages === true,
+    questionBatches: local?.questionBatches === true && remote?.questionBatches === true,
   };
 }
 

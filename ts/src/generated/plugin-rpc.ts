@@ -189,6 +189,7 @@ export type SessionItem =
   | ContextRefreshItem
   | TopicProposalItem
   | TopicResultItem
+  | QuestionBatchItem
   | CompactionItem
   | ErrorItem
   | NoticeItem
@@ -215,6 +216,26 @@ export type SubagentItem = {
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+/**
+ * @minItems 1
+ * @maxItems 4
+ */
+export type BatchQuestions =
+  | [BatchQuestion]
+  | [BatchQuestion, BatchQuestion]
+  | [BatchQuestion, BatchQuestion, BatchQuestion]
+  | [BatchQuestion, BatchQuestion, BatchQuestion, BatchQuestion];
+/**
+ * 与 questions 逐项对应，至少答一题。
+ *
+ * @minItems 1
+ * @maxItems 4
+ */
+export type BatchResults =
+  | [BatchResult]
+  | [BatchResult, BatchResult]
+  | [BatchResult, BatchResult, BatchResult]
+  | [BatchResult, BatchResult, BatchResult, BatchResult];
 export type ApprovalItem = {
   type: "approval";
   id: string;
@@ -934,6 +955,7 @@ export interface UserMessageItem {
    * @maxItems 20
    */
   attachments?: [Attachment, ...Attachment[]];
+  answersTo?: AnswersTo;
   text: string;
 }
 export interface Attachment {
@@ -941,6 +963,19 @@ export interface Attachment {
   name: string;
   mimeType: string;
   size: number;
+}
+/**
+ * 这条消息带着一张提问卡的回答。条目的 text 是 daemon 拼成的问答和用户另写的话。
+ */
+export interface AnswersTo {
+  /**
+   * questionBatch 条目的 ID。
+   */
+  itemId: string;
+  /**
+   * 用户另写的话。省略表示只提交了回答。
+   */
+  text?: string;
 }
 export interface AgentMessageItem {
   type: "agentMessage";
@@ -1227,6 +1262,51 @@ export interface TopicResultItem {
    * 只用于主对话的条目，收到这次交回的主对话轮次。
    */
   deliveredToTurnId?: string;
+}
+/**
+ * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
+ */
+export interface QuestionBatchItem {
+  type: "questionBatch";
+  id: string;
+  turnId: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "pending" | "answered" | "skipped";
+  questions: BatchQuestions;
+  results?: BatchResults;
+}
+export interface BatchQuestion {
+  question: string;
+  /**
+   * 处理后显示记录用的短名。
+   */
+  title: string;
+  /**
+   * 第一项是推荐。自己输入由客户端固定加在最后，不列在这里。
+   *
+   * @minItems 2
+   * @maxItems 3
+   */
+  options: [BatchOption, BatchOption] | [BatchOption, BatchOption, BatchOption];
+}
+export interface BatchOption {
+  label: string;
+  /**
+   * 一句取舍。
+   */
+  description: string;
+}
+/**
+ * 选了某项带 option，自己输入带 text，没答为空对象。
+ */
+export interface BatchResult {
+  /**
+   * 所选选项的下标，从 0 开始。
+   */
+  option?: number;
+  text?: string;
 }
 export interface CompactionItem {
   type: "compaction";

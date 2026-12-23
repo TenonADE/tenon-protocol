@@ -1,6 +1,6 @@
 # Super Agent 的工作目录与话题
 
-[Schema](../schema/v1/commands.schema.json) · [能力协商](compatibility.md#v4-话题) · [命令样例](../fixtures/events/exchanges/topics.ndjson) · [工具样例](../fixtures/events/exchanges/topic-tools.ndjson) · [主对话日志](../fixtures/events/topic-main.ndjson) · [话题日志](../fixtures/events/topic-session.ndjson)
+[Schema](../schema/v1/commands.schema.json) · [能力协商](compatibility.md#v4-话题) · [命令样例](../fixtures/events/exchanges/topics.ndjson) · [工具样例](../fixtures/events/exchanges/topic-tools.ndjson) · [主对话日志](../fixtures/events/topic-main.ndjson) · [话题日志](../fixtures/events/topic-session.ndjson) · [提问卡命令](../fixtures/events/exchanges/question-batch.ndjson) · [提问卡日志](../fixtures/events/question-batch.ndjson)
 
 Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开成话题。话题是同一台电脑上的普通可写会话，`Session.topicOf` 为所属 Super Agent 的会话 ID。以下命令都发给 Super Agent 所在的 daemon，除注明外要求 `topics`。
 
@@ -10,6 +10,7 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 | `OpenTopic` | 用户 | 话题的 `Session` | 请求 ID，开始提议时另按提议项 |
 | `ProposeTopics` | Super Agent，经 MCP 门面 | `Ok` | 请求 ID |
 | `SubmitTopic` | 话题，经 MCP 门面 | `Ok` | 请求 ID |
+| `AskQuestions` | 话题，经 MCP 门面，另要求 `questionBatches` | `Ok` | 请求 ID |
 
 用户指本机或已配对的客户端和 CLI。按请求 ID 幂等是指：同一 ID、同样内容重发返回原结果，内容不同报 `RequestConflict`。
 
@@ -65,7 +66,7 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | `NotFound` | 会话、Runtime、`continueFrom`、提议条目或提议项不存在 |
 | `InvalidArguments` | `continueFrom` 不是这个 Super Agent 的话题 |
 | `InvalidForkPoint` | `at` 无效、跨会话或尚未落定 |
-| `SessionBusy` | 旧话题正在回复、有待答请求或后台子任务 |
+| `SessionBusy` | 旧话题正在回复、有待答请求或后台子任务，等待中的[提问卡](#提问卡)不算 |
 | `PermissionDenied` | 开始提议时，权限高于主对话 |
 | `ContextRefreshFailed` | 用 `at` 或 `continueFrom` 时，打不开带整理内容的新会话 |
 
@@ -90,6 +91,84 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 - 创建成功时用 `ItemUpdated` 写入 `topicSessionId`，与新会话在同一事务提交。
 - 第一句话由 Super Agent 所写，`Turn.replyFrom` 和 `userMessage.replyFrom` 记主对话的 ID。客户端据此标明作者，导出用户原话时略去带 `replyFrom` 的消息。
 
+## 提问卡
+
+助手一次提一批互不依赖的决策问题，合成一张卡写进对话，随后结束本轮。用户可以答全部、答一部分，也可以不理会、直接发消息。它和 harness 自带的阻塞式提问 `question` 条目是两回事，后者的契约不变。
+
+### 提问
+
+`AskQuestions { sessionId, questions[] }`，`sessionId` 必须是调用方自己，成功返回 `Ok`。
+
+| 字段 | 内容 | 上限（Unicode 码点） |
+| --- | --- | --- |
+| `questions[]` | 问题 | 1 至 4 题 |
+| `question` | 问题原文 | 300 |
+| `title` | 短名，处理后显示记录用 | 30 |
+| `options[]` | 选项，第一项就是推荐 | 2 至 3 个 |
+| `options[].label` | 选项名称，同一题内不重复，比较时忽略首尾空白 | 80 |
+| `options[].description` | 一句取舍 | 200 |
+
+各项都必填，不能全为空白，不合格时请求解码失败。选项里不含“自己输入”，客户端固定加在最后，也不预先替用户选。
+
+成功时写一条 `questionBatch`，带当前 `turnId`，`status` 为 `pending`。一个会话同时最多有一张等待中的卡，已有时报 `SessionBusy`。写卡不结束轮次，由工具说明和返回值要求助手随即结束本轮。
+
+### 状态
+
+| `status` | 含义 | `results` |
+| --- | --- | --- |
+| `pending` | 等用户处理 | 不出现 |
+| `answered` | 至少答了一题 | 必填，与 `questions` 逐项对应 |
+| `skipped` | 用户没有回答，直接发了消息 | 不出现 |
+
+`results` 的每一项是 `{ option }`（所选选项的下标，从 0 开始）、`{ text }`（自己输入，最多 2,000 个 Unicode 码点）或 `{}`（没答）。
+
+- 卡片独立于发起它的轮次和 Run。这一轮取消、失败，或 daemon 重启，都不改变等待中的卡，之后仍可回答。
+- 等待中的卡计入“需要你”，与审批、提问一致。无人值守不会替用户回答。
+- 其他地方说的“待答请求”不含提问卡：它不影响归档、忙碌判断和 `continueFrom`。会话归档后卡片跟着隐藏，不计入“需要你”，恢复后照常可答。用 `continueFrom` 开新话题时，卡片留在旧话题里，不带到新话题。
+
+### 回答和跳过
+
+回答随用户的下一条消息提交，不另设命令。`SendTurn` 和 `SteerTurn` 可带 `answers { itemId, results }`，此时 `text` 可以为空串。`results` 至少答一题，一题没答时不带 `answers`，按普通消息发送。附件、引用、配置、排队、插话和按请求 ID 重发都沿用原有规则。客户端可用 `isValidBatchResults(questions, results)` 核对。
+
+1. `answers` 只接受用户客户端和 CLI 发来的，从 MCP 发来时报 `PermissionDenied`。
+2. 用户亲自发的消息不带 `answers` 时，等待中的卡变为 `skipped`。发给模型的仍是原话，不附说明。Super Agent 或其他会话发来的消息、插件唤醒和 daemon 的自动消息都不改变卡片。
+3. 卡片的 `ItemUpdated` 和这条 `userMessage` 在同一事务写入，卡片在前。`SendTurn` 随 `TurnStarted` 写入，`SteerTurn` 在原生端确认送达后写入。
+4. 插话等待确认期间，卡片由这次回答占用，其他回答报 `NotPending`。不带 `answers` 的插话只跳过受理时已在等待的卡，不影响确认前才写入的新卡。
+5. 两台设备同时回答时只有一个成功，另一个报 `NotPending`，整条消息不发送。客户端把用户另写的话退回输入框。
+6. 客户端本地排队的消息中，带 `answers` 的不受等待中的卡片阻挡，本轮结束后先发。卡片出现前排队的普通消息等卡片处理后再发，以免跳过用户还没看到的问题。
+
+| 错误码 | 触发条件 |
+| --- | --- |
+| `NotFound` | `itemId` 不是本会话的 `questionBatch` |
+| `NotPending` | 卡片已回答、已跳过，或正被另一次插话占用 |
+| `InvalidArguments` | `results` 的项数与题数不同，或 `option` 超出该题的选项 |
+
+### 没有送达时
+
+- 命令被拒绝，或插话没有送达、返回 `SteerUnconfirmed` 时，卡片一直是 `pending`，不用恢复。`SteerUnconfirmed` 仍不能自动重发，由用户核对后再答。
+- `SendTurn` 已开始新一轮，但原生端没有收到输入时，daemon 在这一轮的 `TurnEnded` 之前，把这条消息回答或跳过的卡用 `ItemUpdated` 恢复为 `pending`，去掉 `results`。判断条件与收回待送达的回执相同。已写入的 `userMessage` 保留，用户可以重新回答。
+- 其他情况下卡片不再变回等待。收到输入后才失败、取消或因重启中断的轮次，回答仍然有效。
+
+### 用户消息
+
+带回答的 `userMessage` 有 `answersTo { itemId, text? }`，指向卡片。
+
+- `userMessage.text` 和 `Turn.text` 是 daemon 拼成的全文，也是发给模型的内容，不为空。先逐题列出问题和回答，没答的写 `(no answer)`，再空一行接用户另写的话。这是用户原话，不加 `<tenon-event>` 标签。
+
+```text
+Q: 首版支持哪种格式？
+A: CSV
+Q: 数据很多时怎么导出？
+A: (no answer)
+Q: 谁可以导出？
+A: 管理员，加上财务两个人
+
+先做最简单的版本。
+```
+
+- `answersTo.text` 是用户另写的话，没有时省略。客户端只用它画气泡，省略且没有附件时不画，回答显示在卡片上。
+- 历史回读、整理上下文、引用和 `quotes.md` 照常使用 `text`，不必另查卡片。带回答的消息算用户亲自发的消息，之后可以交回。
+
 ## 交回结论
 
 `SubmitTopic { sessionId, conclusion, evidence?, noEvidenceReason?, openIssues?, files? }`，`sessionId` 必须是调用方自己。
@@ -103,10 +182,11 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | `files` | 写过的文件，绝对路径或相对工作目录 | 50 个，不重复，每个 1,024 |
 
 1. 话题里还没有用户亲自发的消息时报 `InvalidArguments`。Super Agent 写的第一句（带 `replyFrom`）和 daemon 的自动消息不算，用户只发附件的消息算。
-2. 格式不合格或 `files` 中有不存在的文件时也报 `InvalidArguments`，`message` 说明哪一项要改，供模型补全。报错时不写条目、不更新记录。
-3. 成功时更新记录目录，再在同一事务里向话题和主对话各写一条 `topicResult`，内容相同，`revision` 从 1 起逐次加 1。返回 `Ok` 表示已保存，不表示主对话已收到。
-4. 记录目录 `recordPath` 是 `<工作目录>/topics/<日期-标题>/` 的绝对路径。每个话题只有一个，再次交回时更新其中的文件，路径不变。
-5. 每次交回各写一条新条目，不改旧条目的内容。同一 `topicSessionId` 中 `revision` 最大的一条为准。
+2. 格式不合格或 `files` 中有不存在的文件时也报 `InvalidArguments`，`message` 说明哪一项要改，供模型补全。
+3. 有等待中的[提问卡](#提问卡)时报 `SessionBusy`。以上报错都不写条目、不更新记录。
+4. 成功时更新记录目录，再在同一事务里向话题和主对话各写一条 `topicResult`，内容相同，`revision` 从 1 起逐次加 1。返回 `Ok` 表示已保存，不表示主对话已收到。
+5. 记录目录 `recordPath` 是 `<工作目录>/topics/<日期-标题>/` 的绝对路径。每个话题只有一个，再次交回时更新其中的文件，路径不变。
+6. 每次交回各写一条新条目，不改旧条目的内容。同一 `topicSessionId` 中 `revision` 最大的一条为准。
 
 两条 `topicResult` 都带 `topicSessionId` 和 `mainSessionId`，点击时打开另一边的会话，用 `topicSessionId` 和 `revision` 找到对应条目。`status` 固定为 `completed`。
 
@@ -131,11 +211,14 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | --- | --- | --- |
 | 启用了 coordinator 的 Super Agent | `propose_topics` | `ProposeTopics` |
 | 话题 | `submit_topic` | `SubmitTopic` |
+| 话题 | `ask_questions` | `AskQuestions` |
 | 话题 | `read_session` | `GetSnapshot`、`Subscribe`、`Unsubscribe`，只能读 `topicOf` 指向的主对话 |
 | 话题 | `memory_list`、`memory_search`、`memory_item` | `CallPluginTool`，`memory_item` 只能用 `op: "read"` |
 | 话题 | `task` | `CallPluginTool`，只能用 `op: "list"` |
 
-`propose_topics` 和 `submit_topic` 由其他会话调用时报 `PermissionDenied`，没有活跃轮次时报 `TurnNotActive`。
+`propose_topics`、`submit_topic` 和 `ask_questions` 由其他会话调用时报 `PermissionDenied`，没有活跃轮次时报 `TurnNotActive`。
+
+daemon 支持 `questionBatches` 时，话题的 Run 关闭 harness 自带的提问工具，避免出现两套。harness 无法关闭时，它发起的提问仍按 `question` 条目处理。MCP 表单不受影响。
 
 ### 读取私有记忆和任务清单
 

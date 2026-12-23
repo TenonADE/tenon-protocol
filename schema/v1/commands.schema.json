@@ -30,6 +30,7 @@
     {"$ref": "#/definitions/OpenTopic"},
     {"$ref": "#/definitions/ProposeTopics"},
     {"$ref": "#/definitions/SubmitTopic"},
+    {"$ref": "#/definitions/AskQuestions"},
     {"$ref": "#/definitions/SetUnattended"},
     {"$ref": "#/definitions/ListSessions"},
     {"$ref": "#/definitions/UpdateSession"},
@@ -467,6 +468,27 @@
       "then": {"properties": {"noEvidenceReason": false}},
       "else": {"required": ["noEvidenceReason"]}
     },
+    "AskQuestions": {
+      "title": "AskQuestions",
+      "description": "仅限 MCP。在当前活跃轮次写一张提问卡，不等待回答。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AskQuestions"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "questions": {"$ref": "items.schema.json#/definitions/BatchQuestions"}
+      },
+      "required": ["type", "sessionId", "questions"]
+    },
+    "QuestionBatchAnswers": {
+      "title": "QuestionBatchAnswers",
+      "description": "随用户消息提交的提问卡回答。",
+      "type": "object",
+      "properties": {
+        "itemId": {"type": "string", "minLength": 1, "description": "questionBatch 条目的 ID。"},
+        "results": {"$ref": "items.schema.json#/definitions/BatchResults"}
+      },
+      "required": ["itemId", "results"]
+    },
     "SetUnattended": {
       "title": "SetUnattended",
       "type": "object",
@@ -514,11 +536,12 @@
           "items": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
           "uniqueItems": true, "minItems": 1, "maxItems": 20
         },
+        "answers": {"$ref": "#/definitions/QuestionBatchAnswers"},
         "text": {"type": "string"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
       "required": ["type", "sessionId", "text"],
-      "if": {"not": {"required": ["attachments"]}},
+      "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"required": ["answers"]}]}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "ReadReference": {
@@ -555,10 +578,11 @@
           "items": {"$ref": "entities.schema.json#/definitions/AttachmentId"},
           "uniqueItems": true, "minItems": 1, "maxItems": 20
         },
+        "answers": {"$ref": "#/definitions/QuestionBatchAnswers"},
         "text": {"type": "string"}
       },
       "required": ["type", "sessionId", "turnId", "text"],
-      "if": {"not": {"required": ["attachments"]}},
+      "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"required": ["answers"]}]}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "CancelTurn": {

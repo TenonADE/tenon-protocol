@@ -536,5 +536,261 @@
       },
       "text": "继续"
     }
+  },
+  {
+    "type": "Request",
+    "requestId": "no-questions",
+    "command": {
+      "type": "AskQuestions",
+      "sessionId": "t-export",
+      "questions": []
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "too-many-questions",
+    "command": {
+      "type": "AskQuestions",
+      "sessionId": "t-export",
+      "questions": [
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "30 天",
+              "description": "方便对账"
+            }
+          ]
+        },
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "30 天",
+              "description": "方便对账"
+            }
+          ]
+        },
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "30 天",
+              "description": "方便对账"
+            }
+          ]
+        },
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "30 天",
+              "description": "方便对账"
+            }
+          ]
+        },
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "30 天",
+              "description": "方便对账"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "one-option",
+    "command": {
+      "type": "AskQuestions",
+      "sessionId": "t-export",
+      "questions": [
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "four-options",
+    "command": {
+      "type": "AskQuestions",
+      "sessionId": "t-export",
+      "questions": [
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "0",
+              "description": "x"
+            },
+            {
+              "label": "1",
+              "description": "x"
+            },
+            {
+              "label": "2",
+              "description": "x"
+            },
+            {
+              "label": "3",
+              "description": "x"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "duplicate-option",
+    "command": {
+      "type": "AskQuestions",
+      "sessionId": "t-export",
+      "questions": [
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "7 天 ",
+              "description": "方便对账"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "blank-tradeoff",
+    "command": {
+      "type": "AskQuestions",
+      "sessionId": "t-export",
+      "questions": [
+        {
+          "question": "保留多久？",
+          "title": "保留",
+          "options": [
+            {
+              "label": "7 天",
+              "description": "省空间"
+            },
+            {
+              "label": "30 天",
+              "description": " "
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "answers-empty",
+    "command": {
+      "type": "SendTurn",
+      "sessionId": "t-export",
+      "answers": {
+        "itemId": "q1",
+        "results": [
+          {},
+          {}
+        ]
+      },
+      "text": ""
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "answers-both",
+    "command": {
+      "type": "SendTurn",
+      "sessionId": "t-export",
+      "answers": {
+        "itemId": "q1",
+        "results": [
+          {
+            "option": 0,
+            "text": "x"
+          }
+        ]
+      },
+      "text": ""
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "answers-blank",
+    "command": {
+      "type": "SendTurn",
+      "sessionId": "t-export",
+      "answers": {
+        "itemId": "q1",
+        "results": [
+          {
+            "text": " "
+          }
+        ]
+      },
+      "text": ""
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "answers-no-item",
+    "command": {
+      "type": "SendTurn",
+      "sessionId": "t-export",
+      "answers": {
+        "results": [
+          {
+            "option": 0
+          }
+        ]
+      },
+      "text": ""
+    }
   }
 ]

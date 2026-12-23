@@ -261,5 +261,53 @@
     "messageId": "m2",
     "text": "先停一下。",
     "steer": true
+  },
+  {
+    "type": "AskQuestions",
+    "sessionId": "t-export",
+    "questions": [
+      {
+        "question": "保留多久？",
+        "title": "保留",
+        "options": [
+          {
+            "label": "7 天",
+            "description": "省空间"
+          },
+          {
+            "label": "30 天",
+            "description": "方便对账"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "SendTurn",
+    "sessionId": "t-export",
+    "answers": {
+      "itemId": "q1",
+      "results": [
+        {
+          "option": 1
+        }
+      ]
+    },
+    "text": ""
+  },
+  {
+    "type": "SteerTurn",
+    "sessionId": "t-export",
+    "turnId": "t",
+    "answers": {
+      "itemId": "q1",
+      "results": [
+        {},
+        {
+          "text": "14 天"
+        }
+      ]
+    },
+    "text": "尽快。"
   }
 ]

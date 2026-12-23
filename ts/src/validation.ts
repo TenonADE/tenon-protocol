@@ -1,5 +1,5 @@
 import type {
-  AnswerQuestion, ApprovalDecision, ApprovalItem, DecideApproval, McpFormField, McpFormValue,
+  AnswerQuestion, ApprovalDecision, ApprovalItem, BatchQuestions, BatchResults, DecideApproval, McpFormField, McpFormValue,
   ProtocolError, QuestionAnswer, QuestionItem, Runtime, SessionConfig,
 } from "./generated/protocol.js";
 
@@ -39,6 +39,12 @@ export function isValidQuestionAnswer(question: QuestionItem, { selected, text, 
   if (!mcpContent || Object.keys(mcpContent).some(key => !Object.hasOwn(form.fields, key))) return false;
   return Object.entries(form.fields).every(([key, field]) =>
     Object.hasOwn(mcpContent, key) ? matchesField(field, mcpContent[key]) : !field.required);
+}
+
+// 提问卡的回答按位置对应题目。单看命令不知道有几题、每题几个选项。
+export function isValidBatchResults(questions: BatchQuestions, results: BatchResults): boolean {
+  return results.length === questions.length
+    && results.every(({ option }, index) => option === undefined || option < questions[index].options.length);
 }
 
 // 在 command.sessionId 对应的日志中查到条目后调用，不能只验证全局决策枚举。

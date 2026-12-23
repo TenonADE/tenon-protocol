@@ -189,8 +189,10 @@ tenon plugin view hello notes
 | `projectId`、`projectRoot` | 所属项目及其根目录 |
 | `cwd` | 任务实际使用的目录。别的电脑交来的任务使用独立 worktree，它与 `projectRoot` 不同 |
 | `locale` | 打开时的界面语言，`zh` 或 `en` |
+| `computer` | `{ name, local }`，插件所在电脑的名字，以及发起请求的客户端是不是就在这台电脑上。旧版 daemon 不提供 |
 
 - 读写文件和运行命令一律以 `cwd` 为准，不要用网页传来的目录。
+- 会在这台电脑上弹出窗口的动作（如用默认应用打开文件），只在 `computer.local` 为真时提供，否则窗口会出现在用户看不到的电脑上。已配对的客户端一律为假。
 - 助手在别的电脑上运行的镜像任务只有 `sessionId` 和 `projectId`，没有目录。需要目录的面板声明 `requires: "project"`。
 - 面板、视图或动作使用期间，插件可用 `host.request` 读取该任务及它派出的任务，不要求绑定。
 

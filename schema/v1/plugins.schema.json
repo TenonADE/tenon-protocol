@@ -129,7 +129,13 @@
         "projectId": {"type": "string", "minLength": 1},
         "projectRoot": {"type": "string", "minLength": 1},
         "cwd": {"type": "string", "minLength": 1},
-        "locale": {"type": "string", "enum": ["zh", "en"]}
+        "locale": {"type": "string", "enum": ["zh", "en"]},
+        "computer": {
+          "description": "插件所在的电脑。local 表示发起请求的客户端就在这台电脑上，已配对的客户端为 false。",
+          "type": "object",
+          "properties": {"name": {"type": "string", "minLength": 1}, "local": {"type": "boolean"}},
+          "required": ["name", "local"]
+        }
       },
       "required": []
     },

@@ -36,7 +36,7 @@
 {"jsonrpc":"2.0","method":"view.changed","params":{"viewId":"messages","sessionId":"root"}}
 {"jsonrpc":"2.0","id":11,"method":"view.get","params":{"viewId":"messages","context":{"sessionId":"root","projectId":"p1","projectRoot":"/work/source","cwd":"/data/workspaces/w1"}}}
 {"jsonrpc":"2.0","id":11,"result":{"content":{"type":"list","items":[{"id":"1","title":"最近消息","detail":"你好"}]}}}
-{"jsonrpc":"2.0","id":12,"method":"panel.open","params":{"streamId":"panel","viewId":"console","context":{"sessionId":"root","projectId":"p1","projectRoot":"/work/source","cwd":"/data/workspaces/w1","locale":"zh"},"state":{"id":"shell-1"}}}
+{"jsonrpc":"2.0","id":12,"method":"panel.open","params":{"streamId":"panel","viewId":"console","context":{"sessionId":"root","projectId":"p1","projectRoot":"/work/source","cwd":"/data/workspaces/w1","locale":"zh","computer":{"name":"studio","local":false}},"state":{"id":"shell-1"}}}
 {"jsonrpc":"2.0","id":12,"result":null}
 {"jsonrpc":"2.0","method":"keepAlive","params":{"active":true}}
 {"jsonrpc":"2.0","method":"panel.message","params":{"streamId":"panel","payload":{"input":"ls\r"}}}

@@ -359,6 +359,13 @@ export interface PluginContext {
   projectRoot?: string;
   cwd?: string;
   locale?: "zh" | "en";
+  /**
+   * 插件所在的电脑。local 表示发起请求的客户端就在这台电脑上，已配对的客户端为 false。
+   */
+  computer?: {
+    name: string;
+    local: boolean;
+  };
 }
 export interface PluginActionValues {
   [k: string]: string | boolean;

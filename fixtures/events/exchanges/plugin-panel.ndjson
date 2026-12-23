@@ -3,7 +3,7 @@
 {"type":"Request","requestId":"asset","command":{"type":"GetPluginAsset","pluginId":"probe","path":"ui/console.html"}}
 {"type":"Response","requestId":"asset","result":{"type":"PluginAsset","path":"ui/console.html","offset":0,"size":22,"data":"PGhlYWQ+PC9oZWFkPjxwPmhpPC9wPg=="}}
 {"type":"Request","requestId":"open","command":{"type":"OpenPluginPanel","pluginId":"probe","viewId":"console","sessionId":"root","locale":"zh","state":{"id":"shell-1"}}}
-{"type":"Response","requestId":"open","result":{"type":"PluginPanelOpened","streamId":"panel","context":{"sessionId":"root","projectId":"p1","projectRoot":"/work/source","cwd":"/data/workspaces/w1","locale":"zh"}}}
+{"type":"Response","requestId":"open","result":{"type":"PluginPanelOpened","streamId":"panel","context":{"sessionId":"root","projectId":"p1","projectRoot":"/work/source","cwd":"/data/workspaces/w1","locale":"zh","computer":{"name":"studio","local":false}}}}
 {"type":"Credit","streamId":"panel","credit":32}
 {"type":"Request","requestId":"input","command":{"type":"PluginPanelMessage","streamId":"panel","payload":{"input":"ls\r"}}}
 {"type":"Response","requestId":"input","result":{"type":"Ok"}}

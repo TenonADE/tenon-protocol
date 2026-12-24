@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, negotiatePeerFeatures } from "../src/index.js";
+import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
 const update = { type: "UpdateSession", sessionId: "s" };
@@ -63,6 +63,14 @@ it("头像可以是内置形象或图片，列表只带图片的内容标识", (
   for (const wrong of [{ type: "builtin", name: "../x" }, { type: "builtin", name: "fox", color: "#fff" }, { type: "image", data: "<svg>" }, { type: "image" }]) {
     expect(() => set(wrong)).toThrow();
   }
+});
+
+it("总管等用户处理时，短文字是要决定的事，处理完或出错后换掉", () => {
+  const texts = exchange("super-agent-avatar").flatMap(frame => frame.type === "ActivityUpdated" ? [[frame.activity.waitingCount, frame.activity.text]] : []);
+  expect(texts).toEqual([[0, undefined], [0, "git log --oneline -5"], [1, "git push origin release"], [0, "Weekly limit reached"]]);
+  const activity = { sessionId: "root", waitingCount: 1 };
+  expect(decodeMessage({ type: "ActivityUpdated", activity: { ...activity, text: "x".repeat(120) } })).toBeDefined();
+  for (const text of ["", "x".repeat(121)]) expect(() => decodeMessage({ type: "ActivityUpdated", activity: { ...activity, text } })).toThrow();
 });
 
 it("派任务按名字指定分组，独立协商，只读授权也能查询分组", () => {

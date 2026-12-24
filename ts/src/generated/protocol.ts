@@ -2025,7 +2025,7 @@ export interface ActivitySummary {
    */
   updatedAt?: number;
   /**
-   * Super Agent 正在做什么、最近一条回复的开头或出错原因。单行纯文本。
+   * Super Agent 等用户决定的事，没有时是正在做什么、最近一条回复的开头或出错原因。单行纯文本。
    */
   text?: string;
 }

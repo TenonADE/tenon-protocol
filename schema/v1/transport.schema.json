@@ -51,9 +51,19 @@
         "versions": {"$ref": "#/definitions/VersionRange"},
         "version": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "device": {"$ref": "entities.schema.json#/definitions/Device"},
+        "daemon": {"$ref": "#/definitions/DaemonInfo"},
         "features": {"$ref": "peers.schema.json#/definitions/PeerFeatures"}
       },
       "required": ["type", "versions", "version"]
+    },
+    "DaemonInfo": {
+      "title": "DaemonInfo",
+      "type": "object",
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "install": {"type": "string", "enum": ["app", "standalone"]}
+      },
+      "required": ["version"]
     },
     "Reject": {
       "title": "Reject",

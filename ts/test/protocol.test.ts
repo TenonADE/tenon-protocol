@@ -75,6 +75,12 @@ describe("向前兼容", () => {
     })).toBeUndefined();
   });
 
+  it("Welcome 的 daemon 忽略未知字段，陌生的 install 值会丢弃整条握手消息", () => {
+    const welcome = { type: "Welcome", versions: { min: 4, max: 4 }, version: 4, daemon: { version: "0.2.0" } };
+    expect(decodeMessage({ ...welcome, daemon: { ...welcome.daemon, future: true } })).toStrictEqual(welcome);
+    expect(decodeMessage({ ...welcome, daemon: { ...welcome.daemon, install: "future" } })).toBeUndefined();
+  });
+
   it("快照只移除未知实体和条目，保留原顺序及水位", () => {
     const result = snapshot.result;
     expect(decodeMessage(snapshot)).toStrictEqual({

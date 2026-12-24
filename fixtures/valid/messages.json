@@ -20,6 +20,41 @@
     }
   },
   {
+    "type": "Welcome",
+    "versions": {
+      "min": 4,
+      "max": 4
+    },
+    "version": 4,
+    "daemon": {
+      "version": "0.2.0-alpha.2+7ca6b8e217a6",
+      "install": "app"
+    }
+  },
+  {
+    "type": "Welcome",
+    "versions": {
+      "min": 4,
+      "max": 4
+    },
+    "version": 4,
+    "daemon": {
+      "version": "0.2.0-alpha.2+7ca6b8e217a6",
+      "install": "standalone"
+    }
+  },
+  {
+    "type": "Welcome",
+    "versions": {
+      "min": 4,
+      "max": 4
+    },
+    "version": 4,
+    "daemon": {
+      "version": "0.2.0-alpha.2+7ca6b8e217a6"
+    }
+  },
+  {
     "type": "Reject",
     "versions": {
       "min": 4,

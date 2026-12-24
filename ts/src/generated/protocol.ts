@@ -559,6 +559,7 @@ export interface Welcome {
   versions: VersionRange;
   version: number;
   device?: Device;
+  daemon?: DaemonInfo;
   features?: PeerFeatures;
 }
 export interface Device {
@@ -575,6 +576,10 @@ export interface BuiltinIcon {
   type: "builtin";
   name: string;
   color?: string;
+}
+export interface DaemonInfo {
+  version: string;
+  install?: "app" | "standalone";
 }
 export interface Reject {
   type: "Reject";

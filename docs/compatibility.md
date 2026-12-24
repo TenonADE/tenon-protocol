@@ -16,6 +16,15 @@
 
 例如客户端支持 1 到 3，daemon 支持 2 到 5，双方使用 3。若 daemon 只支持 4 到 5，握手被拒绝。区间只在端点处相交也能连接。
 
+### daemon 版本
+
+`Welcome.daemon` 可选，供客户端显示这台电脑的 Tenon 版本，无需协商。它不代表授权，也不提供远程更新能力。
+
+- `version` 是 daemon 的完整版本号，如 `0.2.0-alpha.2+7ca6b8e217a6`。
+- `install` 为 `app` 表示随完整 Tenon App 安装，`standalone` 表示单独安装的后台服务。从源码运行或无法判断时省略。
+- 旧 daemon 不带 `daemon`，客户端视为未知。旧客户端忽略它。
+- v4 内不给 `install` 增加新值。`Welcome` 没有列表可隔离陌生枚举值，认识 `install` 的客户端会丢弃整条消息，握手无法完成。需要区分新的安装方式时省略 `install`，另加可选字段。
+
 ### v4 插件能力
 
 客户端和 daemon 复用 `Hello.features` 与 `Welcome.features`，通过 `negotiatePeerFeatures` 对 `plugins` 求交集。仅双方显式开启时使用[插件协议](plugins.md)。此位独立于跨机委派与 Runtime 能力。插件清单独立校验，未知权限不能在预览时被过滤。

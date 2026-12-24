@@ -231,7 +231,7 @@ final class PeerFeatures {
 }
 
 final class Welcome implements Message {
-  const Welcome({required this.versions, required this.version, this.device, this.features});
+  const Welcome({required this.versions, required this.version, this.device, this.daemon, this.features});
 
   factory Welcome.fromJson(Object? json) {
     final o = JsonObject(json, 'Welcome');
@@ -239,6 +239,7 @@ final class Welcome implements Message {
       versions: o.required('versions', VersionRange.fromJson),
       version: o.required('version', asInt),
       device: o.optional('device', Device.fromJson),
+      daemon: o.optional('daemon', DaemonInfo.fromJson),
       features: o.optional('features', PeerFeatures.fromJson),
     );
   }
@@ -246,6 +247,7 @@ final class Welcome implements Message {
   final VersionRange versions;
   final int version;
   final Device? device;
+  final DaemonInfo? daemon;
   final PeerFeatures? features;
 
   @override
@@ -254,6 +256,7 @@ final class Welcome implements Message {
     'versions': versions.toJson(),
     'version': version,
     if (device case final v?) 'device': v.toJson(),
+    if (daemon case final v?) 'daemon': v.toJson(),
     if (features case final v?) 'features': v.toJson(),
   };
 }
@@ -333,6 +336,36 @@ final class BuiltinIcon implements DisplayIcon {
     'name': name,
     'color': ?color,
   };
+}
+
+final class DaemonInfo {
+  const DaemonInfo({required this.version, this.install});
+
+  factory DaemonInfo.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return DaemonInfo(
+      version: o.required('version', asString),
+      install: o.optional('install', DaemonInfoInstall.fromJson),
+    );
+  }
+
+  final String version;
+  final DaemonInfoInstall? install;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    if (install case final v?) 'install': v.value,
+  };
+}
+
+enum DaemonInfoInstall {
+  app('app'),
+  standalone('standalone');
+
+  const DaemonInfoInstall(this.value);
+  factory DaemonInfoInstall.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class Reject implements Message {

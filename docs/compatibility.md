@@ -49,6 +49,23 @@
 
 `sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。
 
+### v4 置顶、稍后提醒和分组
+
+`sessionOrganization` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `UpdateGroup`，或在 `UpdateSession` 中带 `pin`、`snoozedUntil`、`group`，在 `UpdateProject` 中带 `group`。`UpdateSession` 和 `UpdateProject` 原有的 `sessionManagement`、`displaySettings` 要求不变。规则见[置顶、稍后提醒和分组](v4.md#置顶稍后提醒和分组)，样例见[交互样例](../fixtures/events/exchanges/session-organization.ndjson)。
+
+读取 `Session.pin`、`Session.snoozedUntil`、`Session.group` 和 `Project.group` 无需协商，旧客户端忽略它们。不能跳过检查直接试发：旧 daemon 会忽略 `UpdateSession` 的新字段并返回成功，实际没有保存。
+
+`pinned` 保留原来的读写方式，含义固定为全局置顶：
+
+| 组合 | 行为 |
+| --- | --- |
+| 旧客户端读新 daemon | 只有全局置顶的 `pinned` 为 true，电脑和项目置顶显示为没有置顶 |
+| 旧客户端写新 daemon | `pinned: true` 设为全局置顶，替换原有的置顶。`pinned: false` 取消任何一种置顶 |
+| 新客户端读旧数据或旧 daemon | 有 `pinned: true` 而没有 `pin` 时按全局置顶处理，置顶时间未知，排在有时间的后面 |
+| 新客户端写旧 daemon | 只提供全局置顶，用 `pinned` 读写。不显示稍后提醒和分组的入口 |
+
+v4 内不给 `pin.scope` 增加新值，否则旧客户端会从列表里丢弃整个会话。
+
 ### v4 分页快照
 
 `snapshotPaging` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `GetSnapshot` 可带 `limit` 和 `before`，结果可带 `before`、`outsideItems` 和 `truncatedItems`。未协商时传 `limit` 报 `PeerUnsupported`。不传 `limit` 时返回整份快照，与是否协商无关。协商后 `SnapshotRequired` 的条件也不同，见[请求与流](#请求与流)。插件的 `host.request` 忽略这两个参数。规则见[分页](events.md#分页)。
@@ -201,6 +218,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | AddProject / UpdateSession | Project / Session |
 | RemoveProject / SearchFiles | ProjectRemoved / FileMatches |
+| UpdateGroup | Ok |
 | RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |
 | CheckRuntimeUpdate | RuntimeUpdateInfo |
 | CreateSession / ForkSession / SetUnattended | Session |

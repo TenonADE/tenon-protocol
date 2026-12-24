@@ -28,6 +28,7 @@ export const commandResultTypes = {
   AddProject: "Project",
   UpdateProject: "Project",
   RemoveProject: "ProjectRemoved",
+  UpdateGroup: "Ok",
   SearchFiles: "FileMatches",
   ListRuntimes: "ListRuntimesResult",
   RefreshRuntime: "Runtime",
@@ -170,6 +171,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     directChannel: local?.directChannel === true && remote?.directChannel === true,
     remoteUpdate: local?.remoteUpdate === true && remote?.remoteUpdate === true,
     peerRelay: local?.peerRelay === true && remote?.peerRelay === true,
+    sessionOrganization: local?.sessionOrganization === true && remote?.sessionOrganization === true,
   };
 }
 

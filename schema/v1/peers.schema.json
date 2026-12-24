@@ -58,7 +58,8 @@
         "hostRoutes": {"type": "boolean"},
         "directChannel": {"type": "boolean"},
         "remoteUpdate": {"type": "boolean"},
-        "peerRelay": {"type": "boolean"}
+        "peerRelay": {"type": "boolean"},
+        "sessionOrganization": {"type": "boolean"}
       },
       "required": []
     },

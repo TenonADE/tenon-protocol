@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -146,6 +146,7 @@ final class PeerFeatures {
       directChannel: o.optional('directChannel', asBool),
       remoteUpdate: o.optional('remoteUpdate', asBool),
       peerRelay: o.optional('peerRelay', asBool),
+      sessionOrganization: o.optional('sessionOrganization', asBool),
     );
   }
 
@@ -190,6 +191,7 @@ final class PeerFeatures {
   final bool? directChannel;
   final bool? remoteUpdate;
   final bool? peerRelay;
+  final bool? sessionOrganization;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -233,6 +235,7 @@ final class PeerFeatures {
     'directChannel': ?directChannel,
     'remoteUpdate': ?remoteUpdate,
     'peerRelay': ?peerRelay,
+    'sessionOrganization': ?sessionOrganization,
   };
 }
 
@@ -441,6 +444,7 @@ sealed class Command {
     'AddProject' => AddProject.fromJson(json),
     'UpdateProject' => UpdateProject.fromJson(json),
     'RemoveProject' => RemoveProject.fromJson(json),
+    'UpdateGroup' => UpdateGroup.fromJson(json),
     'SearchFiles' => SearchFiles.fromJson(json),
     'ListRuntimes' => ListRuntimes.fromJson(json),
     'RefreshRuntime' => RefreshRuntime.fromJson(json),
@@ -901,7 +905,7 @@ final class AddProject implements Command {
 }
 
 final class UpdateProject implements Command {
-  const UpdateProject({required this.projectId, this.name, this.icon});
+  const UpdateProject({required this.projectId, this.name, this.icon, this.group});
 
   factory UpdateProject.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateProject');
@@ -909,12 +913,14 @@ final class UpdateProject implements Command {
       projectId: o.required('projectId', asString),
       name: o.optional('name', nullable(asString)),
       icon: o.optional('icon', nullable(DisplayIcon.fromJson)),
+      group: o.optional('group', nullable(Group.fromJson)),
     );
   }
 
   final String projectId;
   final Nullable<String>? name;
   final Nullable<DisplayIcon>? icon;
+  final Nullable<Group>? group;
 
   @override
   Map<String, Object?> toJson() => {
@@ -922,6 +928,28 @@ final class UpdateProject implements Command {
     'projectId': projectId,
     if (name case final v?) 'name': v.value,
     if (icon case final v?) 'icon': switch (v.value) { final v? => v.toJson(), _ => null },
+    if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
+  };
+}
+
+final class Group {
+  const Group({required this.id, required this.name});
+
+  factory Group.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return Group(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+    );
+  }
+
+  /// 由客户端新建分组时生成，用 UUID。
+  final String id;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
   };
 }
 
@@ -942,6 +970,42 @@ final class RemoveProject implements Command {
     'type': 'RemoveProject',
     'projectId': projectId,
   };
+}
+
+/// 给这台电脑上的一个分组改名，name 为 null 时解散。
+final class UpdateGroup implements Command {
+  const UpdateGroup({required this.list, required this.groupId, required this.name});
+
+  factory UpdateGroup.fromJson(Object? json) {
+    final o = JsonObject(json, 'UpdateGroup');
+    return UpdateGroup(
+      list: o.required('list', UpdateGroupList.fromJson),
+      groupId: o.required('groupId', asString),
+      name: o.required('name', nullable(asString)),
+    );
+  }
+
+  final UpdateGroupList list;
+  final String groupId;
+  final Nullable<String> name;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'UpdateGroup',
+    'list': list.value,
+    'groupId': groupId,
+    'name': name.value,
+  };
+}
+
+enum UpdateGroupList {
+  projects('projects'),
+  sessions('sessions');
+
+  const UpdateGroupList(this.value);
+  factory UpdateGroupList.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class SearchFiles implements Command {
@@ -1597,7 +1661,7 @@ final class ListSessions implements Command {
 }
 
 final class UpdateSession implements Command {
-  const UpdateSession({required this.sessionId, this.title, this.archived, this.pinned});
+  const UpdateSession({required this.sessionId, this.title, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group});
 
   factory UpdateSession.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateSession');
@@ -1606,6 +1670,9 @@ final class UpdateSession implements Command {
       title: o.optional('title', asString),
       archived: o.optional('archived', asBool),
       pinned: o.optional('pinned', asBool),
+      pin: o.optional('pin', nullable(PinScope.fromJson)),
+      snoozedUntil: o.optional('snoozedUntil', nullable(asInt)),
+      group: o.optional('group', nullable(Group.fromJson)),
     );
   }
 
@@ -1613,6 +1680,9 @@ final class UpdateSession implements Command {
   final String? title;
   final bool? archived;
   final bool? pinned;
+  final Nullable<PinScope>? pin;
+  final Nullable<int>? snoozedUntil;
+  final Nullable<Group>? group;
 
   @override
   Map<String, Object?> toJson() => {
@@ -1621,7 +1691,21 @@ final class UpdateSession implements Command {
     'title': ?title,
     'archived': ?archived,
     'pinned': ?pinned,
+    if (pin case final v?) 'pin': switch (v.value) { final v? => v.value, _ => null },
+    if (snoozedUntil case final v?) 'snoozedUntil': v.value,
+    if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
   };
+}
+
+enum PinScope {
+  global('global'),
+  device('device'),
+  project('project');
+
+  const PinScope(this.value);
+  factory PinScope.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class SendTurn implements Command {
@@ -4792,7 +4876,7 @@ final class ListProjectsResult implements CommandResult {
 }
 
 final class Project implements CommandResult, Entity {
-  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, required this.path, this.repository});
+  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, required this.path, this.group, this.repository});
 
   factory Project.fromJson(Object? json) {
     final o = JsonObject(json, 'Project');
@@ -4803,6 +4887,7 @@ final class Project implements CommandResult, Entity {
       name: o.required('name', asString),
       icon: o.optional('icon', DisplayIcon.fromJson),
       path: o.required('path', asString),
+      group: o.optional('group', Group.fromJson),
       repository: o.optional('repository', ProjectRepository.fromJson),
     );
   }
@@ -4814,6 +4899,7 @@ final class Project implements CommandResult, Entity {
   final String name;
   final DisplayIcon? icon;
   final String path;
+  final Group? group;
   final ProjectRepository? repository;
 
   @override
@@ -4825,6 +4911,7 @@ final class Project implements CommandResult, Entity {
     'name': name,
     if (icon case final v?) 'icon': v.toJson(),
     'path': path,
+    if (group case final v?) 'group': v.toJson(),
     if (repository case final v?) 'repository': v.toJson(),
   };
 }
@@ -5325,7 +5412,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.archived, this.pinned, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -5341,6 +5428,9 @@ final class Session implements CommandResult, Entity {
       unattended: o.optional('unattended', asBool),
       archived: o.optional('archived', asBool),
       pinned: o.optional('pinned', asBool),
+      pin: o.optional('pin', SessionPin.fromJson),
+      snoozedUntil: o.optional('snoozedUntil', asInt),
+      group: o.optional('group', SessionGroup.fromJson),
       remote: o.optional('remote', RemoteTarget.fromJson),
       plugins: o.optional('plugins', listOf(SessionPlugin.fromJson)),
       superAgentSettings: o.optional('superAgentSettings', SuperAgentSettings.fromJson),
@@ -5368,7 +5458,12 @@ final class Session implements CommandResult, Entity {
   final bool canDelegate;
   final bool? unattended;
   final bool? archived;
+  /// 是否全局置顶。
   final bool? pinned;
+  final SessionPin? pin;
+  /// 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
+  final int? snoozedUntil;
+  final SessionGroup? group;
   final RemoteTarget? remote;
   final List<SessionPlugin>? plugins;
   final SuperAgentSettings? superAgentSettings;
@@ -5398,6 +5493,9 @@ final class Session implements CommandResult, Entity {
     'unattended': ?unattended,
     'archived': ?archived,
     'pinned': ?pinned,
+    if (pin case final v?) 'pin': v.toJson(),
+    'snoozedUntil': ?snoozedUntil,
+    if (group case final v?) 'group': v.toJson(),
     if (remote case final v?) 'remote': v.toJson(),
     if (plugins case final v?) 'plugins': [for (final e in v) e.toJson()],
     if (superAgentSettings case final v?) 'superAgentSettings': v.toJson(),
@@ -5434,6 +5532,52 @@ enum SessionKind {
   factory SessionKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class SessionPin {
+  const SessionPin({required this.scope, required this.at});
+
+  factory SessionPin.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SessionPin(
+      scope: o.required('scope', PinScope.fromJson),
+      at: o.required('at', asInt),
+    );
+  }
+
+  final PinScope scope;
+  /// 设为这种置顶的时间。
+  final int at;
+
+  Map<String, Object?> toJson() => {
+    'scope': scope.value,
+    'at': at,
+  };
+}
+
+final class SessionGroup {
+  const SessionGroup({required this.id, required this.name, required this.updatedAt});
+
+  factory SessionGroup.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SessionGroup(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+      updatedAt: o.required('updatedAt', asInt),
+    );
+  }
+
+  /// 跨电脑的同一个分组用同一个 ID。
+  final String id;
+  final String name;
+  /// 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
+  final int updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'updatedAt': updatedAt,
+  };
 }
 
 final class SuperAgentSettings {

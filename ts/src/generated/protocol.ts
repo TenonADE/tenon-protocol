@@ -46,6 +46,7 @@ export type Command =
   | AddProject
   | UpdateProject
   | RemoveProject
+  | UpdateGroup
   | SearchFiles
   | ListRuntimes
   | RefreshRuntime
@@ -150,6 +151,7 @@ export type UpdateComponent = "daemon" | "app";
  * 发布版本，不带 v 前缀和构建摘要，如 0.2.0-alpha.5。
  */
 export type ReleaseVersion = string;
+export type GroupUpdate = Group | null;
 export type PeerId = string;
 export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
@@ -182,6 +184,7 @@ export type BatchQuestions =
   | [BatchQuestion, BatchQuestion]
   | [BatchQuestion, BatchQuestion, BatchQuestion]
   | [BatchQuestion, BatchQuestion, BatchQuestion, BatchQuestion];
+export type PinScope = "global" | "device" | "project";
 /**
  * 与 questions 逐项对应，至少答一题。
  *
@@ -578,6 +581,7 @@ export interface PeerFeatures {
   directChannel?: boolean;
   remoteUpdate?: boolean;
   peerRelay?: boolean;
+  sessionOrganization?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -708,10 +712,27 @@ export interface UpdateProject {
   projectId: string;
   name?: DisplayNameUpdate;
   icon?: DisplayIconUpdate;
+  group?: GroupUpdate;
+}
+export interface Group {
+  /**
+   * 由客户端新建分组时生成，用 UUID。
+   */
+  id: string;
+  name: string;
 }
 export interface RemoveProject {
   type: "RemoveProject";
   projectId: string;
+}
+/**
+ * 给这台电脑上的一个分组改名，name 为 null 时解散。
+ */
+export interface UpdateGroup {
+  type: "UpdateGroup";
+  list: "projects" | "sessions";
+  groupId: string;
+  name: DisplayNameUpdate;
 }
 export interface SearchFiles {
   type: "SearchFiles";
@@ -949,6 +970,9 @@ export interface UpdateSession {
   title?: string;
   archived?: boolean;
   pinned?: boolean;
+  pin?: PinScope | null;
+  snoozedUntil?: number | null;
+  group?: GroupUpdate;
 }
 export interface SendTurn {
   type: "SendTurn";
@@ -1751,6 +1775,7 @@ export interface Project {
   name: string;
   icon?: DisplayIcon;
   path: string;
+  group?: Group;
   repository?: ProjectRepository;
 }
 export interface ProjectRepository {
@@ -1869,7 +1894,16 @@ export interface Session {
   canDelegate: boolean;
   unattended?: boolean;
   archived?: boolean;
+  /**
+   * 是否全局置顶。
+   */
   pinned?: boolean;
+  pin?: SessionPin;
+  /**
+   * 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
+   */
+  snoozedUntil?: number;
+  group?: SessionGroup;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   superAgentSettings?: SuperAgentSettings;
@@ -1886,6 +1920,24 @@ export interface Session {
   workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
+}
+export interface SessionPin {
+  scope: PinScope;
+  /**
+   * 设为这种置顶的时间。
+   */
+  at: number;
+}
+export interface SessionGroup {
+  /**
+   * 跨电脑的同一个分组用同一个 ID。
+   */
+  id: string;
+  name: string;
+  /**
+   * 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
+   */
+  updatedAt: number;
 }
 export interface SuperAgentSettings {
   agentApproval?: boolean;

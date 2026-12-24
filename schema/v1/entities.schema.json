@@ -49,6 +49,39 @@
       },
       "required": ["type", "id", "name"]
     },
+    "Group": {
+      "title": "Group",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "由客户端新建分组时生成，用 UUID。"},
+        "name": {"type": "string", "maxLength": 200, "pattern": "\\S"}
+      },
+      "required": ["id", "name"]
+    },
+    "SessionGroup": {
+      "title": "SessionGroup",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "跨电脑的同一个分组用同一个 ID。"},
+        "name": {"type": "string", "maxLength": 200, "pattern": "\\S"},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "这台电脑设定这个名字的时间。各电脑名字不同时取最新的。"}
+      },
+      "required": ["id", "name", "updatedAt"]
+    },
+    "PinScope": {
+      "title": "PinScope",
+      "type": "string",
+      "enum": ["global", "device", "project"]
+    },
+    "SessionPin": {
+      "title": "SessionPin",
+      "type": "object",
+      "properties": {
+        "scope": {"$ref": "#/definitions/PinScope"},
+        "at": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "设为这种置顶的时间。"}
+      },
+      "required": ["scope", "at"]
+    },
     "Project": {
       "title": "Project",
       "type": "object",
@@ -60,6 +93,7 @@
         "name": {"type": "string", "minLength": 1},
         "icon": {"$ref": "#/definitions/DisplayIcon"},
         "path": {"type": "string", "minLength": 1},
+        "group": {"$ref": "#/definitions/Group"},
         "repository": {"$ref": "#/definitions/ProjectRepository"}
       },
       "required": ["type", "id", "deviceId", "name", "path"]
@@ -159,7 +193,10 @@
         "canDelegate": {"type": "boolean"},
         "unattended": {"type": "boolean", "default": false},
         "archived": {"type": "boolean", "default": false},
-        "pinned": {"type": "boolean", "default": false},
+        "pinned": {"type": "boolean", "default": false, "description": "是否全局置顶。"},
+        "pin": {"$ref": "#/definitions/SessionPin"},
+        "snoozedUntil": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。"},
+        "group": {"$ref": "#/definitions/SessionGroup"},
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
         "superAgentSettings": {"$ref": "#/definitions/SuperAgentSettings"},

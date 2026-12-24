@@ -125,6 +125,7 @@ export type Runtime = {
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+export type PinScope = "global" | "device" | "project";
 export type PluginId = string;
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
@@ -736,7 +737,15 @@ export interface Project {
   name: string;
   icon?: DisplayIcon;
   path: string;
+  group?: Group;
   repository?: ProjectRepository;
+}
+export interface Group {
+  /**
+   * 由客户端新建分组时生成，用 UUID。
+   */
+  id: string;
+  name: string;
 }
 export interface ProjectRepository {
   id: string;
@@ -818,7 +827,16 @@ export interface Session {
   canDelegate: boolean;
   unattended?: boolean;
   archived?: boolean;
+  /**
+   * 是否全局置顶。
+   */
   pinned?: boolean;
+  pin?: SessionPin;
+  /**
+   * 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
+   */
+  snoozedUntil?: number;
+  group?: SessionGroup;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   superAgentSettings?: SuperAgentSettings;
@@ -835,6 +853,24 @@ export interface Session {
   workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
+}
+export interface SessionPin {
+  scope: PinScope;
+  /**
+   * 设为这种置顶的时间。
+   */
+  at: number;
+}
+export interface SessionGroup {
+  /**
+   * 跨电脑的同一个分组用同一个 ID。
+   */
+  id: string;
+  name: string;
+  /**
+   * 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
+   */
+  updatedAt: number;
 }
 export interface RemoteTarget {
   peerId: PeerId;

@@ -71,6 +71,7 @@ export const commandResultTypes = {
   GetAgentApproval: "AgentApproval",
   SetAgentApproval: "AgentApproval",
   SetSuperAgentSettings: "Session",
+  ReadAvatar: "AvatarData",
   GetAssistSettings: "AssistSettings",
   SetAssistSettings: "AssistSettings",
   SuggestInput: "InputSuggestion",
@@ -97,6 +98,7 @@ export const commandResultTypes = {
   ListPeerProjects: "ListProjectsResult",
   ListPeerSessions: "ListSessionsResult",
   ReadPeerSession: "HistoryPage",
+  ListPeerGroups: "PeerGroups",
   BindDelegationPeer: "PeerBinding",
   ResolveDelegationTarget: "ResolvedTarget",
   AcceptRemoteDelegation: "RemoteDelegationStatus",
@@ -172,6 +174,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     remoteUpdate: local?.remoteUpdate === true && remote?.remoteUpdate === true,
     peerRelay: local?.peerRelay === true && remote?.peerRelay === true,
     sessionOrganization: local?.sessionOrganization === true && remote?.sessionOrganization === true,
+    delegationGroups: local?.delegationGroups === true && remote?.delegationGroups === true,
   };
 }
 
@@ -234,7 +237,7 @@ export function canUsePeerCommand(access: PeerAccess, command: Command): boolean
     }
     case "WatchRemoteRun": case "ResolveRemoteCallback":
       return access !== "read-only";
-    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession":
+    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":
       return true;
     case "ResolveDelegationTarget":

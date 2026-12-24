@@ -67,6 +67,7 @@
     {"$ref": "#/definitions/GetAgentApproval"},
     {"$ref": "#/definitions/SetAgentApproval"},
     {"$ref": "#/definitions/SetSuperAgentSettings"},
+    {"$ref": "#/definitions/ReadAvatar"},
     {"$ref": "#/definitions/GetAssistSettings"},
     {"$ref": "#/definitions/SetAssistSettings"},
     {"$ref": "#/definitions/ListUsageRequests"},
@@ -93,6 +94,7 @@
     {"$ref": "peers.schema.json#/definitions/ListPeerProjects"},
     {"$ref": "peers.schema.json#/definitions/ListPeerSessions"},
     {"$ref": "peers.schema.json#/definitions/ReadPeerSession"},
+    {"$ref": "peers.schema.json#/definitions/ListPeerGroups"},
     {"$ref": "peers.schema.json#/definitions/BindDelegationPeer"},
     {"$ref": "peers.schema.json#/definitions/ResolveDelegationTarget"},
     {"$ref": "peers.schema.json#/definitions/AcceptRemoteDelegation"},
@@ -817,6 +819,7 @@
         "workspaceProvider": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "targetPeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
         "base": {"$ref": "peers.schema.json#/definitions/DelegationBase"},
+        "group": {"type": "string", "maxLength": 200, "pattern": "\\S", "description": "对话分组的名字。同一范围里有同名分组就加入，没有就新建。"},
         "fetch": {"type": "boolean", "default": false}
       },
       "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"],
@@ -902,10 +905,49 @@
         "type": {"const": "SetSuperAgentSettings"},
         "sessionId": {"type": "string", "minLength": 1},
         "agentApproval": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
-        "roleInstructions": {"anyOf": [{"$ref": "entities.schema.json#/definitions/RoleInstructions"}, {"type": "null"}]}
+        "roleInstructions": {"anyOf": [{"$ref": "entities.schema.json#/definitions/RoleInstructions"}, {"type": "null"}]},
+        "avatar": {"anyOf": [{"$ref": "#/definitions/AvatarUpdate"}, {"type": "null"}]}
       },
       "required": ["type", "sessionId"],
       "minProperties": 3
+    },
+    "AvatarUpdate": {
+      "title": "AvatarUpdate",
+      "oneOf": [
+        {"$ref": "entities.schema.json#/definitions/BuiltinIcon"},
+        {"$ref": "#/definitions/AvatarUpload"}
+      ]
+    },
+    "AvatarUpload": {
+      "title": "AvatarUpload",
+      "description": "客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "image"},
+        "data": {"type": "string", "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "data"]
+    },
+    "ReadAvatar": {
+      "title": "ReadAvatar",
+      "description": "读取 Super Agent 当前上传的头像。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadAvatar"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "AvatarData": {
+      "title": "AvatarData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "AvatarData"},
+        "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "mimeType": {"type": "string", "enum": ["image/png", "image/jpeg", "image/webp"]},
+        "data": {"type": "string", "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "id", "mimeType", "data"]
     },
     "GetAssistSettings": {
       "title": "GetAssistSettings",
@@ -1239,6 +1281,7 @@
         {"$ref": "#/definitions/HistoryPage"},
         {"$ref": "#/definitions/AttachmentUpload"},
         {"$ref": "#/definitions/AttachmentData"},
+        {"$ref": "#/definitions/AvatarData"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},
         {"$ref": "#/definitions/AgentApproval"},
@@ -1261,6 +1304,7 @@
         {"$ref": "peers.schema.json#/definitions/PeerGrant"},
         {"$ref": "peers.schema.json#/definitions/DelegationTargets"},
         {"$ref": "peers.schema.json#/definitions/RemoteProjects"},
+        {"$ref": "peers.schema.json#/definitions/PeerGroups"},
         {"$ref": "peers.schema.json#/definitions/PeerBinding"},
         {"$ref": "peers.schema.json#/definitions/ResolvedTarget"},
         {"$ref": "peers.schema.json#/definitions/RemoteDelegationStatus"},

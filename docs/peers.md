@@ -14,7 +14,7 @@
 
 | 机器与项目取低 | 允许的操作 | 子会话上限 |
 | --- | --- | --- |
-| read-only | ResolveDelegationTarget（禁止 fetch）、ListPeerProjects、ListPeerSessions、ReadPeerSession、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
+| read-only | ResolveDelegationTarget（禁止 fetch）、ListPeerProjects、ListPeerSessions、ReadPeerSession、ListPeerGroups、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
 | collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval、SendRemoteMessage | auto |
 | full | 同协作档 | full-access |
 
@@ -22,7 +22,7 @@
 
 打开原生会话后、发送首轮前复核，续聊、交接、再委派、审批、配置更改、Run 重开及降权时继续复核。停止新的越权操作，已越权的运行尝试停止，结果不明保留 unknown。权限档位不保证操作系统隔离。
 
-A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实机器及项目授权，拒绝超过任一上限的请求。`submitResult: true` 要求 B 按[结果摘要](delegation.md#结果摘要)处理子会话。A 的“允许本会话”不会改变 B 的机器或项目授权。
+A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实机器及项目授权，拒绝超过任一上限的请求。`submitResult: true` 要求 B 按[结果摘要](delegation.md#结果摘要)处理子会话。`group` 是 A 选定的[对话分组](delegation.md#指定对话分组)，B 写入子会话。A 的“允许本会话”不会改变 B 的机器或项目授权。
 
 ## 目标和基线
 
@@ -40,6 +40,8 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 双方协商 `remoteProjects` 后，A 的 daemon 可以查询 B。`ListPeerProjects` 返回已登记的项目，不含无项目会话。`ListPeerSessions { projectId }` 返回该项目最近 50 个未归档的主会话，还有更多时带 `truncated: true`。`ReadPeerSession { sessionId, projectIds?, cursor? }` 返回 `HistoryPage`，从最近一页向前翻，只含用户消息和模型回复。会话不在 `projectIds` 内，或所属项目已移除时，返回 `NotFound`。
 
 三条命令都只读，任何已启用的授权档位都可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
+
+双方协商 `delegationGroups` 后，A 用 `ListPeerGroups` 查询 B 的分组，返回 `PeerGroups { projects[], sessions[] }`。两个列表的每项都是 `{ projectId, group }`：`projects` 是各项目所属的项目分组，`sessions` 是未归档的会话所属的对话分组，每个项目和分组的组合只列一次。已移除的项目和其中的会话不列。权限同上面三条命令。
 
 ## 给已派出的任务发消息
 

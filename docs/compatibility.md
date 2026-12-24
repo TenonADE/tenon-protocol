@@ -51,9 +51,9 @@
 
 ### v4 置顶、稍后提醒和分组
 
-`sessionOrganization` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `UpdateGroup`，或在 `UpdateSession` 中带 `pin`、`snoozedUntil`、`group`，在 `UpdateProject` 中带 `group`。`UpdateSession` 和 `UpdateProject` 原有的 `sessionManagement`、`displaySettings` 要求不变。规则见[置顶、稍后提醒和分组](v4.md#置顶稍后提醒和分组)，样例见[交互样例](../fixtures/events/exchanges/session-organization.ndjson)。
+`sessionOrganization` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `UpdateGroup`，或在 `UpdateSession` 中带 `pin`、`snoozedUntil`、`group`，在 `UpdateProject` 中带 `group`，在 `SetSuperAgentSettings` 中带 `avatar`，以及发送 `ReadAvatar`。同时协商 `sessionActivity` 时，`ActivitySummary` 才带 `text`，也才会因 `text` 变化而推送。`UpdateSession`、`UpdateProject` 和 `SetSuperAgentSettings` 原有的 `sessionManagement`、`displaySettings`、`superAgentSettings` 要求不变。规则见[置顶、稍后提醒和分组](v4.md#置顶稍后提醒和分组)、[Super Agent 头像](v4.md#super-agent-头像)和[活动摘要](v4.md#活动摘要)，样例见[交互样例](../fixtures/events/exchanges/session-organization.ndjson)。
 
-读取 `Session.pin`、`Session.snoozedUntil`、`Session.group` 和 `Project.group` 无需协商，旧客户端忽略它们。不能跳过检查直接试发：旧 daemon 会忽略 `UpdateSession` 的新字段并返回成功，实际没有保存。
+读取 `Session.pin`、`Session.snoozedUntil`、`Session.group`、`Project.group` 和 `superAgentSettings.avatar` 无需协商，旧客户端忽略它们。不能跳过检查直接试发：旧 daemon 会忽略 `UpdateSession` 和 `SetSuperAgentSettings` 的新字段并返回成功，实际没有保存。
 
 `pinned` 保留原来的读写方式，含义固定为全局置顶：
 
@@ -64,7 +64,16 @@
 | 新客户端读旧数据或旧 daemon | 有 `pinned: true` 而没有 `pin` 时按全局置顶处理，置顶时间未知，排在有时间的后面 |
 | 新客户端写旧 daemon | 只提供全局置顶，用 `pinned` 读写。不显示稍后提醒和分组的入口 |
 
-v4 内不给 `pin.scope` 增加新值，否则旧客户端会从列表里丢弃整个会话。
+v4 内不给 `pin.scope` 和 `avatar.type` 增加新值，否则旧客户端会从列表里丢弃整个会话。增加内置形象只是新的 `name`，不受影响。
+
+### v4 派任务时指定分组
+
+`delegationGroups` 支持[指定对话分组](delegation.md#指定对话分组)，按连接分别取交集。
+
+- 客户端和 MCP 门面到 A：`Delegate.group`。未协商时报 `PeerUnsupported`。
+- A 的 daemon 到 B：`ListPeerGroups` 和 `AcceptRemoteDelegation.group`。B 不支持时，A 照常派出，不带分组，并在 `Delegation.ungroupedReason` 里说明。
+
+`Delegation.group` 和 `Delegation.ungroupedReason` 是可忽略的可选字段，读取无需协商。
 
 ### v4 分页快照
 
@@ -236,7 +245,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |
 | GetAgentApproval / SetAgentApproval | AgentApproval |
-| SetSuperAgentSettings | Session |
+| SetSuperAgentSettings / ReadAvatar | Session / AvatarData |
 | DecideAgentApproval / DecideRemoteApproval / SubmitResult | Ok |
 | InspectPlugin / InstallPlugin / SetPluginEnabled / RemovePlugin | PluginPreview / PluginInfo / PluginInfo / Ok |
 | ListPlugins / GetPluginView / InvokePluginAction | PluginList / PluginView / PluginActionResult |
@@ -246,7 +255,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | GetPeerIdentity / BindDelegationPeer | PeerIdentity / PeerBinding |
 | PairPeer / RegisterPeerTarget / SetPeerEnabled | PeerTarget |
 | ListPeers | PeerList |
-| ListRemoteProjects | RemoteProjects |
+| ListRemoteProjects / ListPeerGroups | RemoteProjects / PeerGroups |
 | ListPeerProjects / ListPeerSessions / ReadPeerSession | ListProjectsResult / ListSessionsResult / HistoryPage |
 | GetPeerGrant / SetPeerGrant | PeerGrant |
 | ForgetPeer / AckRemoteReceipt / CancelRemoteDelegation / SendRemoteMessage | Ok |

@@ -89,6 +89,7 @@ export type Command =
   | GetAgentApproval
   | SetAgentApproval
   | SetSuperAgentSettings
+  | ReadAvatar
   | GetAssistSettings
   | SetAssistSettings
   | ListUsageRequests
@@ -115,6 +116,7 @@ export type Command =
   | ListPeerProjects
   | ListPeerSessions
   | ReadPeerSession
+  | ListPeerGroups
   | BindDelegationPeer
   | ResolveDelegationTarget
   | AcceptRemoteDelegation
@@ -203,6 +205,7 @@ export type DelegationNotification = "after_turn" | "steer" | "none";
 export type DelegationBase = Branch | Commit;
 export type CommitId = string;
 export type DelegationDecision = "allowOnce" | "allowSession" | "deny";
+export type AvatarUpdate = BuiltinIcon | AvatarUpload;
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
@@ -241,6 +244,7 @@ export type CommandResult =
   | HistoryPage
   | AttachmentUpload
   | AttachmentData
+  | AvatarData
   | SessionInjections
   | GlobalDelegationTools
   | AgentApproval
@@ -263,6 +267,7 @@ export type CommandResult =
   | PeerGrant
   | DelegationTargets
   | RemoteProjects
+  | PeerGroups
   | PeerBinding
   | ResolvedTarget
   | RemoteDelegationStatus
@@ -296,6 +301,7 @@ export type Runtime = {
   capabilities: RuntimeCapabilities;
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;
+export type Avatar = BuiltinIcon | AvatarImage;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type Delegation = {
   type: "Delegation";
@@ -318,6 +324,11 @@ export type Delegation = {
   base?: DelegationBase;
   effectiveAccess?: PeerAccess;
   cancelPending?: boolean;
+  group?: Group;
+  /**
+   * 指定了分组却没有加入的原因。
+   */
+  ungroupedReason?: string;
 };
 export type DelegationState =
   "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
@@ -582,6 +593,7 @@ export interface PeerFeatures {
   remoteUpdate?: boolean;
   peerRelay?: boolean;
   sessionOrganization?: boolean;
+  delegationGroups?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -716,7 +728,7 @@ export interface UpdateProject {
 }
 export interface Group {
   /**
-   * 由客户端新建分组时生成，用 UUID。
+   * 新建分组时生成，用 UUID。
    */
   id: string;
   name: string;
@@ -1147,6 +1159,10 @@ export interface Delegate {
   workspaceProvider?: PluginId;
   targetPeerId?: PeerId;
   base?: DelegationBase;
+  /**
+   * 对话分组的名字。同一范围里有同名分组就加入，没有就新建。
+   */
+  group?: string;
   fetch?: boolean;
 }
 export interface Branch {
@@ -1199,6 +1215,21 @@ export interface SetSuperAgentSettings {
   sessionId: string;
   agentApproval?: boolean | null;
   roleInstructions?: string | null;
+  avatar?: AvatarUpdate | null;
+}
+/**
+ * 客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。
+ */
+export interface AvatarUpload {
+  type: "image";
+  data: string;
+}
+/**
+ * 读取 Super Agent 当前上传的头像。
+ */
+export interface ReadAvatar {
+  type: "ReadAvatar";
+  sessionId: string;
 }
 export interface GetAssistSettings {
   type: "GetAssistSettings";
@@ -1365,6 +1396,12 @@ export interface ReadPeerSession {
   projectIds?: [string, ...string[]];
   cursor?: string;
 }
+/**
+ * A 的 daemon 向 B 查询分组，用来判断新任务能进哪个对话分组。
+ */
+export interface ListPeerGroups {
+  type: "ListPeerGroups";
+}
 export interface BindDelegationPeer {
   type: "BindDelegationPeer";
   daemonPublicKey: PeerId;
@@ -1395,6 +1432,7 @@ export interface AcceptRemoteDelegation {
   notification: DelegationNotification;
   canDelegate: boolean;
   submitResult?: boolean;
+  group?: Group;
   parentContext: ParentContext;
 }
 export interface RemoteDelegationKey {
@@ -1775,8 +1813,19 @@ export interface Project {
   name: string;
   icon?: DisplayIcon;
   path: string;
-  group?: Group;
+  group?: SavedGroup;
   repository?: ProjectRepository;
+}
+export interface SavedGroup {
+  /**
+   * 跨电脑的同一个分组用同一个 ID。
+   */
+  id: string;
+  name: string;
+  /**
+   * 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
+   */
+  updatedAt: number;
 }
 export interface ProjectRepository {
   id: string;
@@ -1903,7 +1952,7 @@ export interface Session {
    * 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
    */
   snoozedUntil?: number;
-  group?: SessionGroup;
+  group?: SavedGroup;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   superAgentSettings?: SuperAgentSettings;
@@ -1928,20 +1977,17 @@ export interface SessionPin {
    */
   at: number;
 }
-export interface SessionGroup {
-  /**
-   * 跨电脑的同一个分组用同一个 ID。
-   */
-  id: string;
-  name: string;
-  /**
-   * 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
-   */
-  updatedAt: number;
-}
 export interface SuperAgentSettings {
   agentApproval?: boolean;
   roleInstructions?: string;
+  avatar?: Avatar;
+}
+export interface AvatarImage {
+  type: "image";
+  /**
+   * 图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。
+   */
+  id: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;
@@ -1978,6 +2024,10 @@ export interface ActivitySummary {
    * 与 Session.updatedAt 相同，旧数据没有。
    */
   updatedAt?: number;
+  /**
+   * Super Agent 正在做什么、最近一条回复的开头或出错原因。单行纯文本。
+   */
+  text?: string;
 }
 /**
  * 对 Subscribe 的响应始终带 highWater。
@@ -2531,6 +2581,12 @@ export interface AttachmentData {
   offset: number;
   data: string;
 }
+export interface AvatarData {
+  type: "AvatarData";
+  id: string;
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  data: string;
+}
 export interface SessionInjections {
   type: "SessionInjections";
   sessionId: string;
@@ -2733,6 +2789,21 @@ export interface RemoteComputer {
      */
     unavailable?: "offline" | "removed" | "revoked" | "unsupported";
   }[];
+}
+export interface PeerGroups {
+  type: "PeerGroups";
+  /**
+   * 各项目所属的项目分组，没有分组的不列。
+   */
+  projects: GroupedProject[];
+  /**
+   * 未归档的会话所属的对话分组，每个项目和分组的组合只列一次。
+   */
+  sessions: GroupedProject[];
+}
+export interface GroupedProject {
+  projectId: string;
+  group: SavedGroup;
 }
 export interface PeerBinding {
   type: "PeerBinding";

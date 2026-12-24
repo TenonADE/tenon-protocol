@@ -53,13 +53,13 @@
       "title": "Group",
       "type": "object",
       "properties": {
-        "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "由客户端新建分组时生成，用 UUID。"},
+        "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "新建分组时生成，用 UUID。"},
         "name": {"type": "string", "maxLength": 200, "pattern": "\\S"}
       },
       "required": ["id", "name"]
     },
-    "SessionGroup": {
-      "title": "SessionGroup",
+    "SavedGroup": {
+      "title": "SavedGroup",
       "type": "object",
       "properties": {
         "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "跨电脑的同一个分组用同一个 ID。"},
@@ -93,7 +93,7 @@
         "name": {"type": "string", "minLength": 1},
         "icon": {"$ref": "#/definitions/DisplayIcon"},
         "path": {"type": "string", "minLength": 1},
-        "group": {"$ref": "#/definitions/Group"},
+        "group": {"$ref": "#/definitions/SavedGroup"},
         "repository": {"$ref": "#/definitions/ProjectRepository"}
       },
       "required": ["type", "id", "deviceId", "name", "path"]
@@ -196,7 +196,7 @@
         "pinned": {"type": "boolean", "default": false, "description": "是否全局置顶。"},
         "pin": {"$ref": "#/definitions/SessionPin"},
         "snoozedUntil": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。"},
-        "group": {"$ref": "#/definitions/SessionGroup"},
+        "group": {"$ref": "#/definitions/SavedGroup"},
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
         "superAgentSettings": {"$ref": "#/definitions/SuperAgentSettings"},
@@ -229,8 +229,25 @@
       "readOnly": true,
       "properties": {
         "agentApproval": {"type": "boolean"},
-        "roleInstructions": {"$ref": "#/definitions/RoleInstructions"}
+        "roleInstructions": {"$ref": "#/definitions/RoleInstructions"},
+        "avatar": {"$ref": "#/definitions/Avatar"}
       }
+    },
+    "Avatar": {
+      "title": "Avatar",
+      "oneOf": [
+        {"$ref": "#/definitions/BuiltinIcon"},
+        {"$ref": "#/definitions/AvatarImage"}
+      ]
+    },
+    "AvatarImage": {
+      "title": "AvatarImage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "image"},
+        "id": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。"}
+      },
+      "required": ["type", "id"]
     },
     "RoleInstructions": {
       "type": "string", "maxLength": 4000, "pattern": "\\S"
@@ -326,7 +343,8 @@
           "maximum": 9007199254740991,
           "description": "这个会话里等用户处理的条目数，不含下级会话。"
         },
-        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "与 Session.updatedAt 相同，旧数据没有。"}
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "与 Session.updatedAt 相同，旧数据没有。"},
+        "text": {"type": "string", "minLength": 1, "maxLength": 120, "description": "Super Agent 正在做什么、最近一条回复的开头或出错原因。单行纯文本。"}
       },
       "required": ["sessionId", "waitingCount"]
     },
@@ -426,7 +444,9 @@
         "rootDeviceId": {"type": "string", "minLength": 1},
         "base": {"$ref": "peers.schema.json#/definitions/DelegationBase"},
         "effectiveAccess": {"$ref": "peers.schema.json#/definitions/PeerAccess"},
-        "cancelPending": {"type": "boolean"}
+        "cancelPending": {"type": "boolean"},
+        "group": {"$ref": "#/definitions/Group"},
+        "ungroupedReason": {"type": "string", "minLength": 1, "description": "指定了分组却没有加入的原因。"}
       },
       "required": ["type", "id", "rootSessionId", "parentSessionId", "depth", "deviceId", "runtimeId", "projectId", "state", "revision"],
       "allOf": [

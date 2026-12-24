@@ -1,0 +1,17 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionManagement":true,"superAgentSettings":true,"sessionActivity":true,"sessionOrganization":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionManagement":true,"superAgentSettings":true,"sessionActivity":true,"sessionOrganization":true}}
+{"type":"Request","requestId":"builtin","command":{"type":"SetSuperAgentSettings","sessionId":"root","avatar":{"type":"builtin","name":"wood-fox","color":"amber"}}}
+{"type":"Response","requestId":"builtin","result":{"type":"Session","id":"root","projectId":"scratch:root","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"}],"superAgentSettings":{"avatar":{"type":"builtin","name":"wood-fox","color":"amber"}}}}
+{"type":"Request","requestId":"upload","command":{"type":"SetSuperAgentSettings","sessionId":"root","avatar":{"type":"image","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}}}
+{"type":"Response","requestId":"upload","result":{"type":"Session","id":"root","projectId":"scratch:root","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"}],"superAgentSettings":{"avatar":{"type":"image","id":"6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0"}}}}
+{"type":"Request","requestId":"list","command":{"type":"ListSessions","subscribe":true}}
+{"type":"Response","requestId":"list","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"root","projectId":"scratch:root","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"}],"superAgentSettings":{"avatar":{"type":"image","id":"6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0"}}}],"activities":[{"sessionId":"root","status":"completed","waitingCount":0,"updatedAt":1000,"text":"登录改版已经派出去了，两个任务都在跑。"}]}}
+{"type":"Request","requestId":"read","command":{"type":"ReadAvatar","sessionId":"root"}}
+{"type":"Response","requestId":"read","result":{"type":"AvatarData","id":"6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0","mimeType":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}}
+{"type":"ActivityUpdated","activity":{"sessionId":"root","status":"running","waitingCount":0,"updatedAt":2000}}
+{"type":"ActivityUpdated","activity":{"sessionId":"root","status":"running","waitingCount":0,"updatedAt":2000,"text":"git log --oneline -5"}}
+{"type":"ActivityUpdated","activity":{"sessionId":"root","status":"failed","waitingCount":0,"updatedAt":3000,"text":"Weekly limit reached"}}
+{"type":"Request","requestId":"reset","command":{"type":"SetSuperAgentSettings","sessionId":"root","avatar":null}}
+{"type":"Response","requestId":"reset","result":{"type":"Session","id":"root","projectId":"scratch:root","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{},"plugins":[{"pluginId":"lead"}]}}
+{"type":"Request","requestId":"gone","command":{"type":"ReadAvatar","sessionId":"root"}}
+{"type":"Error","requestId":"gone","error":{"type":"CommandError","code":"NotFound","message":"No uploaded avatar"}}

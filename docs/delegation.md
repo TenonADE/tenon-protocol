@@ -27,6 +27,17 @@
 4. `Delegate` 返回 `Delegation`，`id` 就是 `delegationId`。发起会话写一次 `ItemAdded`，条目类型为 `delegation`，包含这条记录、完整 `task`、生效的 `notification` 和可选的 `reason`。CLI 可在轮次外发起，此时省略条目的 `turnId`。后续每次 `ItemUpdated` 整条替换同一张卡，保留原条目 ID 和发起轮次。快照只在 `items` 保留最新卡片，无需在 `entities` 再存一份。
 5. 受理后分配 `childSessionId`，实际创建 `kind: "main"`、`readOnly: false` 的普通会话。`Session.delegatedFrom` 包含直接上级 `sessionId` 和 `delegationId`，跨设备时附发起设备 `deviceId`。首轮输入是 `task` 原文。之后向该会话 `SendTurn` 即可续聊。harness 自带的 `kind: "subagent"` 仍只读，使用原有 `parentSessionId / parentItemId`，不能带 `delegatedFrom`，不计委派层数。
 
+### 指定对话分组
+
+`Delegate.group` 是可选的[对话分组](v4.md#置顶稍后提醒和分组)名字，去掉首尾空白后比较。普通会话和 Super Agent 都能用，本机、跨机和镜像委派都支持。要求协商 [`delegationGroups`](compatibility.md#v4-派任务时指定分组)。样例见 [delegation-group](../fixtures/events/exchanges/delegation-group.ndjson)。
+
+1. 分组的成员须在同一个项目，或都在同一个项目分组里。这个范围由新任务的项目决定。
+2. 范围内已有同名分组就加入，有多个时优先选新任务的项目里已有成员的。没有就新建，由 A 生成 `id`。跨机时 A 把 `{ id, name }` 随 `AcceptRemoteDelegation.group` 交给 B，两台电脑用同一个 `id`。
+3. 发起会话自己所在的，或它之前派任务时用过的同名分组不在这个范围内时，不另建一个同名分组，任务不进组。
+4. A 判断时查询本机和已连接的电脑，5 秒内没有答复的不计。已归档的会话不计入。目标电脑没有答复，或第 3 条的分组只在连不上的电脑上时，任务不进组。其他连不上的电脑不影响判断。
+5. 不进组不影响派出。`Delegation.group { id, name }` 是加入的分组，`Delegation.ungroupedReason` 是没有进组的原因，指定了 `group` 时必有其一，供发起方阅读。两者只记录派出时的结果，之后的归属看 `Session.group`。
+6. `group` 是委派参数，计入幂等比较。同一 `delegationId` 重发返回原来的结果，不会再次建组或换组。等待[创建前授权](#创建前授权)时已经选定分组，批准后沿用。
+
 ### 创建前授权
 
 本机、跨机和镜像委派创建会话前，无论是否使用同一 harness，都比较发起会话与目标会话的有效档位，顺序为 `approval-required < auto-accept-edits < auto < full-access`。更高档位需要用户授权。例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档或降档不发创建授权卡。harness 自带的原生子 agent 不经过此授权。
@@ -173,7 +184,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
-| `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话 |
+| `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话。可用 `group` [指定对话分组](#指定对话分组) |
 | `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` 和全部远端 Runtime `mirrors` |
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |

@@ -40,3 +40,36 @@ it("旧数据只有 pinned，仍能读取", () => {
   const session = { type: "Session", id: "s", projectId: "p", runtimeId: "r", kind: "main", readOnly: false, canDelegate: true, config: {}, pinned: true };
   expect(decodeEntity(session)).toStrictEqual(session);
 });
+
+it("项目分组和对话分组一样带改名时间", () => {
+  const group = { id: "g", name: "Tenon" };
+  const project = { type: "Project", id: "p", deviceId: "d", name: "p", path: "/p" };
+  expect(decodeEntity({ ...project, group: { ...group, updatedAt: 1 } })).toStrictEqual({ ...project, group: { ...group, updatedAt: 1 } });
+  expect(() => decodeEntity({ ...project, group })).toThrow();
+});
+
+it("头像可以是内置形象或图片，列表只带图片的内容标识", () => {
+  const types = new Map<string, string>();
+  for (const frame of exchange("super-agent-avatar")) {
+    if (frame.type === "Request") {
+      types.set(frame.requestId, commandResultTypes[frame.command.type]);
+      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+    }
+    if (frame.type === "Response") expect(frame.result.type).toBe(types.get(frame.requestId));
+  }
+  const set = (avatar: unknown) => decodeCommand({ type: "SetSuperAgentSettings", sessionId: "s", avatar });
+  // 不认识的形象名照样接受，以后增加形象不用改协议。
+  expect(set({ type: "builtin", name: "not-yet-known" })).toBeDefined();
+  for (const wrong of [{ type: "builtin", name: "../x" }, { type: "builtin", name: "fox", color: "#fff" }, { type: "image", data: "<svg>" }, { type: "image" }]) {
+    expect(() => set(wrong)).toThrow();
+  }
+});
+
+it("派任务按名字指定分组，独立协商，只读授权也能查询分组", () => {
+  const commands = exchange("delegation-group").flatMap(frame => frame.type === "Request" ? [frame.command] : []);
+  expect(commands.filter(command => canUsePeerCommand("read-only", command)).map(command => command.type)).toEqual(["ListPeerGroups"]);
+  const feature = { delegationGroups: true };
+  expect(negotiatePeerFeatures(feature, feature).delegationGroups).toBe(true);
+  expect(negotiatePeerFeatures(feature, { sessionOrganization: true }).delegationGroups).toBe(false);
+  for (const group of ["", " ", "x".repeat(201)]) expect(() => decodeCommand({ ...commands[0], group })).toThrow();
+});

@@ -127,6 +127,7 @@ export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescri
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 export type PinScope = "global" | "device" | "project";
 export type PluginId = string;
+export type Avatar = BuiltinIcon | AvatarImage;
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
@@ -170,6 +171,11 @@ export type Delegation = {
   base?: DelegationBase;
   effectiveAccess?: PeerAccess;
   cancelPending?: boolean;
+  group?: Group;
+  /**
+   * 指定了分组却没有加入的原因。
+   */
+  ungroupedReason?: string;
 };
 export type DelegationDecision = "allowOnce" | "allowSession" | "deny";
 export type DelegationState =
@@ -737,15 +743,19 @@ export interface Project {
   name: string;
   icon?: DisplayIcon;
   path: string;
-  group?: Group;
+  group?: SavedGroup;
   repository?: ProjectRepository;
 }
-export interface Group {
+export interface SavedGroup {
   /**
-   * 由客户端新建分组时生成，用 UUID。
+   * 跨电脑的同一个分组用同一个 ID。
    */
   id: string;
   name: string;
+  /**
+   * 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
+   */
+  updatedAt: number;
 }
 export interface ProjectRepository {
   id: string;
@@ -836,7 +846,7 @@ export interface Session {
    * 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
    */
   snoozedUntil?: number;
-  group?: SessionGroup;
+  group?: SavedGroup;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
   superAgentSettings?: SuperAgentSettings;
@@ -860,17 +870,6 @@ export interface SessionPin {
    * 设为这种置顶的时间。
    */
   at: number;
-}
-export interface SessionGroup {
-  /**
-   * 跨电脑的同一个分组用同一个 ID。
-   */
-  id: string;
-  name: string;
-  /**
-   * 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
-   */
-  updatedAt: number;
 }
 export interface RemoteTarget {
   peerId: PeerId;
@@ -904,6 +903,14 @@ export interface ManagedRemoteProject {
 export interface SuperAgentSettings {
   agentApproval?: boolean;
   roleInstructions?: string;
+  avatar?: Avatar;
+}
+export interface AvatarImage {
+  type: "image";
+  /**
+   * 图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。
+   */
+  id: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;
@@ -994,6 +1001,13 @@ export interface Commit {
   type: "Commit";
   value: CommitId;
   resolvedCommit?: CommitId;
+}
+export interface Group {
+  /**
+   * 新建分组时生成，用 UUID。
+   */
+  id: string;
+  name: string;
 }
 export interface UserMessageItem {
   type: "userMessage";

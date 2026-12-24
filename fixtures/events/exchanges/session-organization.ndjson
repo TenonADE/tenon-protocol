@@ -29,7 +29,7 @@
 {"type":"Response","requestId":"leave","result":{"type":"Session","id":"s","projectId":"app","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{}}}
 {"type":"ListChanged","list":"sessions"}
 {"type":"Request","requestId":"project-join","command":{"type":"UpdateProject","projectId":"app","group":{"id":"5c9d8a44-1f0e-4b7a-8f65-2d3c4b5a6978","name":"Tenon"}}}
-{"type":"Response","requestId":"project-join","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","path":"/work/app","group":{"id":"5c9d8a44-1f0e-4b7a-8f65-2d3c4b5a6978","name":"Tenon"}}}
+{"type":"Response","requestId":"project-join","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","path":"/work/app","group":{"id":"5c9d8a44-1f0e-4b7a-8f65-2d3c4b5a6978","name":"Tenon","updatedAt":5000}}}
 {"type":"ListChanged","list":"projects"}
 {"type":"Request","requestId":"project-dissolve","command":{"type":"UpdateGroup","list":"projects","groupId":"5c9d8a44-1f0e-4b7a-8f65-2d3c4b5a6978","name":null}}
 {"type":"Response","requestId":"project-dissolve","result":{"type":"Ok"}}

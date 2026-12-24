@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -147,6 +147,7 @@ final class PeerFeatures {
       remoteUpdate: o.optional('remoteUpdate', asBool),
       peerRelay: o.optional('peerRelay', asBool),
       sessionOrganization: o.optional('sessionOrganization', asBool),
+      delegationGroups: o.optional('delegationGroups', asBool),
     );
   }
 
@@ -192,6 +193,7 @@ final class PeerFeatures {
   final bool? remoteUpdate;
   final bool? peerRelay;
   final bool? sessionOrganization;
+  final bool? delegationGroups;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -236,6 +238,7 @@ final class PeerFeatures {
     'remoteUpdate': ?remoteUpdate,
     'peerRelay': ?peerRelay,
     'sessionOrganization': ?sessionOrganization,
+    'delegationGroups': ?delegationGroups,
   };
 }
 
@@ -325,7 +328,7 @@ final class EmojiIcon implements DisplayIcon {
   };
 }
 
-final class BuiltinIcon implements DisplayIcon {
+final class BuiltinIcon implements DisplayIcon, AvatarUpdate, Avatar {
   const BuiltinIcon({required this.name, this.color});
 
   factory BuiltinIcon.fromJson(Object? json) {
@@ -487,6 +490,7 @@ sealed class Command {
     'GetAgentApproval' => GetAgentApproval.fromJson(json),
     'SetAgentApproval' => SetAgentApproval.fromJson(json),
     'SetSuperAgentSettings' => SetSuperAgentSettings.fromJson(json),
+    'ReadAvatar' => ReadAvatar.fromJson(json),
     'GetAssistSettings' => GetAssistSettings.fromJson(json),
     'SetAssistSettings' => SetAssistSettings.fromJson(json),
     'ListUsageRequests' => ListUsageRequests.fromJson(json),
@@ -513,6 +517,7 @@ sealed class Command {
     'ListPeerProjects' => ListPeerProjects.fromJson(json),
     'ListPeerSessions' => ListPeerSessions.fromJson(json),
     'ReadPeerSession' => ReadPeerSession.fromJson(json),
+    'ListPeerGroups' => ListPeerGroups.fromJson(json),
     'BindDelegationPeer' => BindDelegationPeer.fromJson(json),
     'ResolveDelegationTarget' => ResolveDelegationTarget.fromJson(json),
     'AcceptRemoteDelegation' => AcceptRemoteDelegation.fromJson(json),
@@ -943,7 +948,7 @@ final class Group {
     );
   }
 
-  /// 由客户端新建分组时生成，用 UUID。
+  /// 新建分组时生成，用 UUID。
   final String id;
   final String name;
 
@@ -2247,7 +2252,7 @@ final class GetSnapshot implements Command {
 }
 
 final class Delegate implements Command {
-  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.workspaceProvider, this.targetPeerId, this.base, this.fetch});
+  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.workspaceProvider, this.targetPeerId, this.base, this.group, this.fetch});
 
   factory Delegate.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegate');
@@ -2265,6 +2270,7 @@ final class Delegate implements Command {
       workspaceProvider: o.optional('workspaceProvider', asString),
       targetPeerId: o.optional('targetPeerId', asString),
       base: o.optional('base', DelegationBase.fromJson),
+      group: o.optional('group', asString),
       fetch: o.optional('fetch', asBool),
     );
   }
@@ -2282,6 +2288,8 @@ final class Delegate implements Command {
   final String? workspaceProvider;
   final String? targetPeerId;
   final DelegationBase? base;
+  /// 对话分组的名字。同一范围里有同名分组就加入，没有就新建。
+  final String? group;
   final bool? fetch;
 
   @override
@@ -2300,6 +2308,7 @@ final class Delegate implements Command {
     'workspaceProvider': ?workspaceProvider,
     'targetPeerId': ?targetPeerId,
     if (base case final v?) 'base': v.toJson(),
+    'group': ?group,
     'fetch': ?fetch,
   };
 }
@@ -2544,7 +2553,7 @@ final class SetAgentApproval implements Command {
 }
 
 final class SetSuperAgentSettings implements Command {
-  const SetSuperAgentSettings({required this.sessionId, this.agentApproval, this.roleInstructions});
+  const SetSuperAgentSettings({required this.sessionId, this.agentApproval, this.roleInstructions, this.avatar});
 
   factory SetSuperAgentSettings.fromJson(Object? json) {
     final o = JsonObject(json, 'SetSuperAgentSettings');
@@ -2552,12 +2561,14 @@ final class SetSuperAgentSettings implements Command {
       sessionId: o.required('sessionId', asString),
       agentApproval: o.optional('agentApproval', nullable(asBool)),
       roleInstructions: o.optional('roleInstructions', nullable(asString)),
+      avatar: o.optional('avatar', nullable(AvatarUpdate.fromJson)),
     );
   }
 
   final String sessionId;
   final Nullable<bool>? agentApproval;
   final Nullable<String>? roleInstructions;
+  final Nullable<AvatarUpdate>? avatar;
 
   @override
   Map<String, Object?> toJson() => {
@@ -2565,6 +2576,57 @@ final class SetSuperAgentSettings implements Command {
     'sessionId': sessionId,
     if (agentApproval case final v?) 'agentApproval': v.value,
     if (roleInstructions case final v?) 'roleInstructions': v.value,
+    if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
+  };
+}
+
+sealed class AvatarUpdate {
+  factory AvatarUpdate.fromJson(Object? json) => switch (tagOf(json)) {
+    'builtin' => BuiltinIcon.fromJson(json),
+    'image' => AvatarUpload.fromJson(json),
+    _ => throw const UnknownVariant(),
+  };
+
+  Map<String, Object?> toJson();
+}
+
+/// 客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。
+final class AvatarUpload implements AvatarUpdate {
+  const AvatarUpload({required this.data});
+
+  factory AvatarUpload.fromJson(Object? json) {
+    final o = JsonObject(json, 'image');
+    return AvatarUpload(
+      data: o.required('data', asString),
+    );
+  }
+
+  final String data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'image',
+    'data': data,
+  };
+}
+
+/// 读取 Super Agent 当前上传的头像。
+final class ReadAvatar implements Command {
+  const ReadAvatar({required this.sessionId});
+
+  factory ReadAvatar.fromJson(Object? json) {
+    final o = JsonObject(json, 'ReadAvatar');
+    return ReadAvatar(
+      sessionId: o.required('sessionId', asString),
+    );
+  }
+
+  final String sessionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadAvatar',
+    'sessionId': sessionId,
   };
 }
 
@@ -3222,6 +3284,21 @@ final class ReadPeerSession implements Command {
   };
 }
 
+/// A 的 daemon 向 B 查询分组，用来判断新任务能进哪个对话分组。
+final class ListPeerGroups implements Command {
+  const ListPeerGroups();
+
+  factory ListPeerGroups.fromJson(Object? json) {
+    JsonObject(json, 'ListPeerGroups');
+    return const ListPeerGroups();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListPeerGroups',
+  };
+}
+
 final class BindDelegationPeer implements Command {
   const BindDelegationPeer({required this.daemonPublicKey, required this.deviceId, required this.name});
 
@@ -3283,7 +3360,7 @@ final class ResolveDelegationTarget implements Command {
 }
 
 final class AcceptRemoteDelegation implements Command {
-  const AcceptRemoteDelegation({required this.key, required this.targetRuntimeId, required this.projectId, required this.base, this.fetch, required this.task, this.config, required this.notification, required this.canDelegate, this.submitResult, required this.parentContext});
+  const AcceptRemoteDelegation({required this.key, required this.targetRuntimeId, required this.projectId, required this.base, this.fetch, required this.task, this.config, required this.notification, required this.canDelegate, this.submitResult, this.group, required this.parentContext});
 
   factory AcceptRemoteDelegation.fromJson(Object? json) {
     final o = JsonObject(json, 'AcceptRemoteDelegation');
@@ -3298,6 +3375,7 @@ final class AcceptRemoteDelegation implements Command {
       notification: o.required('notification', DelegationNotification.fromJson),
       canDelegate: o.required('canDelegate', asBool),
       submitResult: o.optional('submitResult', asBool),
+      group: o.optional('group', Group.fromJson),
       parentContext: o.required('parentContext', ParentContext.fromJson),
     );
   }
@@ -3312,6 +3390,7 @@ final class AcceptRemoteDelegation implements Command {
   final DelegationNotification notification;
   final bool canDelegate;
   final bool? submitResult;
+  final Group? group;
   final ParentContext parentContext;
 
   @override
@@ -3327,6 +3406,7 @@ final class AcceptRemoteDelegation implements Command {
     'notification': notification.value,
     'canDelegate': canDelegate,
     'submitResult': ?submitResult,
+    if (group case final v?) 'group': v.toJson(),
     'parentContext': parentContext.toJson(),
   };
 }
@@ -4452,6 +4532,7 @@ sealed class CommandResult {
     'HistoryPage' => HistoryPage.fromJson(json),
     'AttachmentUpload' => AttachmentUpload.fromJson(json),
     'AttachmentData' => AttachmentData.fromJson(json),
+    'AvatarData' => AvatarData.fromJson(json),
     'SessionInjections' => SessionInjections.fromJson(json),
     'GlobalDelegationTools' => GlobalDelegationTools.fromJson(json),
     'AgentApproval' => AgentApproval.fromJson(json),
@@ -4474,6 +4555,7 @@ sealed class CommandResult {
     'PeerGrant' => PeerGrant.fromJson(json),
     'DelegationTargets' => DelegationTargets.fromJson(json),
     'RemoteProjects' => RemoteProjects.fromJson(json),
+    'PeerGroups' => PeerGroups.fromJson(json),
     'PeerBinding' => PeerBinding.fromJson(json),
     'ResolvedTarget' => ResolvedTarget.fromJson(json),
     'RemoteDelegationStatus' => RemoteDelegationStatus.fromJson(json),
@@ -4887,7 +4969,7 @@ final class Project implements CommandResult, Entity {
       name: o.required('name', asString),
       icon: o.optional('icon', DisplayIcon.fromJson),
       path: o.required('path', asString),
-      group: o.optional('group', Group.fromJson),
+      group: o.optional('group', SavedGroup.fromJson),
       repository: o.optional('repository', ProjectRepository.fromJson),
     );
   }
@@ -4899,7 +4981,7 @@ final class Project implements CommandResult, Entity {
   final String name;
   final DisplayIcon? icon;
   final String path;
-  final Group? group;
+  final SavedGroup? group;
   final ProjectRepository? repository;
 
   @override
@@ -4924,6 +5006,31 @@ enum ProjectKind {
   factory ProjectKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class SavedGroup {
+  const SavedGroup({required this.id, required this.name, required this.updatedAt});
+
+  factory SavedGroup.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SavedGroup(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+      updatedAt: o.required('updatedAt', asInt),
+    );
+  }
+
+  /// 跨电脑的同一个分组用同一个 ID。
+  final String id;
+  final String name;
+  /// 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
+  final int updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'updatedAt': updatedAt,
+  };
 }
 
 final class ProjectRepository {
@@ -5430,7 +5537,7 @@ final class Session implements CommandResult, Entity {
       pinned: o.optional('pinned', asBool),
       pin: o.optional('pin', SessionPin.fromJson),
       snoozedUntil: o.optional('snoozedUntil', asInt),
-      group: o.optional('group', SessionGroup.fromJson),
+      group: o.optional('group', SavedGroup.fromJson),
       remote: o.optional('remote', RemoteTarget.fromJson),
       plugins: o.optional('plugins', listOf(SessionPlugin.fromJson)),
       superAgentSettings: o.optional('superAgentSettings', SuperAgentSettings.fromJson),
@@ -5463,7 +5570,7 @@ final class Session implements CommandResult, Entity {
   final SessionPin? pin;
   /// 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
   final int? snoozedUntil;
-  final SessionGroup? group;
+  final SavedGroup? group;
   final RemoteTarget? remote;
   final List<SessionPlugin>? plugins;
   final SuperAgentSettings? superAgentSettings;
@@ -5555,48 +5662,56 @@ final class SessionPin {
   };
 }
 
-final class SessionGroup {
-  const SessionGroup({required this.id, required this.name, required this.updatedAt});
-
-  factory SessionGroup.fromJson(Object? json) {
-    final o = JsonObject(json);
-    return SessionGroup(
-      id: o.required('id', asString),
-      name: o.required('name', asString),
-      updatedAt: o.required('updatedAt', asInt),
-    );
-  }
-
-  /// 跨电脑的同一个分组用同一个 ID。
-  final String id;
-  final String name;
-  /// 这台电脑设定这个名字的时间。各电脑名字不同时取最新的。
-  final int updatedAt;
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'name': name,
-    'updatedAt': updatedAt,
-  };
-}
-
 final class SuperAgentSettings {
-  const SuperAgentSettings({this.agentApproval, this.roleInstructions});
+  const SuperAgentSettings({this.agentApproval, this.roleInstructions, this.avatar});
 
   factory SuperAgentSettings.fromJson(Object? json) {
     final o = JsonObject(json);
     return SuperAgentSettings(
       agentApproval: o.optional('agentApproval', asBool),
       roleInstructions: o.optional('roleInstructions', asString),
+      avatar: o.optional('avatar', Avatar.fromJson),
     );
   }
 
   final bool? agentApproval;
   final String? roleInstructions;
+  final Avatar? avatar;
 
   Map<String, Object?> toJson() => {
     'agentApproval': ?agentApproval,
     'roleInstructions': ?roleInstructions,
+    if (avatar case final v?) 'avatar': v.toJson(),
+  };
+}
+
+sealed class Avatar {
+  factory Avatar.fromJson(Object? json) => switch (tagOf(json)) {
+    'builtin' => BuiltinIcon.fromJson(json),
+    'image' => AvatarImage.fromJson(json),
+    _ => throw const UnknownVariant(),
+  };
+
+  Map<String, Object?> toJson();
+}
+
+final class AvatarImage implements Avatar {
+  const AvatarImage({required this.id});
+
+  factory AvatarImage.fromJson(Object? json) {
+    final o = JsonObject(json, 'image');
+    return AvatarImage(
+      id: o.required('id', asString),
+    );
+  }
+
+  /// 图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。
+  final String id;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'image',
+    'id': id,
   };
 }
 
@@ -5699,7 +5814,7 @@ final class SessionWorkspace {
 
 /// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。
 final class ActivitySummary {
-  const ActivitySummary({required this.sessionId, this.status, required this.waitingCount, this.updatedAt});
+  const ActivitySummary({required this.sessionId, this.status, required this.waitingCount, this.updatedAt, this.text});
 
   factory ActivitySummary.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -5708,6 +5823,7 @@ final class ActivitySummary {
       status: o.optional('status', ExecutionStatus.fromJson),
       waitingCount: o.required('waitingCount', asInt),
       updatedAt: o.optional('updatedAt', asInt),
+      text: o.optional('text', asString),
     );
   }
 
@@ -5717,12 +5833,15 @@ final class ActivitySummary {
   final int waitingCount;
   /// 与 Session.updatedAt 相同，旧数据没有。
   final int? updatedAt;
+  /// Super Agent 正在做什么、最近一条回复的开头或出错原因。单行纯文本。
+  final String? text;
 
   Map<String, Object?> toJson() => {
     'sessionId': sessionId,
     if (status case final v?) 'status': v.value,
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
+    'text': ?text,
   };
 }
 
@@ -5850,7 +5969,7 @@ final class Run implements Entity {
 }
 
 final class Delegation implements CommandResult, Entity {
-  const Delegation({this.permissionRequest, required this.id, required this.rootSessionId, required this.parentSessionId, this.childSessionId, required this.depth, this.canDelegate, required this.deviceId, required this.runtimeId, required this.projectId, required this.state, this.permissionMode, required this.revision, this.targetPeerId, this.parentDeviceId, this.rootDeviceId, this.base, this.effectiveAccess, this.cancelPending});
+  const Delegation({this.permissionRequest, required this.id, required this.rootSessionId, required this.parentSessionId, this.childSessionId, required this.depth, this.canDelegate, required this.deviceId, required this.runtimeId, required this.projectId, required this.state, this.permissionMode, required this.revision, this.targetPeerId, this.parentDeviceId, this.rootDeviceId, this.base, this.effectiveAccess, this.cancelPending, this.group, this.ungroupedReason});
 
   factory Delegation.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegation');
@@ -5874,6 +5993,8 @@ final class Delegation implements CommandResult, Entity {
       base: o.optional('base', DelegationBase.fromJson),
       effectiveAccess: o.optional('effectiveAccess', PeerAccess.fromJson),
       cancelPending: o.optional('cancelPending', asBool),
+      group: o.optional('group', Group.fromJson),
+      ungroupedReason: o.optional('ungroupedReason', asString),
     );
   }
 
@@ -5897,6 +6018,9 @@ final class Delegation implements CommandResult, Entity {
   final DelegationBase? base;
   final PeerAccess? effectiveAccess;
   final bool? cancelPending;
+  final Group? group;
+  /// 指定了分组却没有加入的原因。
+  final String? ungroupedReason;
 
   @override
   Map<String, Object?> toJson() => {
@@ -5920,6 +6044,8 @@ final class Delegation implements CommandResult, Entity {
     if (base case final v?) 'base': v.toJson(),
     if (effectiveAccess case final v?) 'effectiveAccess': v.value,
     'cancelPending': ?cancelPending,
+    if (group case final v?) 'group': v.toJson(),
+    'ungroupedReason': ?ungroupedReason,
   };
 }
 
@@ -8031,6 +8157,42 @@ final class AttachmentData implements CommandResult {
   };
 }
 
+final class AvatarData implements CommandResult {
+  const AvatarData({required this.id, required this.mimeType, required this.data});
+
+  factory AvatarData.fromJson(Object? json) {
+    final o = JsonObject(json, 'AvatarData');
+    return AvatarData(
+      id: o.required('id', asString),
+      mimeType: o.required('mimeType', AvatarDataMimeType.fromJson),
+      data: o.required('data', asString),
+    );
+  }
+
+  final String id;
+  final AvatarDataMimeType mimeType;
+  final String data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'AvatarData',
+    'id': id,
+    'mimeType': mimeType.value,
+    'data': data,
+  };
+}
+
+enum AvatarDataMimeType {
+  imagePng('image/png'),
+  imageJpeg('image/jpeg'),
+  imageWebp('image/webp');
+
+  const AvatarDataMimeType(this.value);
+  factory AvatarDataMimeType.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
 final class SessionInjections implements CommandResult {
   const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
@@ -8845,6 +9007,50 @@ enum RemoteComputerProjectsItemUnavailable {
   factory RemoteComputerProjectsItemUnavailable.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class PeerGroups implements CommandResult {
+  const PeerGroups({required this.projects, required this.sessions});
+
+  factory PeerGroups.fromJson(Object? json) {
+    final o = JsonObject(json, 'PeerGroups');
+    return PeerGroups(
+      projects: o.required('projects', listOf(GroupedProject.fromJson)),
+      sessions: o.required('sessions', listOf(GroupedProject.fromJson)),
+    );
+  }
+
+  /// 各项目所属的项目分组，没有分组的不列。
+  final List<GroupedProject> projects;
+  /// 未归档的会话所属的对话分组，每个项目和分组的组合只列一次。
+  final List<GroupedProject> sessions;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'PeerGroups',
+    'projects': [for (final e in projects) e.toJson()],
+    'sessions': [for (final e in sessions) e.toJson()],
+  };
+}
+
+final class GroupedProject {
+  const GroupedProject({required this.projectId, required this.group});
+
+  factory GroupedProject.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return GroupedProject(
+      projectId: o.required('projectId', asString),
+      group: o.required('group', SavedGroup.fromJson),
+    );
+  }
+
+  final String projectId;
+  final SavedGroup group;
+
+  Map<String, Object?> toJson() => {
+    'projectId': projectId,
+    'group': group.toJson(),
+  };
 }
 
 final class PeerBinding implements CommandResult {

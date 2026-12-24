@@ -169,6 +169,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     hostRoutes: local?.hostRoutes === true && remote?.hostRoutes === true,
     directChannel: local?.directChannel === true && remote?.directChannel === true,
     remoteUpdate: local?.remoteUpdate === true && remote?.remoteUpdate === true,
+    peerRelay: local?.peerRelay === true && remote?.peerRelay === true,
   };
 }
 

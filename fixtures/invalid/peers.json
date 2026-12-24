@@ -32,6 +32,85 @@
     }
   },
   {
+    "type": "Request",
+    "requestId": "no-route",
+    "command": {
+      "type": "RegisterPeerTarget",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+      "deviceId": "host-lab",
+      "name": "Lab",
+      "addresses": [],
+      "pairedClientId": "desktop"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "relay-url",
+    "command": {
+      "type": "RegisterPeerTarget",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+      "deviceId": "host-lab",
+      "name": "Lab",
+      "addresses": [
+        "192.0.2.10:4040"
+      ],
+      "relay": {
+        "url": "https://relay.example.com",
+        "routeId": "rt-botitheiydra4nmbie6j2ao3hutvqcanqyics3kivqxe6by7k4eq"
+      },
+      "pairedClientId": "desktop"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "relay-route",
+    "command": {
+      "type": "RegisterPeerTarget",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+      "deviceId": "host-lab",
+      "name": "Lab",
+      "addresses": [],
+      "relay": {
+        "url": "wss://relay.example.com",
+        "routeId": "route"
+      },
+      "pairedClientId": "desktop"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "relay-no-route",
+    "command": {
+      "type": "RegisterPeerTarget",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+      "deviceId": "host-lab",
+      "name": "Lab",
+      "addresses": [],
+      "relay": {
+        "url": "wss://relay.example.com"
+      },
+      "pairedClientId": "desktop"
+    }
+  },
+  {
+    "type": "Request",
+    "requestId": "address-with-relay",
+    "command": {
+      "type": "RegisterPeerTarget",
+      "peerId": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc",
+      "deviceId": "host-lab",
+      "name": "Lab",
+      "addresses": [
+        "http://host/"
+      ],
+      "relay": {
+        "url": "wss://relay.example.com",
+        "routeId": "rt-botitheiydra4nmbie6j2ao3hutvqcanqyics3kivqxe6by7k4eq"
+      },
+      "pairedClientId": "desktop"
+    }
+  },
+  {
     "type": "PeerStreamData",
     "streamId": "watch",
     "event": {

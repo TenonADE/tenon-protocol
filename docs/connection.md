@@ -32,7 +32,8 @@ relay 是用户自建的转发服务，在两端之间接成一条透明的二�
 
 - 客户端把 `relay` 和 `route` 与主机公钥一起保存，用 `new WebSocket(relay + "/client", ["tenon-relay.v1", route])` 连接。打开后照常发送首包，完成握手才算连上。
 - `route` 不是秘密，但知道它的人可以占用连接名额，不要写进日志。只凭它通不过握手。
-- 电脑之间只直连。`PairPeer` 和 desktop 遇到带 relay 的链接时只用其中的地址，没有地址时不能配对。
+- 手机、桌面端和其他电脑的 daemon 规则相同：有 relay 时，直连和 relay 同时拨，先完成握手的先用。先连上 relay 时，直连成功后切过去。
+- relay 不转发 WebSocket ping，已接通的连接上要用[心跳](compatibility.md#心跳)判断对方是否还在。
 
 ## WebRTC 直连
 
@@ -79,7 +80,7 @@ TS 用 `splitRecord` 和 `RecordAssembler`，Dart 从 `connection.dart` 导入�
 
 ## 更新主机地址
 
-电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, relay? { url, routeId } }`，内容变化时再发，首次和变化用同一条消息。格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
+电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端（包括其他电脑的 daemon）协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, relay? { url, routeId } }`，内容变化时再发，首次和变化用同一条消息。格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
 
 - `addresses` 是主机当前的全部地址，局域网监听关闭时为空。不含 `198.18.0.0/15`，那是代理软件的虚拟网卡，其他设备连不上。没开 relay 时省略 `relay`。网卡地址的变化最迟约 30 秒后发出。
 - 客户端用收到的内容整体替换已保存的地址和 relay，不累积。没有 `relay` 时删掉已保存的 relay。
@@ -89,13 +90,30 @@ TS 用 `splitRecord` 和 `RecordAssembler`，Dart 从 `connection.dart` 导入�
 - 修改端口、关闭局域网或更换 relay 会断开经原途径的连接。daemon 在断开前先发出新内容，不保证送达。客户端要立即保存，不要等到重连。
 - `routeId` 不写进日志。
 
+### 其他电脑的 daemon
+
+A 的 daemon 连接 B 时，按上面的规则接收并保存 B 的地址和 relay，不依赖桌面端是否在运行。只由 B 发给 A，A 不向 B 发送自己的地址。
+
+- `HostRoutes` 解码时只检查结构。A 保存前去掉重复地址，再按 `RegisterPeerTarget` 检查一遍，不合格就保留原来的内容，不断开连接。
+- 只更新地址和 relay，不改变出站开关、`pairedClientId` 和 B 的授权，也不断开正在用的连接。
+- 桌面端也会收到 B 的 `HostRoutes`，并可以重新提交 `RegisterPeerTarget`。两者都来自 B，后到的整体替换先到的。
+
 ## 关联 daemon
 
-跨机委派复用上述连接格式。desktop 和 A daemon 各自保管 X25519 静态私钥。配对并完成加密业务握手后，客户端从 A 的 `GetPeerIdentity` 取得公开身份，通过自己与 B 的已配对连接调用 `BindDelegationPeer`。B 从连接取用户身份，将 `daemonPublicKey` 绑定到该记录，返回 `PeerBinding`。客户端再向 A 提交 `RegisterPeerTarget`，登记 B 已核验的公钥、设备信息、连接地址及 `pairedClientId`。CLI 的 `PairPeer.link` 在本机完成相同流程，邀请保密规则相同。完成关联即授权，A 默认启用出站，B 默认给 A 完全档，可按来源调低或关闭。B 不能借此反向连接 A。发出邀请时应说明访问范围，包括可通过 B 上的 Super Agent 间接使用 B 能连接的电脑。
+跨机委派复用上述连接格式。desktop 和 A daemon 各自保管 X25519 静态私钥。配对并完成加密业务握手后，客户端从 A 的 `GetPeerIdentity` 取得公开身份，通过自己与 B 的已配对连接调用 `BindDelegationPeer`。B 从连接取用户身份，将 `daemonPublicKey` 绑定到该记录，返回 `PeerBinding`。客户端再向 A 提交 `RegisterPeerTarget`，登记 B 已核验的公钥、设备信息、连接地址、relay 及 `pairedClientId`，见[登记地址和 relay](#登记地址和-relay)。CLI 的 `PairPeer.link` 在本机完成相同流程，邀请保密规则相同。完成关联即授权，A 默认启用出站，B 默认给 A 完全档，可按来源调低或关闭。B 不能借此反向连接 A。发出邀请时应说明访问范围，包括可通过 B 上的 Super Agent 间接使用 B 能连接的电脑。
 
 `peerId` 直接用 daemon 的 32 字节固定公钥（规范无填充 base64url），用于寻址、连接池和授权。设备名、主机名、地址、mDNS 均不能替代公钥。每份客户端配对只关联一个有效 daemon 身份。换钥须明确重新绑定，撤销配对同步撤销关联授权并断开相关连接。用户和 daemon 的公钥及用途分开。
 
 A 主动以自己的主机密钥通过普通 IK 证明身份，复用一条到 B 的出站连接，可关闭入站监听。B 按认证公钥与信任库区分用户和 daemon，禁止从 Hello 自报角色、MCP 上下文或请求体推断授权。握手和[能力协商](compatibility.md#v4-跨机能力)完成前禁止业务调用。B 通过原连接返回状态与回执。详见[双端开关与授权](peers.md)。
+
+### 登记地址和 relay
+
+`RegisterPeerTarget { peerId, deviceId, name, addresses, relay? { url, routeId }, pairedClientId }` 的 `addresses` 和 `relay` 与 `HostRoutes`、配对链接的格式和含义相同。样例见[交互样例](../fixtures/events/exchanges/peer-relay.ndjson)。
+
+- 有 `relay` 时 `addresses` 可以为空。两者都没有，或任一地址、relay 格式不对时，拒绝整条命令。
+- 每次登记整体替换已保存的地址和 relay，省略 `relay` 表示 B 没开 relay。内容没有变化时保留正在用的连接。
+- 发送方先确认本机 daemon 支持 [`peerRelay`](compatibility.md#v4-其他电脑的-relay)。
+- `PairPeer` 从链接取地址和 relay，按同样的规则登记，配对本身也可以走 relay。
 
 ## 两条握手消息
 

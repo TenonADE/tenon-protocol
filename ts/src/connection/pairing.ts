@@ -64,7 +64,7 @@ export function checkRelayUrl(url: string): void {
   checkAddress(match[2] === match[3] ? match[2] + ":443" : match[2]!);
 }
 
-function checkRelay({ url, routeId }: PairingRelay): void {
+export function checkRelay({ url, routeId }: PairingRelay): void {
   checkRelayUrl(url);
   // 32 字节哈希的 base32，最后一个字符只有 1 位有效。
   if (!/^rt-[a-z2-7]{51}[aq]$/.test(routeId)) throw new TypeError("invalid route id");

@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -145,6 +145,7 @@ final class PeerFeatures {
       hostRoutes: o.optional('hostRoutes', asBool),
       directChannel: o.optional('directChannel', asBool),
       remoteUpdate: o.optional('remoteUpdate', asBool),
+      peerRelay: o.optional('peerRelay', asBool),
     );
   }
 
@@ -188,6 +189,7 @@ final class PeerFeatures {
   final bool? hostRoutes;
   final bool? directChannel;
   final bool? remoteUpdate;
+  final bool? peerRelay;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -230,6 +232,7 @@ final class PeerFeatures {
     'hostRoutes': ?hostRoutes,
     'directChannel': ?directChannel,
     'remoteUpdate': ?remoteUpdate,
+    'peerRelay': ?peerRelay,
   };
 }
 
@@ -2827,8 +2830,9 @@ final class PairPeer implements Command {
   };
 }
 
+/// 登记对方的地址和 relay，整体替换已保存的内容。至少有一个地址或 relay。没有协商 peerRelay 时不能带 relay，也不能没有地址。
 final class RegisterPeerTarget implements Command {
-  const RegisterPeerTarget({required this.peerId, required this.deviceId, required this.name, required this.addresses, required this.pairedClientId});
+  const RegisterPeerTarget({required this.peerId, required this.deviceId, required this.name, required this.addresses, this.relay, required this.pairedClientId});
 
   factory RegisterPeerTarget.fromJson(Object? json) {
     final o = JsonObject(json, 'RegisterPeerTarget');
@@ -2837,6 +2841,7 @@ final class RegisterPeerTarget implements Command {
       deviceId: o.required('deviceId', asString),
       name: o.required('name', asString),
       addresses: o.required('addresses', listOf(asString)),
+      relay: o.optional('relay', HostRelay.fromJson),
       pairedClientId: o.required('pairedClientId', asString),
     );
   }
@@ -2845,6 +2850,7 @@ final class RegisterPeerTarget implements Command {
   final String deviceId;
   final String name;
   final List<String> addresses;
+  final HostRelay? relay;
   final String pairedClientId;
 
   @override
@@ -2854,7 +2860,29 @@ final class RegisterPeerTarget implements Command {
     'deviceId': deviceId,
     'name': name,
     'addresses': addresses,
+    if (relay case final v?) 'relay': v.toJson(),
     'pairedClientId': pairedClientId,
+  };
+}
+
+/// 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+final class HostRelay {
+  const HostRelay({required this.url, required this.routeId});
+
+  factory HostRelay.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return HostRelay(
+      url: o.required('url', asString),
+      routeId: o.required('routeId', asString),
+    );
+  }
+
+  final String url;
+  final String routeId;
+
+  Map<String, Object?> toJson() => {
+    'url': url,
+    'routeId': routeId,
   };
 }
 
@@ -10099,27 +10127,6 @@ final class HostRoutes implements Message {
     'type': 'HostRoutes',
     'addresses': addresses,
     if (relay case final v?) 'relay': v.toJson(),
-  };
-}
-
-/// 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
-final class HostRelay {
-  const HostRelay({required this.url, required this.routeId});
-
-  factory HostRelay.fromJson(Object? json) {
-    final o = JsonObject(json);
-    return HostRelay(
-      url: o.required('url', asString),
-      routeId: o.required('routeId', asString),
-    );
-  }
-
-  final String url;
-  final String routeId;
-
-  Map<String, Object?> toJson() => {
-    'url': url,
-    'routeId': routeId,
   };
 }
 

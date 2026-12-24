@@ -55,11 +55,26 @@
 
 ### v4 心跳
 
-`heartbeat` 按连接取交集，只向已配对的用户客户端开放，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后客户端发送 `Ping`，daemon 回应 `Pong`，双方按[心跳](#心跳)的规则判断断线。未协商时不能发送这两种消息。
+`heartbeat` 按连接取交集，向已配对的用户客户端和其他电脑的 daemon 开放，本机 Unix socket 和 MCP 不开放。协商后客户端（daemon 之间是拨号的一方）发送 `Ping`，daemon 回应 `Pong`，双方按[心跳](#心跳)的规则判断断线。未协商时不能发送这两种消息。
 
 ### v4 主机地址
 
-`hostRoutes` 按连接取交集，只向已配对的用户客户端开放，直连和经 relay 均可，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后 daemon 在 `Welcome` 之后立即发送 `HostRoutes`，内容变化时再发。没有新命令，无需订阅，不消耗 Credit。未协商时收不到此消息。规则见[更新主机地址](connection.md#更新主机地址)，样例见[交互样例](../fixtures/events/exchanges/host-routes.ndjson)。
+`hostRoutes` 按连接取交集，向已配对的用户客户端和其他电脑的 daemon 开放，直连和经 relay 均可，本机 Unix socket 和 MCP 不开放。协商后 daemon 在 `Welcome` 之后立即发送 `HostRoutes`，内容变化时再发。没有新命令，无需订阅，不消耗 Credit。未协商时收不到此消息。规则见[更新主机地址](connection.md#更新主机地址)，样例见[交互样例](../fixtures/events/exchanges/host-routes.ndjson)。
+
+### v4 其他电脑的 relay
+
+`peerRelay` 按连接取交集，只在本机 Unix socket 上向用户客户端和 CLI 开放，表示本机 daemon 能保存并使用其他电脑的 relay。由发送 `RegisterPeerTarget` 的一方检查，协商后才能带 `relay` 或让 `addresses` 为空。它与管理本机 relay 的 `relayControl` 无关。规则见[登记地址和 relay](connection.md#登记地址和-relay)，样例见[交互样例](../fixtures/events/exchanges/peer-relay.ndjson)。
+
+daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混用时，已有的配对和直连都不受影响：
+
+| 组合 | 行为 |
+| --- | --- |
+| 新桌面端，本机旧 daemon | 有地址时只发地址，不带 `relay`。没有地址时不发送，保留待登记的内容和 daemon 已有的登记，提示升级本机 daemon。升级后重新登记一次，补上 relay |
+| 旧桌面端，本机新 daemon | 旧桌面端只发地址。连接没有协商 `peerRelay` 时，省略 `relay` 不代表 B 没开，daemon 只替换地址，保留已保存的 relay |
+| A 新，B 旧 | 协商不到 `hostRoutes`，A 收不到推送，沿用已登记的地址和 relay，由桌面端登记更新。也协商不到 `heartbeat`，A 不发 `Ping`，经 relay 时断线发现得较慢 |
+| A 旧，B 新 | A 没有声明 `hostRoutes` 和 `heartbeat`，B 不发送 `HostRoutes`，也不按心跳超时断开 |
+
+不能跳过检查直接试发。旧 daemon 会忽略 `relay`，但把空的 `addresses` 当成格式错误，断开本机连接。旧的 A 收到没有协商的 `HostRoutes` 也会断开。
 
 ### v4 WebRTC 直连
 

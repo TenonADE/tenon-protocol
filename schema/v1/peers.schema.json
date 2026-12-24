@@ -57,7 +57,8 @@
         "relayControl": {"type": "boolean"},
         "hostRoutes": {"type": "boolean"},
         "directChannel": {"type": "boolean"},
-        "remoteUpdate": {"type": "boolean"}
+        "remoteUpdate": {"type": "boolean"},
+        "peerRelay": {"type": "boolean"}
       },
       "required": []
     },
@@ -198,13 +199,15 @@
     },
     "RegisterPeerTarget": {
       "title": "RegisterPeerTarget",
+      "description": "登记对方的地址和 relay，整体替换已保存的内容。至少有一个地址或 relay。没有协商 peerRelay 时不能带 relay，也不能没有地址。",
       "type": "object",
       "properties": {
         "type": {"const": "RegisterPeerTarget"},
         "peerId": {"$ref": "#/definitions/PeerId"},
         "deviceId": {"type": "string", "minLength": 1},
         "name": {"type": "string", "minLength": 1},
-        "addresses": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true},
+        "addresses": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "relay": {"$ref": "transport.schema.json#/definitions/HostRelay"},
         "pairedClientId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "peerId", "deviceId", "name", "addresses", "pairedClientId"]

@@ -577,6 +577,7 @@ export interface PeerFeatures {
   hostRoutes?: boolean;
   directChannel?: boolean;
   remoteUpdate?: boolean;
+  peerRelay?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1256,16 +1257,24 @@ export interface PairPeer {
   type: "PairPeer";
   link: string;
 }
+/**
+ * 登记对方的地址和 relay，整体替换已保存的内容。至少有一个地址或 relay。没有协商 peerRelay 时不能带 relay，也不能没有地址。
+ */
 export interface RegisterPeerTarget {
   type: "RegisterPeerTarget";
   peerId: PeerId;
   deviceId: string;
   name: string;
-  /**
-   * @minItems 1
-   */
-  addresses: [string, ...string[]];
+  addresses: string[];
+  relay?: HostRelay;
   pairedClientId: string;
+}
+/**
+ * 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+ */
+export interface HostRelay {
+  url: string;
+  routeId: string;
 }
 export interface ListPeers {
   type: "ListPeers";
@@ -2963,12 +2972,12 @@ export interface DeviceUpdated {
 export interface HostRoutes {
   type: "HostRoutes";
   addresses: string[];
-  relay?: HostRelay;
+  relay?: HostRelay1;
 }
 /**
  * 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
  */
-export interface HostRelay {
+export interface HostRelay1 {
   url: string;
   routeId: string;
 }

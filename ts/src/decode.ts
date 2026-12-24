@@ -3,7 +3,7 @@ import { commands, entities, events, formats, items, manifest, schemas, transpor
 import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem, SessionPlugin } from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidBatchResults, isValidQuestionAnswer, unattendedDecision } from "./validation.js";
-import { checkAddress, parsePairingLink } from "./connection/pairing.js";
+import { checkAddress, checkRelay, parsePairingLink } from "./connection/pairing.js";
 import { checkBase, checkProjectGrants, checkRemoteReceipt } from "./peers.js";
 import { checkRange } from "./version.js";
 
@@ -248,7 +248,11 @@ function checkCommand(command: Command) {
     checkBindings(command.plugins);
   }
   if (command.type === "PairPeer") parsePairingLink(command.link);
-  if (command.type === "RegisterPeerTarget") command.addresses.forEach(checkAddress);
+  if (command.type === "RegisterPeerTarget") {
+    if (!command.addresses.length && !command.relay) throw new TypeError("Missing peer address or relay");
+    command.addresses.forEach(checkAddress);
+    if (command.relay) checkRelay(command.relay);
+  }
   if (command.type === "SetPeerGrant" && command.projectOverrides) checkProjectGrants(command.projectOverrides);
   if ("base" in command && command.base && command.type !== "SetInstructionSettings") checkBase(command.base, command.type === "AcceptRemoteDelegation");
   if (command.type === "ResolveDelegationTarget" && command.fetch && !command.base) {

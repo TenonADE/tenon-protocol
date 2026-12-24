@@ -10,3 +10,12 @@ it("主机地址要求双方都支持，地址可以为空，relay 可以省略"
   expect(() => decodeMessage({ type: "HostRoutes" })).toThrow();
   expect(() => decodeMessage({ type: "HostRoutes", addresses: [], relay: { url: "wss://relay.example.com" } })).toThrow();
 });
+
+it("其他电脑的 daemon 用同一能力接收地址，旧 daemon 不声明时不启用", () => {
+  const daemon = { peerBinding: true, remoteDelegation: true, delegationSync: true, remoteAttention: true };
+  const current = { ...daemon, hostRoutes: true, heartbeat: true };
+  expect(negotiatePeerFeatures(current, current)).toMatchObject(current);
+  for (const [a, b] of [[current, daemon], [daemon, current]]) {
+    expect(negotiatePeerFeatures(a, b)).toMatchObject({ ...daemon, hostRoutes: false, heartbeat: false });
+  }
+});

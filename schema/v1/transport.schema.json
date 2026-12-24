@@ -140,11 +140,12 @@
     },
     "HostRelay": {
       "title": "HostRelay",
-      "description": "与配对链接的 relay 和 route 含义相同。routeId 不写进日志。",
+      "description": "url 和 routeId 与配对链接的 relay 和 route 含义相同。stunAddress 是 relay 的公网 IPv4，供两端做 STUN，省略时用 relay 主机名。routeId 不写进日志。",
       "type": "object",
       "properties": {
         "url": {"type": "string", "minLength": 1},
-        "routeId": {"type": "string", "minLength": 1}
+        "routeId": {"type": "string", "minLength": 1},
+        "stunAddress": {"type": "string", "minLength": 1}
       },
       "required": ["url", "routeId"]
     },

@@ -2865,24 +2865,27 @@ final class RegisterPeerTarget implements Command {
   };
 }
 
-/// 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+/// url 和 routeId 与配对链接的 relay 和 route 含义相同。stunAddress 是 relay 的公网 IPv4，供两端做 STUN，省略时用 relay 主机名。routeId 不写进日志。
 final class HostRelay {
-  const HostRelay({required this.url, required this.routeId});
+  const HostRelay({required this.url, required this.routeId, this.stunAddress});
 
   factory HostRelay.fromJson(Object? json) {
     final o = JsonObject(json);
     return HostRelay(
       url: o.required('url', asString),
       routeId: o.required('routeId', asString),
+      stunAddress: o.optional('stunAddress', asString),
     );
   }
 
   final String url;
   final String routeId;
+  final String? stunAddress;
 
   Map<String, Object?> toJson() => {
     'url': url,
     'routeId': routeId,
+    'stunAddress': ?stunAddress,
   };
 }
 

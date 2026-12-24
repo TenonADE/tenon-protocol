@@ -1270,11 +1270,12 @@ export interface RegisterPeerTarget {
   pairedClientId: string;
 }
 /**
- * 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+ * url 和 routeId 与配对链接的 relay 和 route 含义相同。stunAddress 是 relay 的公网 IPv4，供两端做 STUN，省略时用 relay 主机名。routeId 不写进日志。
  */
 export interface HostRelay {
   url: string;
   routeId: string;
+  stunAddress?: string;
 }
 export interface ListPeers {
   type: "ListPeers";
@@ -2975,11 +2976,12 @@ export interface HostRoutes {
   relay?: HostRelay1;
 }
 /**
- * 与配对链接的 relay 和 route 含义相同。routeId 不写进日志。
+ * url 和 routeId 与配对链接的 relay 和 route 含义相同。stunAddress 是 relay 的公网 IPv4，供两端做 STUN，省略时用 relay 主机名。routeId 不写进日志。
  */
 export interface HostRelay1 {
   url: string;
   routeId: string;
+  stunAddress?: string;
 }
 export interface RuntimeUpdated {
   type: "RuntimeUpdated";

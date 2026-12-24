@@ -59,7 +59,7 @@
 
 ### v4 主机地址
 
-`hostRoutes` 按连接取交集，向已配对的用户客户端和其他电脑的 daemon 开放，直连和经 relay 均可，本机 Unix socket 和 MCP 不开放。协商后 daemon 在 `Welcome` 之后立即发送 `HostRoutes`，内容变化时再发。没有新命令，无需订阅，不消耗 Credit。未协商时收不到此消息。规则见[更新主机地址](connection.md#更新主机地址)，样例见[交互样例](../fixtures/events/exchanges/host-routes.ndjson)。
+`hostRoutes` 按连接取交集，向已配对的用户客户端和其他电脑的 daemon 开放，直连和经 relay 均可，本机 Unix socket 和 MCP 不开放。协商后 daemon 在 `Welcome` 之后立即发送 `HostRoutes`，内容变化时再发。没有新命令，无需订阅，不消耗 Credit。未协商时收不到此消息。`relay.stunAddress` 可选，不另设能力位：旧 daemon 不发，客户端改用 relay 主机名；旧客户端忽略它，仍用主机名。规则见[更新主机地址](connection.md#更新主机地址)，样例见[交互样例](../fixtures/events/exchanges/host-routes.ndjson)。
 
 ### v4 其他电脑的 relay
 

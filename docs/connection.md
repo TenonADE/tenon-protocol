@@ -44,7 +44,12 @@ relay 是用户自建的转发服务，在两端之间接成一条透明的二�
 3. daemon 同样最多收集 3 秒，返回完整的 `answer`。客户端把它设为远端描述。
 4. DataChannel 打开后，客户端立即用[重连](#两条握手消息)方式重新做一次 Noise 握手，再发 `Hello`。它是一条独立的新连接，信任、撤销、心跳、能力协商和业务消息与 WebSocket 相同。按 cursor 重新订阅后再关闭原来的连接。
 
-**STUN**：双方都用 relay 的主机名加默认端口，即 `stun:<relay 主机>:3478`，不在协议字段里传。主机没开 relay 时只用本机候选地址。不使用 TURN。
+**STUN**：双方都用 relay 提供的 STUN，端口固定为 3478。地址有两个来源：relay 主机名，以及 relay 告诉 daemon 的公网 IPv4，即 [`HostRoutes`](#更新主机地址) 的 `relay.stunAddress`。电脑开着代理的 Fake-IP 时，主机名会解析成 `198.18.0.0/15` 里的假地址，只有后者可用。
+
+- daemon 有 `stunAddress` 时用它，没有时用主机名。主机名解析成 Fake-IP 且没有 `stunAddress` 时不用 STUN。
+- 客户端同时用主机名和 `stunAddress`，没有 `stunAddress` 时只用主机名。保留主机名是为了只有 IPv6 的移动网络。
+- 配对链接不带 `stunAddress`，客户端连上后从 `HostRoutes` 得到。
+- 主机没开 relay 时只用本机候选地址。不使用 TURN。
 
 **限制**
 
@@ -80,10 +85,10 @@ TS 用 `splitRecord` 和 `RecordAssembler`，Dart 从 `connection.dart` 导入�
 
 ## 更新主机地址
 
-电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端（包括其他电脑的 daemon）协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, relay? { url, routeId } }`，内容变化时再发，首次和变化用同一条消息。格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
+电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端（包括其他电脑的 daemon）协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, relay? { url, routeId, stunAddress? } }`，内容变化时再发，首次和变化用同一条消息。`addresses`、`url`、`routeId` 的格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
 
-- `addresses` 是主机当前的全部地址，局域网监听关闭时为空。不含 `198.18.0.0/15`，那是代理软件的虚拟网卡，其他设备连不上。没开 relay 时省略 `relay`。网卡地址的变化最迟约 30 秒后发出。
-- 客户端用收到的内容整体替换已保存的地址和 relay，不累积。没有 `relay` 时删掉已保存的 relay。
+- `addresses` 是主机当前的全部地址，局域网监听关闭时为空。不含 `198.18.0.0/15`，那是代理软件的虚拟网卡，其他设备连不上。没开 relay 时省略 `relay`。`stunAddress` 是 relay 的公网 IPv4，供 [STUN](#webrtc-直连) 使用，relay 没有提供时省略。网卡地址的变化最迟约 30 秒后发出。
+- 客户端用收到的内容整体替换已保存的地址和 relay，不累积。没有 `relay` 时删掉已保存的 relay，`relay` 里没有 `stunAddress` 时删掉已保存的 `stunAddress`。
 - 当前连接使用的直连地址不在列表里时保留它，例如经过端口转发。
 - `addresses` 为空且没有 `relay` 时，不清空已保存的内容。
 - 主机身份只认配对时固定的公钥。新地址和新 relay 只是拨号的候选，用该公钥完成握手后才算连上这台电脑。

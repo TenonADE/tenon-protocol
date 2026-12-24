@@ -2,11 +2,12 @@ import { expect, it } from "vitest";
 import { decodeMessage, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
-it("主机地址要求双方都支持，地址可以为空，relay 可以省略", () => {
+it("主机地址要求双方都支持，地址可以为空，relay 和 stunAddress 可以省略", () => {
   const feature = { hostRoutes: true };
   expect(negotiatePeerFeatures(feature, feature).hostRoutes).toBe(true);
   expect(negotiatePeerFeatures(feature, { heartbeat: true }).hostRoutes).toBe(false);
-  expect(exchange("host-routes").slice(2).map(frame => frame.type)).toEqual(["HostRoutes", "HostRoutes", "HostRoutes"]);
+  const routes = exchange("host-routes").slice(2).map(frame => decodeMessage(frame));
+  expect(routes.map(frame => frame.type === "HostRoutes" && frame.relay?.stunAddress)).toEqual([undefined, "203.0.113.10", undefined, undefined]);
   expect(() => decodeMessage({ type: "HostRoutes" })).toThrow();
   expect(() => decodeMessage({ type: "HostRoutes", addresses: [], relay: { url: "wss://relay.example.com" } })).toThrow();
 });

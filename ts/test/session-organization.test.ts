@@ -67,7 +67,7 @@ it("头像可以是内置形象或图片，列表只带图片的内容标识", (
 
 it("总管等用户处理时，短文字是要决定的事，处理完或出错后换掉", () => {
   const texts = exchange("super-agent-avatar").flatMap(frame => frame.type === "ActivityUpdated" ? [[frame.activity.waitingCount, frame.activity.text]] : []);
-  expect(texts).toEqual([[0, undefined], [0, "git log --oneline -5"], [1, "git push origin release"], [0, "Weekly limit reached"]]);
+  expect(texts).toEqual([[0, undefined], [0, "git log --oneline -5"], [0, "我先核对安装包签名。"], [1, "git push origin release"], [0, "Weekly limit reached"]]);
   const activity = { sessionId: "root", waitingCount: 1 };
   expect(decodeMessage({ type: "ActivityUpdated", activity: { ...activity, text: "x".repeat(120) } })).toBeDefined();
   for (const text of ["", "x".repeat(121)]) expect(() => decodeMessage({ type: "ActivityUpdated", activity: { ...activity, text } })).toThrow();

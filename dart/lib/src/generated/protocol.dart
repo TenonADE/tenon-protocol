@@ -9010,13 +9010,14 @@ enum RemoteComputerProjectsItemUnavailable {
 }
 
 final class PeerGroups implements CommandResult {
-  const PeerGroups({required this.projects, required this.sessions});
+  const PeerGroups({required this.projects, required this.sessions, this.repositories});
 
   factory PeerGroups.fromJson(Object? json) {
     final o = JsonObject(json, 'PeerGroups');
     return PeerGroups(
       projects: o.required('projects', listOf(GroupedProject.fromJson)),
       sessions: o.required('sessions', listOf(GroupedProject.fromJson)),
+      repositories: o.optional('repositories', listOf(RepositoryProjects.fromJson)),
     );
   }
 
@@ -9024,12 +9025,15 @@ final class PeerGroups implements CommandResult {
   final List<GroupedProject> projects;
   /// 未归档的会话所属的对话分组，每个项目和分组的组合只列一次。
   final List<GroupedProject> sessions;
+  /// 登记了不止一个项目的仓库，例如几个工作树。同一仓库的算一个项目。
+  final List<RepositoryProjects>? repositories;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'PeerGroups',
     'projects': [for (final e in projects) e.toJson()],
     'sessions': [for (final e in sessions) e.toJson()],
+    if (repositories case final v?) 'repositories': [for (final e in v) e.toJson()],
   };
 }
 
@@ -9050,6 +9054,23 @@ final class GroupedProject {
   Map<String, Object?> toJson() => {
     'projectId': projectId,
     'group': group.toJson(),
+  };
+}
+
+final class RepositoryProjects {
+  const RepositoryProjects({required this.projectIds});
+
+  factory RepositoryProjects.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return RepositoryProjects(
+      projectIds: o.required('projectIds', listOf(asString)),
+    );
+  }
+
+  final List<String> projectIds;
+
+  Map<String, Object?> toJson() => {
+    'projectIds': projectIds,
   };
 }
 

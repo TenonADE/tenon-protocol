@@ -76,6 +76,10 @@ it("总管等用户处理时，短文字是要决定的事，处理完或出错�
 it("派任务按名字指定分组，独立协商，只读授权也能查询分组", () => {
   const commands = exchange("delegation-group").flatMap(frame => frame.type === "Request" ? [frame.command] : []);
   expect(commands.filter(command => canUsePeerCommand("read-only", command)).map(command => command.type)).toEqual(["ListPeerGroups"]);
+  const groups = exchange("delegation-group").flatMap(frame => frame.type === "Response" && frame.result.type === "PeerGroups" ? [frame.result] : [])[0]!;
+  expect(groups.repositories).toEqual([{ projectIds: ["/srv/api", "/srv/api-login"] }]);
+  const { repositories: _, ...without } = groups;
+  expect(decodeMessage({ type: "Response", requestId: "groups", result: without })).toBeDefined();
   const feature = { delegationGroups: true };
   expect(negotiatePeerFeatures(feature, feature).delegationGroups).toBe(true);
   expect(negotiatePeerFeatures(feature, { sessionOrganization: true }).delegationGroups).toBe(false);

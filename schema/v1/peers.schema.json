@@ -499,9 +499,18 @@
       "properties": {
         "type": {"const": "PeerGroups"},
         "projects": {"type": "array", "items": {"$ref": "#/definitions/GroupedProject"}, "description": "各项目所属的项目分组，没有分组的不列。"},
-        "sessions": {"type": "array", "items": {"$ref": "#/definitions/GroupedProject"}, "description": "未归档的会话所属的对话分组，每个项目和分组的组合只列一次。"}
+        "sessions": {"type": "array", "items": {"$ref": "#/definitions/GroupedProject"}, "description": "未归档的会话所属的对话分组，每个项目和分组的组合只列一次。"},
+        "repositories": {"type": "array", "items": {"$ref": "#/definitions/RepositoryProjects"}, "description": "登记了不止一个项目的仓库，例如几个工作树。同一仓库的算一个项目。"}
       },
       "required": ["type", "projects", "sessions"]
+    },
+    "RepositoryProjects": {
+      "title": "RepositoryProjects",
+      "type": "object",
+      "properties": {
+        "projectIds": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["projectIds"]
     },
     "GroupedProject": {
       "title": "GroupedProject",

@@ -2800,10 +2800,17 @@ export interface PeerGroups {
    * 未归档的会话所属的对话分组，每个项目和分组的组合只列一次。
    */
   sessions: GroupedProject[];
+  /**
+   * 登记了不止一个项目的仓库，例如几个工作树。同一仓库的算一个项目。
+   */
+  repositories?: RepositoryProjects[];
 }
 export interface GroupedProject {
   projectId: string;
   group: SavedGroup;
+}
+export interface RepositoryProjects {
+  projectIds: string[];
 }
 export interface PeerBinding {
   type: "PeerBinding";

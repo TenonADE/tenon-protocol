@@ -50,7 +50,7 @@
 4. 更早的一页接在时间线前面。条目已在手里时保留手里的值，只把它从 `outsideItems` 那一处移到页里的位置。例外：手里的是截短且已结束的，而页里是完整的，就换成页里的。轮次和 Run 也以手里的为准。
 5. 会话有变化时照常处理事件，不必暂停翻页，也不必理会旧页的 `cursor`。条目从不删除，新条目只会排在最后，`before` 一直有效。旧页可能比已处理的事件新，随后到的 `ItemUpdated` 会整条替换，最终一致。
 6. 收到 `SnapshotRequired` 或断线后无法续传时，带 `limit` 重取首屏，丢弃原来的时间线、`outsideItems`、已翻的页和还没返回的翻页请求，再从新的 `cursor` 订阅。
-7. 待处理的审批，或它 `parentItemId` 指向的工具，在 `truncatedItems` 里时，用户可能只看到命令的末尾。客户端必须标明内容不全，并禁用 `allowOnce`、`allowSession` 和 `allowAlways`，`deny` 和 `cancel` 仍可用。收到被截短条目完整的 `ItemUpdated` 后解除，两条都被截短时要都收到。`ItemDelta` 只追加内容，不能解除。
+7. 待处理的审批，或它 `parentItemId` 指向的工具，在 `truncatedItems` 里时，用户可能只看到命令的末尾。客户端必须标明内容不全，并禁用 `allowOnce`、`allowSession` 和 `allowAlways`，`deny` 和 `cancel` 仍可用。收到被截短条目完整的 `ItemUpdated` 后解除，两条都被截短时要都收到。`ItemDelta` 只追加内容，不能解除。等待决定的派活授权在 `truncatedItems` 里时同样只能拒绝，禁用 `DecideDelegation` 的同意，解除条件相同。
 
 `before` 不是本会话条目时报 `InvalidCursor`。
 

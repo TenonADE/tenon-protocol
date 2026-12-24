@@ -34,11 +34,54 @@ relay 是用户自建的转发服务，在两端之间接成一条透明的二�
 - `route` 不是秘密，但知道它的人可以占用连接名额，不要写进日志。只凭它通不过握手。
 - 电脑之间只直连。`PairPeer` 和 desktop 遇到带 relay 的链接时只用其中的地址，没有地址时不能配对。
 
+## WebRTC 直连
+
+手机只能经 relay 连上时，可以在这条已加密的连接里再协商一条 WebRTC 直连。双方协商 [`directChannel`](compatibility.md#v4-webrtc-直连) 后，客户端发送 `OpenDirectChannel { offer }`，daemon 返回 `DirectChannelAnswer { answer }`，见[交互样例](../fixtures/events/exchanges/direct-channel.ndjson)。relay 只看到密文。
+
+1. 客户端创建 PeerConnection 和一个 DataChannel。DataChannel 保持默认的可靠、有序，标签不限，daemon 只用收到的第一个。
+2. 收集候选地址，最多等 3 秒，再把完整的 SDP 作为 `offer` 一次发出。不逐条交换候选地址。
+3. daemon 同样最多收集 3 秒，返回完整的 `answer`。客户端把它设为远端描述。
+4. DataChannel 打开后，客户端立即用[重连](#两条握手消息)方式重新做一次 Noise 握手，再发 `Hello`。它是一条独立的新连接，信任、撤销、心跳、能力协商和业务消息与 WebSocket 相同。按 cursor 重新订阅后再关闭原来的连接。
+
+**STUN**：双方都用 relay 的主机名加默认端口，即 `stun:<relay 主机>:3478`，不在协议字段里传。主机没开 relay 时只用本机候选地址。不使用 TURN。
+
+**限制**
+
+- 每个客户端同时只有一条在建的协商，再次发起会取代前一条，不论从哪条连接发起。
+- daemon 收到 `offer` 后 30 秒内 DataChannel 没打开就释放。发起协商的连接断开、请求被取消时也释放。
+- DataChannel 打开后，原连接断开不影响它。10 秒内没完成握手和 `Hello` 则断开。
+- 撤销配对、关闭 daemon 时全部断开。
+
+| 错误码 | 含义 |
+| --- | --- |
+| `PeerUnsupported` | 没有协商 `directChannel` |
+| `InvalidDirectOffer` | `offer` 不是可用的 SDP |
+| `DirectChannelClosed` | 收集候选地址期间被新的协商取代 |
+| `DirectChannelUnavailable` | 这台电脑加载不了 WebRTC 库，或 daemon 正在关闭 |
+
+出错或没打通时继续用 relay。`offer` 和 `answer` 含有双方的内网和公网地址，会让对方看到，只能发给已配对的设备，不要写进日志。
+
+### DataChannel 分片
+
+加密通道的一条消息（握手消息或[受保护的记录](#受保护的帧)）最大约 1 MiB，超出很多 WebRTC 实现的单条上限。发送时切成多条二进制 DataChannel 消息，每条不超过 16 KiB：
+
+```text
+标记（1 字节） || 数据（1 到 16,383 字节）
+```
+
+- 标记 `0x00` 表示后面还有，`0x01` 表示这是最后一片。除最后一片外，数据必须正好 16,383 字节。
+- 可靠、有序的 DataChannel 保证顺序，分片不带序号。一条消息的分片发完才能发下一条，不能交错。
+- 拼好的长度不能超过一条受保护记录的上限 1,050,112 字节，最多 65 片。
+- 收到文本消息、空片、未知标记、不满的中间片或超长内容时，立即关闭。
+- 发送前检查 `bufferedAmount`，积压时暂停，不能把整条或多条消息一次塞进缓冲。daemon 的上限是 256 KiB，降到 64 KiB 后继续。
+
+TS 用 `splitRecord` 和 `RecordAssembler`，Dart 从 `connection.dart` 导入同名实现，两端共用[对拍样本](../fixtures/connection/fragments.json)。分片在 Noise 加密之外，不改变连接格式的版本。
+
 ## 更新主机地址
 
 电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, relay? { url, routeId } }`，内容变化时再发，首次和变化用同一条消息。格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
 
-- `addresses` 是主机当前的全部地址，局域网监听关闭时为空。没开 relay 时省略 `relay`。网卡地址的变化最迟约 30 秒后发出。
+- `addresses` 是主机当前的全部地址，局域网监听关闭时为空。不含 `198.18.0.0/15`，那是代理软件的虚拟网卡，其他设备连不上。没开 relay 时省略 `relay`。网卡地址的变化最迟约 30 秒后发出。
 - 客户端用收到的内容整体替换已保存的地址和 relay，不累积。没有 `relay` 时删掉已保存的 relay。
 - 当前连接使用的直连地址不在列表里时保留它，例如经过端口转发。
 - `addresses` 为空且没有 `relay` 时，不清空已保存的内容。

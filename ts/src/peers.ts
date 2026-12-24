@@ -17,6 +17,7 @@ export const commandResultTypes = {
   SetLanEnabled: "LanStatus",
   GetRelayStatus: "RelayStatus",
   SetRelay: "RelayStatus",
+  OpenDirectChannel: "DirectChannelAnswer",
   CreatePairingOffer: "PairingOfferResult",
   ListTrustedClients: "ListTrustedClientsResult",
   RevokeTrustedClient: "Ok",
@@ -164,6 +165,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
     relayControl: local?.relayControl === true && remote?.relayControl === true,
     hostRoutes: local?.hostRoutes === true && remote?.hostRoutes === true,
+    directChannel: local?.directChannel === true && remote?.directChannel === true,
   };
 }
 

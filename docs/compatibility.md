@@ -61,6 +61,10 @@
 
 `hostRoutes` 按连接取交集，只向已配对的用户客户端开放，直连和经 relay 均可，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后 daemon 在 `Welcome` 之后立即发送 `HostRoutes`，内容变化时再发。没有新命令，无需订阅，不消耗 Credit。未协商时收不到此消息。规则见[更新主机地址](connection.md#更新主机地址)，样例见[交互样例](../fixtures/events/exchanges/host-routes.ndjson)。
 
+### v4 WebRTC 直连
+
+`directChannel` 按连接取交集，只向已配对的用户客户端开放，直连、经 relay 和已有的 WebRTC 连接均可，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后才能发送 `OpenDirectChannel`。规则见 [WebRTC 直连](connection.md#webrtc-直连)，样例见[交互样例](../fixtures/events/exchanges/direct-channel.ndjson)。
+
 ### v4 relay 管理
 
 `relayControl` 按连接取交集，只在本机 Unix socket 上开放。协商后才能发送 `GetRelayStatus` 和 `SetRelay`。规则见 [relay](v4.md#relay)，样例见[交互样例](../fixtures/events/exchanges/relay.ndjson)。
@@ -159,6 +163,7 @@
 | UpdateDevice / UpdateProject | Device / Project |
 | GetLanStatus / SetLanEnabled | LanStatus |
 | GetRelayStatus / SetRelay | RelayStatus |
+| OpenDirectChannel | DirectChannelAnswer |
 | CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
 | ListDirectory | ListDirectoryResult |
 | GetAssistSettings / SetAssistSettings | AssistSettings |

@@ -91,6 +91,7 @@ send(Hello(versions: protocolVersions, features: features));
 - `finish` 或 `open` 抛出异常后必须关闭连接，不能重试同一个握手或会话。被拒绝时 `finish` 抛出 `ConnectionRejected`。
 - `PairingLink.relay` 是主机的 relay 地址和 `routeId`，主机没开 relay 时为 `null`。有 relay 时 `addresses` 可能为空。
 - 配对后主机的地址和 relay 由 `HostRoutes` 更新，保存规则见[更新主机地址](docs/connection.md#更新主机地址)。
+- 经 relay 连上后可用 `OpenDirectChannel` 协商 WebRTC 直连。DataChannel 上的每条消息先用 `splitRecord` 切片，收到后交给 `RecordAssembler` 拼回，见 [WebRTC 直连](docs/connection.md#webrtc-直连)。
 - Dart 包只实现客户端一侧，不签发邀请，也不解析 mDNS。
 
 ## 会话事件 v2

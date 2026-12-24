@@ -35,6 +35,7 @@ export type Command =
   | SetLanEnabled
   | GetRelayStatus
   | SetRelay
+  | OpenDirectChannel
   | CreatePairingOffer
   | ListTrustedClients
   | RevokeTrustedClient
@@ -212,6 +213,7 @@ export type CommandResult =
   | Device
   | LanStatus
   | RelayStatus
+  | DirectChannelAnswer
   | PairingOfferResult
   | ListTrustedClientsResult
   | ListProjectsResult
@@ -565,6 +567,7 @@ export interface PeerFeatures {
   heartbeat?: boolean;
   relayControl?: boolean;
   hostRoutes?: boolean;
+  directChannel?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -643,6 +646,13 @@ export interface SetRelay {
   enabled: boolean;
   url?: string;
   accessToken?: string;
+}
+/**
+ * offer 是候选地址已收集齐的完整 SDP。
+ */
+export interface OpenDirectChannel {
+  type: "OpenDirectChannel";
+  offer: string;
 }
 export interface CreatePairingOffer {
   type: "CreatePairingOffer";
@@ -1623,6 +1633,13 @@ export interface RelayStatus {
   url?: string;
   state?: "connecting" | "online" | "stopped";
   reason?: "unauthorized" | "routeDenied" | "unsupportedVersion" | "replaced";
+}
+/**
+ * answer 是候选地址已收集齐的完整 SDP。
+ */
+export interface DirectChannelAnswer {
+  type: "DirectChannelAnswer";
+  answer: string;
 }
 export interface PairingOfferResult {
   type: "PairingOfferResult";

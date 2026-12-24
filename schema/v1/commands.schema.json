@@ -13,6 +13,7 @@
     {"$ref": "#/definitions/SetLanEnabled"},
     {"$ref": "#/definitions/GetRelayStatus"},
     {"$ref": "#/definitions/SetRelay"},
+    {"$ref": "#/definitions/OpenDirectChannel"},
     {"$ref": "#/definitions/CreatePairingOffer"},
     {"$ref": "#/definitions/ListTrustedClients"},
     {"$ref": "#/definitions/RevokeTrustedClient"},
@@ -205,6 +206,16 @@
         "accessToken": {"type": "string", "minLength": 1}
       },
       "required": ["type", "enabled"]
+    },
+    "OpenDirectChannel": {
+      "title": "OpenDirectChannel",
+      "description": "offer 是候选地址已收集齐的完整 SDP。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "OpenDirectChannel"},
+        "offer": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "offer"]
     },
     "CreatePairingOffer": {
       "title": "CreatePairingOffer",
@@ -1151,6 +1162,7 @@
         {"$ref": "entities.schema.json#/definitions/Device"},
         {"$ref": "#/definitions/LanStatus"},
         {"$ref": "#/definitions/RelayStatus"},
+        {"$ref": "#/definitions/DirectChannelAnswer"},
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
@@ -1252,6 +1264,16 @@
         "reason": {"type": "string", "enum": ["unauthorized", "routeDenied", "unsupportedVersion", "replaced"]}
       },
       "required": ["type", "enabled"]
+    },
+    "DirectChannelAnswer": {
+      "title": "DirectChannelAnswer",
+      "description": "answer 是候选地址已收集齐的完整 SDP。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DirectChannelAnswer"},
+        "answer": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "answer"]
     },
     "PairingOfferResult": {
       "title": "PairingOfferResult",

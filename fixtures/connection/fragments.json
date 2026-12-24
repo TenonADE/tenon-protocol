@@ -1,0 +1,116 @@
+{
+  "maxFragmentBytes": 16384,
+  "small": {
+    "recordHex": "0102ff",
+    "fragmentHex": [
+      "010102ff"
+    ]
+  },
+  "records": [
+    {
+      "length": 1,
+      "fragmentLengths": [
+        2
+      ],
+      "count": 1,
+      "flags": "1",
+      "wireSha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+    },
+    {
+      "length": 16383,
+      "fragmentLengths": [
+        16384
+      ],
+      "count": 1,
+      "flags": "1",
+      "wireSha256": "8cd23eafa4548ded9b4ac07c0a3c38c028bf55b18a37ed079aa465817f5c9edf"
+    },
+    {
+      "length": 16384,
+      "fragmentLengths": [
+        16384,
+        2
+      ],
+      "count": 2,
+      "flags": "01",
+      "wireSha256": "29fd0078bc92118c47d1108a6c7e510da8cd1bc60d975af9aa3232deae352226"
+    },
+    {
+      "length": 32773,
+      "fragmentLengths": [
+        16384,
+        16384,
+        8
+      ],
+      "count": 3,
+      "flags": "001",
+      "wireSha256": "16a363bc14458a71f66a5577a2468b8f4999865123ca170e744aa65a6e108dfa"
+    },
+    {
+      "length": 1050112,
+      "count": 65,
+      "flags": "00000000000000000000000000000000000000000000000000000000000000001",
+      "wireSha256": "6d95f27ddb279428fe887451d56821406dc33ee22f63639259622d0bee721168"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "空消息",
+      "fragments": [
+        {
+          "length": 0
+        }
+      ]
+    },
+    {
+      "name": "只有标记",
+      "fragments": [
+        {
+          "flag": 1,
+          "length": 1
+        }
+      ]
+    },
+    {
+      "name": "未知标记",
+      "fragments": [
+        {
+          "flag": 2,
+          "length": 2
+        }
+      ]
+    },
+    {
+      "name": "中间片不满",
+      "fragments": [
+        {
+          "flag": 0,
+          "length": 16383
+        }
+      ]
+    },
+    {
+      "name": "单片过长",
+      "fragments": [
+        {
+          "flag": 1,
+          "length": 16385
+        }
+      ]
+    },
+    {
+      "name": "整条过长",
+      "fragments": [
+        {
+          "flag": 0,
+          "length": 16384,
+          "repeat": 64
+        },
+        {
+          "flag": 1,
+          "length": 1602
+        }
+      ]
+    }
+  ]
+}

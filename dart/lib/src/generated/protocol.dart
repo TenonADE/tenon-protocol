@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -143,6 +143,7 @@ final class PeerFeatures {
       heartbeat: o.optional('heartbeat', asBool),
       relayControl: o.optional('relayControl', asBool),
       hostRoutes: o.optional('hostRoutes', asBool),
+      directChannel: o.optional('directChannel', asBool),
     );
   }
 
@@ -184,6 +185,7 @@ final class PeerFeatures {
   final bool? heartbeat;
   final bool? relayControl;
   final bool? hostRoutes;
+  final bool? directChannel;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -224,6 +226,7 @@ final class PeerFeatures {
     'heartbeat': ?heartbeat,
     'relayControl': ?relayControl,
     'hostRoutes': ?hostRoutes,
+    'directChannel': ?directChannel,
   };
 }
 
@@ -388,6 +391,7 @@ sealed class Command {
     'SetLanEnabled' => SetLanEnabled.fromJson(json),
     'GetRelayStatus' => GetRelayStatus.fromJson(json),
     'SetRelay' => SetRelay.fromJson(json),
+    'OpenDirectChannel' => OpenDirectChannel.fromJson(json),
     'CreatePairingOffer' => CreatePairingOffer.fromJson(json),
     'ListTrustedClients' => ListTrustedClients.fromJson(json),
     'RevokeTrustedClient' => RevokeTrustedClient.fromJson(json),
@@ -669,6 +673,26 @@ final class SetRelay implements Command {
     'enabled': enabled,
     'url': ?url,
     'accessToken': ?accessToken,
+  };
+}
+
+/// offer 是候选地址已收集齐的完整 SDP。
+final class OpenDirectChannel implements Command {
+  const OpenDirectChannel({required this.offer});
+
+  factory OpenDirectChannel.fromJson(Object? json) {
+    final o = JsonObject(json, 'OpenDirectChannel');
+    return OpenDirectChannel(
+      offer: o.required('offer', asString),
+    );
+  }
+
+  final String offer;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'OpenDirectChannel',
+    'offer': offer,
   };
 }
 
@@ -4198,6 +4222,7 @@ sealed class CommandResult {
     'Device' => Device.fromJson(json),
     'LanStatus' => LanStatus.fromJson(json),
     'RelayStatus' => RelayStatus.fromJson(json),
+    'DirectChannelAnswer' => DirectChannelAnswer.fromJson(json),
     'PairingOfferResult' => PairingOfferResult.fromJson(json),
     'ListTrustedClientsResult' => ListTrustedClientsResult.fromJson(json),
     'ListProjectsResult' => ListProjectsResult.fromJson(json),
@@ -4376,6 +4401,26 @@ enum RelayStatusReason {
   factory RelayStatusReason.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+/// answer 是候选地址已收集齐的完整 SDP。
+final class DirectChannelAnswer implements CommandResult {
+  const DirectChannelAnswer({required this.answer});
+
+  factory DirectChannelAnswer.fromJson(Object? json) {
+    final o = JsonObject(json, 'DirectChannelAnswer');
+    return DirectChannelAnswer(
+      answer: o.required('answer', asString),
+    );
+  }
+
+  final String answer;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DirectChannelAnswer',
+    'answer': answer,
+  };
 }
 
 final class PairingOfferResult implements CommandResult {

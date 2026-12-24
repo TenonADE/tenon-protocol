@@ -27,7 +27,7 @@ int recordLength(int frameBytes) {
 
 int _flags(int index, int count) => (index == 0 ? _first : 0) | (index == count - 1 ? _final : 0);
 
-/// 一帧对应一条二进制 WebSocket 消息，消息内的分片各用一个 nonce。
+/// 一帧对应一条二进制消息，消息内的分片各用一个 nonce。
 Uint8List encodeRecord(Uint8List frame, CipherState sender) {
   final record = Uint8List(recordLength(frame.length));
   final lengths = ByteData.sublistView(record);

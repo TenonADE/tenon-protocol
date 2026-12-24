@@ -9,6 +9,7 @@ export {
   MAX_FRAME_BYTES,
   MAX_CHUNK_DATA_BYTES,
 } from "./protected-records.js";
+export { MAX_FRAGMENT_BYTES, RecordAssembler, splitRecord } from "./fragments.js";
 export {
   MDNS_SERVICE_TYPE, PairingOffer, checkRelayUrl, derivePairingPsk, encodePairingLink, parsePairingLink, parseMdnsTxt,
 } from "./pairing.js";

@@ -32,7 +32,7 @@ function flags(index: number, count: number): number {
   return (index === 0 ? FIRST : 0) | (index === count - 1 ? FINAL : 0);
 }
 
-/** 一帧对应一条二进制 WebSocket 消息，消息内的分片各用一个 nonce。 */
+/** 一帧对应一条二进制消息，消息内的分片各用一个 nonce。 */
 export function encodeProtectedRecord(frame: Uint8Array, sender: CipherState): Uint8Array {
   if (!sender.hasKey()) throw new NoiseProtocolError("missing transport key");
   const record = new Uint8Array(protectedRecordByteLength(frame.length));

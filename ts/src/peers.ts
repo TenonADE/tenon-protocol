@@ -18,6 +18,8 @@ export const commandResultTypes = {
   GetRelayStatus: "RelayStatus",
   SetRelay: "RelayStatus",
   OpenDirectChannel: "DirectChannelAnswer",
+  GetUpdateStatus: "UpdateStatus",
+  StartUpdate: "UpdateStatus",
   CreatePairingOffer: "PairingOfferResult",
   ListTrustedClients: "ListTrustedClientsResult",
   RevokeTrustedClient: "Ok",
@@ -166,6 +168,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     relayControl: local?.relayControl === true && remote?.relayControl === true,
     hostRoutes: local?.hostRoutes === true && remote?.hostRoutes === true,
     directChannel: local?.directChannel === true && remote?.directChannel === true,
+    remoteUpdate: local?.remoteUpdate === true && remote?.remoteUpdate === true,
   };
 }
 

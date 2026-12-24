@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -144,6 +144,7 @@ final class PeerFeatures {
       relayControl: o.optional('relayControl', asBool),
       hostRoutes: o.optional('hostRoutes', asBool),
       directChannel: o.optional('directChannel', asBool),
+      remoteUpdate: o.optional('remoteUpdate', asBool),
     );
   }
 
@@ -186,6 +187,7 @@ final class PeerFeatures {
   final bool? relayControl;
   final bool? hostRoutes;
   final bool? directChannel;
+  final bool? remoteUpdate;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -227,6 +229,7 @@ final class PeerFeatures {
     'relayControl': ?relayControl,
     'hostRoutes': ?hostRoutes,
     'directChannel': ?directChannel,
+    'remoteUpdate': ?remoteUpdate,
   };
 }
 
@@ -425,6 +428,8 @@ sealed class Command {
     'GetRelayStatus' => GetRelayStatus.fromJson(json),
     'SetRelay' => SetRelay.fromJson(json),
     'OpenDirectChannel' => OpenDirectChannel.fromJson(json),
+    'GetUpdateStatus' => GetUpdateStatus.fromJson(json),
+    'StartUpdate' => StartUpdate.fromJson(json),
     'CreatePairingOffer' => CreatePairingOffer.fromJson(json),
     'ListTrustedClients' => ListTrustedClients.fromJson(json),
     'RevokeTrustedClient' => RevokeTrustedClient.fromJson(json),
@@ -727,6 +732,65 @@ final class OpenDirectChannel implements Command {
     'type': 'OpenDirectChannel',
     'offer': offer,
   };
+}
+
+/// 带 updateId 时 update 只返回这一次的记录，省略时返回最近一次。
+final class GetUpdateStatus implements Command {
+  const GetUpdateStatus({this.updateId});
+
+  factory GetUpdateStatus.fromJson(Object? json) {
+    final o = JsonObject(json, 'GetUpdateStatus');
+    return GetUpdateStatus(
+      updateId: o.optional('updateId', asString),
+    );
+  }
+
+  final String? updateId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetUpdateStatus',
+    'updateId': ?updateId,
+  };
+}
+
+/// updateId 由请求方生成，重发同一 ID 不重复执行。interruptTasks 省略等同 false。
+final class StartUpdate implements Command {
+  const StartUpdate({required this.updateId, required this.component, required this.targetVersion, this.interruptTasks});
+
+  factory StartUpdate.fromJson(Object? json) {
+    final o = JsonObject(json, 'StartUpdate');
+    return StartUpdate(
+      updateId: o.required('updateId', asString),
+      component: o.required('component', UpdateComponent.fromJson),
+      targetVersion: o.required('targetVersion', asString),
+      interruptTasks: o.optional('interruptTasks', asBool),
+    );
+  }
+
+  final String updateId;
+  final UpdateComponent component;
+  final String targetVersion;
+  final bool? interruptTasks;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'StartUpdate',
+    'updateId': updateId,
+    'component': component.value,
+    'targetVersion': targetVersion,
+    'interruptTasks': ?interruptTasks,
+  };
+}
+
+enum UpdateComponent {
+  daemon('daemon'),
+  app('app');
+
+  const UpdateComponent(this.value);
+  factory UpdateComponent.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class CreatePairingOffer implements Command {
@@ -4256,6 +4320,7 @@ sealed class CommandResult {
     'LanStatus' => LanStatus.fromJson(json),
     'RelayStatus' => RelayStatus.fromJson(json),
     'DirectChannelAnswer' => DirectChannelAnswer.fromJson(json),
+    'UpdateStatus' => UpdateStatus.fromJson(json),
     'PairingOfferResult' => PairingOfferResult.fromJson(json),
     'ListTrustedClientsResult' => ListTrustedClientsResult.fromJson(json),
     'ListProjectsResult' => ListProjectsResult.fromJson(json),
@@ -4454,6 +4519,159 @@ final class DirectChannelAnswer implements CommandResult {
     'type': 'DirectChannelAnswer',
     'answer': answer,
   };
+}
+
+/// 没有安装 App 时省略 app。没有对应的更新记录时省略 update。
+final class UpdateStatus implements CommandResult {
+  const UpdateStatus({required this.daemon, this.app, this.update});
+
+  factory UpdateStatus.fromJson(Object? json) {
+    final o = JsonObject(json, 'UpdateStatus');
+    return UpdateStatus(
+      daemon: o.required('daemon', DaemonUpdateInfo.fromJson),
+      app: o.optional('app', AppUpdateInfo.fromJson),
+      update: o.optional('update', UpdateRecord.fromJson),
+    );
+  }
+
+  final DaemonUpdateInfo daemon;
+  final AppUpdateInfo? app;
+  final UpdateRecord? update;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'UpdateStatus',
+    'daemon': daemon.toJson(),
+    if (app case final v?) 'app': v.toJson(),
+    if (update case final v?) 'update': v.toJson(),
+  };
+}
+
+/// blockedReason 只在不能更新时出现，是可扩充的原因码。
+final class DaemonUpdateInfo {
+  const DaemonUpdateInfo({required this.version, this.install, this.blockedReason});
+
+  factory DaemonUpdateInfo.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return DaemonUpdateInfo(
+      version: o.required('version', asString),
+      install: o.optional('install', DaemonUpdateInfoInstall.fromJson),
+      blockedReason: o.optional('blockedReason', asString),
+    );
+  }
+
+  final String version;
+  final DaemonUpdateInfoInstall? install;
+  final String? blockedReason;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    if (install case final v?) 'install': v.value,
+    'blockedReason': ?blockedReason,
+  };
+}
+
+enum DaemonUpdateInfoInstall {
+  app('app'),
+  standalone('standalone');
+
+  const DaemonUpdateInfoInstall(this.value);
+  factory DaemonUpdateInfoInstall.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+/// blockedReason 只在不能更新时出现，是可扩充的原因码。
+final class AppUpdateInfo {
+  const AppUpdateInfo({required this.version, required this.running, this.blockedReason});
+
+  factory AppUpdateInfo.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return AppUpdateInfo(
+      version: o.required('version', asString),
+      running: o.required('running', asBool),
+      blockedReason: o.optional('blockedReason', asString),
+    );
+  }
+
+  final String version;
+  final bool running;
+  final String? blockedReason;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'running': running,
+    'blockedReason': ?blockedReason,
+  };
+}
+
+/// 进行中只有 phase，结束后只有 result。updatedAt 是最近一次变化的时间，结束后即结束时间。
+final class UpdateRecord {
+  const UpdateRecord({required this.updateId, required this.component, required this.targetVersion, this.phase, this.downloadedBytes, this.totalBytes, this.result, this.message, required this.updatedAt});
+
+  factory UpdateRecord.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return UpdateRecord(
+      updateId: o.required('updateId', asString),
+      component: o.required('component', UpdateComponent.fromJson),
+      targetVersion: o.required('targetVersion', asString),
+      phase: o.optional('phase', UpdateRecordPhase.fromJson),
+      downloadedBytes: o.optional('downloadedBytes', asInt),
+      totalBytes: o.optional('totalBytes', asInt),
+      result: o.optional('result', UpdateRecordResult.fromJson),
+      message: o.optional('message', asString),
+      updatedAt: o.required('updatedAt', asInt),
+    );
+  }
+
+  final String updateId;
+  final UpdateComponent component;
+  final String targetVersion;
+  final UpdateRecordPhase? phase;
+  final int? downloadedBytes;
+  final int? totalBytes;
+  final UpdateRecordResult? result;
+  final String? message;
+  final int updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'updateId': updateId,
+    'component': component.value,
+    'targetVersion': targetVersion,
+    if (phase case final v?) 'phase': v.value,
+    'downloadedBytes': ?downloadedBytes,
+    'totalBytes': ?totalBytes,
+    if (result case final v?) 'result': v.value,
+    'message': ?message,
+    'updatedAt': updatedAt,
+  };
+}
+
+enum UpdateRecordPhase {
+  downloading('downloading'),
+  installing('installing'),
+  restarting('restarting');
+
+  const UpdateRecordPhase(this.value);
+  factory UpdateRecordPhase.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+enum UpdateRecordResult {
+  succeeded('succeeded'),
+  upToDate('upToDate'),
+  busy('busy'),
+  downloadFailed('downloadFailed'),
+  verificationFailed('verificationFailed'),
+  rolledBack('rolledBack'),
+  confirmationRequired('confirmationRequired'),
+  failed('failed');
+
+  const UpdateRecordResult(this.value);
+  factory UpdateRecordResult.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class PairingOfferResult implements CommandResult {

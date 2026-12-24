@@ -36,6 +36,8 @@ export type Command =
   | GetRelayStatus
   | SetRelay
   | OpenDirectChannel
+  | GetUpdateStatus
+  | StartUpdate
   | CreatePairingOffer
   | ListTrustedClients
   | RevokeTrustedClient
@@ -143,6 +145,11 @@ export type Command =
   | CallPluginTool;
 export type DisplayNameUpdate = string | null;
 export type DisplayIconUpdate = DisplayIcon | null;
+export type UpdateComponent = "daemon" | "app";
+/**
+ * 发布版本，不带 v 前缀和构建摘要，如 0.2.0-alpha.5。
+ */
+export type ReleaseVersion = string;
 export type PeerId = string;
 export type PluginId = string;
 export type PermissionMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
@@ -214,6 +221,7 @@ export type CommandResult =
   | LanStatus
   | RelayStatus
   | DirectChannelAnswer
+  | UpdateStatus
   | PairingOfferResult
   | ListTrustedClientsResult
   | ListProjectsResult
@@ -568,6 +576,7 @@ export interface PeerFeatures {
   relayControl?: boolean;
   hostRoutes?: boolean;
   directChannel?: boolean;
+  remoteUpdate?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -653,6 +662,23 @@ export interface SetRelay {
 export interface OpenDirectChannel {
   type: "OpenDirectChannel";
   offer: string;
+}
+/**
+ * 带 updateId 时 update 只返回这一次的记录，省略时返回最近一次。
+ */
+export interface GetUpdateStatus {
+  type: "GetUpdateStatus";
+  updateId?: string;
+}
+/**
+ * updateId 由请求方生成，重发同一 ID 不重复执行。interruptTasks 省略等同 false。
+ */
+export interface StartUpdate {
+  type: "StartUpdate";
+  updateId: string;
+  component: UpdateComponent;
+  targetVersion: ReleaseVersion;
+  interruptTasks?: boolean;
 }
 export interface CreatePairingOffer {
   type: "CreatePairingOffer";
@@ -1640,6 +1666,53 @@ export interface RelayStatus {
 export interface DirectChannelAnswer {
   type: "DirectChannelAnswer";
   answer: string;
+}
+/**
+ * 没有安装 App 时省略 app。没有对应的更新记录时省略 update。
+ */
+export interface UpdateStatus {
+  type: "UpdateStatus";
+  daemon: DaemonUpdateInfo;
+  app?: AppUpdateInfo;
+  update?: UpdateRecord;
+}
+/**
+ * blockedReason 只在不能更新时出现，是可扩充的原因码。
+ */
+export interface DaemonUpdateInfo {
+  version: string;
+  install?: "app" | "standalone";
+  blockedReason?: string;
+}
+/**
+ * blockedReason 只在不能更新时出现，是可扩充的原因码。
+ */
+export interface AppUpdateInfo {
+  version: string;
+  running: boolean;
+  blockedReason?: string;
+}
+/**
+ * 进行中只有 phase，结束后只有 result。updatedAt 是最近一次变化的时间，结束后即结束时间。
+ */
+export interface UpdateRecord {
+  updateId: string;
+  component: UpdateComponent;
+  targetVersion: ReleaseVersion;
+  phase?: "downloading" | "installing" | "restarting";
+  downloadedBytes?: number;
+  totalBytes?: number;
+  result?:
+    | "succeeded"
+    | "upToDate"
+    | "busy"
+    | "downloadFailed"
+    | "verificationFailed"
+    | "rolledBack"
+    | "confirmationRequired"
+    | "failed";
+  message?: string;
+  updatedAt: number;
 }
 export interface PairingOfferResult {
   type: "PairingOfferResult";

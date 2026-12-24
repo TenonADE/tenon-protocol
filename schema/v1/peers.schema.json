@@ -56,7 +56,8 @@
         "heartbeat": {"type": "boolean"},
         "relayControl": {"type": "boolean"},
         "hostRoutes": {"type": "boolean"},
-        "directChannel": {"type": "boolean"}
+        "directChannel": {"type": "boolean"},
+        "remoteUpdate": {"type": "boolean"}
       },
       "required": []
     },

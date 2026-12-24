@@ -14,6 +14,8 @@
     {"$ref": "#/definitions/GetRelayStatus"},
     {"$ref": "#/definitions/SetRelay"},
     {"$ref": "#/definitions/OpenDirectChannel"},
+    {"$ref": "#/definitions/GetUpdateStatus"},
+    {"$ref": "#/definitions/StartUpdate"},
     {"$ref": "#/definitions/CreatePairingOffer"},
     {"$ref": "#/definitions/ListTrustedClients"},
     {"$ref": "#/definitions/RevokeTrustedClient"},
@@ -216,6 +218,41 @@
         "offer": {"type": "string", "minLength": 1}
       },
       "required": ["type", "offer"]
+    },
+    "GetUpdateStatus": {
+      "title": "GetUpdateStatus",
+      "description": "带 updateId 时 update 只返回这一次的记录，省略时返回最近一次。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetUpdateStatus"},
+        "updateId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type"]
+    },
+    "StartUpdate": {
+      "title": "StartUpdate",
+      "description": "updateId 由请求方生成，重发同一 ID 不重复执行。interruptTasks 省略等同 false。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "StartUpdate"},
+        "updateId": {"type": "string", "minLength": 1},
+        "component": {"$ref": "#/definitions/UpdateComponent"},
+        "targetVersion": {"$ref": "#/definitions/ReleaseVersion"},
+        "interruptTasks": {"type": "boolean"}
+      },
+      "required": ["type", "updateId", "component", "targetVersion"]
+    },
+    "UpdateComponent": {
+      "title": "UpdateComponent",
+      "type": "string",
+      "enum": ["daemon", "app"]
+    },
+    "ReleaseVersion": {
+      "title": "ReleaseVersion",
+      "description": "发布版本，不带 v 前缀和构建摘要，如 0.2.0-alpha.5。",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
     },
     "CreatePairingOffer": {
       "title": "CreatePairingOffer",
@@ -1163,6 +1200,7 @@
         {"$ref": "#/definitions/LanStatus"},
         {"$ref": "#/definitions/RelayStatus"},
         {"$ref": "#/definitions/DirectChannelAnswer"},
+        {"$ref": "#/definitions/UpdateStatus"},
         {"$ref": "#/definitions/PairingOfferResult"},
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
@@ -1274,6 +1312,63 @@
         "answer": {"type": "string", "minLength": 1}
       },
       "required": ["type", "answer"]
+    },
+    "UpdateStatus": {
+      "title": "UpdateStatus",
+      "description": "没有安装 App 时省略 app。没有对应的更新记录时省略 update。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateStatus"},
+        "daemon": {"$ref": "#/definitions/DaemonUpdateInfo"},
+        "app": {"$ref": "#/definitions/AppUpdateInfo"},
+        "update": {"$ref": "#/definitions/UpdateRecord"}
+      },
+      "required": ["type", "daemon"]
+    },
+    "DaemonUpdateInfo": {
+      "title": "DaemonUpdateInfo",
+      "description": "blockedReason 只在不能更新时出现，是可扩充的原因码。",
+      "type": "object",
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "install": {"type": "string", "enum": ["app", "standalone"]},
+        "blockedReason": {"type": "string", "minLength": 1}
+      },
+      "required": ["version"]
+    },
+    "AppUpdateInfo": {
+      "title": "AppUpdateInfo",
+      "description": "blockedReason 只在不能更新时出现，是可扩充的原因码。",
+      "type": "object",
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "running": {"type": "boolean"},
+        "blockedReason": {"type": "string", "minLength": 1}
+      },
+      "required": ["version", "running"]
+    },
+    "UpdateRecord": {
+      "title": "UpdateRecord",
+      "description": "进行中只有 phase，结束后只有 result。updatedAt 是最近一次变化的时间，结束后即结束时间。",
+      "type": "object",
+      "properties": {
+        "updateId": {"type": "string", "minLength": 1},
+        "component": {"$ref": "#/definitions/UpdateComponent"},
+        "targetVersion": {"$ref": "#/definitions/ReleaseVersion"},
+        "phase": {"type": "string", "enum": ["downloading", "installing", "restarting"]},
+        "downloadedBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "result": {
+          "type": "string",
+          "enum": ["succeeded", "upToDate", "busy", "downloadFailed", "verificationFailed", "rolledBack", "confirmationRequired", "failed"]
+        },
+        "message": {"type": "string", "minLength": 1},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["updateId", "component", "targetVersion", "updatedAt"],
+      "if": {"required": ["result"]},
+      "then": {"not": {"required": ["phase"]}},
+      "else": {"required": ["phase"]}
     },
     "PairingOfferResult": {
       "title": "PairingOfferResult",

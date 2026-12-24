@@ -1,0 +1,16 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"remoteUpdate":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"daemon":{"version":"0.2.0-alpha.4+7ca6b8e217a6","install":"app"},"features":{"remoteUpdate":true}}
+{"type":"Request","requestId":"initial","command":{"type":"GetUpdateStatus"}}
+{"type":"Response","requestId":"initial","result":{"type":"UpdateStatus","daemon":{"version":"0.2.0-alpha.4+7ca6b8e217a6","install":"app"},"app":{"version":"0.2.0-alpha.4","running":false,"blockedReason":"notInApplications"}}}
+{"type":"Request","requestId":"app","command":{"type":"StartUpdate","updateId":"u-app","component":"app","targetVersion":"0.2.0-alpha.5"}}
+{"type":"Error","requestId":"app","error":{"type":"CommandError","code":"UpdateUnavailable","message":"App is not in the Applications folder"}}
+{"type":"Request","requestId":"busy","command":{"type":"StartUpdate","updateId":"u1","component":"daemon","targetVersion":"0.2.0-alpha.5"}}
+{"type":"Response","requestId":"busy","result":{"type":"UpdateStatus","daemon":{"version":"0.2.0-alpha.4+7ca6b8e217a6","install":"app"},"app":{"version":"0.2.0-alpha.4","running":false,"blockedReason":"notInApplications"},"update":{"updateId":"u1","component":"daemon","targetVersion":"0.2.0-alpha.5","result":"busy","updatedAt":1790000000000}}}
+{"type":"Request","requestId":"start","command":{"type":"StartUpdate","updateId":"u2","component":"daemon","targetVersion":"0.2.0-alpha.5","interruptTasks":true}}
+{"type":"Response","requestId":"start","result":{"type":"UpdateStatus","daemon":{"version":"0.2.0-alpha.4+7ca6b8e217a6","install":"app"},"app":{"version":"0.2.0-alpha.4","running":false,"blockedReason":"notInApplications"},"update":{"updateId":"u2","component":"daemon","targetVersion":"0.2.0-alpha.5","phase":"downloading","updatedAt":1790000010000}}}
+{"type":"Request","requestId":"other","command":{"type":"StartUpdate","updateId":"u3","component":"daemon","targetVersion":"0.2.0-alpha.5"}}
+{"type":"Response","requestId":"other","result":{"type":"UpdateStatus","daemon":{"version":"0.2.0-alpha.4+7ca6b8e217a6","install":"app"},"app":{"version":"0.2.0-alpha.4","running":false,"blockedReason":"notInApplications"},"update":{"updateId":"u2","component":"daemon","targetVersion":"0.2.0-alpha.5","phase":"downloading","downloadedBytes":1048576,"totalBytes":52428800,"updatedAt":1790000011000}}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"remoteUpdate":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"daemon":{"version":"0.2.0-alpha.5+f635b8ccfa03","install":"app"},"features":{"remoteUpdate":true}}
+{"type":"Request","requestId":"result","command":{"type":"GetUpdateStatus","updateId":"u2"}}
+{"type":"Response","requestId":"result","result":{"type":"UpdateStatus","daemon":{"version":"0.2.0-alpha.5+f635b8ccfa03","install":"app"},"app":{"version":"0.2.0-alpha.4","running":false,"blockedReason":"notInApplications"},"update":{"updateId":"u2","component":"daemon","targetVersion":"0.2.0-alpha.5","result":"succeeded","updatedAt":1790000060000}}}

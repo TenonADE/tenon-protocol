@@ -18,7 +18,7 @@
 
 ### daemon 版本
 
-`Welcome.daemon` 可选，供客户端显示这台电脑的 Tenon 版本，无需协商。它不代表授权，也不提供远程更新能力。
+`Welcome.daemon` 可选，供客户端显示这台电脑的 Tenon 版本，无需协商。它不代表授权，也不表示能远程更新，后者看 [`remoteUpdate`](#v4-远程更新)。
 
 - `version` 是 daemon 的完整版本号，如 `0.2.0-alpha.2+7ca6b8e217a6`。
 - `install` 为 `app` 表示随完整 Tenon App 安装，`standalone` 表示单独安装的后台服务。从源码运行或无法判断时省略。
@@ -64,6 +64,14 @@
 ### v4 WebRTC 直连
 
 `directChannel` 按连接取交集，只向已配对的用户客户端开放，直连、经 relay 和已有的 WebRTC 连接均可，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后才能发送 `OpenDirectChannel`。规则见 [WebRTC 直连](connection.md#webrtc-直连)，样例见[交互样例](../fixtures/events/exchanges/direct-channel.ndjson)。
+
+### v4 远程更新
+
+`remoteUpdate` 按连接取交集，本机和已配对的用户客户端均可用，直连、经 relay 和 WebRTC 均可，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `GetUpdateStatus` 和 `StartUpdate`。未协商时客户端不显示更新入口，连接和其他功能照常。规则见[更新电脑](v4.md#更新电脑)，样例见[交互样例](../fixtures/events/exchanges/remote-update.ndjson)。
+
+- `StartUpdate` 里的下载地址、校验值、文件等未声明字段按[演进与解码](#演进与解码)忽略，解码后不存在，不会报错。`targetVersion` 不是发布版本格式时拒绝整条命令。
+- v4 内不给 `component`、`install`、`phase` 和 `result` 增加新值。响应里没有列表可隔离陌生枚举值，旧客户端会丢弃整条响应。新的失败情形用 `failed` 加 `message`，需要程序区分时另加可选字段。
+- `blockedReason` 是开放的字符串，可以增加新值。客户端遇到不认识的值，按不能更新处理。
 
 ### v4 relay 管理
 
@@ -164,6 +172,7 @@
 | GetLanStatus / SetLanEnabled | LanStatus |
 | GetRelayStatus / SetRelay | RelayStatus |
 | OpenDirectChannel | DirectChannelAnswer |
+| GetUpdateStatus / StartUpdate | UpdateStatus |
 | CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
 | ListDirectory | ListDirectoryResult |
 | GetAssistSettings / SetAssistSettings | AssistSettings |

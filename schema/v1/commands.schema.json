@@ -834,6 +834,7 @@
         "delegationId": {"type": "string", "minLength": 1},
         "targetRuntimeId": {"type": "string", "minLength": 1},
         "canDelegate": {"type": "boolean"},
+        "worktree": {"type": "boolean"},
         "targetDeviceId": {"type": "string", "minLength": 1},
         "projectId": {"type": "string", "minLength": 1},
         "task": {"type": "string", "minLength": 1},

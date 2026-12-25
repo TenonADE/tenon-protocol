@@ -311,6 +311,7 @@ export type Avatar = BuiltinIcon | AvatarImage;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type Delegation = {
   type: "Delegation";
+  workspace?: DelegationWorkspace;
   permissionRequest?: DelegationPermissionRequest;
   id: string;
   rootSessionId: string;
@@ -1178,6 +1179,7 @@ export interface Delegate {
   delegationId: string;
   targetRuntimeId: string;
   canDelegate: boolean;
+  worktree?: boolean;
   targetDeviceId?: string;
   projectId?: string;
   task: string;
@@ -2008,6 +2010,7 @@ export interface Session {
   delegatedFrom?: DelegatedFrom;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
+  workspaceNotices?: WorkspaceNotice[];
   workspaceId?: string;
   workspace?: SessionWorkspace;
   createdAt?: number;
@@ -2040,6 +2043,10 @@ export interface ForkedFrom {
   method: "native" | "replay";
   replayedTokens: number;
   replayBudgetTokens?: number;
+}
+export interface WorkspaceNotice {
+  path: string;
+  reason: "changes" | "unbranched" | "shared" | "unavailable" | "missing";
 }
 export interface SessionWorkspace {
   path: string;
@@ -2107,6 +2114,14 @@ export interface Run {
   nativeSessionId: string;
   status: ExecutionStatus;
   reason?: string;
+}
+export interface DelegationWorkspace {
+  path: string;
+  /**
+   * @minItems 1
+   */
+  repositories: [string, ...string[]];
+  notice: string;
 }
 export interface DelegationPermissionRequest {
   harness: string;

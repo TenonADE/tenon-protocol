@@ -16,6 +16,8 @@ it("多项目绑定、会话引用和用户授权按 v4 协商", () => {
   }
   const command = { type: "Delegate", sessionId: "s", delegationId: "d", canDelegate: false, task: "q", targetRuntimeId: "pi" };
   expect(decodeCommand({ ...command, authorizedMode: "full-access", permissionRequest: {} })).toEqual(command);
+  expect(decodeCommand({ ...command, worktree: true })).toEqual({ ...command, worktree: true });
+  expect(() => decodeCommand({ ...command, worktree: "true" })).toThrow();
   expect(() => decodeCommand({ ...command, sourceProjectId: "p" })).toThrow();
   for (const projectIds of [[], ["a", "a"]]) {
     expect(() => decodeCommand({ type: "CreateSession", runtimeId: "r", plugins: [{ pluginId: "c", projectIds }] })).toThrow();

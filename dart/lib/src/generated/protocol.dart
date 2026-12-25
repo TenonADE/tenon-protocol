@@ -2316,7 +2316,7 @@ final class GetSnapshot implements Command {
 }
 
 final class Delegate implements Command {
-  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.workspaceProvider, this.targetPeerId, this.base, this.group, this.fetch});
+  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.worktree, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.workspaceProvider, this.targetPeerId, this.base, this.group, this.fetch});
 
   factory Delegate.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegate');
@@ -2326,6 +2326,7 @@ final class Delegate implements Command {
       delegationId: o.required('delegationId', asString),
       targetRuntimeId: o.required('targetRuntimeId', asString),
       canDelegate: o.required('canDelegate', asBool),
+      worktree: o.optional('worktree', asBool),
       targetDeviceId: o.optional('targetDeviceId', asString),
       projectId: o.optional('projectId', asString),
       task: o.required('task', asString),
@@ -2344,6 +2345,7 @@ final class Delegate implements Command {
   final String delegationId;
   final String targetRuntimeId;
   final bool canDelegate;
+  final bool? worktree;
   final String? targetDeviceId;
   final String? projectId;
   final String task;
@@ -2364,6 +2366,7 @@ final class Delegate implements Command {
     'delegationId': delegationId,
     'targetRuntimeId': targetRuntimeId,
     'canDelegate': canDelegate,
+    'worktree': ?worktree,
     'targetDeviceId': ?targetDeviceId,
     'projectId': ?projectId,
     'task': task,
@@ -5621,7 +5624,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -5650,6 +5653,7 @@ final class Session implements CommandResult, Entity {
       delegatedFrom: o.optional('delegatedFrom', DelegatedFrom.fromJson),
       forkedFrom: o.optional('forkedFrom', ForkedFrom.fromJson),
       config: o.required('config', SessionConfig.fromJson),
+      workspaceNotices: o.optional('workspaceNotices', listOf(WorkspaceNotice.fromJson)),
       workspaceId: o.optional('workspaceId', asString),
       workspace: o.optional('workspace', SessionWorkspace.fromJson),
       createdAt: o.optional('createdAt', asInt),
@@ -5686,6 +5690,7 @@ final class Session implements CommandResult, Entity {
   final DelegatedFrom? delegatedFrom;
   final ForkedFrom? forkedFrom;
   final SessionConfig config;
+  final List<WorkspaceNotice>? workspaceNotices;
   final String? workspaceId;
   final SessionWorkspace? workspace;
   final int? createdAt;
@@ -5718,6 +5723,7 @@ final class Session implements CommandResult, Entity {
     if (delegatedFrom case final v?) 'delegatedFrom': v.toJson(),
     if (forkedFrom case final v?) 'forkedFrom': v.toJson(),
     'config': config.toJson(),
+    if (workspaceNotices case final v?) 'workspaceNotices': [for (final e in v) e.toJson()],
     'workspaceId': ?workspaceId,
     if (workspace case final v?) 'workspace': v.toJson(),
     'createdAt': ?createdAt,
@@ -5871,6 +5877,39 @@ enum ForkedFromMethod {
 
   const ForkedFromMethod(this.value);
   factory ForkedFromMethod.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class WorkspaceNotice {
+  const WorkspaceNotice({required this.path, required this.reason});
+
+  factory WorkspaceNotice.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return WorkspaceNotice(
+      path: o.required('path', asString),
+      reason: o.required('reason', WorkspaceNoticeReason.fromJson),
+    );
+  }
+
+  final String path;
+  final WorkspaceNoticeReason reason;
+
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'reason': reason.value,
+  };
+}
+
+enum WorkspaceNoticeReason {
+  changes('changes'),
+  unbranched('unbranched'),
+  shared('shared'),
+  unavailable('unavailable'),
+  missing('missing');
+
+  const WorkspaceNoticeReason(this.value);
+  factory WorkspaceNoticeReason.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
 }
@@ -6059,11 +6098,12 @@ final class Run implements Entity {
 }
 
 final class Delegation implements CommandResult, Entity {
-  const Delegation({this.permissionRequest, required this.id, required this.rootSessionId, required this.parentSessionId, this.childSessionId, required this.depth, this.canDelegate, required this.deviceId, required this.runtimeId, required this.projectId, required this.state, this.permissionMode, required this.revision, this.targetPeerId, this.parentDeviceId, this.rootDeviceId, this.base, this.effectiveAccess, this.cancelPending, this.group, this.ungroupedReason});
+  const Delegation({this.workspace, this.permissionRequest, required this.id, required this.rootSessionId, required this.parentSessionId, this.childSessionId, required this.depth, this.canDelegate, required this.deviceId, required this.runtimeId, required this.projectId, required this.state, this.permissionMode, required this.revision, this.targetPeerId, this.parentDeviceId, this.rootDeviceId, this.base, this.effectiveAccess, this.cancelPending, this.group, this.ungroupedReason});
 
   factory Delegation.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegation');
     return Delegation(
+      workspace: o.optional('workspace', DelegationWorkspace.fromJson),
       permissionRequest: o.optional('permissionRequest', DelegationPermissionRequest.fromJson),
       id: o.required('id', asString),
       rootSessionId: o.required('rootSessionId', asString),
@@ -6088,6 +6128,7 @@ final class Delegation implements CommandResult, Entity {
     );
   }
 
+  final DelegationWorkspace? workspace;
   final DelegationPermissionRequest? permissionRequest;
   @override
   final String id;
@@ -6115,6 +6156,7 @@ final class Delegation implements CommandResult, Entity {
   @override
   Map<String, Object?> toJson() => {
     'type': 'Delegation',
+    if (workspace case final v?) 'workspace': v.toJson(),
     if (permissionRequest case final v?) 'permissionRequest': v.toJson(),
     'id': id,
     'rootSessionId': rootSessionId,
@@ -6136,6 +6178,29 @@ final class Delegation implements CommandResult, Entity {
     'cancelPending': ?cancelPending,
     if (group case final v?) 'group': v.toJson(),
     'ungroupedReason': ?ungroupedReason,
+  };
+}
+
+final class DelegationWorkspace {
+  const DelegationWorkspace({required this.path, required this.repositories, required this.notice});
+
+  factory DelegationWorkspace.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return DelegationWorkspace(
+      path: o.required('path', asString),
+      repositories: o.required('repositories', listOf(asString)),
+      notice: o.required('notice', asString),
+    );
+  }
+
+  final String path;
+  final List<String> repositories;
+  final String notice;
+
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'repositories': repositories,
+    'notice': notice,
   };
 }
 

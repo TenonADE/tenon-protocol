@@ -131,6 +131,25 @@
       },
       "required": ["id", "root", "worktree"]
     },
+    "DelegationWorkspace": {
+      "title": "DelegationWorkspace",
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "repositories": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+        "notice": {"type": "string", "minLength": 1}
+      },
+      "required": ["path", "repositories", "notice"]
+    },
+    "WorkspaceNotice": {
+      "title": "WorkspaceNotice",
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "enum": ["changes", "unbranched", "shared", "unavailable", "missing"]}
+      },
+      "required": ["path", "reason"]
+    },
     "SessionWorkspace": {
       "title": "SessionWorkspace",
       "type": "object",
@@ -229,6 +248,7 @@
         "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
         "forkedFrom": {"$ref": "#/definitions/ForkedFrom"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "workspaceNotices": {"type": "array", "items": {"$ref": "#/definitions/WorkspaceNotice"}},
         "workspaceId": {"type": "string", "minLength": 1},
         "workspace": {"$ref": "#/definitions/SessionWorkspace"},
         "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
@@ -449,6 +469,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "Delegation"},
+        "workspace": {"$ref": "#/definitions/DelegationWorkspace"},
         "permissionRequest": {"$ref": "#/definitions/DelegationPermissionRequest"},
         "id": {"type": "string", "minLength": 1},
         "rootSessionId": {"type": "string", "minLength": 1},

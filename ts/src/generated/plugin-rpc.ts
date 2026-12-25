@@ -156,6 +156,7 @@ export type RemoteSessionReferences = [
 ];
 export type Delegation = {
   type: "Delegation";
+  workspace?: DelegationWorkspace;
   permissionRequest?: DelegationPermissionRequest;
   id: string;
   rootSessionId: string;
@@ -890,6 +891,7 @@ export interface Session {
   delegatedFrom?: DelegatedFrom;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
+  workspaceNotices?: WorkspaceNotice[];
   workspaceId?: string;
   workspace?: SessionWorkspace;
   createdAt?: number;
@@ -964,6 +966,10 @@ export interface SessionConfig {
   permissionMode?: PermissionMode;
   planMode?: boolean;
 }
+export interface WorkspaceNotice {
+  path: string;
+  reason: "changes" | "unbranched" | "shared" | "unavailable" | "missing";
+}
 export interface SessionWorkspace {
   path: string;
   branch?: string;
@@ -1009,6 +1015,14 @@ export interface TurnError {
     | "plugin"
     | "other";
   retryAt?: number;
+}
+export interface DelegationWorkspace {
+  path: string;
+  /**
+   * @minItems 1
+   */
+  repositories: [string, ...string[]];
+  notice: string;
 }
 export interface DelegationPermissionRequest {
   harness: string;

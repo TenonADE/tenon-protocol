@@ -48,6 +48,7 @@ export type Command =
   | RemoveProject
   | UpdateGroup
   | SearchFiles
+  | SearchMessages
   | ListRuntimes
   | RefreshRuntime
   | RefreshQuota
@@ -254,6 +255,7 @@ export type CommandResult =
   | InputSuggestion
   | CommandList
   | FileMatches
+  | MessageMatches
   | ProjectRemoved
   | UsageRequestPage
   | UsageSummary
@@ -578,6 +580,7 @@ export interface PeerFeatures {
   resultSubmission?: boolean;
   inputCommands?: boolean;
   fileSearch?: boolean;
+  messageSearch?: boolean;
   projectRemoval?: boolean;
   daemonControl?: boolean;
   logManagement?: boolean;
@@ -778,6 +781,11 @@ export interface SearchFiles {
    * 查该任务的实际工作目录，优先于 projectId。
    */
   sessionId?: string;
+  query: string;
+  limit: number;
+}
+export interface SearchMessages {
+  type: "SearchMessages";
   query: string;
   limit: number;
 }
@@ -2730,6 +2738,29 @@ export interface FileMatches {
    * 相对项目目录的文件路径，最相关的在前。
    */
   paths: string[];
+}
+export interface MessageMatches {
+  type: "MessageMatches";
+  matches: MessageMatch[];
+  hasMore: boolean;
+}
+export interface MessageMatch {
+  sessionId: string;
+  itemId: string;
+  role: "user" | "assistant";
+  startedAt: number;
+  snippet: string;
+  /**
+   * 片段内的 UTF-16 起始下标。
+   */
+  matchStart: number;
+  /**
+   * 片段内的 UTF-16 结束下标，不含。
+   */
+  matchEnd: number;
+  archived?: boolean;
+  projectId?: string;
+  title?: string;
 }
 export interface ProjectRemoved {
   type: "ProjectRemoved";

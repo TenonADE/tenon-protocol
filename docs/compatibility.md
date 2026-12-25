@@ -138,7 +138,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 - `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
 - `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
 - `instructionSettings` 支持用户客户端用 `GetInstructionSettings` 和 `SetInstructionSettings` 读写所连 daemon 的基础说明开关。
-- `inputCommands` 支持 `ListCommands`，`fileSearch` 支持 `SearchFiles`。
+- `inputCommands` 支持 `ListCommands`，`fileSearch` 支持 `SearchFiles`，`messageSearch` 支持 `SearchMessages`。
 - `projectRemoval` 支持 `RemoveProject`。远端调用沿用 `AddProject` 的权限，只需已配对。
 - `daemonControl` 支持 `GetDaemonStatus` 和 `StopDaemon`，只在本机 Unix socket 上协商。
 - `logManagement` 支持 `GetLogStatus`、`SetTestLogging` 和 `ClearLogs`。本机和已配对的用户客户端均可用，无需 `daemonControl`。
@@ -238,6 +238,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | AddProject / UpdateSession | Project / Session |
 | RemoveProject / SearchFiles | ProjectRemoved / FileMatches |
+| SearchMessages | MessageMatches |
 | UpdateGroup | Ok |
 | RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |
 | CheckRuntimeUpdate | RuntimeUpdateInfo |

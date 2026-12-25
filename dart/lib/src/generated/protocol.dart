@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -125,6 +125,7 @@ final class PeerFeatures {
       resultSubmission: o.optional('resultSubmission', asBool),
       inputCommands: o.optional('inputCommands', asBool),
       fileSearch: o.optional('fileSearch', asBool),
+      messageSearch: o.optional('messageSearch', asBool),
       projectRemoval: o.optional('projectRemoval', asBool),
       daemonControl: o.optional('daemonControl', asBool),
       logManagement: o.optional('logManagement', asBool),
@@ -173,6 +174,7 @@ final class PeerFeatures {
   final bool? resultSubmission;
   final bool? inputCommands;
   final bool? fileSearch;
+  final bool? messageSearch;
   final bool? projectRemoval;
   final bool? daemonControl;
   final bool? logManagement;
@@ -220,6 +222,7 @@ final class PeerFeatures {
     'resultSubmission': ?resultSubmission,
     'inputCommands': ?inputCommands,
     'fileSearch': ?fileSearch,
+    'messageSearch': ?messageSearch,
     'projectRemoval': ?projectRemoval,
     'daemonControl': ?daemonControl,
     'logManagement': ?logManagement,
@@ -455,6 +458,7 @@ sealed class Command {
     'RemoveProject' => RemoveProject.fromJson(json),
     'UpdateGroup' => UpdateGroup.fromJson(json),
     'SearchFiles' => SearchFiles.fromJson(json),
+    'SearchMessages' => SearchMessages.fromJson(json),
     'ListRuntimes' => ListRuntimes.fromJson(json),
     'RefreshRuntime' => RefreshRuntime.fromJson(json),
     'RefreshQuota' => RefreshQuota.fromJson(json),
@@ -1100,6 +1104,28 @@ final class SearchFiles implements Command {
     'type': 'SearchFiles',
     'projectId': ?projectId,
     'sessionId': ?sessionId,
+    'query': query,
+    'limit': limit,
+  };
+}
+
+final class SearchMessages implements Command {
+  const SearchMessages({required this.query, required this.limit});
+
+  factory SearchMessages.fromJson(Object? json) {
+    final o = JsonObject(json, 'SearchMessages');
+    return SearchMessages(
+      query: o.required('query', asString),
+      limit: o.required('limit', asInt),
+    );
+  }
+
+  final String query;
+  final int limit;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SearchMessages',
     'query': query,
     'limit': limit,
   };
@@ -4617,6 +4643,7 @@ sealed class CommandResult {
     'InputSuggestion' => InputSuggestion.fromJson(json),
     'CommandList' => CommandList.fromJson(json),
     'FileMatches' => FileMatches.fromJson(json),
+    'MessageMatches' => MessageMatches.fromJson(json),
     'ProjectRemoved' => ProjectRemoved.fromJson(json),
     'UsageRequestPage' => UsageRequestPage.fromJson(json),
     'UsageSummary' => UsageSummary.fromJson(json),
@@ -8672,6 +8699,84 @@ final class FileMatches implements CommandResult {
     'type': 'FileMatches',
     'paths': paths,
   };
+}
+
+final class MessageMatches implements CommandResult {
+  const MessageMatches({required this.matches, required this.hasMore});
+
+  factory MessageMatches.fromJson(Object? json) {
+    final o = JsonObject(json, 'MessageMatches');
+    return MessageMatches(
+      matches: o.required('matches', listOf(MessageMatch.fromJson)),
+      hasMore: o.required('hasMore', asBool),
+    );
+  }
+
+  final List<MessageMatch> matches;
+  final bool hasMore;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'MessageMatches',
+    'matches': [for (final e in matches) e.toJson()],
+    'hasMore': hasMore,
+  };
+}
+
+final class MessageMatch {
+  const MessageMatch({required this.sessionId, required this.itemId, required this.role, required this.startedAt, required this.snippet, required this.matchStart, required this.matchEnd, this.archived, this.projectId, this.title});
+
+  factory MessageMatch.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return MessageMatch(
+      sessionId: o.required('sessionId', asString),
+      itemId: o.required('itemId', asString),
+      role: o.required('role', MessageMatchRole.fromJson),
+      startedAt: o.required('startedAt', asInt),
+      snippet: o.required('snippet', asString),
+      matchStart: o.required('matchStart', asInt),
+      matchEnd: o.required('matchEnd', asInt),
+      archived: o.optional('archived', asBool),
+      projectId: o.optional('projectId', asString),
+      title: o.optional('title', asString),
+    );
+  }
+
+  final String sessionId;
+  final String itemId;
+  final MessageMatchRole role;
+  final int startedAt;
+  final String snippet;
+  /// 片段内的 UTF-16 起始下标。
+  final int matchStart;
+  /// 片段内的 UTF-16 结束下标，不含。
+  final int matchEnd;
+  final bool? archived;
+  final String? projectId;
+  final String? title;
+
+  Map<String, Object?> toJson() => {
+    'sessionId': sessionId,
+    'itemId': itemId,
+    'role': role.value,
+    'startedAt': startedAt,
+    'snippet': snippet,
+    'matchStart': matchStart,
+    'matchEnd': matchEnd,
+    'archived': ?archived,
+    'projectId': ?projectId,
+    'title': ?title,
+  };
+}
+
+enum MessageMatchRole {
+  user('user'),
+  assistant('assistant');
+
+  const MessageMatchRole(this.value);
+  factory MessageMatchRole.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class ProjectRemoved implements CommandResult {

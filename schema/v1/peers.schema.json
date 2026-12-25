@@ -38,6 +38,7 @@
         "resultSubmission": {"type": "boolean"},
         "inputCommands": {"type": "boolean"},
         "fileSearch": {"type": "boolean"},
+        "messageSearch": {"type": "boolean"},
         "projectRemoval": {"type": "boolean"},
         "daemonControl": {"type": "boolean"},
         "logManagement": {"type": "boolean"},

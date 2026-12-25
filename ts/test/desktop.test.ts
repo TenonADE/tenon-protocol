@@ -9,7 +9,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
   const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, questionCards: true, questionBatches: true, inputSuggestions: true,
-    inputCommands: true, fileSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true,
+    inputCommands: true, fileSearch: true, messageSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true,
     logManagement: true, displaySettings: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
   for (const key of Object.keys(features)) {
@@ -139,8 +139,10 @@ it("未知来源的命令单独跳过，文件查找须给出数量，插件命�
   expect(decodeMessage(list([{ source: "future", name: "x" }, known]))).toEqual(list([known]));
   expect(() => decodeMessage(list([{ source: "skill", name: "" }]))).toThrow();
   for (const limit of [undefined, 0, 101]) {
+    expect(() => decodeCommand({ type: "SearchMessages", query: "正文", limit })).toThrow();
     expect(() => decodeCommand({ type: "SearchFiles", projectId: "p", query: "", limit })).toThrow();
   }
+  expect(() => decodeCommand({ type: "SearchMessages", query: "x".repeat(257), limit: 1 })).toThrow();
   const { commands: [command], ...contributes } = manifest.contributes;
   for (const wrong of [{ ...command, prompt: "" }, { ...command, name: "a b" }, { ...command, name: "a/b" }]) {
     expect(() => decodePluginManifest({ ...manifest, contributes: { ...contributes, commands: [wrong] } })).toThrow();

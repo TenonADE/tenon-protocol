@@ -26,6 +26,7 @@
     {"$ref": "#/definitions/RemoveProject"},
     {"$ref": "#/definitions/UpdateGroup"},
     {"$ref": "#/definitions/SearchFiles"},
+    {"$ref": "#/definitions/SearchMessages"},
     {"$ref": "#/definitions/ListRuntimes"},
     {"$ref": "#/definitions/RefreshRuntime"},
     {"$ref": "#/definitions/RefreshQuota"},
@@ -374,6 +375,43 @@
         }
       },
       "required": ["type", "superAgentIds"]
+    },
+    "SearchMessages": {
+      "title": "SearchMessages",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SearchMessages"},
+        "query": {"type": "string", "maxLength": 256},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100}
+      },
+      "required": ["type", "query", "limit"]
+    },
+    "MessageMatches": {
+      "title": "MessageMatches",
+      "type": "object",
+      "properties": {
+        "type": {"const": "MessageMatches"},
+        "matches": {"type": "array", "items": {"$ref": "#/definitions/MessageMatch"}},
+        "hasMore": {"type": "boolean"}
+      },
+      "required": ["type", "matches", "hasMore"]
+    },
+    "MessageMatch": {
+      "title": "MessageMatch",
+      "type": "object",
+      "properties": {
+        "sessionId": {"type": "string", "minLength": 1},
+        "itemId": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "enum": ["user", "assistant"]},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "snippet": {"type": "string", "minLength": 1},
+        "matchStart": {"type": "integer", "minimum": 0, "description": "片段内的 UTF-16 起始下标。"},
+        "matchEnd": {"type": "integer", "minimum": 1, "description": "片段内的 UTF-16 结束下标，不含。"},
+        "archived": {"type": "boolean"},
+        "projectId": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1}
+      },
+      "required": ["sessionId", "itemId", "role", "startedAt", "snippet", "matchStart", "matchEnd"]
     },
     "SearchFiles": {
       "title": "SearchFiles",
@@ -1317,6 +1355,7 @@
         {"$ref": "#/definitions/InputSuggestion"},
         {"$ref": "#/definitions/CommandList"},
         {"$ref": "#/definitions/FileMatches"},
+        {"$ref": "#/definitions/MessageMatches"},
         {"$ref": "#/definitions/ProjectRemoved"},
         {"$ref": "#/definitions/UsageRequestPage"},
         {"$ref": "#/definitions/UsageSummary"},

@@ -1214,16 +1214,19 @@
       "type": "object",
       "properties": {
         "type": {"const": "SetInstructionSettings"},
-        "base": {"type": "boolean"}
+        "base": {"type": "boolean"},
+        "questionCards": {"type": "boolean"}
       },
-      "required": ["type", "base"]
+      "required": ["type"],
+      "minProperties": 2
     },
     "InstructionSettings": {
       "title": "InstructionSettings",
       "type": "object",
       "properties": {
         "type": {"const": "InstructionSettings"},
-        "base": {"type": "boolean", "default": true}
+        "base": {"type": "boolean", "default": true},
+        "questionCards": {"type": "boolean"}
       },
       "required": ["type", "base"]
     },

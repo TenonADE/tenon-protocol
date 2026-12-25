@@ -47,6 +47,7 @@
         "contextRefresh": {"type": "boolean"},
         "remoteProjects": {"type": "boolean"},
         "instructionSettings": {"type": "boolean"},
+        "questionCards": {"type": "boolean"},
         "steerReferences": {"type": "boolean"},
         "topics": {"type": "boolean"},
         "remoteMessages": {"type": "boolean"},

@@ -587,6 +587,7 @@ export interface PeerFeatures {
   contextRefresh?: boolean;
   remoteProjects?: boolean;
   instructionSettings?: boolean;
+  questionCards?: boolean;
   steerReferences?: boolean;
   topics?: boolean;
   remoteMessages?: boolean;
@@ -1321,7 +1322,8 @@ export interface GetInstructionSettings {
 }
 export interface SetInstructionSettings {
   type: "SetInstructionSettings";
-  base: boolean;
+  base?: boolean;
+  questionCards?: boolean;
 }
 export interface SuggestInput {
   type: "SuggestInput";
@@ -2796,6 +2798,7 @@ export interface ContextSettings {
 export interface InstructionSettings {
   type: "InstructionSettings";
   base: boolean;
+  questionCards?: boolean;
 }
 export interface Ok {
   type: "Ok";

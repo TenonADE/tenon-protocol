@@ -161,6 +161,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     usageHistory: local?.usageHistory === true && remote?.usageHistory === true,
     contextRefresh: local?.contextRefresh === true && remote?.contextRefresh === true,
     remoteProjects: local?.remoteProjects === true && remote?.remoteProjects === true,
+    questionCards: local?.questionCards === true && remote?.questionCards === true,
     instructionSettings: local?.instructionSettings === true && remote?.instructionSettings === true,
     steerReferences: local?.steerReferences === true && remote?.steerReferences === true,
     topics: local?.topics === true && remote?.topics === true,

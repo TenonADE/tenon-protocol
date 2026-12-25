@@ -8,7 +8,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const frames = exchange("desktop");
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
-  const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, inputSuggestions: true,
+  const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, questionCards: true, questionBatches: true, inputSuggestions: true,
     inputCommands: true, fileSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true,
     logManagement: true, displaySettings: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
@@ -106,9 +106,9 @@ it("拒绝不完整的目录、内网开关和指定模型，忽略未知模式"
   expect(decodeCommand({ type: "SetAssistSettings", title: { mode: "future" } })).toBeUndefined();
 });
 
-it("基础说明只有开和关", () => {
-  for (const base of [true, false]) {
-    const command = { type: "SetInstructionSettings", base };
+it("基础说明与提问卡可独立开关", () => {
+  for (const change of [{ base: true }, { base: false }, { questionCards: true }, { base: true, questionCards: false }]) {
+    const command = { type: "SetInstructionSettings", ...change };
     expect(decodeCommand(command)).toEqual(command);
   }
   expect(() => decodeCommand({ type: "SetInstructionSettings" })).toThrow();

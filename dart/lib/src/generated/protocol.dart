@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -134,6 +134,7 @@ final class PeerFeatures {
       contextRefresh: o.optional('contextRefresh', asBool),
       remoteProjects: o.optional('remoteProjects', asBool),
       instructionSettings: o.optional('instructionSettings', asBool),
+      questionCards: o.optional('questionCards', asBool),
       steerReferences: o.optional('steerReferences', asBool),
       topics: o.optional('topics', asBool),
       remoteMessages: o.optional('remoteMessages', asBool),
@@ -181,6 +182,7 @@ final class PeerFeatures {
   final bool? contextRefresh;
   final bool? remoteProjects;
   final bool? instructionSettings;
+  final bool? questionCards;
   final bool? steerReferences;
   final bool? topics;
   final bool? remoteMessages;
@@ -227,6 +229,7 @@ final class PeerFeatures {
     'contextRefresh': ?contextRefresh,
     'remoteProjects': ?remoteProjects,
     'instructionSettings': ?instructionSettings,
+    'questionCards': ?questionCards,
     'steerReferences': ?steerReferences,
     'topics': ?topics,
     'remoteMessages': ?remoteMessages,
@@ -2930,21 +2933,24 @@ final class GetInstructionSettings implements Command {
 }
 
 final class SetInstructionSettings implements Command {
-  const SetInstructionSettings({required this.base});
+  const SetInstructionSettings({this.base, this.questionCards});
 
   factory SetInstructionSettings.fromJson(Object? json) {
     final o = JsonObject(json, 'SetInstructionSettings');
     return SetInstructionSettings(
-      base: o.required('base', asBool),
+      base: o.optional('base', asBool),
+      questionCards: o.optional('questionCards', asBool),
     );
   }
 
-  final bool base;
+  final bool? base;
+  final bool? questionCards;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'SetInstructionSettings',
-    'base': base,
+    'base': ?base,
+    'questionCards': ?questionCards,
   };
 }
 
@@ -8880,21 +8886,24 @@ final class ContextSettings implements CommandResult {
 }
 
 final class InstructionSettings implements CommandResult {
-  const InstructionSettings({required this.base});
+  const InstructionSettings({required this.base, this.questionCards});
 
   factory InstructionSettings.fromJson(Object? json) {
     final o = JsonObject(json, 'InstructionSettings');
     return InstructionSettings(
       base: o.required('base', asBool),
+      questionCards: o.optional('questionCards', asBool),
     );
   }
 
   final bool base;
+  final bool? questionCards;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'InstructionSettings',
     'base': base,
+    'questionCards': ?questionCards,
   };
 }
 

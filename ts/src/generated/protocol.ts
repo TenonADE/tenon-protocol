@@ -2756,7 +2756,10 @@ export interface MessageMatch {
   sessionId: string;
   itemId: string;
   role: "user" | "assistant";
-  startedAt: number;
+  /**
+   * 旧数据没有记录时省略。
+   */
+  startedAt?: number;
   snippet: string;
   /**
    * 片段内的 UTF-16 起始下标。

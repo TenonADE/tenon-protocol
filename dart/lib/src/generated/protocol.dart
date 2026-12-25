@@ -8732,7 +8732,7 @@ final class MessageMatches implements CommandResult {
 }
 
 final class MessageMatch {
-  const MessageMatch({required this.sessionId, required this.itemId, required this.role, required this.startedAt, required this.snippet, required this.matchStart, required this.matchEnd, this.archived, this.projectId, this.title});
+  const MessageMatch({required this.sessionId, required this.itemId, required this.role, this.startedAt, required this.snippet, required this.matchStart, required this.matchEnd, this.archived, this.projectId, this.title});
 
   factory MessageMatch.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -8740,7 +8740,7 @@ final class MessageMatch {
       sessionId: o.required('sessionId', asString),
       itemId: o.required('itemId', asString),
       role: o.required('role', MessageMatchRole.fromJson),
-      startedAt: o.required('startedAt', asInt),
+      startedAt: o.optional('startedAt', asInt),
       snippet: o.required('snippet', asString),
       matchStart: o.required('matchStart', asInt),
       matchEnd: o.required('matchEnd', asInt),
@@ -8753,7 +8753,8 @@ final class MessageMatch {
   final String sessionId;
   final String itemId;
   final MessageMatchRole role;
-  final int startedAt;
+  /// 旧数据没有记录时省略。
+  final int? startedAt;
   final String snippet;
   /// 片段内的 UTF-16 起始下标。
   final int matchStart;
@@ -8767,7 +8768,7 @@ final class MessageMatch {
     'sessionId': sessionId,
     'itemId': itemId,
     'role': role.value,
-    'startedAt': startedAt,
+    'startedAt': ?startedAt,
     'snippet': snippet,
     'matchStart': matchStart,
     'matchEnd': matchEnd,

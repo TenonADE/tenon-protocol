@@ -417,8 +417,10 @@
         "title": {"type": "string", "pattern": "\\S", "maxLength": 80},
         "message": {"type": "string", "pattern": "\\S", "maxLength": 2000},
         "toDecide": {"type": "string", "pattern": "\\S", "maxLength": 300},
-        "topicSessionId": {"type": "string", "minLength": 1, "description": "开始后的话题会话。省略表示未开始。"}
+        "topicSessionId": {"type": "string", "minLength": 1, "description": "开始后的话题会话。省略表示未开始。"},
+        "firstMessageStatus": {"type": "string", "enum": ["failed", "unconfirmed"], "description": "首句明确未发出时可重发，尚未确认送达时不可重发。确认后省略。"}
       },
+      "dependencies": {"firstMessageStatus": ["topicSessionId"]},
       "required": ["id", "title", "message", "toDecide"]
     },
     "QuestionBatchItem": {

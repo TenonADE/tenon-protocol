@@ -109,7 +109,10 @@ describe("话题", () => {
     const proposal = added.find(e => e.item.type === "topicProposal")!.item;
     if (proposal.type !== "topicProposal") throw new Error("缺少提议");
     const [first, second] = proposal.topics;
-    for (const topics of [[], [first, first], [{ ...first, topicSessionId: "x" }, { ...second, topicSessionId: "x" }]]) {
+    const failed = { ...first, firstMessageStatus: "failed" };
+    const started = { ...proposal, topics: [{ ...failed, topicSessionId: "x" }] };
+    expect(decodeItem(started)).toEqual(started);
+    for (const topics of [[], [failed], [first, first], [{ ...first, topicSessionId: "x" }, { ...second, topicSessionId: "x" }]]) {
       expect(() => decodeItem({ ...proposal, topics })).toThrow(TypeError);
     }
   });

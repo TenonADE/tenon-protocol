@@ -1457,22 +1457,26 @@ final class OpenTopic implements Command {
 
 /// topicProposal 条目中的一项。标题和第一句话取自该项。
 final class TopicProposalRef {
-  const TopicProposalRef({required this.itemId, required this.topicId});
+  const TopicProposalRef({required this.itemId, required this.topicId, this.retryFirstMessage});
 
   factory TopicProposalRef.fromJson(Object? json) {
     final o = JsonObject(json);
     return TopicProposalRef(
       itemId: o.required('itemId', asString),
       topicId: o.required('topicId', asString),
+      retryFirstMessage: o.optional('retryFirstMessage', asBool),
     );
   }
 
   final String itemId;
   final String topicId;
+  /// 用户明确要求在已建话题里重发未发出的首句。
+  final bool? retryFirstMessage;
 
   Map<String, Object?> toJson() => {
     'itemId': itemId,
     'topicId': topicId,
+    'retryFirstMessage': ?retryFirstMessage,
   };
 }
 
@@ -7393,7 +7397,7 @@ final class TopicProposalItem implements SessionItem {
 }
 
 final class ProposedTopic {
-  const ProposedTopic({required this.id, required this.title, required this.message, required this.toDecide, this.topicSessionId});
+  const ProposedTopic({required this.id, required this.title, required this.message, required this.toDecide, this.topicSessionId, this.firstMessageStatus});
 
   factory ProposedTopic.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -7403,6 +7407,7 @@ final class ProposedTopic {
       message: o.required('message', asString),
       toDecide: o.required('toDecide', asString),
       topicSessionId: o.optional('topicSessionId', asString),
+      firstMessageStatus: o.optional('firstMessageStatus', ProposedTopicFirstMessageStatus.fromJson),
     );
   }
 
@@ -7413,6 +7418,8 @@ final class ProposedTopic {
   final String toDecide;
   /// 开始后的话题会话。省略表示未开始。
   final String? topicSessionId;
+  /// 首句明确未发出时可重发，尚未确认送达时不可重发。确认后省略。
+  final ProposedTopicFirstMessageStatus? firstMessageStatus;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -7420,7 +7427,19 @@ final class ProposedTopic {
     'message': message,
     'toDecide': toDecide,
     'topicSessionId': ?topicSessionId,
+    if (firstMessageStatus case final v?) 'firstMessageStatus': v.value,
   };
+}
+
+/// 首句明确未发出时可重发，尚未确认送达时不可重发。确认后省略。
+enum ProposedTopicFirstMessageStatus {
+  failed('failed'),
+  unconfirmed('unconfirmed');
+
+  const ProposedTopicFirstMessageStatus(this.value);
+  factory ProposedTopicFirstMessageStatus.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 /// 话题的一次交回，在话题和主对话里各写一条。

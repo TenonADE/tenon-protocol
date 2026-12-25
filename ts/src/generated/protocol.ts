@@ -890,6 +890,10 @@ export interface OpenTopic {
 export interface TopicProposalRef {
   itemId: string;
   topicId: string;
+  /**
+   * 用户明确要求在已建话题里重发未发出的首句。
+   */
+  retryFirstMessage?: boolean;
 }
 /**
  * 话题的第一条消息，各字段含义同 SendTurn。
@@ -2415,6 +2419,10 @@ export interface ProposedTopic {
    * 开始后的话题会话。省略表示未开始。
    */
   topicSessionId?: string;
+  /**
+   * 首句明确未发出时可重发，尚未确认送达时不可重发。确认后省略。
+   */
+  firstMessageStatus?: "failed" | "unconfirmed";
 }
 /**
  * 话题的一次交回，在话题和主对话里各写一条。

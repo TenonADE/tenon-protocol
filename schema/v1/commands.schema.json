@@ -503,7 +503,8 @@
       "type": "object",
       "properties": {
         "itemId": {"type": "string", "minLength": 1},
-        "topicId": {"type": "string", "minLength": 1}
+        "topicId": {"type": "string", "minLength": 1},
+        "retryFirstMessage": {"type": "boolean", "description": "用户明确要求在已建话题里重发未发出的首句。"}
       },
       "required": ["itemId", "topicId"]
     },

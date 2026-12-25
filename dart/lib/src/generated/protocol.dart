@@ -100,7 +100,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -148,6 +148,7 @@ final class PeerFeatures {
       peerRelay: o.optional('peerRelay', asBool),
       sessionOrganization: o.optional('sessionOrganization', asBool),
       delegationGroups: o.optional('delegationGroups', asBool),
+      projectAvatars: o.optional('projectAvatars', asBool),
     );
   }
 
@@ -194,6 +195,7 @@ final class PeerFeatures {
   final bool? peerRelay;
   final bool? sessionOrganization;
   final bool? delegationGroups;
+  final bool? projectAvatars;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -239,6 +241,7 @@ final class PeerFeatures {
     'peerRelay': ?peerRelay,
     'sessionOrganization': ?sessionOrganization,
     'delegationGroups': ?delegationGroups,
+    'projectAvatars': ?projectAvatars,
   };
 }
 
@@ -491,6 +494,7 @@ sealed class Command {
     'SetAgentApproval' => SetAgentApproval.fromJson(json),
     'SetSuperAgentSettings' => SetSuperAgentSettings.fromJson(json),
     'ReadAvatar' => ReadAvatar.fromJson(json),
+    'ReadProjectAvatar' => ReadProjectAvatar.fromJson(json),
     'GetAssistSettings' => GetAssistSettings.fromJson(json),
     'SetAssistSettings' => SetAssistSettings.fromJson(json),
     'ListUsageRequests' => ListUsageRequests.fromJson(json),
@@ -910,7 +914,7 @@ final class AddProject implements Command {
 }
 
 final class UpdateProject implements Command {
-  const UpdateProject({required this.projectId, this.name, this.icon, this.group});
+  const UpdateProject({required this.projectId, this.name, this.icon, this.avatar, this.color, this.group});
 
   factory UpdateProject.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateProject');
@@ -918,6 +922,8 @@ final class UpdateProject implements Command {
       projectId: o.required('projectId', asString),
       name: o.optional('name', nullable(asString)),
       icon: o.optional('icon', nullable(DisplayIcon.fromJson)),
+      avatar: o.optional('avatar', nullable(ProjectAvatarUpdate.fromJson)),
+      color: o.optional('color', nullable(asString)),
       group: o.optional('group', nullable(Group.fromJson)),
     );
   }
@@ -925,6 +931,8 @@ final class UpdateProject implements Command {
   final String projectId;
   final Nullable<String>? name;
   final Nullable<DisplayIcon>? icon;
+  final Nullable<ProjectAvatarUpdate>? avatar;
+  final Nullable<String>? color;
   final Nullable<Group>? group;
 
   @override
@@ -933,7 +941,59 @@ final class UpdateProject implements Command {
     'projectId': projectId,
     if (name case final v?) 'name': v.value,
     if (icon case final v?) 'icon': switch (v.value) { final v? => v.toJson(), _ => null },
+    if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
+    if (color case final v?) 'color': v.value,
     if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
+  };
+}
+
+sealed class ProjectAvatarUpdate {
+  factory ProjectAvatarUpdate.fromJson(Object? json) => switch (tagOf(json)) {
+    'text' => TextAvatar.fromJson(json),
+    'image' => AvatarUpload.fromJson(json),
+    _ => throw const UnknownVariant(),
+  };
+
+  Map<String, Object?> toJson();
+}
+
+final class TextAvatar implements ProjectAvatarUpdate, ProjectAvatar {
+  const TextAvatar({required this.text});
+
+  factory TextAvatar.fromJson(Object? json) {
+    final o = JsonObject(json, 'text');
+    return TextAvatar(
+      text: o.required('text', asString),
+    );
+  }
+
+  /// 最多两个字，按 grapheme 计，不能全为空白，由 daemon 检查。
+  final String text;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'text',
+    'text': text,
+  };
+}
+
+/// 客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。
+final class AvatarUpload implements ProjectAvatarUpdate, AvatarUpdate {
+  const AvatarUpload({required this.data});
+
+  factory AvatarUpload.fromJson(Object? json) {
+    final o = JsonObject(json, 'image');
+    return AvatarUpload(
+      data: o.required('data', asString),
+    );
+  }
+
+  final String data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'image',
+    'data': data,
   };
 }
 
@@ -2590,26 +2650,6 @@ sealed class AvatarUpdate {
   Map<String, Object?> toJson();
 }
 
-/// 客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。
-final class AvatarUpload implements AvatarUpdate {
-  const AvatarUpload({required this.data});
-
-  factory AvatarUpload.fromJson(Object? json) {
-    final o = JsonObject(json, 'image');
-    return AvatarUpload(
-      data: o.required('data', asString),
-    );
-  }
-
-  final String data;
-
-  @override
-  Map<String, Object?> toJson() => {
-    'type': 'image',
-    'data': data,
-  };
-}
-
 /// 读取 Super Agent 当前上传的头像。
 final class ReadAvatar implements Command {
   const ReadAvatar({required this.sessionId});
@@ -2627,6 +2667,26 @@ final class ReadAvatar implements Command {
   Map<String, Object?> toJson() => {
     'type': 'ReadAvatar',
     'sessionId': sessionId,
+  };
+}
+
+/// 读取项目当前上传的头像。
+final class ReadProjectAvatar implements Command {
+  const ReadProjectAvatar({required this.projectId});
+
+  factory ReadProjectAvatar.fromJson(Object? json) {
+    final o = JsonObject(json, 'ReadProjectAvatar');
+    return ReadProjectAvatar(
+      projectId: o.required('projectId', asString),
+    );
+  }
+
+  final String projectId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadProjectAvatar',
+    'projectId': projectId,
   };
 }
 
@@ -4958,7 +5018,7 @@ final class ListProjectsResult implements CommandResult {
 }
 
 final class Project implements CommandResult, Entity {
-  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, required this.path, this.group, this.repository});
+  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.color, required this.path, this.group, this.repository});
 
   factory Project.fromJson(Object? json) {
     final o = JsonObject(json, 'Project');
@@ -4968,6 +5028,8 @@ final class Project implements CommandResult, Entity {
       deviceId: o.required('deviceId', asString),
       name: o.required('name', asString),
       icon: o.optional('icon', DisplayIcon.fromJson),
+      avatar: o.optional('avatar', ProjectAvatar.fromJson),
+      color: o.optional('color', asString),
       path: o.required('path', asString),
       group: o.optional('group', SavedGroup.fromJson),
       repository: o.optional('repository', ProjectRepository.fromJson),
@@ -4980,6 +5042,9 @@ final class Project implements CommandResult, Entity {
   final String deviceId;
   final String name;
   final DisplayIcon? icon;
+  final ProjectAvatar? avatar;
+  /// 头像的背景色名。省略时由客户端自动分配。
+  final String? color;
   final String path;
   final SavedGroup? group;
   final ProjectRepository? repository;
@@ -4992,6 +5057,8 @@ final class Project implements CommandResult, Entity {
     'deviceId': deviceId,
     'name': name,
     if (icon case final v?) 'icon': v.toJson(),
+    if (avatar case final v?) 'avatar': v.toJson(),
+    'color': ?color,
     'path': path,
     if (group case final v?) 'group': v.toJson(),
     if (repository case final v?) 'repository': v.toJson(),
@@ -5006,6 +5073,37 @@ enum ProjectKind {
   factory ProjectKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+/// 文字或图片头像，与 icon 不会同时存在。
+sealed class ProjectAvatar {
+  factory ProjectAvatar.fromJson(Object? json) => switch (tagOf(json)) {
+    'text' => TextAvatar.fromJson(json),
+    'image' => AvatarImage.fromJson(json),
+    _ => throw const UnknownVariant(),
+  };
+
+  Map<String, Object?> toJson();
+}
+
+final class AvatarImage implements ProjectAvatar, Avatar {
+  const AvatarImage({required this.id});
+
+  factory AvatarImage.fromJson(Object? json) {
+    final o = JsonObject(json, 'image');
+    return AvatarImage(
+      id: o.required('id', asString),
+    );
+  }
+
+  /// 图片内容的 SHA-256，换了图片就会变。Super Agent 的用 ReadAvatar 读取，项目的用 ReadProjectAvatar。
+  final String id;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'image',
+    'id': id,
+  };
 }
 
 final class SavedGroup {
@@ -5693,26 +5791,6 @@ sealed class Avatar {
   };
 
   Map<String, Object?> toJson();
-}
-
-final class AvatarImage implements Avatar {
-  const AvatarImage({required this.id});
-
-  factory AvatarImage.fromJson(Object? json) {
-    final o = JsonObject(json, 'image');
-    return AvatarImage(
-      id: o.required('id', asString),
-    );
-  }
-
-  /// 图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。
-  final String id;
-
-  @override
-  Map<String, Object?> toJson() => {
-    'type': 'image',
-    'id': id,
-  };
 }
 
 final class DelegatedFrom {

@@ -34,9 +34,12 @@
       "properties": {
         "type": {"const": "builtin"},
         "name": {"type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
-        "color": {"type": "string", "maxLength": 32, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"}
+        "color": {"$ref": "#/definitions/ColorName"}
       },
       "required": ["type", "name"]
+    },
+    "ColorName": {
+      "type": "string", "maxLength": 32, "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
     },
     "Device": {
       "title": "Device",
@@ -92,11 +95,30 @@
         "deviceId": {"type": "string", "minLength": 1},
         "name": {"type": "string", "minLength": 1},
         "icon": {"$ref": "#/definitions/DisplayIcon"},
+        "avatar": {"$ref": "#/definitions/ProjectAvatar"},
+        "color": {"$ref": "#/definitions/ColorName", "description": "头像的背景色名。省略时由客户端自动分配。"},
         "path": {"type": "string", "minLength": 1},
         "group": {"$ref": "#/definitions/SavedGroup"},
         "repository": {"$ref": "#/definitions/ProjectRepository"}
       },
       "required": ["type", "id", "deviceId", "name", "path"]
+    },
+    "ProjectAvatar": {
+      "title": "ProjectAvatar",
+      "description": "文字或图片头像，与 icon 不会同时存在。",
+      "oneOf": [
+        {"$ref": "#/definitions/TextAvatar"},
+        {"$ref": "#/definitions/AvatarImage"}
+      ]
+    },
+    "TextAvatar": {
+      "title": "TextAvatar",
+      "type": "object",
+      "properties": {
+        "type": {"const": "text"},
+        "text": {"type": "string", "maxLength": 32, "description": "最多两个字，按 grapheme 计，不能全为空白，由 daemon 检查。"}
+      },
+      "required": ["type", "text"]
     },
     "ProjectRepository": {
       "title": "ProjectRepository",
@@ -245,7 +267,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "image"},
-        "id": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。"}
+        "id": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "图片内容的 SHA-256，换了图片就会变。Super Agent 的用 ReadAvatar 读取，项目的用 ReadProjectAvatar。"}
       },
       "required": ["type", "id"]
     },

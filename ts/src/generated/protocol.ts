@@ -90,6 +90,7 @@ export type Command =
   | SetAgentApproval
   | SetSuperAgentSettings
   | ReadAvatar
+  | ReadProjectAvatar
   | GetAssistSettings
   | SetAssistSettings
   | ListUsageRequests
@@ -153,6 +154,7 @@ export type UpdateComponent = "daemon" | "app";
  * 发布版本，不带 v 前缀和构建摘要，如 0.2.0-alpha.5。
  */
 export type ReleaseVersion = string;
+export type ProjectAvatarUpdate = TextAvatar | AvatarUpload;
 export type GroupUpdate = Group | null;
 export type PeerId = string;
 export type PluginId = string;
@@ -283,6 +285,10 @@ export type CommandResult =
   | PluginPanelOpened
   | PluginActionResult
   | PluginToolResult;
+/**
+ * 文字或图片头像，与 icon 不会同时存在。
+ */
+export type ProjectAvatar = TextAvatar | AvatarImage;
 export type Runtime = {
   type: "Runtime";
   id: string;
@@ -594,6 +600,7 @@ export interface PeerFeatures {
   peerRelay?: boolean;
   sessionOrganization?: boolean;
   delegationGroups?: boolean;
+  projectAvatars?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -724,7 +731,23 @@ export interface UpdateProject {
   projectId: string;
   name?: DisplayNameUpdate;
   icon?: DisplayIconUpdate;
+  avatar?: ProjectAvatarUpdate | null;
+  color?: string | null;
   group?: GroupUpdate;
+}
+export interface TextAvatar {
+  type: "text";
+  /**
+   * 最多两个字，按 grapheme 计，不能全为空白，由 daemon 检查。
+   */
+  text: string;
+}
+/**
+ * 客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。
+ */
+export interface AvatarUpload {
+  type: "image";
+  data: string;
 }
 export interface Group {
   /**
@@ -1218,18 +1241,18 @@ export interface SetSuperAgentSettings {
   avatar?: AvatarUpdate | null;
 }
 /**
- * 客户端裁好压好的正方形 PNG、JPEG 或 WebP，最大 64 KB。不合格时 daemon 报 InvalidArguments。
- */
-export interface AvatarUpload {
-  type: "image";
-  data: string;
-}
-/**
  * 读取 Super Agent 当前上传的头像。
  */
 export interface ReadAvatar {
   type: "ReadAvatar";
   sessionId: string;
+}
+/**
+ * 读取项目当前上传的头像。
+ */
+export interface ReadProjectAvatar {
+  type: "ReadProjectAvatar";
+  projectId: string;
 }
 export interface GetAssistSettings {
   type: "GetAssistSettings";
@@ -1812,9 +1835,21 @@ export interface Project {
   deviceId: string;
   name: string;
   icon?: DisplayIcon;
+  avatar?: ProjectAvatar;
+  /**
+   * 头像的背景色名。省略时由客户端自动分配。
+   */
+  color?: string;
   path: string;
   group?: SavedGroup;
   repository?: ProjectRepository;
+}
+export interface AvatarImage {
+  type: "image";
+  /**
+   * 图片内容的 SHA-256，换了图片就会变。Super Agent 的用 ReadAvatar 读取，项目的用 ReadProjectAvatar。
+   */
+  id: string;
 }
 export interface SavedGroup {
   /**
@@ -1981,13 +2016,6 @@ export interface SuperAgentSettings {
   agentApproval?: boolean;
   roleInstructions?: string;
   avatar?: Avatar;
-}
-export interface AvatarImage {
-  type: "image";
-  /**
-   * 图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。
-   */
-  id: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;

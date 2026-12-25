@@ -72,6 +72,7 @@ export const commandResultTypes = {
   SetAgentApproval: "AgentApproval",
   SetSuperAgentSettings: "Session",
   ReadAvatar: "AvatarData",
+  ReadProjectAvatar: "AvatarData",
   GetAssistSettings: "AssistSettings",
   SetAssistSettings: "AssistSettings",
   SuggestInput: "InputSuggestion",
@@ -175,6 +176,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     peerRelay: local?.peerRelay === true && remote?.peerRelay === true,
     sessionOrganization: local?.sessionOrganization === true && remote?.sessionOrganization === true,
     delegationGroups: local?.delegationGroups === true && remote?.delegationGroups === true,
+    projectAvatars: local?.projectAvatars === true && remote?.projectAvatars === true,
   };
 }
 

@@ -106,6 +106,10 @@ export type PluginIcon =
 export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type DisplayIcon = EmojiIcon | BuiltinIcon;
+/**
+ * 文字或图片头像，与 icon 不会同时存在。
+ */
+export type ProjectAvatar = TextAvatar | AvatarImage;
 export type Runtime = {
   type: "Runtime";
   id: string;
@@ -742,9 +746,28 @@ export interface Project {
   deviceId: string;
   name: string;
   icon?: DisplayIcon;
+  avatar?: ProjectAvatar;
+  /**
+   * 头像的背景色名。省略时由客户端自动分配。
+   */
+  color?: string;
   path: string;
   group?: SavedGroup;
   repository?: ProjectRepository;
+}
+export interface TextAvatar {
+  type: "text";
+  /**
+   * 最多两个字，按 grapheme 计，不能全为空白，由 daemon 检查。
+   */
+  text: string;
+}
+export interface AvatarImage {
+  type: "image";
+  /**
+   * 图片内容的 SHA-256，换了图片就会变。Super Agent 的用 ReadAvatar 读取，项目的用 ReadProjectAvatar。
+   */
+  id: string;
 }
 export interface SavedGroup {
   /**
@@ -904,13 +927,6 @@ export interface SuperAgentSettings {
   agentApproval?: boolean;
   roleInstructions?: string;
   avatar?: Avatar;
-}
-export interface AvatarImage {
-  type: "image";
-  /**
-   * 图片内容的 SHA-256，换了图片就会变。用 ReadAvatar 读取图片。
-   */
-  id: string;
 }
 export interface DelegatedFrom {
   authorizedMode?: DelegationPermissionMode;

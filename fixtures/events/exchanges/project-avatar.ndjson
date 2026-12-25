@@ -1,0 +1,24 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionManagement":true,"displaySettings":true,"projectAvatars":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionManagement":true,"displaySettings":true,"projectAvatars":true}}
+{"type":"Request","requestId":"list","command":{"type":"ListProjects","subscribe":true}}
+{"type":"Response","requestId":"list","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"app","deviceId":"mac","name":"app","icon":{"type":"builtin","name":"rocket"},"path":"/work/app"}]}}
+{"type":"Request","requestId":"text","command":{"type":"UpdateProject","projectId":"app","avatar":{"type":"text","text":"登录"},"color":"teal"}}
+{"type":"Response","requestId":"text","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","avatar":{"type":"text","text":"登录"},"color":"teal","path":"/work/app"}}
+{"type":"ListChanged","list":"projects"}
+{"type":"Request","requestId":"image","command":{"type":"UpdateProject","projectId":"app","avatar":{"type":"image","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}}}
+{"type":"Response","requestId":"image","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","avatar":{"type":"image","id":"6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0"},"color":"teal","path":"/work/app"}}
+{"type":"ListChanged","list":"projects"}
+{"type":"Request","requestId":"read","command":{"type":"ReadProjectAvatar","projectId":"app"}}
+{"type":"Response","requestId":"read","result":{"type":"AvatarData","id":"6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0","mimeType":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}}
+{"type":"Request","requestId":"icon","command":{"type":"UpdateProject","projectId":"app","icon":{"type":"builtin","name":"rocket"}}}
+{"type":"Response","requestId":"icon","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","icon":{"type":"builtin","name":"rocket"},"color":"teal","path":"/work/app"}}
+{"type":"ListChanged","list":"projects"}
+{"type":"Request","requestId":"gone","command":{"type":"ReadProjectAvatar","projectId":"app"}}
+{"type":"Error","requestId":"gone","error":{"type":"CommandError","code":"NotFound","message":"No uploaded avatar"}}
+{"type":"Request","requestId":"both","command":{"type":"UpdateProject","projectId":"app","icon":{"type":"builtin","name":"rocket"},"avatar":{"type":"text","text":"登录"}}}
+{"type":"Error","requestId":"both","error":{"type":"CommandError","code":"InvalidArguments","message":"Choose either an icon or an avatar"}}
+{"type":"Request","requestId":"long","command":{"type":"UpdateProject","projectId":"app","avatar":{"type":"text","text":"登录页"}}}
+{"type":"Error","requestId":"long","error":{"type":"CommandError","code":"InvalidArguments","message":"Avatar text must be one or two characters"}}
+{"type":"Request","requestId":"reset","command":{"type":"UpdateProject","projectId":"app","icon":null,"avatar":null,"color":null}}
+{"type":"Response","requestId":"reset","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","path":"/work/app"}}
+{"type":"ListChanged","list":"projects"}

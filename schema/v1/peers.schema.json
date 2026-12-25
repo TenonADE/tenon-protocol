@@ -60,7 +60,8 @@
         "remoteUpdate": {"type": "boolean"},
         "peerRelay": {"type": "boolean"},
         "sessionOrganization": {"type": "boolean"},
-        "delegationGroups": {"type": "boolean"}
+        "delegationGroups": {"type": "boolean"},
+        "projectAvatars": {"type": "boolean"}
       },
       "required": []
     },

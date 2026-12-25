@@ -52,7 +52,9 @@
 {"type":"Request","requestId":"slow","command":{"type":"ListCommands","sessionId":"s"}}
 {"type":"Response","requestId":"slow","result":{"type":"CommandList","commands":[{"source":"tenon","name":"new"}],"incomplete":true}}
 {"type":"Request","requestId":"messages","command":{"type":"SearchMessages","query":"Tenon","limit":1}}
-{"type":"Response","requestId":"messages","result":{"type":"MessageMatches","matches":[{"sessionId":"s","itemId":"i","role":"assistant","startedAt":1798200000000,"snippet":"可以用 Tenon 搜索","matchStart":4,"matchEnd":9,"archived":true,"projectId":"p","title":"搜索"}],"hasMore":true}}
+{"type":"Response","requestId":"messages","result":{"type":"MessageMatches","matches":[{"sessionId":"s","itemId":"i","role":"assistant","startedAt":1798200000000,"snippet":"可以用 Tenon 搜索","matchStart":4,"matchEnd":9,"archived":true,"projectId":"p","title":"搜索"}],"hasMore":true,"moreSessionIds":["s"]}}
+{"type":"Request","requestId":"session-messages","command":{"type":"SearchMessages","sessionId":"s","query":"Tenon","limit":10}}
+{"type":"Response","requestId":"session-messages","result":{"type":"MessageMatches","matches":[{"sessionId":"s","itemId":"i","role":"assistant","startedAt":1798200000000,"snippet":"可以用 Tenon 搜索","matchStart":4,"matchEnd":9,"archived":true,"projectId":"p","title":"搜索"},{"sessionId":"s","itemId":"question-1","role":"user","startedAt":1798199999999,"snippet":"Tenon","matchStart":0,"matchEnd":5,"archived":true,"projectId":"p","title":"搜索"}],"hasMore":false}}
 {"type":"Request","requestId":"files","command":{"type":"SearchFiles","projectId":"p","query":"read","limit":20}}
 {"type":"Response","requestId":"files","result":{"type":"FileMatches","paths":["README.md","src/reader.ts"]}}
 {"type":"Request","requestId":"session-files","command":{"type":"SearchFiles","sessionId":"s","query":"read","limit":20}}

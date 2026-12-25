@@ -786,6 +786,10 @@ export interface SearchFiles {
 }
 export interface SearchMessages {
   type: "SearchMessages";
+  /**
+   * 只查指定对话，不限制单对话条数。
+   */
+  sessionId?: string;
   query: string;
   limit: number;
 }
@@ -2742,6 +2746,10 @@ export interface FileMatches {
 export interface MessageMatches {
   type: "MessageMatches";
   matches: MessageMatch[];
+  /**
+   * 全局搜索中已列出且仍有未显示命中的对话。
+   */
+  moreSessionIds?: string[];
   hasMore: boolean;
 }
 export interface MessageMatch {

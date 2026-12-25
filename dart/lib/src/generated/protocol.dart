@@ -1110,22 +1110,26 @@ final class SearchFiles implements Command {
 }
 
 final class SearchMessages implements Command {
-  const SearchMessages({required this.query, required this.limit});
+  const SearchMessages({this.sessionId, required this.query, required this.limit});
 
   factory SearchMessages.fromJson(Object? json) {
     final o = JsonObject(json, 'SearchMessages');
     return SearchMessages(
+      sessionId: o.optional('sessionId', asString),
       query: o.required('query', asString),
       limit: o.required('limit', asInt),
     );
   }
 
+  /// 只查指定对话，不限制单对话条数。
+  final String? sessionId;
   final String query;
   final int limit;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'SearchMessages',
+    'sessionId': ?sessionId,
     'query': query,
     'limit': limit,
   };
@@ -8702,23 +8706,27 @@ final class FileMatches implements CommandResult {
 }
 
 final class MessageMatches implements CommandResult {
-  const MessageMatches({required this.matches, required this.hasMore});
+  const MessageMatches({required this.matches, this.moreSessionIds, required this.hasMore});
 
   factory MessageMatches.fromJson(Object? json) {
     final o = JsonObject(json, 'MessageMatches');
     return MessageMatches(
       matches: o.required('matches', listOf(MessageMatch.fromJson)),
+      moreSessionIds: o.optional('moreSessionIds', listOf(asString)),
       hasMore: o.required('hasMore', asBool),
     );
   }
 
   final List<MessageMatch> matches;
+  /// 全局搜索中已列出且仍有未显示命中的对话。
+  final List<String>? moreSessionIds;
   final bool hasMore;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'MessageMatches',
     'matches': [for (final e in matches) e.toJson()],
+    'moreSessionIds': ?moreSessionIds,
     'hasMore': hasMore,
   };
 }

@@ -27,6 +27,15 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   }
 });
 
+it("正文搜索可指定对话，继续查找只接受非空的对话 ID", () => {
+  const command = { type: "SearchMessages", query: "正文", limit: 10 };
+  expect(decodeCommand(command)).toEqual(command);
+  expect(() => decodeCommand({ ...command, sessionId: "" })).toThrow();
+  const response = { type: "Response", requestId: "r", result: { type: "MessageMatches", matches: [], hasMore: false } };
+  expect(decodeMessage(response)).toEqual(response);
+  expect(() => decodeMessage({ ...response, result: { ...response.result, moreSessionIds: [""] } })).toThrow();
+});
+
 it("旧 v4 连接没有日志和显示设置能力，电脑和项目仍可省略图标", () => {
   const device = { type: "Device", id: "d", name: "mini" };
   const welcome = { type: "Welcome", versions: { min: 4, max: 4 }, version: 4, device, features: { sessionManagement: true } };

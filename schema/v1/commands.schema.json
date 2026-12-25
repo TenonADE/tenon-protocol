@@ -381,6 +381,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "SearchMessages"},
+        "sessionId": {"type": "string", "minLength": 1, "description": "只查指定对话，不限制单对话条数。"},
         "query": {"type": "string", "maxLength": 256},
         "limit": {"type": "integer", "minimum": 1, "maximum": 100}
       },
@@ -392,6 +393,10 @@
       "properties": {
         "type": {"const": "MessageMatches"},
         "matches": {"type": "array", "items": {"$ref": "#/definitions/MessageMatch"}},
+        "moreSessionIds": {
+          "type": "array", "items": {"type": "string", "minLength": 1},
+          "description": "全局搜索中已列出且仍有未显示命中的对话。"
+        },
         "hasMore": {"type": "boolean"}
       },
       "required": ["type", "matches", "hasMore"]

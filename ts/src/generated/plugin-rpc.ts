@@ -1049,6 +1049,16 @@ export interface Group {
 }
 export interface UserMessageItem {
   type: "userMessage";
+  /**
+   * 插入本轮的非用户消息。整轮由插件唤醒时仍用 Turn.origin。
+   */
+  origin?: {
+    kind: "plugin" | "delegation" | "session";
+    pluginId?: PluginId;
+    delegationId?: string;
+    sessionId?: string;
+    remote?: boolean;
+  };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
   replyFrom?: string;

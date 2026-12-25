@@ -33,6 +33,26 @@
       "type": "object",
       "properties": {
         "type": {"const": "userMessage"},
+        "origin": {
+          "description": "插入本轮的非用户消息。整轮由插件唤醒时仍用 Turn.origin。",
+          "type": "object",
+          "properties": {
+            "kind": {"type": "string", "enum": ["plugin", "delegation", "session"]},
+            "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+            "delegationId": {"type": "string", "minLength": 1},
+            "sessionId": {"type": "string", "minLength": 1},
+            "remote": {"type": "boolean"}
+          },
+          "required": ["kind"],
+          "if": {"properties": {"kind": {"const": "plugin"}}},
+          "then": {"required": ["pluginId"], "properties": {"delegationId": false, "sessionId": false, "remote": false}},
+          "else": {
+            "properties": {"pluginId": false},
+            "if": {"properties": {"kind": {"const": "delegation"}}},
+            "then": {"required": ["delegationId"], "properties": {"sessionId": false, "remote": false}},
+            "else": {"required": ["sessionId"], "properties": {"delegationId": false}}
+          }
+        },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "replyFrom": {"type": "string", "minLength": 1},

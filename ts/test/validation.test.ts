@@ -19,6 +19,16 @@ const answer = { selected: ["a"], text: "" };
 const event = { type: "ItemUpdated", sessionId: "s", seq: 1 };
 
 describe("条目约束", () => {
+  it("插话可单独标出插件、子任务和其他会话，旧消息不带来源", () => {
+    const message = { ...base, type: "userMessage", status: "completed", text: "hello" };
+    expect(decodeItem(message)).toEqual(message);
+    for (const origin of [{ kind: "plugin", pluginId: "probe" }, { kind: "delegation", delegationId: "d" },
+      { kind: "session", sessionId: "s", remote: true }]) {
+      expect(decodeItem({ ...message, origin })).toEqual({ ...message, origin });
+      expect(() => decodeItem({ ...message, origin: { kind: origin.kind } })).toThrow(TypeError);
+    }
+  });
+
   it("异步回答待确认或过期时保留提交内容，密文只留标记", () => {
     const submitted = { ...question, submission: { answer } };
     expect(decodeItem(submitted)).toEqual(submitted);

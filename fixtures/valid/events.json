@@ -186,8 +186,21 @@
     "enabled": true
   },
   {
+    "type": "ItemAdded",
+    "sessionId": "s1",
+    "seq": 15,
+    "item": {
+      "type": "userMessage",
+      "id": "plugin-input",
+      "turnId": "t1",
+      "origin": {"kind": "plugin", "pluginId": "probe"},
+      "status": "completed",
+      "text": "Check the task ledger."
+    }
+  },
+  {
     "type": "SnapshotRequired",
     "sessionId": "s1",
-    "seq": 15
+    "seq": 16
   }
 ]

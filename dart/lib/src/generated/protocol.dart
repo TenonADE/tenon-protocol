@@ -6279,11 +6279,12 @@ sealed class SessionItem {
 }
 
 final class UserMessageItem implements SessionItem {
-  const UserMessageItem({this.references, this.remoteReferences, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
+  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
 
   factory UserMessageItem.fromJson(Object? json) {
     final o = JsonObject(json, 'userMessage');
     return UserMessageItem(
+      origin: o.optional('origin', UserMessageItemOrigin.fromJson),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
@@ -6299,6 +6300,8 @@ final class UserMessageItem implements SessionItem {
     );
   }
 
+  /// 插入本轮的非用户消息。整轮由插件唤醒时仍用 Turn.origin。
+  final UserMessageItemOrigin? origin;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
   final String? replyFrom;
@@ -6320,6 +6323,7 @@ final class UserMessageItem implements SessionItem {
   @override
   Map<String, Object?> toJson() => {
     'type': 'userMessage',
+    if (origin case final v?) 'origin': v.toJson(),
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
@@ -6333,6 +6337,47 @@ final class UserMessageItem implements SessionItem {
     if (answersTo case final v?) 'answersTo': v.toJson(),
     'text': text,
   };
+}
+
+/// 插入本轮的非用户消息。整轮由插件唤醒时仍用 Turn.origin。
+final class UserMessageItemOrigin {
+  const UserMessageItemOrigin({required this.kind, this.pluginId, this.delegationId, this.sessionId, this.remote});
+
+  factory UserMessageItemOrigin.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return UserMessageItemOrigin(
+      kind: o.required('kind', UserMessageItemOriginKind.fromJson),
+      pluginId: o.optional('pluginId', asString),
+      delegationId: o.optional('delegationId', asString),
+      sessionId: o.optional('sessionId', asString),
+      remote: o.optional('remote', asBool),
+    );
+  }
+
+  final UserMessageItemOriginKind kind;
+  final String? pluginId;
+  final String? delegationId;
+  final String? sessionId;
+  final bool? remote;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.value,
+    'pluginId': ?pluginId,
+    'delegationId': ?delegationId,
+    'sessionId': ?sessionId,
+    'remote': ?remote,
+  };
+}
+
+enum UserMessageItemOriginKind {
+  plugin('plugin'),
+  delegation('delegation'),
+  session('session');
+
+  const UserMessageItemOriginKind(this.value);
+  factory UserMessageItemOriginKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class Attachment {

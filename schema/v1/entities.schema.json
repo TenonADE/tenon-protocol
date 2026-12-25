@@ -214,6 +214,7 @@
         "readOnly": {"type": "boolean"},
         "canDelegate": {"type": "boolean"},
         "unattended": {"type": "boolean", "default": false},
+        "background": {"type": "boolean", "description": "原生后台工作仍在运行，缺省为否。"},
         "archived": {"type": "boolean", "default": false},
         "pinned": {"type": "boolean", "default": false, "description": "是否全局置顶。"},
         "pin": {"$ref": "#/definitions/SessionPin"},

@@ -7,7 +7,11 @@
 {"type":"Request","requestId":"rename","command":{"type":"UpdateSession","sessionId":"s","title":"Fix login","pinned":true}}
 {"type":"Response","requestId":"rename","result":{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"Fix login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"pinned":true}}
 {"type":"ListChanged","list":"sessions"}
-{"type":"Request","requestId":"archive","command":{"type":"UpdateSession","sessionId":"s","archived":true}}
+{"type":"Request","requestId":"snapshot","command":{"type":"GetSnapshot","sessionId":"s"}}
+{"type":"Response","requestId":"snapshot","result":{"type":"Snapshot","sessionId":"s","cursor":7,"lastTurnEndedSeq":5,"entities":[{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"Fix login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"pinned":true,"background":true},{"type":"Run","id":"r1","sessionId":"s","runtimeId":"r","nativeSessionId":"n","status":"running"},{"type":"Turn","id":"t1","runId":"r1","text":"run","status":"completed","config":{}}],"items":[]}}
+{"type":"Request","requestId":"try","command":{"type":"UpdateSession","sessionId":"s","archived":true}}
+{"type":"Error","requestId":"try","error":{"type":"CommandError","code":"BackgroundRunning","message":"Native background work is still running","sessionId":"s"}}
+{"type":"Request","requestId":"archive","command":{"type":"UpdateSession","sessionId":"s","archived":true,"stopBackground":true}}
 {"type":"Response","requestId":"archive","result":{"type":"Session","id":"s","projectId":"/work/app","runtimeId":"r","title":"Fix login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"pinned":true,"archived":true}}
 {"type":"ListChanged","list":"sessions"}
 {"type":"Request","requestId":"all","command":{"type":"ListSessions","includeArchived":true}}

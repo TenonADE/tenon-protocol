@@ -708,6 +708,10 @@ export interface Snapshot {
   type: "Snapshot";
   sessionId: string;
   cursor: number;
+  /**
+   * 会话最近一次 TurnEnded 的序号。
+   */
+  lastTurnEndedSeq?: number;
   entities: Entity[];
   items: SessionItem[];
   usage?: UsageUpdated;
@@ -859,6 +863,10 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  /**
+   * 原生后台工作仍在运行，缺省为否。
+   */
+  background?: boolean;
   archived?: boolean;
   /**
    * 是否全局置顶。

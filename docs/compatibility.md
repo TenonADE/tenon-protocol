@@ -45,6 +45,8 @@
 
 `sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
 
+读取 `Session.background` 和 `Snapshot.lastTurnEndedSeq` 无需协商。旧客户端忽略它们，归档遇到 `BackgroundRunning` 会收到普通命令错误。只有收到这个错误并经用户确认后才发送 `UpdateSession.stopBackground`。旧 daemon 不会返回该错误，沿用原归档行为。
+
 ### v4 会话活动摘要
 
 `sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。

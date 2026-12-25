@@ -1726,7 +1726,7 @@ final class ListSessions implements Command {
 }
 
 final class UpdateSession implements Command {
-  const UpdateSession({required this.sessionId, this.title, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group});
+  const UpdateSession({required this.sessionId, this.title, this.archived, this.stopBackground, this.pinned, this.pin, this.snoozedUntil, this.group});
 
   factory UpdateSession.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateSession');
@@ -1734,6 +1734,7 @@ final class UpdateSession implements Command {
       sessionId: o.required('sessionId', asString),
       title: o.optional('title', asString),
       archived: o.optional('archived', asBool),
+      stopBackground: o.optional('stopBackground', asBool),
       pinned: o.optional('pinned', asBool),
       pin: o.optional('pin', nullable(PinScope.fromJson)),
       snoozedUntil: o.optional('snoozedUntil', nullable(asInt)),
@@ -1744,6 +1745,8 @@ final class UpdateSession implements Command {
   final String sessionId;
   final String? title;
   final bool? archived;
+  /// 用户确认归档时停止原生后台工作。
+  final bool? stopBackground;
   final bool? pinned;
   final Nullable<PinScope>? pin;
   final Nullable<int>? snoozedUntil;
@@ -1755,6 +1758,7 @@ final class UpdateSession implements Command {
     'sessionId': sessionId,
     'title': ?title,
     'archived': ?archived,
+    'stopBackground': ?stopBackground,
     'pinned': ?pinned,
     if (pin case final v?) 'pin': switch (v.value) { final v? => v.value, _ => null },
     if (snoozedUntil case final v?) 'snoozedUntil': v.value,
@@ -5617,7 +5621,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -5631,6 +5635,7 @@ final class Session implements CommandResult, Entity {
       readOnly: o.required('readOnly', asBool),
       canDelegate: o.required('canDelegate', asBool),
       unattended: o.optional('unattended', asBool),
+      background: o.optional('background', asBool),
       archived: o.optional('archived', asBool),
       pinned: o.optional('pinned', asBool),
       pin: o.optional('pin', SessionPin.fromJson),
@@ -5662,6 +5667,8 @@ final class Session implements CommandResult, Entity {
   final bool readOnly;
   final bool canDelegate;
   final bool? unattended;
+  /// 原生后台工作仍在运行，缺省为否。
+  final bool? background;
   final bool? archived;
   /// 是否全局置顶。
   final bool? pinned;
@@ -5696,6 +5703,7 @@ final class Session implements CommandResult, Entity {
     'readOnly': readOnly,
     'canDelegate': canDelegate,
     'unattended': ?unattended,
+    'background': ?background,
     'archived': ?archived,
     'pinned': ?pinned,
     if (pin case final v?) 'pin': v.toJson(),
@@ -5950,13 +5958,14 @@ final class Subscribed implements CommandResult {
 }
 
 final class Snapshot implements CommandResult {
-  const Snapshot({required this.sessionId, required this.cursor, required this.entities, required this.items, this.usage, this.before, this.outsideItems, this.truncatedItems});
+  const Snapshot({required this.sessionId, required this.cursor, this.lastTurnEndedSeq, required this.entities, required this.items, this.usage, this.before, this.outsideItems, this.truncatedItems});
 
   factory Snapshot.fromJson(Object? json) {
     final o = JsonObject(json, 'Snapshot');
     return Snapshot(
       sessionId: o.required('sessionId', asString),
       cursor: o.required('cursor', asInt),
+      lastTurnEndedSeq: o.optional('lastTurnEndedSeq', asInt),
       entities: o.required('entities', listOf(Entity.fromJson)),
       items: o.required('items', listOf(SessionItem.fromJson)),
       usage: o.optional('usage', UsageUpdated.fromJson),
@@ -5968,6 +5977,8 @@ final class Snapshot implements CommandResult {
 
   final String sessionId;
   final int cursor;
+  /// 会话最近一次 TurnEnded 的序号。
+  final int? lastTurnEndedSeq;
   final List<Entity> entities;
   final List<SessionItem> items;
   final UsageUpdated? usage;
@@ -5983,6 +5994,7 @@ final class Snapshot implements CommandResult {
     'type': 'Snapshot',
     'sessionId': sessionId,
     'cursor': cursor,
+    'lastTurnEndedSeq': ?lastTurnEndedSeq,
     'entities': [for (final e in entities) e.toJson()],
     'items': [for (final e in items) e.toJson()],
     if (usage case final v?) 'usage': v.toJson(),

@@ -1004,6 +1004,10 @@ export interface UpdateSession {
   sessionId: string;
   title?: string;
   archived?: boolean;
+  /**
+   * 用户确认归档时停止原生后台工作。
+   */
+  stopBackground?: boolean;
   pinned?: boolean;
   pin?: PinScope | null;
   snoozedUntil?: number | null;
@@ -1977,6 +1981,10 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  /**
+   * 原生后台工作仍在运行，缺省为否。
+   */
+  background?: boolean;
   archived?: boolean;
   /**
    * 是否全局置顶。
@@ -2070,6 +2078,10 @@ export interface Snapshot {
   type: "Snapshot";
   sessionId: string;
   cursor: number;
+  /**
+   * 会话最近一次 TurnEnded 的序号。
+   */
+  lastTurnEndedSeq?: number;
   entities: Entity[];
   items: SessionItem[];
   usage?: UsageUpdated;

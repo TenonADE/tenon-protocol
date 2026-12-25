@@ -21,6 +21,8 @@
 4. `GetSnapshot` 返回 `Snapshot.items`（按首次插入顺序，每个 ID 一份最新值）、`entities` 和同一时点的 `cursor`。正在输出的条目也要包含已拼接的文本。`entities` 包括当前 Session、历次 Run 和 Turn 及其状态。若有用量，`usage` 存最近一次 `UsageUpdated`。`SessionUpdated.session` 整体替换原 Session，`TurnEnded.error` 折叠进对应的 `Turn.error`。每个委派在 `items` 中只有一张最新卡片，含当前状态和最新收到的回执。直接装入快照，再订阅 `seq > cursor`。例如水位 9 时，`m1.text` 已是 `"Tenon "`，从第 10 条接续。
 5. `SnapshotRequired` 是流控制提示，消耗一份 Credit。应用快照前保留原 cursor。快照超过帧上限时从原 cursor 逐条补推。协商了[分页](#分页)的连接改为按窗口重取。详见[兼容规则](compatibility.md#请求与流)。
 
+完整快照和首屏的 `lastTurnEndedSeq` 是最近一次 `TurnEnded.seq`，没有结束过的轮次时省略。客户端据此判断回复是否已读，旧 daemon 省略时沿用 `cursor`。改名和后台状态变化只推进 `cursor`。
+
 ### 分页
 
 协商 [`snapshotPaging`](compatibility.md#v4-分页快照) 后，打开会话时用 `GetSnapshot { sessionId, limit }` 只取最近 `limit` 条（1 到 500），再用 `GetSnapshot { sessionId, limit, before }` 往前翻。见[交互样例](../fixtures/events/exchanges/snapshot-paging.ndjson)。

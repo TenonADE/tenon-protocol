@@ -55,7 +55,7 @@ export function canRespondToItem(
   if (item.type === "approval") {
     return command.type === "DecideApproval" && item.id === command.approvalId && item.options.includes(command.decision);
   }
-  return command.type === "AnswerQuestion" && item.id === command.questionId && isValidQuestionAnswer(item, command.answer);
+  return !item.submission && command.type === "AnswerQuestion" && item.id === command.questionId && isValidQuestionAnswer(item, command.answer);
 }
 
 // Schema 只知道全局取值范围。发起或接受一轮前还需核对目标 Runtime 的声明。

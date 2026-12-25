@@ -676,6 +676,11 @@
         "allowFreeText": {"type": "boolean"},
         "secret": {"type": "boolean"},
         "elicitation": {"$ref": "#/definitions/McpElicitation"},
+        "submission": {
+          "type": "object",
+          "description": "异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。",
+          "properties": {"answer": {"$ref": "#/definitions/QuestionAnswer"}}
+        },
         "answer": {"$ref": "#/definitions/QuestionAnswer"},
         "answeredOn": {"$ref": "#/definitions/AnswerDevice"}
       },
@@ -685,6 +690,12 @@
       "else": {"properties": {"answer": false}},
       "not": {"properties": {"allowFreeText": {"const": false}, "options": {"type": "array", "maxItems": 0}}},
       "dependencies": {
+        "submission": {
+          "properties": {"status": {"enum": ["pending", "expired"]}},
+          "if": {"properties": {"secret": {"const": true}}},
+          "then": {"properties": {"submission": {"type": "object", "properties": {"answer": false}}}},
+          "else": {"properties": {"submission": {"type": "object", "required": ["answer"]}}}
+        },
         "answeredOn": {"properties": {"status": {"const": "answered"}}},
         "elicitation": {
           "properties": {

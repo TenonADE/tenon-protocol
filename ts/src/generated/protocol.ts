@@ -2538,6 +2538,12 @@ export interface QuestionItem {
   allowFreeText: boolean;
   secret: boolean;
   elicitation?: McpElicitation;
+  /**
+   * 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
+   */
+  submission?: {
+    answer?: QuestionAnswer;
+  };
   answer?: QuestionAnswer;
   answeredOn?: AnswerDevice;
 }
@@ -3378,6 +3384,7 @@ export interface RemoteCallbackCancelled {
 }
 export interface RemoteCallback {
   type: "Callback";
+  answerDelivery?: "collect" | "steer";
   request: ApprovalItem | QuestionItem | RemoteToolCall;
   tool?: ToolItem;
   plan?: PlanItem;

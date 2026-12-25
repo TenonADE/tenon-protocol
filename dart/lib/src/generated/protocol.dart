@@ -7860,7 +7860,7 @@ final class AnswerDevice {
 }
 
 final class QuestionItem implements SessionItem, RemoteCallbackRequest {
-  const QuestionItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, required this.multiSelect, required this.allowFreeText, required this.secret, this.elicitation, this.answer, this.answeredOn});
+  const QuestionItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, required this.multiSelect, required this.allowFreeText, required this.secret, this.elicitation, this.submission, this.answer, this.answeredOn});
 
   factory QuestionItem.fromJson(Object? json) {
     final o = JsonObject(json, 'question');
@@ -7877,6 +7877,7 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
       allowFreeText: o.required('allowFreeText', asBool),
       secret: o.required('secret', asBool),
       elicitation: o.optional('elicitation', McpElicitation.fromJson),
+      submission: o.optional('submission', QuestionItemSubmission.fromJson),
       answer: o.optional('answer', QuestionAnswer.fromJson),
       answeredOn: o.optional('answeredOn', AnswerDevice.fromJson),
     );
@@ -7899,6 +7900,8 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
   final bool allowFreeText;
   final bool secret;
   final McpElicitation? elicitation;
+  /// 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
+  final QuestionItemSubmission? submission;
   final QuestionAnswer? answer;
   final AnswerDevice? answeredOn;
 
@@ -7917,6 +7920,7 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
     'allowFreeText': allowFreeText,
     'secret': secret,
     if (elicitation case final v?) 'elicitation': v.toJson(),
+    if (submission case final v?) 'submission': v.toJson(),
     if (answer case final v?) 'answer': v.toJson(),
     if (answeredOn case final v?) 'answeredOn': v.toJson(),
   };
@@ -8060,6 +8064,24 @@ final class McpUrl implements McpElicitation {
     'type': 'url',
     'serverName': serverName,
     'url': url,
+  };
+}
+
+/// 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
+final class QuestionItemSubmission {
+  const QuestionItemSubmission({this.answer});
+
+  factory QuestionItemSubmission.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return QuestionItemSubmission(
+      answer: o.optional('answer', QuestionAnswer.fromJson),
+    );
+  }
+
+  final QuestionAnswer? answer;
+
+  Map<String, Object?> toJson() => {
+    if (answer case final v?) 'answer': v.toJson(),
   };
 }
 
@@ -11673,11 +11695,12 @@ final class RemoteCallbackCancelled implements RemoteRunData {
 }
 
 final class RemoteCallback implements RemoteRunData {
-  const RemoteCallback({required this.request, this.tool, this.plan, this.synthetic});
+  const RemoteCallback({this.answerDelivery, required this.request, this.tool, this.plan, this.synthetic});
 
   factory RemoteCallback.fromJson(Object? json) {
     final o = JsonObject(json, 'Callback');
     return RemoteCallback(
+      answerDelivery: o.optional('answerDelivery', RemoteCallbackAnswerDelivery.fromJson),
       request: o.required('request', RemoteCallbackRequest.fromJson),
       tool: o.optional('tool', ToolItem.fromJson),
       plan: o.optional('plan', PlanItem.fromJson),
@@ -11685,6 +11708,7 @@ final class RemoteCallback implements RemoteRunData {
     );
   }
 
+  final RemoteCallbackAnswerDelivery? answerDelivery;
   final RemoteCallbackRequest request;
   final ToolItem? tool;
   final PlanItem? plan;
@@ -11693,11 +11717,22 @@ final class RemoteCallback implements RemoteRunData {
   @override
   Map<String, Object?> toJson() => {
     'type': 'Callback',
+    if (answerDelivery case final v?) 'answerDelivery': v.value,
     'request': request.toJson(),
     if (tool case final v?) 'tool': v.toJson(),
     if (plan case final v?) 'plan': v.toJson(),
     'synthetic': ?synthetic,
   };
+}
+
+enum RemoteCallbackAnswerDelivery {
+  collect('collect'),
+  steer('steer');
+
+  const RemoteCallbackAnswerDelivery(this.value);
+  factory RemoteCallbackAnswerDelivery.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 sealed class RemoteCallbackRequest {

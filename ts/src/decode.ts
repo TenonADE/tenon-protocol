@@ -206,7 +206,8 @@ function checkItem(item: SessionItem, sessionId?: string) {
         }
       }
     }
-    if (item.answer && !isValidQuestionAnswer(item, item.answer)) {
+    const answer = item.answer ?? item.submission?.answer;
+    if (answer && !isValidQuestionAnswer(item, answer)) {
       throw new TypeError("Answer does not match question");
     }
   }

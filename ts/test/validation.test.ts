@@ -19,6 +19,16 @@ const answer = { selected: ["a"], text: "" };
 const event = { type: "ItemUpdated", sessionId: "s", seq: 1 };
 
 describe("条目约束", () => {
+  it("异步回答待确认或过期时保留提交内容，密文只留标记", () => {
+    const submitted = { ...question, submission: { answer } };
+    expect(decodeItem(submitted)).toEqual(submitted);
+    expect(canRespondToItem(submitted, { type: "AnswerQuestion", sessionId: "s", questionId: question.id, answer })).toBe(false);
+    expect(decodeItem({ ...submitted, status: "expired" })).toMatchObject({ submission: { answer } });
+    expect(decodeItem({ ...question, secret: true, submission: {} })).toBeDefined();
+    expect(() => decodeItem({ ...submitted, secret: true })).toThrow(TypeError);
+    expect(() => decodeItem({ ...submitted, status: "answered", answer })).toThrow(TypeError);
+  });
+
   it.each([
     { type: "userMessage", status: "completed", text: "" },
     { type: "userMessage", status: "running", text: "Hi" },

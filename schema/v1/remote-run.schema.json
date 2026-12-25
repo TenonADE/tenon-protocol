@@ -267,6 +267,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "Callback"},
+        "answerDelivery": {"enum": ["collect", "steer"], "type": "string"},
         "request": {"oneOf": [
           {"$ref": "items.schema.json#/definitions/ApprovalItem"},
           {"$ref": "items.schema.json#/definitions/QuestionItem"},

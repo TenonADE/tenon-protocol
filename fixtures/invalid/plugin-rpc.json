@@ -1,4 +1,5 @@
 [
+  {"jsonrpc":"2.0","method":"keepAlive","params":{"active":true,"busy":"false"}},
   {"jsonrpc":"2.0","id":6,"method":"approval.review","params":{"rootSessionId":"root","sessionId":"s-approval","approval":{"type":"approval","id":"a1","turnId":"turn-approval","status":"pending","parentItemId":"read1","prompt":"允许本次读取 config.json 吗？","options":["allowOnce","allowSession","deny","cancel"]},"tool":{"type":"tool","id":"read1","turnId":"turn-approval","status":"pending","kind":"read","title":"读取测试配置","rawInput":{"path":"config.json"},"locations":[{"path":"config.json"}],"content":[]}}},
   {"jsonrpc":"2.0","id":2,"method":"session.bound","params":{"sessionId":"root","projectRoot":"/work/source","autoApprove":true}},
   {"jsonrpc":"2.0","id":6,"result":{"decision":"allowOnce","reason":"Read only."}},

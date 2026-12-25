@@ -479,7 +479,8 @@
         "params": {
           "type": "object",
           "properties": {
-            "active": {"type": "boolean"}
+            "active": {"type": "boolean"},
+            "busy": {"type": "boolean"}
           },
           "required": ["active"],
           "additionalProperties": false

@@ -243,7 +243,7 @@ type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: stri
 | 内核 → 插件 | 通知 `panel.close { streamId, reason }` | 见[关闭和断开](#关闭和断开) |
 | 插件 → 内核 | `host.panelMessage { streamId, payload }` | 发给网页，网页准备好接收时返回 `null` |
 | 插件 → 内核 | `host.closePanel { streamId, reason? }` | 插件主动结束，`reason` 显示给用户 |
-| 插件 → 内核 | 通知 `keepAlive { active }` | 见[进程何时运行](#进程何时运行) |
+| 插件 → 内核 | 通知 `keepAlive { active, busy? }` | 见[进程何时运行](#进程何时运行) |
 
 **大量输出时必须等 `host.panelMessage` 返回再发下一条。** 网页处理不过来时它会一直等待，这时应停止读取数据来源，例如暂停子进程的 stdout。每个面板最多有 256 条在排队，超过后返回错误。面板关闭后，等待中的请求以错误结束。
 
@@ -312,7 +312,7 @@ type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: stri
 
 - 打开面板、显示视图或执行动作时启动，全部结束约 30 秒后停止。平时状态为 `idle`。
 - 只能贡献 `panels`、`pages`、`openers` 和 `actions`，可以声明 `usageHistory`。需要工具、钩子、概览卡片等能力的插件不能使用。
-- 面板断开后还有工作要继续时，发 `keepAlive { active: true }`，做完后发 `false`。期间 daemon 算忙碌，退出或升级前会先问用户。
+- 面板断开后还有工作要继续时，发 `keepAlive { active: true }`，默认让 daemon 算忙碌，退出或升级前会先问用户。只需保留状态时发 `{ active: true, busy: false }`。例如终端保留空闲 shell 和历史，前台程序开始或结束时更新 `busy`，断开期间也要更新。无需保活时发 `{ active: false }`，同时解除忙碌。
 - 随发行包内置时默认启用。用户从目录安装的仍默认关闭。
 - 崩溃后不自动重启，用户重新打开面板即重试。
 

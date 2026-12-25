@@ -582,6 +582,7 @@ export interface KeepAlive {
   method: "keepAlive";
   params: {
     active: boolean;
+    busy?: boolean;
   };
 }
 export interface Log {

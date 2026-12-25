@@ -39,6 +39,7 @@
 {"jsonrpc":"2.0","id":12,"method":"panel.open","params":{"streamId":"panel","viewId":"console","context":{"sessionId":"root","projectId":"p1","projectRoot":"/work/source","cwd":"/data/workspaces/w1","locale":"zh","computer":{"name":"studio","local":false}},"state":{"id":"shell-1"}}}
 {"jsonrpc":"2.0","id":12,"result":null}
 {"jsonrpc":"2.0","method":"keepAlive","params":{"active":true}}
+{"jsonrpc":"2.0","method":"keepAlive","params":{"active":true,"busy":false}}
 {"jsonrpc":"2.0","method":"panel.message","params":{"streamId":"panel","payload":{"input":"ls\r"}}}
 {"jsonrpc":"2.0","id":"out","method":"host.panelMessage","params":{"streamId":"panel","payload":{"output":"README.md\r\n"}}}
 {"jsonrpc":"2.0","id":"out","result":null}

@@ -143,6 +143,12 @@
 - `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。MCP 表单整体提交，按字段名传 `mcpContent`。
 - `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
 
+## 对话图片
+
+协商 `sessionImages` 后，用户客户端用 `ReadSessionImage { sessionId, path }` 读工作目录内的图片。读图工具传 `itemId` 代替路径，内嵌结果另带 `contentIndex`。daemon 按本会话已完成的工具记录核对来源，拒绝客户端指定外部文件。快照和事件中内嵌的图片引用用 `tenon-image:<下标>` 代替原图数据，旧端保持原样。
+
+首次只返回源电脑生成的缩略图。查看原图时带上同一目标、缩略图返回的 `version` 和从 0 开始的字节偏移 `offset`，版本变化需重取缩略图。返回 `SessionImageData { version, mimeType, size, offset, data }`。size 为当前表示的总字节数，data 为最多 512 KiB 的 base64 分段，原图最大 20 MiB，支持 PNG、JPEG、WebP 和 GIF。
+
 ## 附件
 
 客户端先上传，再在 `SendTurn` 或 `SteerTurn` 的 `attachments` 中按显示顺序传 ID。每条消息最多 20 个，单个最大 20 MiB。有附件时 `text` 可以为空串。样例见 [attachments](../fixtures/events/exchanges/attachments.ndjson)。

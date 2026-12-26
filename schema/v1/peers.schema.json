@@ -28,6 +28,7 @@
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},
         "attachments": {"type": "boolean"},
+        "sessionImages": {"type": "boolean"},
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},

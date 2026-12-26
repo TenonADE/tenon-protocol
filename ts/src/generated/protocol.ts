@@ -70,6 +70,7 @@ export type Command =
   | SteerTurn
   | UploadAttachment
   | ReadAttachment
+  | ReadSessionImage
   | CancelTurn
   | CancelSession
   | DecideApproval
@@ -207,6 +208,27 @@ export type BatchResults =
   | [BatchResult, BatchResult]
   | [BatchResult, BatchResult, BatchResult]
   | [BatchResult, BatchResult, BatchResult, BatchResult];
+export type ReadSessionImage = {
+  type: "ReadSessionImage";
+  sessionId: string;
+  /**
+   * 会话工作目录内的图片。
+   */
+  path?: string;
+  /**
+   * 已成功的读图工具条目。路径由 daemon 查证，不接受客户端指定。
+   */
+  itemId?: string;
+  /**
+   * 工具结果中内嵌图片的下标。
+   */
+  contentIndex?: number;
+  /**
+   * 未带版本时只返回缩略图。取原图须带缩略图返回的版本。
+   */
+  version?: string;
+  offset?: number;
+};
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -256,6 +278,7 @@ export type CommandResult =
   | HandoffPreview
   | AttachmentUpload
   | AttachmentData
+  | SessionImageData
   | AvatarData
   | SessionInjections
   | GlobalDelegationTools
@@ -596,6 +619,7 @@ export interface PeerFeatures {
   plugins?: boolean;
   remoteRun?: boolean;
   attachments?: boolean;
+  sessionImages?: boolean;
   sessionManagement?: boolean;
   lanControl?: boolean;
   projectDirectories?: boolean;
@@ -2801,6 +2825,14 @@ export interface AttachmentUpload {
 export interface AttachmentData {
   type: "AttachmentData";
   attachment: Attachment;
+  offset: number;
+  data: string;
+}
+export interface SessionImageData {
+  type: "SessionImageData";
+  version: string;
+  mimeType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+  size: number;
   offset: number;
   data: string;
 }

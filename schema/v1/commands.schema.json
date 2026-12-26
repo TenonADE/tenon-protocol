@@ -47,6 +47,7 @@
     {"$ref": "#/definitions/SteerTurn"},
     {"$ref": "#/definitions/UploadAttachment"},
     {"$ref": "#/definitions/ReadAttachment"},
+    {"$ref": "#/definitions/ReadSessionImage"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
     {"$ref": "#/definitions/DecideApproval"},
@@ -1346,6 +1347,38 @@
       },
       "required": ["type", "attachmentId", "name", "size", "offset", "data"]
     },
+    "ReadSessionImage": {
+      "title": "ReadSessionImage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadSessionImage"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "path": {"description": "会话工作目录内的图片。", "type": "string", "minLength": 1, "maxLength": 8192},
+        "itemId": {"description": "已成功的读图工具条目。路径由 daemon 查证，不接受客户端指定。", "type": "string", "minLength": 1},
+        "contentIndex": {"description": "工具结果中内嵌图片的下标。", "type": "integer", "minimum": 0},
+        "version": {"description": "未带版本时只返回缩略图。取原图须带缩略图返回的版本。", "type": "string", "minLength": 1, "maxLength": 128},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520}
+      },
+      "required": ["type", "sessionId"],
+      "allOf": [
+        {"if": {"required": ["path"]}, "then": {"not": {"required": ["itemId"]}}, "else": {"required": ["itemId"]}},
+        {"if": {"required": ["contentIndex"]}, "then": {"required": ["itemId"]}},
+        {"if": {"required": ["offset"]}, "then": {"required": ["version"]}}
+      ]
+    },
+    "SessionImageData": {
+      "title": "SessionImageData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SessionImageData"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 128},
+        "mimeType": {"type": "string", "enum": ["image/png", "image/jpeg", "image/webp", "image/gif"]},
+        "size": {"type": "integer", "minimum": 1, "maximum": 20971520},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "data": {"type": "string", "minLength": 1, "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "version", "mimeType", "size", "offset", "data"]
+    },
     "ReadAttachment": {
       "title": "ReadAttachment",
       "type": "object",
@@ -1405,6 +1438,7 @@
         {"$ref": "#/definitions/HandoffPreview"},
         {"$ref": "#/definitions/AttachmentUpload"},
         {"$ref": "#/definitions/AttachmentData"},
+        {"$ref": "#/definitions/SessionImageData"},
         {"$ref": "#/definitions/AvatarData"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},

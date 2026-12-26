@@ -113,6 +113,18 @@
 - [示例](../fixtures/events/exchanges/remote-exec.ndjson)中 B 推送 `RemoteHostCall { runId, callId, input }`，无需反向建连。input.type 为 read、resolve、write、glob、grep、exec、cancel 或 project。write 按 UTF-16 偏移 offset 顺序拼接 text，last 标记末块，expected 是原文件的 SHA-256，缺省表示预期文件不存在，A 核对不一致时返回 error，不写入。project 的 inside 与 rules 相同，但省略真实位置在项目外的文件。cancel 复用 exec 的 callId。read 带 `encoding: "base64"` 时返回二进制内容。resolve 返回解析符号链接后的路径。grep 的 `fileType`、`before`、`after`、`onlyMatching` 和 `multiline` 需要 A 装有 ripgrep。A 以 `RemoteHostReply { runId, callId, data }` 按序返回 chunk，命令输出带 stream，项目文件带 path。终态为 done（project 带 cwd、platform）、exit（code、cancelled、timedOut，信号退出省略 code）或 error（message）。
 - 每帧含信封最多 1 MiB。文件和输出每次最多 8 MiB，按编码为 base64 之前的大小计算，命令限时默认 120 秒，最多 600 秒。连接断开或 Run 关闭后禁用通道，A 终止命令进程组，B 对在途写入和命令报告结果不明，不重放。
 
+选用其他电脑上的助手时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。前三种情况镜像也会遇到。
+
+| 错误码 | 原因 |
+| --- | --- |
+| `RemotePeerOutdated` | B 没有协商 `remoteRun`，需要升级 |
+| `RemoteRuntimeUnavailable` | B 不再提供这个 Runtime，或它的驱动不支持远程执行 |
+| `RemoteReadOnly` | B 只授予只读档 |
+| `RemoteFullAccessRequired` | 远程执行需要 B 授予完全档 |
+| `RemoteExecutionDisabled` | A 没有为这个 Runtime 开启远程执行 |
+
+A 上的插件面板和视图照常拿到 A 的项目目录和会话的实际工作目录，与本机会话相同。镜像会话的上下文不带目录。
+
 ### 镜像工作区
 
 声明 `contributes.workspaceProvider: true` 的插件只能通过 `Session.remote.workspaceProvider` 作用于镜像会话。它的会话工具、说明和轮次钩子只在选用它的镜像会话中生效。用 `SetSessionPlugins` 显式绑定这类插件时，daemon 报 `InvalidPlugin`。

@@ -1,18 +1,15 @@
 [
-  {"type":"Request","requestId":"create","command":{"type":"CreateSession","runtimeId":"r","remote":{"workspaceProvider":"remote-hand"}}},
-  {"type":"Request","requestId":"handoff","command":{"type":"Handoff","sessionId":"s","toRuntimeId":"r","remote":{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","workspaceProvider":"../bad"}}},
-  {"type":"Request","requestId":"delegate","command":{"type":"Delegate","sessionId":"s","delegationId":"d","targetRuntimeId":"r","task":"检查","canDelegate":true,"workspaceProvider":"remote-hand"}},
+  {"type":"Request","requestId":"create","command":{"type":"CreateSession","runtimeId":"r","remote":{}}},
+  {"type":"Request","requestId":"handoff","command":{"type":"Handoff","sessionId":"s","toRuntimeId":"r","remote":{"peerId":"../bad"}}},
   {"type":"Request","requestId":"watch","command":{"type":"WatchRemoteRun","runId":""}},
   {"type":"Request","requestId":"send","command":{"type":"RemoteRunInput","runId":"b","input":{"type":"send","turn":{"type":"Turn","id":"t","runId":"a","text":"检查","status":"running","config":{}}}}},
   {"type":"Request","requestId":"steer","command":{"type":"RemoteRunInput","runId":"b","input":{"type":"steer","text":"检查"}}},
   {"type":"Request","requestId":"cancel","command":{"type":"RemoteRunInput","runId":"b","input":{"type":"cancel"}}},
   {"type":"Request","requestId":"configure","command":{"type":"RemoteRunInput","runId":"b","input":{"type":"configure","config":{},"unattended":"false"}}},
   {"type":"Request","requestId":"answer","command":{"type":"ResolveRemoteCallback","runId":"b","callbackId":"q","result":{"type":"question","decision":"allowOnce"}}},
-  {"type":"Request","requestId":"plugin","command":{"type":"PluginRequest","pluginId":"remote-hand"}},
-  {"type":"Response","requestId":"plugin","result":{"type":"PluginResponse"}},
   {"type":"Response","requestId":"open","result":{"type":"RemoteRun","runId":"b","permissionMode":"auto"}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"InputAccepted","accepted":false}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"TurnEnded","status":"completed"}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"ItemAdded","item":{"type":"agentMessage","id":"m","turnId":"old","status":"completed","text":"旧轮"}}}},
-  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"hand_exec"}}}}
+  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"probe_echo"}}}}
 ]

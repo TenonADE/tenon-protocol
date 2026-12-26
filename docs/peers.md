@@ -49,7 +49,7 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 `SendRemoteMessage { key: { parentSessionId, delegationId }, messageId, text, steer? }` 成功返回 `Ok`。MCP 门面发给 A，A 核对后把同一命令发给 B。用户仍在 B 的连接上用 `SendTurn` 和 `SteerTurn`。
 
-1. **定位**：只能用委派键，命令不接受会话 ID。A 要求 `parentSessionId` 等于 MCP 绑定的会话，委派由它直接派出且子会话在 B。B 从认证连接取来源，按来源和 `key` 找到受理记录，只操作该记录绑定的子会话。下级再派出的会话和 B 上的其他会话都无法指定。镜像委派的子会话在 A，仍用本机命令。
+1. **定位**：只能用委派键，命令不接受会话 ID。A 要求 `parentSessionId` 等于 MCP 绑定的会话，委派由它直接派出且子会话在 B。B 从认证连接取来源，按来源和 `key` 找到受理记录，只操作该记录绑定的子会话。下级再派出的会话和 B 上的其他会话都无法指定。
 2. **方式**：省略 `steer` 或传 false 时开始新一轮，子会话须空闲。`steer: true` 插入正在进行的一轮。A 不知道 B 当前的轮次 ID，由 B 取子会话此时的活跃轮次，没有时报 `TurnNotActive`，不改为新开一轮。
 3. **权限**：只读档拒绝。B 按续聊的规则复核机器与项目授权、受理时记录的上限和子会话的实际档位。命令不能改配置，也不带附件和引用。
 4. **返回时机**：新一轮在 B 提交 `TurnStarted` 后返回，插话在原生端确认送达后返回。
@@ -101,8 +101,8 @@ RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳�
 | PeerIdentityMismatch / AmbiguousDevice | 核对固定身份并重新配对，或明确选择 peerId |
 | RemoteDelegationDisabled / PermissionDenied | 核对两端开关、项目授权与实际权限 |
 | RemoteProjectRequired / AmbiguousProject | 显式选择已授权项目 |
-| RemoteProjectMissing | 用 remote hand 同步并登记项目 |
+| RemoteProjectMissing | 先在目标电脑登记该项目 |
 | RemoteBranchMissing / InvalidBaseRef | 选择已有分支或修正基线 |
-| RemoteCommitMissing / RemoteFetchFailed | 先推送提交、检查目标 remote 或安装 remote hand |
+| RemoteCommitMissing / RemoteFetchFailed | 先推送提交，或检查目标 remote |
 | WorkspaceUnavailable | 检查 B 的工作区路径与磁盘 |
 | DelegationConflict | 按原参数核对或为新任务使用新键 |

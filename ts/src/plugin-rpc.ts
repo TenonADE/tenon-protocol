@@ -17,9 +17,6 @@ export function decodePluginRpc(input: unknown): PluginRpcMessage {
 export function checkPluginRpcResult(request: PluginRpcRequest, result: unknown) {
   let expected: string;
   switch (request.method) {
-    case "workspace.prepare": expected = "plugin-rpc.schema.json#/definitions/WorkspacePrepareResult"; break;
-    case "workspace.resolve": expected = "plugin-rpc.schema.json#/definitions/WorkspaceResolveResult"; break;
-    case "peer.request": case "host.peerRequest": expected = "plugin-rpc.schema.json#/definitions/PeerRequestResult"; break;
     case "view.get": expected = "plugin-rpc.schema.json#/definitions/ViewGetResult"; break;
     case "context.collect": expected = "plugin-rpc.schema.json#/definitions/ContextCollectResult"; break;
     case "tool.call": expected = "plugins.schema.json#/definitions/PluginToolResult"; break;

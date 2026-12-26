@@ -29,7 +29,7 @@
 
 ### 指定对话分组
 
-`Delegate.group` 是可选的[对话分组](v4.md#置顶稍后提醒和分组)名字，去掉首尾空白后比较。普通会话和 Super Agent 都能用，本机、跨机和镜像委派都支持。要求协商 [`delegationGroups`](compatibility.md#v4-派任务时指定分组)。样例见 [delegation-group](../fixtures/events/exchanges/delegation-group.ndjson)。
+`Delegate.group` 是可选的[对话分组](v4.md#置顶稍后提醒和分组)名字，去掉首尾空白后比较。普通会话和 Super Agent 都能用，本机和跨机委派都支持。要求协商 [`delegationGroups`](compatibility.md#v4-派任务时指定分组)。样例见 [delegation-group](../fixtures/events/exchanges/delegation-group.ndjson)。
 
 1. 分组的成员须在同一个项目，或都在同一个项目分组里。这个范围由新任务的项目决定。同一台电脑上，同一仓库里的几个项目（通常是几个工作树）算一个，“无项目”的会话也算一个。项目分组记在其中任一个上都算，记了不同分组时取 `ListProjects` 里排在最前的。不同电脑上的同一仓库是不同的项目。
 2. 范围内已有同名分组就加入，有多个时优先选新任务的项目里已有成员的。没有就新建，由 A 生成 `id`。跨机时 A 把 `{ id, name }` 随 `AcceptRemoteDelegation.group` 交给 B，两台电脑用同一个 `id`。
@@ -40,18 +40,12 @@
 
 ### 创建前授权
 
-本机、跨机和镜像委派创建会话前，无论是否使用同一 harness，都比较发起会话与目标会话的有效档位，顺序为 `approval-required < auto-accept-edits < auto < full-access`。更高档位需要用户授权。例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档或降档不发创建授权卡。harness 自带的原生子 agent 不经过此授权。
+本机和跨机委派创建会话前，无论是否使用同一 harness，都比较发起会话与目标会话的有效档位，顺序为 `approval-required < auto-accept-edits < auto < full-access`。更高档位需要用户授权。例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档或降档不发创建授权卡。harness 自带的原生子 agent 不经过此授权。
 
 1. `Delegate` 直接返回 `state: "queued"` 的委派，`permissionRequest` 包含目标 `harness`、`parentMode` 和 `requestedMode`。没有 `decision` 时等人，尚无子会话。重启和重发都不能触发执行。
 2. 用户发 `DecideDelegation { sessionId, delegationId, decision }`。仅接受一次有效决定。拒绝后状态为 `cancelled`，同意后复核目标，再沿同一委派 ID 和条目创建。待答卡也能主动取消。已失效的作答返回 `NotPending`。
 3. `allowOnce` 只批准本次创建。`allowSession` 以发起会话 ID 生效，此后该会话创建更高权限的会话时自动获准，跨项目、机器和 harness 沿用，换 Run 或重启后保留。子会话、分叉和其他会话各自独立。两种许可都保持父会话原档位，目标机限制继续生效。`deny` 不创建会话。
 4. 此决定仅限用户。普通审批、上级 agent 的 `approve`、无人值守和插件均不能处理。
-
-### 镜像委派
-
-`Delegate.workspaceProvider` 与 `targetPeerId`、`targetRuntimeId` 一起选择[远端 Run](plugins.md#远端-run)，省略提供者时仍走原有分流。镜像使用 A 的本机项目，由 `projectId` 指定，省略时为发起会话的项目。Super Agent 可选择负责的任一项目，其他会话只能用自己的项目。子会话、工作区和回执均归所选项目。不接受 base、fetch 或 `sourceProjectId`。A 将提供者纳入幂等参数，在本机建立带 `Session.remote` 的子会话和上游链接。照常必填 canDelegate，计一层，不能派回上游。用户直接创建镜像会话不占层数。
-
-A 在准备工作区之前检查创建授权，已批准的上限记在子会话的 `delegatedFrom.authorizedMode`。A 同时核对 B 的机器档和目标 Runtime 的实际档位，照常继承无人值守。准备工作区期间保持 accepted，准备失败即委派失败。写回后按本机路径交回执。子会话再委派从 A 发起，受 A 的出站授权约束。见[镜像委派日志](../fixtures/events/remote-mirror.ndjson)。
 
 ## 状态与回执
 
@@ -185,7 +179,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
 | `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话。可用 `group` [指定对话分组](#指定对话分组) |
-| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` 和全部远端 Runtime `mirrors` |
+| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |

@@ -28,7 +28,7 @@ describe("静态清单", () => {
 });
 
 describe("stdio JSON-RPC 2.0", () => {
-  it("双向调用按 id 核对结果，准备工作区可撤销", () => {
+  it("双向调用按 id 核对结果，轮次钩子可撤销", () => {
     const pending = new Map<PluginRpcId, PluginRpcRequest>();
     for (const frame of log<unknown>("exchanges/plugin-rpc")) {
       const message = decodePluginRpc(frame);
@@ -36,7 +36,7 @@ describe("stdio JSON-RPC 2.0", () => {
       if ("method" in message) {
         if ("id" in message) pending.set(message.id, message);
         if (message.method === "$/cancelRequest") {
-          expect(pending.get(message.params.id)?.method).toBe("workspace.prepare");
+          expect(pending.get(message.params.id)?.method).toBe("turn.starting");
         }
       } else {
         const request = pending.get(message.id!);
@@ -53,7 +53,7 @@ describe("stdio JSON-RPC 2.0", () => {
   });
 
   it("成功回复必须匹配在途方法", () => {
-    const request = log<PluginRpcRequest>("exchanges/plugin-rpc").find(frame => frame.method === "workspace.prepare")!;
+    const request = log<PluginRpcRequest>("exchanges/plugin-rpc").find(frame => frame.method === "view.get")!;
     expect(() => checkPluginRpcResult(request, { cwd: "/work" })).toThrow(TypeError);
   });
 
@@ -93,7 +93,7 @@ describe("v4 插件扩展", () => {
   });
 
   it("插件目录不允许重名，推送的更新必须对应同一插件", () => {
-    const plugin = { type: "PluginInfo", manifest, enabled: true, peer: false, status: "running" };
+    const plugin = { type: "PluginInfo", manifest, enabled: true, status: "running" };
     const result = { type: "PluginList", plugins: [plugin, plugin] };
     expect(() => decodeMessage({ type: "Response", requestId: "list", result })).toThrow(TypeError);
     expect(() => decodeMessage({ type: "PluginUpdated", pluginId: "other", plugin })).toThrow(TypeError);

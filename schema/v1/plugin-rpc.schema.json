@@ -65,48 +65,6 @@
       "required": ["jsonrpc", "id", "method", "params"],
       "additionalProperties": false
     },
-    "WorkspacePrepare": {
-      "title": "WorkspacePrepare",
-      "type": "object",
-      "properties": {
-        "jsonrpc": {"const": "2.0"},
-        "id": {"$ref": "#/definitions/PluginRpcId"},
-        "method": {"const": "workspace.prepare"},
-        "params": {
-          "type": "object",
-          "properties": {
-            "sessionId": {"type": "string", "minLength": 1},
-            "projectRoot": {"type": "string", "minLength": 1},
-            "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
-            "resume": {"type": "boolean"}
-          },
-          "required": ["sessionId", "projectRoot", "peerId", "resume"],
-          "additionalProperties": false
-        }
-      },
-      "required": ["jsonrpc", "id", "method", "params"],
-      "additionalProperties": false
-    },
-    "WorkspaceResolve": {
-      "title": "WorkspaceResolve",
-      "type": "object",
-      "properties": {
-        "jsonrpc": {"const": "2.0"},
-        "id": {"$ref": "#/definitions/PluginRpcId"},
-        "method": {"const": "workspace.resolve"},
-        "params": {
-          "type": "object",
-          "properties": {
-            "sourcePeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
-            "workspaceKey": {"type": "string", "minLength": 1}
-          },
-          "required": ["sourcePeerId", "workspaceKey"],
-          "additionalProperties": false
-        }
-      },
-      "required": ["jsonrpc", "id", "method", "params"],
-      "additionalProperties": false
-    },
     "TurnStarting": {
       "title": "TurnStarting",
       "type": "object",
@@ -196,26 +154,6 @@
             "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
           },
           "required": ["sessionId", "projectRoot", "name", "arguments"],
-          "additionalProperties": false
-        }
-      },
-      "required": ["jsonrpc", "id", "method", "params"],
-      "additionalProperties": false
-    },
-    "PeerRequest": {
-      "title": "PeerRequest",
-      "type": "object",
-      "properties": {
-        "jsonrpc": {"const": "2.0"},
-        "id": {"$ref": "#/definitions/PluginRpcId"},
-        "method": {"const": "peer.request"},
-        "params": {
-          "type": "object",
-          "properties": {
-            "sourcePeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
-            "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
-          },
-          "required": ["sourcePeerId", "payload"],
           "additionalProperties": false
         }
       },
@@ -415,26 +353,6 @@
       "required": ["jsonrpc", "id", "method", "params"],
       "additionalProperties": false
     },
-    "HostPeerRequest": {
-      "title": "HostPeerRequest",
-      "type": "object",
-      "properties": {
-        "jsonrpc": {"const": "2.0"},
-        "id": {"$ref": "#/definitions/PluginRpcId"},
-        "method": {"const": "host.peerRequest"},
-        "params": {
-          "type": "object",
-          "properties": {
-            "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
-            "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
-          },
-          "required": ["peerId", "payload"],
-          "additionalProperties": false
-        }
-      },
-      "required": ["jsonrpc", "id", "method", "params"],
-      "additionalProperties": false
-    },
     "Progress": {
       "title": "Progress",
       "type": "object",
@@ -530,21 +448,17 @@
         {"$ref": "#/definitions/Initialize"},
         {"$ref": "#/definitions/Shutdown"},
         {"$ref": "#/definitions/SessionBound"},
-        {"$ref": "#/definitions/WorkspacePrepare"},
-        {"$ref": "#/definitions/WorkspaceResolve"},
         {"$ref": "#/definitions/TurnStarting"},
         {"$ref": "#/definitions/TurnEnding"},
         {"$ref": "#/definitions/ToolCall"},
         {"$ref": "#/definitions/ContextCollect"},
-        {"$ref": "#/definitions/PeerRequest"},
         {"$ref": "#/definitions/ActionInvoke"},
         {"$ref": "#/definitions/ViewGet"},
         {"$ref": "#/definitions/PanelOpen"},
         {"$ref": "#/definitions/HostPanelMessage"},
         {"$ref": "#/definitions/HostClosePanel"},
         {"$ref": "#/definitions/HostRequest"},
-        {"$ref": "#/definitions/HostSendMessage"},
-        {"$ref": "#/definitions/HostPeerRequest"}
+        {"$ref": "#/definitions/HostSendMessage"}
       ]
     },
     "PluginRpcNotification": {
@@ -558,27 +472,6 @@
         {"$ref": "#/definitions/Log"},
         {"$ref": "#/definitions/CancelRequest"}
       ]
-    },
-    "WorkspacePrepareResult": {
-      "title": "WorkspacePrepareResult",
-      "type": "object",
-      "properties": {"workspaceKey": {"type": "string", "minLength": 1}},
-      "required": ["workspaceKey"],
-      "additionalProperties": false
-    },
-    "WorkspaceResolveResult": {
-      "title": "WorkspaceResolveResult",
-      "type": "object",
-      "properties": {"cwd": {"type": "string", "minLength": 1}},
-      "required": ["cwd"],
-      "additionalProperties": false
-    },
-    "PeerRequestResult": {
-      "title": "PeerRequestResult",
-      "type": "object",
-      "properties": {"payload": {"$ref": "items.schema.json#/definitions/JsonValue"}},
-      "required": ["payload"],
-      "additionalProperties": false
     },
     "ContextCollectResult": {
       "title": "ContextCollectResult",
@@ -606,9 +499,6 @@
       "title": "PluginRpcResult",
       "oneOf": [
         {"type": "null"},
-        {"$ref": "#/definitions/WorkspacePrepareResult"},
-        {"$ref": "#/definitions/WorkspaceResolveResult"},
-        {"$ref": "#/definitions/PeerRequestResult"},
         {"$ref": "#/definitions/ViewGetResult"},
         {"$ref": "#/definitions/ContextCollectResult"},
         {"$ref": "plugins.schema.json#/definitions/PluginToolResult"},

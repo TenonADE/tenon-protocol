@@ -43,10 +43,10 @@
 {"type":"Response","requestId":"next","result":{"type":"InputSuggestion","text":"跑一下测试"}}
 {"type":"Request","requestId":"stale","command":{"type":"SuggestInput","sessionId":"s","turnId":"old"}}
 {"type":"Response","requestId":"stale","result":{"type":"InputSuggestion"}}
-{"type":"Request","requestId":"hand","command":{"type":"SetPluginEnabled","pluginId":"remote-hand","enabled":true}}
-{"type":"Response","requestId":"hand","result":{"type":"PluginInfo","builtin":true,"manifest":{"id":"remote-hand","name":"Remote hand","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"workspaceProvider":true,"peer":true}},"enabled":true,"peer":true,"status":"running"}}
+{"type":"Request","requestId":"super-agent","command":{"type":"SetPluginEnabled","pluginId":"super-agent","enabled":true}}
+{"type":"Response","requestId":"super-agent","result":{"type":"PluginInfo","builtin":true,"manifest":{"id":"super-agent","name":"Domo","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{"coordinator":true}},"enabled":true,"status":"running"}}
 {"type":"Request","requestId":"memory","command":{"type":"SetPluginEnabled","pluginId":"memory","enabled":true,"autoBind":false}}
-{"type":"Response","requestId":"memory","result":{"type":"PluginInfo","builtin":true,"autoBind":false,"manifest":{"id":"memory","name":"Memory","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{}},"enabled":true,"peer":false,"status":"running"}}
+{"type":"Response","requestId":"memory","result":{"type":"PluginInfo","builtin":true,"autoBind":false,"manifest":{"id":"memory","name":"Memory","version":"0.1.0","api":1,"entry":"dist/main.mjs","contributes":{}},"enabled":true,"status":"running"}}
 {"type":"Request","requestId":"draft","command":{"type":"ListCommands","projectId":"p","runtimeId":"r"}}
 {"type":"Response","requestId":"draft","result":{"type":"CommandList","commands":[{"source":"tenon","name":"new"},{"source":"plugin","name":"probe:review","text":"/probe:review","description":"Review the current changes.","argumentHint":"[focus]","pluginId":"probe"},{"source":"runtime","name":"compact","text":"/compact"},{"source":"skill","name":"release","text":"$release","description":"Prepare a release."}]}}
 {"type":"Request","requestId":"slow","command":{"type":"ListCommands","sessionId":"s"}}

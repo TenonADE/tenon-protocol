@@ -85,9 +85,7 @@ export interface PluginManifest {
   contributes: PluginContributions;
 }
 export interface PluginContributions {
-  workspaceProvider?: boolean;
   turnHooks?: ("starting" | "ending")[];
-  peer?: boolean;
   coordinator?: boolean;
   sessionMessages?: boolean;
   contextRefresh?: boolean;

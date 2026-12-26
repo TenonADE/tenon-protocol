@@ -96,7 +96,8 @@
         "path": {"type": "string", "minLength": 1},
         "text": {"type": "string"},
         "offset": {"type": "integer", "minimum": 0, "maximum": 8388608},
-        "last": {"type": "boolean"}
+        "last": {"type": "boolean"},
+        "expected": {"description": "原文件字节的 SHA-256，缺省表示预期文件不存在。A 在写入前核对，不一致时返回 error，不写入。", "type": "string", "pattern": "^[0-9a-f]{64}$"}
       },
       "required": ["type", "path", "text", "offset", "last"]
     },
@@ -152,6 +153,7 @@
       "properties": {
         "type": {"const": "project"},
         "rules": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 128},
+        "inside": {"description": "与 rules 相同，但解析符号链接后不在项目目录内的文件省略。用于规则里的引用。", "type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 128},
         "skillDirs": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 128}
       },
       "required": ["type", "rules", "skillDirs"]

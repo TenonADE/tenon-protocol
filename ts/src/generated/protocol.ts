@@ -3499,6 +3499,10 @@ export interface HostWrite {
   text: string;
   offset: number;
   last: boolean;
+  /**
+   * 原文件字节的 SHA-256，缺省表示预期文件不存在。A 在写入前核对，不一致时返回 error，不写入。
+   */
+  expected?: string;
 }
 export interface HostGlob {
   type: "glob";
@@ -3535,6 +3539,12 @@ export interface HostProject {
    * @maxItems 128
    */
   rules: string[];
+  /**
+   * 与 rules 相同，但解析符号链接后不在项目目录内的文件省略。用于规则里的引用。
+   *
+   * @maxItems 128
+   */
+  inside?: string[];
   /**
    * @maxItems 128
    */

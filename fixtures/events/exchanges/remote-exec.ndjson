@@ -21,6 +21,14 @@
 {"type":"Response","requestId":"image-1","result":{"type":"Ok"}}
 {"type":"Request","requestId":"image-2","command":{"type":"RemoteHostReply","runId":"run-b","callId":"image","data":{"type":"done"}}}
 {"type":"Response","requestId":"image-2","result":{"type":"Ok"}}
+{"type":"RemoteHostCall","runId":"run-b","callId":"write","input":{"type":"write","path":"/work/src/a.ts","text":"new\n","offset":0,"last":true,"expected":"01d09d19c2139a46aebfb577780d123d7396e97201bc7ead210a2ebff8239dee"}}
+{"type":"Request","requestId":"write-1","command":{"type":"RemoteHostReply","runId":"run-b","callId":"write","data":{"type":"error","message":"File has changed since it was read. Read it again before writing to it."}}}
+{"type":"Response","requestId":"write-1","result":{"type":"Ok"}}
+{"type":"RemoteHostCall","runId":"run-b","callId":"rules","input":{"type":"project","rules":[],"inside":["/work/docs/more.md"],"skillDirs":[]}}
+{"type":"Request","requestId":"rules-1","command":{"type":"RemoteHostReply","runId":"run-b","callId":"rules","data":{"type":"chunk","path":"/work/docs/more.md","text":"rules"}}}
+{"type":"Response","requestId":"rules-1","result":{"type":"Ok"}}
+{"type":"Request","requestId":"rules-2","command":{"type":"RemoteHostReply","runId":"run-b","callId":"rules","data":{"type":"done","cwd":"/work","platform":"darwin"}}}
+{"type":"Response","requestId":"rules-2","result":{"type":"Ok"}}
 {"type":"RemoteHostCall","runId":"run-b","callId":"grep","input":{"type":"grep","pattern":"todo","output":"files","fileType":"ts"}}
 {"type":"Request","requestId":"grep-1","command":{"type":"RemoteHostReply","runId":"run-b","callId":"grep","data":{"type":"chunk","text":"./src/a.ts\n"}}}
 {"type":"Response","requestId":"grep-1","result":{"type":"Ok"}}

@@ -11926,7 +11926,7 @@ final class HostResolve implements RemoteHostInput {
 }
 
 final class HostWrite implements RemoteHostInput {
-  const HostWrite({required this.path, required this.text, required this.offset, required this.last});
+  const HostWrite({required this.path, required this.text, required this.offset, required this.last, this.expected});
 
   factory HostWrite.fromJson(Object? json) {
     final o = JsonObject(json, 'write');
@@ -11935,6 +11935,7 @@ final class HostWrite implements RemoteHostInput {
       text: o.required('text', asString),
       offset: o.required('offset', asInt),
       last: o.required('last', asBool),
+      expected: o.optional('expected', asString),
     );
   }
 
@@ -11942,6 +11943,8 @@ final class HostWrite implements RemoteHostInput {
   final String text;
   final int offset;
   final bool last;
+  /// 原文件字节的 SHA-256，缺省表示预期文件不存在。A 在写入前核对，不一致时返回 error，不写入。
+  final String? expected;
 
   @override
   Map<String, Object?> toJson() => {
@@ -11950,6 +11953,7 @@ final class HostWrite implements RemoteHostInput {
     'text': text,
     'offset': offset,
     'last': last,
+    'expected': ?expected,
   };
 }
 
@@ -12070,23 +12074,27 @@ final class HostCancel implements RemoteHostInput {
 }
 
 final class HostProject implements RemoteHostInput {
-  const HostProject({required this.rules, required this.skillDirs});
+  const HostProject({required this.rules, this.inside, required this.skillDirs});
 
   factory HostProject.fromJson(Object? json) {
     final o = JsonObject(json, 'project');
     return HostProject(
       rules: o.required('rules', listOf(asString)),
+      inside: o.optional('inside', listOf(asString)),
       skillDirs: o.required('skillDirs', listOf(asString)),
     );
   }
 
   final List<String> rules;
+  /// 与 rules 相同，但解析符号链接后不在项目目录内的文件省略。用于规则里的引用。
+  final List<String>? inside;
   final List<String> skillDirs;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'project',
     'rules': rules,
+    'inside': ?inside,
     'skillDirs': skillDirs,
   };
 }

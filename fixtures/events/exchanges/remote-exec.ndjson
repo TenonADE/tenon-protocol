@@ -1,0 +1,13 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"remoteRun":true,"pluginPeer":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"remoteRun":true,"pluginPeer":true}}
+{"type":"Request","requestId":"list","command":{"type":"ListRemoteRuntimes"}}
+{"type":"Response","requestId":"list","result":{"type":"RemoteRuntimes","runtimes":[{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","runtime":{"type":"Runtime","id":"r","deviceId":"host-lab","harness":"codex","accountId":"default","models":[],"capabilities":{"resume":true,"steer":true,"sessionMcp":true,"disableBuiltinTools":false,"nativeRemoteExec":false,"permissionRequest":true,"subSessions":true,"usageReport":true,"reasoning":false,"plan":false,"planMode":true,"subagents":true,"fork":false,"contextCompaction":false,"imageInput":false,"permissionModes":["auto"]}},"workspaceProviders":[],"access":"full","remoteExecution":true}]}}
+{"type":"Request","requestId":"open","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-b","runtimeId":"r","config":{},"unattended":false,"tools":[]}}
+{"type":"Response","requestId":"open","result":{"type":"RemoteRun","runId":"run-b","nativeSessionId":"n","permissionMode":"auto"}}
+{"type":"Request","requestId":"watch","command":{"type":"WatchRemoteRun","runId":"run-b"}}
+{"type":"Response","requestId":"watch","result":{"type":"Subscribed","streamId":"stream"}}
+{"type":"RemoteHostCall","runId":"run-b","callId":"cmd","input":{"type":"exec","command":"pwd"}}
+{"type":"Request","requestId":"chunk","command":{"type":"RemoteHostReply","runId":"run-b","callId":"cmd","data":{"type":"chunk","stream":"stdout","text":"/work\n"}}}
+{"type":"Response","requestId":"chunk","result":{"type":"Ok"}}
+{"type":"Request","requestId":"exit","command":{"type":"RemoteHostReply","runId":"run-b","callId":"cmd","data":{"type":"exit","code":0,"timedOut":false,"cancelled":false}}}
+{"type":"Response","requestId":"exit","result":{"type":"Ok"}}

@@ -18,7 +18,7 @@ const open = command("OpenRemoteRun");
 const events = peer.flatMap(frame => frame.type === "PeerStreamData" && frame.event.type === "RemoteRunEvent" ? [frame.event] : []);
 
 describe("远端 Run 与插件通道", () => {
-  it.each(["remote-run", "remote-client"])("%s 按 v4 解码，结果匹配命令", name => {
+  it.each(["remote-run", "remote-client", "remote-exec"])("%s 按 v4 解码，结果匹配命令", name => {
     const expected = new Map<string, string>();
     for (const frame of exchange(name)) {
       if (frame.type === "Request") {
@@ -27,6 +27,23 @@ describe("远端 Run 与插件通道", () => {
       }
       if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));
     }
+  });
+
+  it("省略提供者和工作区键才是远程执行，只有完全档可开 Run 或回传结果", () => {
+    const { workspaceProvider, workspaceKey, ...direct } = open;
+    expect(decodeCommand(direct)).toEqual(direct);
+    expect(() => decodeCommand({ ...direct, workspaceProvider })).toThrow(TypeError);
+    expect(() => decodeCommand({ ...direct, workspaceKey })).toThrow(TypeError);
+    for (const frame of exchange("remote-exec")) {
+      if (frame.type !== "Request" || !["OpenRemoteRun", "RemoteHostReply"].includes(frame.command.type)) continue;
+      expect(canUsePeerCommand("full", frame.command)).toBe(true);
+      expect(canUsePeerCommand("collaborate", frame.command)).toBe(false);
+    }
+    const peerId = command("CreateSession").remote!.peerId;
+    const set = { type: "SetRemoteExecution", peerId, runtimeId: "r", enabled: true } as const;
+    expect(decodeCommand(set)).toEqual(set);
+    expect(canUsePeerCommand("full", set)).toBe(false);
+    expect(decodeCommand({ ...command("CreateSession"), remote: { peerId } })).toMatchObject({ remote: { peerId } });
   });
 
   it("两个能力位分别协商，缺省关闭，与跨机委派和本机插件独立", () => {

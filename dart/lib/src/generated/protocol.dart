@@ -23,6 +23,7 @@ sealed class Message {
     'Credit' => Credit.fromJson(json),
     'Ping' => Ping.fromJson(json),
     'Pong' => Pong.fromJson(json),
+    'RemoteHostCall' => RemoteHostCall.fromJson(json),
     'PeerUpdated' => PeerUpdated.fromJson(json),
     'PeerStreamData' => PeerStreamData.fromJson(json),
     'PluginUpdated' => PluginUpdated.fromJson(json),
@@ -539,6 +540,9 @@ sealed class Command {
     'CancelRemoteDelegation' => CancelRemoteDelegation.fromJson(json),
     'SendRemoteMessage' => SendRemoteMessage.fromJson(json),
     'GetRemoteDelegationTree' => GetRemoteDelegationTree.fromJson(json),
+    'GetRemoteExecution' => GetRemoteExecution.fromJson(json),
+    'SetRemoteExecution' => SetRemoteExecution.fromJson(json),
+    'RemoteHostReply' => RemoteHostReply.fromJson(json),
     'ListRemoteRuntimes' => ListRemoteRuntimes.fromJson(json),
     'OpenRemoteRun' => OpenRemoteRun.fromJson(json),
     'WatchRemoteRun' => WatchRemoteRun.fromJson(json),
@@ -1274,22 +1278,22 @@ final class CreateSession implements Command {
 }
 
 final class RemoteTarget {
-  const RemoteTarget({required this.peerId, required this.workspaceProvider});
+  const RemoteTarget({required this.peerId, this.workspaceProvider});
 
   factory RemoteTarget.fromJson(Object? json) {
     final o = JsonObject(json);
     return RemoteTarget(
       peerId: o.required('peerId', asString),
-      workspaceProvider: o.required('workspaceProvider', asString),
+      workspaceProvider: o.optional('workspaceProvider', asString),
     );
   }
 
   final String peerId;
-  final String workspaceProvider;
+  final String? workspaceProvider;
 
   Map<String, Object?> toJson() => {
     'peerId': peerId,
-    'workspaceProvider': workspaceProvider,
+    'workspaceProvider': ?workspaceProvider,
   };
 }
 
@@ -3788,6 +3792,191 @@ final class GetRemoteDelegationTree implements Command {
   };
 }
 
+final class GetRemoteExecution implements Command {
+  const GetRemoteExecution({required this.peerId, required this.runtimeId});
+
+  factory GetRemoteExecution.fromJson(Object? json) {
+    final o = JsonObject(json, 'GetRemoteExecution');
+    return GetRemoteExecution(
+      peerId: o.required('peerId', asString),
+      runtimeId: o.required('runtimeId', asString),
+    );
+  }
+
+  final String peerId;
+  final String runtimeId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetRemoteExecution',
+    'peerId': peerId,
+    'runtimeId': runtimeId,
+  };
+}
+
+final class SetRemoteExecution implements Command {
+  const SetRemoteExecution({required this.peerId, required this.runtimeId, required this.enabled});
+
+  factory SetRemoteExecution.fromJson(Object? json) {
+    final o = JsonObject(json, 'SetRemoteExecution');
+    return SetRemoteExecution(
+      peerId: o.required('peerId', asString),
+      runtimeId: o.required('runtimeId', asString),
+      enabled: o.required('enabled', asBool),
+    );
+  }
+
+  final String peerId;
+  final String runtimeId;
+  final bool enabled;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SetRemoteExecution',
+    'peerId': peerId,
+    'runtimeId': runtimeId,
+    'enabled': enabled,
+  };
+}
+
+final class RemoteHostReply implements Command {
+  const RemoteHostReply({required this.runId, required this.callId, required this.data});
+
+  factory RemoteHostReply.fromJson(Object? json) {
+    final o = JsonObject(json, 'RemoteHostReply');
+    return RemoteHostReply(
+      runId: o.required('runId', asString),
+      callId: o.required('callId', asString),
+      data: o.required('data', RemoteHostData.fromJson),
+    );
+  }
+
+  final String runId;
+  final String callId;
+  final RemoteHostData data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'RemoteHostReply',
+    'runId': runId,
+    'callId': callId,
+    'data': data.toJson(),
+  };
+}
+
+sealed class RemoteHostData {
+  factory RemoteHostData.fromJson(Object? json) => switch (tagOf(json)) {
+    'chunk' => HostChunk.fromJson(json),
+    'exit' => HostExit.fromJson(json),
+    'done' => HostDone.fromJson(json),
+    'error' => HostError.fromJson(json),
+    _ => throw const UnknownVariant(),
+  };
+
+  Map<String, Object?> toJson();
+}
+
+final class HostChunk implements RemoteHostData {
+  const HostChunk({required this.text, this.stream, this.path});
+
+  factory HostChunk.fromJson(Object? json) {
+    final o = JsonObject(json, 'chunk');
+    return HostChunk(
+      text: o.required('text', asString),
+      stream: o.optional('stream', HostChunkStream.fromJson),
+      path: o.optional('path', asString),
+    );
+  }
+
+  final String text;
+  final HostChunkStream? stream;
+  final String? path;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'chunk',
+    'text': text,
+    if (stream case final v?) 'stream': v.value,
+    'path': ?path,
+  };
+}
+
+enum HostChunkStream {
+  stdout('stdout'),
+  stderr('stderr');
+
+  const HostChunkStream(this.value);
+  factory HostChunkStream.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class HostExit implements RemoteHostData {
+  const HostExit({this.code, required this.cancelled, required this.timedOut});
+
+  factory HostExit.fromJson(Object? json) {
+    final o = JsonObject(json, 'exit');
+    return HostExit(
+      code: o.optional('code', asInt),
+      cancelled: o.required('cancelled', asBool),
+      timedOut: o.required('timedOut', asBool),
+    );
+  }
+
+  final int? code;
+  final bool cancelled;
+  final bool timedOut;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'exit',
+    'code': ?code,
+    'cancelled': cancelled,
+    'timedOut': timedOut,
+  };
+}
+
+final class HostDone implements RemoteHostData {
+  const HostDone({this.cwd, this.platform});
+
+  factory HostDone.fromJson(Object? json) {
+    final o = JsonObject(json, 'done');
+    return HostDone(
+      cwd: o.optional('cwd', asString),
+      platform: o.optional('platform', asString),
+    );
+  }
+
+  final String? cwd;
+  final String? platform;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'done',
+    'cwd': ?cwd,
+    'platform': ?platform,
+  };
+}
+
+final class HostError implements RemoteHostData {
+  const HostError({required this.message});
+
+  factory HostError.fromJson(Object? json) {
+    final o = JsonObject(json, 'error');
+    return HostError(
+      message: o.required('message', asString),
+    );
+  }
+
+  final String message;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'error',
+    'message': message,
+  };
+}
+
 final class ListRemoteRuntimes implements Command {
   const ListRemoteRuntimes();
 
@@ -3803,7 +3992,7 @@ final class ListRemoteRuntimes implements Command {
 }
 
 final class OpenRemoteRun implements Command {
-  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, required this.workspaceProvider, required this.workspaceKey, required this.tools});
+  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.workspaceProvider, this.workspaceKey, required this.tools});
 
   factory OpenRemoteRun.fromJson(Object? json) {
     final o = JsonObject(json, 'OpenRemoteRun');
@@ -3814,8 +4003,8 @@ final class OpenRemoteRun implements Command {
       resumeRunId: o.optional('resumeRunId', asString),
       config: o.required('config', SessionConfig.fromJson),
       unattended: o.required('unattended', asBool),
-      workspaceProvider: o.required('workspaceProvider', asString),
-      workspaceKey: o.required('workspaceKey', asString),
+      workspaceProvider: o.optional('workspaceProvider', asString),
+      workspaceKey: o.optional('workspaceKey', asString),
       tools: o.required('tools', listOf(PluginTool.fromJson)),
     );
   }
@@ -3826,8 +4015,8 @@ final class OpenRemoteRun implements Command {
   final String? resumeRunId;
   final SessionConfig config;
   final bool unattended;
-  final String workspaceProvider;
-  final String workspaceKey;
+  final String? workspaceProvider;
+  final String? workspaceKey;
   final List<PluginTool> tools;
 
   @override
@@ -3839,8 +4028,8 @@ final class OpenRemoteRun implements Command {
     'resumeRunId': ?resumeRunId,
     'config': config.toJson(),
     'unattended': unattended,
-    'workspaceProvider': workspaceProvider,
-    'workspaceKey': workspaceKey,
+    'workspaceProvider': ?workspaceProvider,
+    'workspaceKey': ?workspaceKey,
     'tools': [for (final e in tools) e.toJson()],
   };
 }
@@ -4668,6 +4857,7 @@ sealed class CommandResult {
     'ResolvedTarget' => ResolvedTarget.fromJson(json),
     'RemoteDelegationStatus' => RemoteDelegationStatus.fromJson(json),
     'RemoteDelegationSubtree' => RemoteDelegationSubtree.fromJson(json),
+    'RemoteExecution' => RemoteExecution.fromJson(json),
     'RemoteRuntimes' => RemoteRuntimes.fromJson(json),
     'RemoteRun' => RemoteRun.fromJson(json),
     'PluginResponse' => PluginResponse.fromJson(json),
@@ -9535,6 +9725,31 @@ final class RemoteDelegationSubtree implements CommandResult {
   };
 }
 
+final class RemoteExecution implements CommandResult {
+  const RemoteExecution({required this.peerId, required this.runtimeId, required this.enabled});
+
+  factory RemoteExecution.fromJson(Object? json) {
+    final o = JsonObject(json, 'RemoteExecution');
+    return RemoteExecution(
+      peerId: o.required('peerId', asString),
+      runtimeId: o.required('runtimeId', asString),
+      enabled: o.required('enabled', asBool),
+    );
+  }
+
+  final String peerId;
+  final String runtimeId;
+  final bool enabled;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'RemoteExecution',
+    'peerId': peerId,
+    'runtimeId': runtimeId,
+    'enabled': enabled,
+  };
+}
+
 final class RemoteRuntimes implements CommandResult {
   const RemoteRuntimes({required this.runtimes});
 
@@ -9555,13 +9770,15 @@ final class RemoteRuntimes implements CommandResult {
 }
 
 final class RemoteRuntime {
-  const RemoteRuntime({required this.peerId, required this.runtime, required this.workspaceProviders, required this.access});
+  const RemoteRuntime({required this.peerId, required this.runtime, this.remoteExecution, this.remoteExecutionEnabled, required this.workspaceProviders, required this.access});
 
   factory RemoteRuntime.fromJson(Object? json) {
     final o = JsonObject(json);
     return RemoteRuntime(
       peerId: o.required('peerId', asString),
       runtime: o.required('runtime', Runtime.fromJson),
+      remoteExecution: o.optional('remoteExecution', asBool),
+      remoteExecutionEnabled: o.optional('remoteExecutionEnabled', asBool),
       workspaceProviders: o.required('workspaceProviders', listOf(asString)),
       access: o.required('access', PeerAccess.fromJson),
     );
@@ -9569,12 +9786,16 @@ final class RemoteRuntime {
 
   final String peerId;
   final Runtime runtime;
+  final bool? remoteExecution;
+  final bool? remoteExecutionEnabled;
   final List<String> workspaceProviders;
   final PeerAccess access;
 
   Map<String, Object?> toJson() => {
     'peerId': peerId,
     'runtime': runtime.toJson(),
+    'remoteExecution': ?remoteExecution,
+    'remoteExecutionEnabled': ?remoteExecutionEnabled,
     'workspaceProviders': workspaceProviders,
     'access': access.value,
   };
@@ -11417,6 +11638,201 @@ final class Pong implements Message {
   @override
   Map<String, Object?> toJson() => {
     'type': 'Pong',
+  };
+}
+
+final class RemoteHostCall implements Message {
+  const RemoteHostCall({required this.runId, required this.callId, required this.input});
+
+  factory RemoteHostCall.fromJson(Object? json) {
+    final o = JsonObject(json, 'RemoteHostCall');
+    return RemoteHostCall(
+      runId: o.required('runId', asString),
+      callId: o.required('callId', asString),
+      input: o.required('input', RemoteHostInput.fromJson),
+    );
+  }
+
+  final String runId;
+  final String callId;
+  final RemoteHostInput input;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'RemoteHostCall',
+    'runId': runId,
+    'callId': callId,
+    'input': input.toJson(),
+  };
+}
+
+sealed class RemoteHostInput {
+  factory RemoteHostInput.fromJson(Object? json) => switch (tagOf(json)) {
+    'read' => HostRead.fromJson(json),
+    'write' => HostWrite.fromJson(json),
+    'glob' => HostGlob.fromJson(json),
+    'grep' => HostGrep.fromJson(json),
+    'exec' => HostExec.fromJson(json),
+    'cancel' => HostCancel.fromJson(json),
+    'project' => HostProject.fromJson(json),
+    _ => throw const UnknownVariant(),
+  };
+
+  Map<String, Object?> toJson();
+}
+
+final class HostRead implements RemoteHostInput {
+  const HostRead({required this.path});
+
+  factory HostRead.fromJson(Object? json) {
+    final o = JsonObject(json, 'read');
+    return HostRead(
+      path: o.required('path', asString),
+    );
+  }
+
+  final String path;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'read',
+    'path': path,
+  };
+}
+
+final class HostWrite implements RemoteHostInput {
+  const HostWrite({required this.path, required this.text, required this.offset, required this.last});
+
+  factory HostWrite.fromJson(Object? json) {
+    final o = JsonObject(json, 'write');
+    return HostWrite(
+      path: o.required('path', asString),
+      text: o.required('text', asString),
+      offset: o.required('offset', asInt),
+      last: o.required('last', asBool),
+    );
+  }
+
+  final String path;
+  final String text;
+  final int offset;
+  final bool last;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'write',
+    'path': path,
+    'text': text,
+    'offset': offset,
+    'last': last,
+  };
+}
+
+final class HostGlob implements RemoteHostInput {
+  const HostGlob({required this.pattern, this.path});
+
+  factory HostGlob.fromJson(Object? json) {
+    final o = JsonObject(json, 'glob');
+    return HostGlob(
+      pattern: o.required('pattern', asString),
+      path: o.optional('path', asString),
+    );
+  }
+
+  final String pattern;
+  final String? path;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'glob',
+    'pattern': pattern,
+    'path': ?path,
+  };
+}
+
+final class HostGrep implements RemoteHostInput {
+  const HostGrep({required this.pattern, this.path, this.glob, this.ignoreCase});
+
+  factory HostGrep.fromJson(Object? json) {
+    final o = JsonObject(json, 'grep');
+    return HostGrep(
+      pattern: o.required('pattern', asString),
+      path: o.optional('path', asString),
+      glob: o.optional('glob', asString),
+      ignoreCase: o.optional('ignoreCase', asBool),
+    );
+  }
+
+  final String pattern;
+  final String? path;
+  final String? glob;
+  final bool? ignoreCase;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'grep',
+    'pattern': pattern,
+    'path': ?path,
+    'glob': ?glob,
+    'ignoreCase': ?ignoreCase,
+  };
+}
+
+final class HostExec implements RemoteHostInput {
+  const HostExec({required this.command, this.timeoutMs});
+
+  factory HostExec.fromJson(Object? json) {
+    final o = JsonObject(json, 'exec');
+    return HostExec(
+      command: o.required('command', asString),
+      timeoutMs: o.optional('timeoutMs', asInt),
+    );
+  }
+
+  final String command;
+  final int? timeoutMs;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'exec',
+    'command': command,
+    'timeoutMs': ?timeoutMs,
+  };
+}
+
+final class HostCancel implements RemoteHostInput {
+  const HostCancel();
+
+  factory HostCancel.fromJson(Object? json) {
+    JsonObject(json, 'cancel');
+    return const HostCancel();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'cancel',
+  };
+}
+
+final class HostProject implements RemoteHostInput {
+  const HostProject({required this.rules, required this.skillDirs});
+
+  factory HostProject.fromJson(Object? json) {
+    final o = JsonObject(json, 'project');
+    return HostProject(
+      rules: o.required('rules', listOf(asString)),
+      skillDirs: o.required('skillDirs', listOf(asString)),
+    );
+  }
+
+  final List<String> rules;
+  final List<String> skillDirs;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'project',
+    'rules': rules,
+    'skillDirs': skillDirs,
   };
 }
 

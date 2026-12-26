@@ -20,6 +20,7 @@
     {"$ref": "#/definitions/Credit"},
     {"$ref": "#/definitions/Ping"},
     {"$ref": "#/definitions/Pong"},
+    {"$ref": "remote-run.schema.json#/definitions/RemoteHostCall"},
     {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
     {"$ref": "peers.schema.json#/definitions/PeerStreamData"},
     {"$ref": "plugins.schema.json#/definitions/PluginUpdated"},

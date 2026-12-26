@@ -18,6 +18,7 @@ export type Message =
   | Credit
   | Ping
   | Pong
+  | RemoteHostCall
   | PeerUpdated
   | PeerStreamData
   | PluginUpdated
@@ -129,6 +130,9 @@ export type Command =
   | CancelRemoteDelegation
   | SendRemoteMessage
   | GetRemoteDelegationTree
+  | GetRemoteExecution
+  | SetRemoteExecution
+  | RemoteHostReply
   | ListRemoteRuntimes
   | OpenRemoteRun
   | WatchRemoteRun
@@ -212,6 +216,7 @@ export type AvatarUpdate = BuiltinIcon | AvatarUpload;
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
+export type RemoteHostData = HostChunk | HostExit | HostDone | HostError;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type JsonValue =
   | string
@@ -276,6 +281,7 @@ export type CommandResult =
   | ResolvedTarget
   | RemoteDelegationStatus
   | RemoteDelegationSubtree
+  | RemoteExecution
   | RemoteRuntimes
   | RemoteRun
   | PluginResponse
@@ -519,6 +525,7 @@ export type SessionEvent =
   | UsageUpdated
   | SnapshotRequired
   | UnknownEvent;
+export type RemoteHostInput = HostRead | HostWrite | HostGlob | HostGrep | HostExec | HostCancel | HostProject;
 export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
@@ -827,7 +834,7 @@ export interface CreateSession {
 }
 export interface RemoteTarget {
   peerId: PeerId;
-  workspaceProvider: PluginId;
+  workspaceProvider?: PluginId;
 }
 export interface SessionPlugin {
   pluginId: PluginId;
@@ -1557,6 +1564,44 @@ export interface GetRemoteDelegationTree {
   type: "GetRemoteDelegationTree";
   key: RemoteDelegationKey;
 }
+export interface GetRemoteExecution {
+  type: "GetRemoteExecution";
+  peerId: PeerId;
+  runtimeId: string;
+}
+export interface SetRemoteExecution {
+  type: "SetRemoteExecution";
+  peerId: PeerId;
+  runtimeId: string;
+  enabled: boolean;
+}
+export interface RemoteHostReply {
+  type: "RemoteHostReply";
+  runId: string;
+  callId: string;
+  data: RemoteHostData;
+}
+export interface HostChunk {
+  type: "chunk";
+  text: string;
+  stream?: "stdout" | "stderr";
+  path?: string;
+}
+export interface HostExit {
+  type: "exit";
+  code?: number;
+  cancelled: boolean;
+  timedOut: boolean;
+}
+export interface HostDone {
+  type: "done";
+  cwd?: string;
+  platform?: string;
+}
+export interface HostError {
+  type: "error";
+  message: string;
+}
 export interface ListRemoteRuntimes {
   type: "ListRemoteRuntimes";
 }
@@ -1568,8 +1613,8 @@ export interface OpenRemoteRun {
   resumeRunId?: string;
   config: SessionConfig;
   unattended: boolean;
-  workspaceProvider: PluginId;
-  workspaceKey: string;
+  workspaceProvider?: PluginId;
+  workspaceKey?: string;
   tools: PluginTool[];
 }
 export interface PluginTool {
@@ -2959,6 +3004,12 @@ export interface RemoteDelegationSubtree {
   anchor: Delegation;
   delegations: Delegation[];
 }
+export interface RemoteExecution {
+  type: "RemoteExecution";
+  peerId: PeerId;
+  runtimeId: string;
+  enabled: boolean;
+}
 export interface RemoteRuntimes {
   type: "RemoteRuntimes";
   runtimes: RemoteRuntime[];
@@ -2966,6 +3017,8 @@ export interface RemoteRuntimes {
 export interface RemoteRuntime {
   peerId: PeerId;
   runtime: Runtime;
+  remoteExecution?: boolean;
+  remoteExecutionEnabled?: boolean;
   workspaceProviders: PluginId[];
   access: PeerAccess;
 }
@@ -3357,6 +3410,54 @@ export interface Ping {
  */
 export interface Pong {
   type: "Pong";
+}
+export interface RemoteHostCall {
+  type: "RemoteHostCall";
+  runId: string;
+  callId: string;
+  input: RemoteHostInput;
+}
+export interface HostRead {
+  type: "read";
+  path: string;
+}
+export interface HostWrite {
+  type: "write";
+  path: string;
+  text: string;
+  offset: number;
+  last: boolean;
+}
+export interface HostGlob {
+  type: "glob";
+  pattern: string;
+  path?: string;
+}
+export interface HostGrep {
+  type: "grep";
+  pattern: string;
+  path?: string;
+  glob?: string;
+  ignoreCase?: boolean;
+}
+export interface HostExec {
+  type: "exec";
+  command: string;
+  timeoutMs?: number;
+}
+export interface HostCancel {
+  type: "cancel";
+}
+export interface HostProject {
+  type: "project";
+  /**
+   * @maxItems 128
+   */
+  rules: string[];
+  /**
+   * @maxItems 128
+   */
+  skillDirs: string[];
 }
 export interface PeerUpdated {
   type: "PeerUpdated";

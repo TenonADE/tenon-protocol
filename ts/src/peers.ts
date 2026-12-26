@@ -111,6 +111,9 @@ export const commandResultTypes = {
   CancelRemoteDelegation: "Ok",
   SendRemoteMessage: "Ok",
   GetRemoteDelegationTree: "RemoteDelegationSubtree",
+  GetRemoteExecution: "RemoteExecution",
+  SetRemoteExecution: "RemoteExecution",
+  RemoteHostReply: "Ok",
   ListRemoteRuntimes: "RemoteRuntimes",
   OpenRemoteRun: "RemoteRun",
   WatchRemoteRun: "Subscribed",
@@ -225,11 +228,11 @@ export function effectivePeerAccess(machine: PeerAccess, project?: PeerAccess): 
 // 只判断已认证且启用的 daemon 在当前档位可用的命令。资源归属由持久记录决定。
 export function canUsePeerCommand(access: PeerAccess, command: Command): boolean {
   switch (command.type) {
-    case "PluginRequest":
+    case "RemoteHostReply": case "PluginRequest":
       return access === "full";
     // 远端 Run 的父权限由 A 校验。B 先查机器档，再按 Run 记录复核实际档位和无人值守。
     case "OpenRemoteRun":
-      return !remotePermissionError(access, "full-access", command.config.permissionMode, command.unattended);
+      return (!!command.workspaceProvider || access === "full") && !remotePermissionError(access, "full-access", command.config.permissionMode, command.unattended);
     case "RemoteRunInput": {
       const { input } = command;
       if (input.type === "configure") {

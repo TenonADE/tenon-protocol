@@ -88,6 +88,9 @@
 | --- | --- | --- | --- |
 | 客户端 → A | remoteRun | ListRemoteRuntimes | RemoteRuntimes，汇总出站目标 |
 | A → B | remoteRun | ListRemoteRuntimes | RemoteRuntimes，仅 B 本机 |
+| 本机客户端 → A | remoteRun | GetRemoteExecution、SetRemoteExecution | RemoteExecution |
+| B → A | remoteRun | RemoteHostCall 推送 | A 通过 RemoteHostReply 分块回应 |
+| A → B | remoteRun | RemoteHostReply | Ok |
 | A → B | remoteRun | OpenRemoteRun | RemoteRun |
 | A → B | remoteRun | WatchRemoteRun | Subscribed，随后 B 推 PeerStreamData |
 | A → B | remoteRun | RemoteRunInput、ResolveRemoteCallback | Ok |
@@ -98,10 +101,19 @@
 ### 选择和打开
 
 1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。agy 尚未通过镜像真机验收，A 始终返回空的提供者列表，创建、交接、续聊和委派到该目标均返回 `RuntimeUnsupported`。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
-2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider }`。创建和交接省略时目标为本机。A 在交接成功后推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
-3. A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
+2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider? }`，有提供者时使用镜像，仅指定电脑时使用远程执行。创建和交接省略时目标为本机。A 在交接成功后推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
+3. 镜像模式下，A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
 5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以 resume 复核工作区，以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
+
+### 远程执行
+
+- B 在目录的 `remoteExecution` 标明驱动是否实现 `openRemote`，A 在 `remoteExecutionEnabled` 返回本机保存的开关。客户端按电脑和 Runtime 用 `GetRemoteExecution { peerId, runtimeId }` 读取，用 `SetRemoteExecution` 加 `enabled` 写入。默认关闭，开启须已启用出站、B 授予完全档且驱动支持。关闭阻止新建，已打开的 Run 不受影响。
+- `OpenRemoteRun` 同时省略 workspaceProvider 和 workspaceKey。B 按 Run 创建空占位目录。所有项目工具都经原连接执行，由 A 固定实际工作目录。打开期间可先用 project 批量取规则文件和技能目录下的 SKILL.md。审批沿用会话档位，后台子任务仍走原轮的 route。文件与命令均使用 A 的本机用户权限，允许绝对路径。
+- [示例](../fixtures/events/exchanges/remote-exec.ndjson)中 B 推送 `RemoteHostCall { runId, callId, input }`，无需反向建连。input.type 为 read、write、glob、grep、exec、cancel 或 project。write 按 UTF-16 偏移 offset 顺序拼接 text，last 标记末块。cancel 复用 exec 的 callId。A 以 `RemoteHostReply { runId, callId, data }` 按序返回 chunk，命令输出带 stream，项目文件带 path。终态为 done（project 带 cwd、platform）、exit（code、cancelled、timedOut，信号退出省略 code）或 error（message）。
+- 每帧含信封最多 1 MiB。文件和输出按 UTF-8 每次最多 8 MiB，命令限时默认 120 秒，最多 600 秒。连接断开或 Run 关闭后禁用通道，A 终止命令进程组，B 对在途写入和命令报告结果不明，不重放。
+
+### 镜像工作区
 
 声明 `contributes.workspaceProvider: true` 的插件只能通过 `Session.remote.workspaceProvider` 作用于镜像会话。它的会话工具、说明和轮次钩子只在选用它的镜像会话中生效。用 `SetSessionPlugins` 显式绑定这类插件时，daemon 报 `InvalidPlugin`。
 

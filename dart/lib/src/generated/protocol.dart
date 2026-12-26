@@ -3916,6 +3916,7 @@ final class RemoteHostReply implements Command {
 sealed class RemoteHostData {
   factory RemoteHostData.fromJson(Object? json) => switch (tagOf(json)) {
     'chunk' => HostChunk.fromJson(json),
+    'ready' => HostReady.fromJson(json),
     'exit' => HostExit.fromJson(json),
     'done' => HostDone.fromJson(json),
     'error' => HostError.fromJson(json),
@@ -3958,6 +3959,20 @@ enum HostChunkStream {
   factory HostChunkStream.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class HostReady implements RemoteHostData {
+  const HostReady();
+
+  factory HostReady.fromJson(Object? json) {
+    JsonObject(json, 'ready');
+    return const HostReady();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ready',
+  };
 }
 
 final class HostExit implements RemoteHostData {
@@ -11874,6 +11889,8 @@ sealed class RemoteHostInput {
     'glob' => HostGlob.fromJson(json),
     'grep' => HostGrep.fromJson(json),
     'exec' => HostExec.fromJson(json),
+    'process' => HostProcess.fromJson(json),
+    'stdin' => HostStdin.fromJson(json),
     'cancel' => HostCancel.fromJson(json),
     'project' => HostProject.fromJson(json),
     _ => throw const UnknownVariant(),
@@ -12056,6 +12073,39 @@ final class HostExec implements RemoteHostInput {
     'type': 'exec',
     'command': command,
     'timeoutMs': ?timeoutMs,
+  };
+}
+
+final class HostProcess implements RemoteHostInput {
+  const HostProcess();
+
+  factory HostProcess.fromJson(Object? json) {
+    JsonObject(json, 'process');
+    return const HostProcess();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'process',
+  };
+}
+
+final class HostStdin implements RemoteHostInput {
+  const HostStdin({required this.text});
+
+  factory HostStdin.fromJson(Object? json) {
+    final o = JsonObject(json, 'stdin');
+    return HostStdin(
+      text: o.required('text', asString),
+    );
+  }
+
+  final String text;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'stdin',
+    'text': text,
   };
 }
 

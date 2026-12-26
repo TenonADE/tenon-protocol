@@ -218,7 +218,7 @@ export type AvatarUpdate = BuiltinIcon | AvatarUpload;
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
-export type RemoteHostData = HostChunk | HostExit | HostDone | HostError;
+export type RemoteHostData = HostChunk | HostReady | HostExit | HostDone | HostError;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type JsonValue =
   | string
@@ -531,7 +531,16 @@ export type SessionEvent =
   | SnapshotRequired
   | UnknownEvent;
 export type RemoteHostInput =
-  HostRead | HostResolve | HostWrite | HostGlob | HostGrep | HostExec | HostCancel | HostProject;
+  | HostRead
+  | HostResolve
+  | HostWrite
+  | HostGlob
+  | HostGrep
+  | HostExec
+  | HostProcess
+  | HostStdin
+  | HostCancel
+  | HostProject;
 export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
@@ -1604,6 +1613,9 @@ export interface HostChunk {
   text: string;
   stream?: "stdout" | "stderr";
   path?: string;
+}
+export interface HostReady {
+  type: "ready";
 }
 export interface HostExit {
   type: "exit";
@@ -3529,6 +3541,13 @@ export interface HostExec {
   type: "exec";
   command: string;
   timeoutMs?: number;
+}
+export interface HostProcess {
+  type: "process";
+}
+export interface HostStdin {
+  type: "stdin";
+  text: string;
 }
 export interface HostCancel {
   type: "cancel";

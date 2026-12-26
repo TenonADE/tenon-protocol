@@ -154,7 +154,7 @@
 
 `userMessage.attachments` 保存元数据，供历史显示。`Turn` 不重复记录。未知或未传完的 ID 报 `AttachmentNotFound`，整条消息不发送。上传后 7 天仍未发送的附件会在 daemon 启动时清理，已发送的一直保留。
 
-daemon 在提示末尾为每个附件加一行英文，写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远端 Run 的执行机没有这些文件，携带附件时报 `AttachmentUnsupported`。
+daemon 在提示末尾为每个附件加一行英文，写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远程执行时 agent 经 A 读取附件和图片。镜像会话的执行机没有这些文件，携带附件时报 `AttachmentUnsupported`。
 
 ## 会话、轮次与能力
 

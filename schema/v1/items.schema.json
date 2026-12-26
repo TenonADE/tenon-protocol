@@ -275,6 +275,9 @@
         "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "status": {"$ref": "#/definitions/ItemStatus"},
         "childSessionId": {"type": "string", "minLength": 1},
+        "agentName": {"type": "string", "minLength": 1, "description": "原生子助手的名称。"},
+        "toolCount": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "此子会话的工具调用次数，不含下级。"},
+        "durationMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "原生助手报告的实际用时。"},
         "task": {"type": "string"},
         "reason": {"type": "string", "minLength": 1},
         "result": {"type": "string"}

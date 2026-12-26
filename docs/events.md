@@ -96,7 +96,7 @@
 | `reasoning` | `text` | 一般状态，只记录 harness 提供的可展示思考 |
 | `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
 | `tool` | `kind`、`title`、`rawInput`、`locations[]`、`content[]`，执行字段见下表 | 一般状态，一个调用一个条目 |
-| `subagent` | `childSessionId`、`task`、`result?`、`reason?` | 一般状态。成功时必须有 `result`，原文不得裁剪。`task` 为空串时只允许 `failed` 或 `completed`，且必须有 `reason` |
+| `subagent` | `childSessionId`、`task`、`result?`、`reason?`、`agentName?`、`toolCount?`、`durationMs?` | 一般状态。成功时必须有 `result`，原文不得裁剪。`task` 为空串时只允许 `failed` 或 `completed`，且必须有 `reason` |
 | `delegation` | `delegation`、`task`、`notification`、`receipt?`、`reason?` | 一般状态，细分状态在 `delegation.state`。多次回执更新同一条目 |
 | `handoff` | `fromSessionId`、`sections[]`、`estimatedTokens` | `completed`。新会话首条，分段与上下文卡共用 `ContextSection` |
 | `handoffTo` | `toSessionId` | `completed`。原会话每交接一次追加一条 |
@@ -127,6 +127,8 @@
 ### 原生子 agent
 
 普通 Session（含 Tenon 委派会话）为 `kind: "main"`、`readOnly: false`。每个原生子 agent 建一个 `kind: "subagent"`、`readOnly: true`、`canDelegate: false` 的 Session，带 `parentSessionId` 和父卡片的 `parentItemId`。父卡片的 `childSessionId` 反向指回子会话。嵌套时取直接父会话。
+
+父卡片可附原生子助手名称、结束时本子会话的工具条目数（同一调用的多次更新只算一次）和原生报告的执行毫秒数。跨机执行的 `ChildStarted` 和 `ChildEnded` 可带名称，`ChildEnded` 可带用时。没上报的字段允许省略。旧记录可在读取时补全显示信息，不改历史序号。
 
 - 父日志只保存主线和子任务卡片，卡片保留能取得的完整任务和结果原文。子会话单独分配 `seq`，保存工作细节并独立使用快照、订阅和 Credit。打开卡片时按子会话 ID 读取。
 - 原生子会话由 harness 驱动。无独立原生线程 ID 时，`Run.nativeSessionId` 记录承载它的原生会话，另用父工具 ID 区分子任务。daemon 必须拒绝对它单独发起 `SendTurn`、`SteerTurn`、续聊、交接等写入，建议使用 `CommandError.code = ReadOnlySession`。`CreateSession` 只创建普通会话。`Delegate` 创建带 `delegatedFrom` 链接的普通会话。

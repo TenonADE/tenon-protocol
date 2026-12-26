@@ -101,7 +101,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.pluginPeer, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -115,7 +115,6 @@ final class PeerFeatures {
       sessionCollaboration: o.optional('sessionCollaboration', asBool),
       plugins: o.optional('plugins', asBool),
       remoteRun: o.optional('remoteRun', asBool),
-      pluginPeer: o.optional('pluginPeer', asBool),
       attachments: o.optional('attachments', asBool),
       sessionManagement: o.optional('sessionManagement', asBool),
       lanControl: o.optional('lanControl', asBool),
@@ -164,7 +163,6 @@ final class PeerFeatures {
   final bool? sessionCollaboration;
   final bool? plugins;
   final bool? remoteRun;
-  final bool? pluginPeer;
   final bool? attachments;
   final bool? sessionManagement;
   final bool? lanControl;
@@ -212,7 +210,6 @@ final class PeerFeatures {
     'sessionCollaboration': ?sessionCollaboration,
     'plugins': ?plugins,
     'remoteRun': ?remoteRun,
-    'pluginPeer': ?pluginPeer,
     'attachments': ?attachments,
     'sessionManagement': ?sessionManagement,
     'lanControl': ?lanControl,
@@ -550,7 +547,6 @@ sealed class Command {
     'WatchRemoteRun' => WatchRemoteRun.fromJson(json),
     'RemoteRunInput' => RemoteRunInput.fromJson(json),
     'ResolveRemoteCallback' => ResolveRemoteCallback.fromJson(json),
-    'PluginRequest' => PluginRequest.fromJson(json),
     'InspectPlugin' => InspectPlugin.fromJson(json),
     'InstallPlugin' => InstallPlugin.fromJson(json),
     'SetPluginEnabled' => SetPluginEnabled.fromJson(json),
@@ -1280,22 +1276,19 @@ final class CreateSession implements Command {
 }
 
 final class RemoteTarget {
-  const RemoteTarget({required this.peerId, this.workspaceProvider});
+  const RemoteTarget({required this.peerId});
 
   factory RemoteTarget.fromJson(Object? json) {
     final o = JsonObject(json);
     return RemoteTarget(
       peerId: o.required('peerId', asString),
-      workspaceProvider: o.optional('workspaceProvider', asString),
     );
   }
 
   final String peerId;
-  final String? workspaceProvider;
 
   Map<String, Object?> toJson() => {
     'peerId': peerId,
-    'workspaceProvider': ?workspaceProvider,
   };
 }
 
@@ -2406,7 +2399,7 @@ final class GetSnapshot implements Command {
 }
 
 final class Delegate implements Command {
-  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.worktree, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.workspaceProvider, this.targetPeerId, this.base, this.group, this.fetch});
+  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.worktree, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.targetPeerId, this.base, this.group, this.fetch});
 
   factory Delegate.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegate');
@@ -2422,7 +2415,6 @@ final class Delegate implements Command {
       task: o.required('task', asString),
       config: o.optional('config', SessionConfig.fromJson),
       notification: o.optional('notification', DelegationNotification.fromJson),
-      workspaceProvider: o.optional('workspaceProvider', asString),
       targetPeerId: o.optional('targetPeerId', asString),
       base: o.optional('base', DelegationBase.fromJson),
       group: o.optional('group', asString),
@@ -2441,7 +2433,6 @@ final class Delegate implements Command {
   final String task;
   final SessionConfig? config;
   final DelegationNotification? notification;
-  final String? workspaceProvider;
   final String? targetPeerId;
   final DelegationBase? base;
   /// 对话分组的名字。同一范围里有同名分组就加入，没有就新建。
@@ -2462,7 +2453,6 @@ final class Delegate implements Command {
     'task': task,
     if (config case final v?) 'config': v.toJson(),
     if (notification case final v?) 'notification': v.value,
-    'workspaceProvider': ?workspaceProvider,
     'targetPeerId': ?targetPeerId,
     if (base case final v?) 'base': v.toJson(),
     'group': ?group,
@@ -4056,7 +4046,7 @@ final class ListRemoteRuntimes implements Command {
 }
 
 final class OpenRemoteRun implements Command {
-  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.workspaceProvider, this.attachments, this.workspaceKey, required this.tools});
+  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.attachments, required this.tools});
 
   factory OpenRemoteRun.fromJson(Object? json) {
     final o = JsonObject(json, 'OpenRemoteRun');
@@ -4067,9 +4057,7 @@ final class OpenRemoteRun implements Command {
       resumeRunId: o.optional('resumeRunId', asString),
       config: o.required('config', SessionConfig.fromJson),
       unattended: o.required('unattended', asBool),
-      workspaceProvider: o.optional('workspaceProvider', asString),
       attachments: o.optional('attachments', asString),
-      workspaceKey: o.optional('workspaceKey', asString),
       tools: o.required('tools', listOf(PluginTool.fromJson)),
     );
   }
@@ -4080,10 +4068,8 @@ final class OpenRemoteRun implements Command {
   final String? resumeRunId;
   final SessionConfig config;
   final bool unattended;
-  final String? workspaceProvider;
   /// A 保存用户附件的目录，读取时不另行审批。
   final String? attachments;
-  final String? workspaceKey;
   final List<PluginTool> tools;
 
   @override
@@ -4095,9 +4081,7 @@ final class OpenRemoteRun implements Command {
     'resumeRunId': ?resumeRunId,
     'config': config.toJson(),
     'unattended': unattended,
-    'workspaceProvider': ?workspaceProvider,
     'attachments': ?attachments,
-    'workspaceKey': ?workspaceKey,
     'tools': [for (final e in tools) e.toJson()],
   };
 }
@@ -4522,28 +4506,6 @@ final class RemoteToolResult implements ResolveRemoteCallbackResult {
   };
 }
 
-final class PluginRequest implements Command {
-  const PluginRequest({required this.pluginId, required this.payload});
-
-  factory PluginRequest.fromJson(Object? json) {
-    final o = JsonObject(json, 'PluginRequest');
-    return PluginRequest(
-      pluginId: o.required('pluginId', asString),
-      payload: o.required('payload', asJson),
-    );
-  }
-
-  final String pluginId;
-  final Object? payload;
-
-  @override
-  Map<String, Object?> toJson() => {
-    'type': 'PluginRequest',
-    'pluginId': pluginId,
-    'payload': payload,
-  };
-}
-
 final class InspectPlugin implements Command {
   const InspectPlugin({required this.path});
 
@@ -4589,21 +4551,19 @@ final class InstallPlugin implements Command {
 }
 
 final class SetPluginEnabled implements Command {
-  const SetPluginEnabled({required this.pluginId, required this.enabled, this.peer, this.autoBind});
+  const SetPluginEnabled({required this.pluginId, required this.enabled, this.autoBind});
 
   factory SetPluginEnabled.fromJson(Object? json) {
     final o = JsonObject(json, 'SetPluginEnabled');
     return SetPluginEnabled(
       pluginId: o.required('pluginId', asString),
       enabled: o.required('enabled', asBool),
-      peer: o.optional('peer', asBool),
       autoBind: o.optional('autoBind', asBool),
     );
   }
 
   final String pluginId;
   final bool enabled;
-  final bool? peer;
   final bool? autoBind;
 
   @override
@@ -4611,7 +4571,6 @@ final class SetPluginEnabled implements Command {
     'type': 'SetPluginEnabled',
     'pluginId': pluginId,
     'enabled': enabled,
-    'peer': ?peer,
     'autoBind': ?autoBind,
   };
 }
@@ -4957,7 +4916,6 @@ sealed class CommandResult {
     'RemoteExecution' => RemoteExecution.fromJson(json),
     'RemoteRuntimes' => RemoteRuntimes.fromJson(json),
     'RemoteRun' => RemoteRun.fromJson(json),
-    'PluginResponse' => PluginResponse.fromJson(json),
     'PluginPreview' => PluginPreview.fromJson(json),
     'PluginInfo' => PluginInfo.fromJson(json),
     'PluginList' => PluginList.fromJson(json),
@@ -7143,13 +7101,13 @@ final class RefContent implements ToolContent {
 }
 
 final class PluginActivityItem implements SessionItem {
-  const PluginActivityItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.pluginId, required this.phase, required this.status, this.message});
+  const PluginActivityItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.pluginId, required this.phase, required this.status, this.message});
 
   factory PluginActivityItem.fromJson(Object? json) {
     final o = JsonObject(json, 'pluginActivity');
     return PluginActivityItem(
       id: o.required('id', asString),
-      turnId: o.optional('turnId', asString),
+      turnId: o.required('turnId', asString),
       parentItemId: o.optional('parentItemId', asString),
       startedAt: o.optional('startedAt', asInt),
       endedAt: o.optional('endedAt', asInt),
@@ -7163,7 +7121,7 @@ final class PluginActivityItem implements SessionItem {
   @override
   final String id;
   @override
-  final String? turnId;
+  final String turnId;
   @override
   final String? parentItemId;
   @override
@@ -7179,7 +7137,7 @@ final class PluginActivityItem implements SessionItem {
   Map<String, Object?> toJson() => {
     'type': 'pluginActivity',
     'id': id,
-    'turnId': ?turnId,
+    'turnId': turnId,
     'parentItemId': ?parentItemId,
     'startedAt': ?startedAt,
     'endedAt': ?endedAt,
@@ -7191,7 +7149,6 @@ final class PluginActivityItem implements SessionItem {
 }
 
 enum PluginActivityItemPhase {
-  prepare('prepare'),
   turnStarting('turnStarting'),
   turnEnding('turnEnding');
 
@@ -9985,7 +9942,7 @@ final class RemoteRuntimes implements CommandResult {
 }
 
 final class RemoteRuntime {
-  const RemoteRuntime({required this.peerId, required this.runtime, this.remoteExecution, this.remoteExecutionEnabled, required this.workspaceProviders, required this.access});
+  const RemoteRuntime({required this.peerId, required this.runtime, this.remoteExecution, this.remoteExecutionEnabled, required this.access});
 
   factory RemoteRuntime.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -9994,7 +9951,6 @@ final class RemoteRuntime {
       runtime: o.required('runtime', Runtime.fromJson),
       remoteExecution: o.optional('remoteExecution', asBool),
       remoteExecutionEnabled: o.optional('remoteExecutionEnabled', asBool),
-      workspaceProviders: o.required('workspaceProviders', listOf(asString)),
       access: o.required('access', PeerAccess.fromJson),
     );
   }
@@ -10003,7 +9959,6 @@ final class RemoteRuntime {
   final Runtime runtime;
   final bool? remoteExecution;
   final bool? remoteExecutionEnabled;
-  final List<String> workspaceProviders;
   final PeerAccess access;
 
   Map<String, Object?> toJson() => {
@@ -10011,7 +9966,6 @@ final class RemoteRuntime {
     'runtime': runtime.toJson(),
     'remoteExecution': ?remoteExecution,
     'remoteExecutionEnabled': ?remoteExecutionEnabled,
-    'workspaceProviders': workspaceProviders,
     'access': access.value,
   };
 }
@@ -10038,25 +9992,6 @@ final class RemoteRun implements CommandResult {
     'runId': runId,
     'nativeSessionId': nativeSessionId,
     'permissionMode': permissionMode.value,
-  };
-}
-
-final class PluginResponse implements CommandResult {
-  const PluginResponse({required this.payload});
-
-  factory PluginResponse.fromJson(Object? json) {
-    final o = JsonObject(json, 'PluginResponse');
-    return PluginResponse(
-      payload: o.required('payload', asJson),
-    );
-  }
-
-  final Object? payload;
-
-  @override
-  Map<String, Object?> toJson() => {
-    'type': 'PluginResponse',
-    'payload': payload,
   };
 }
 
@@ -10156,14 +10091,12 @@ final class PluginManifestRestart {
 }
 
 final class PluginContributions {
-  const PluginContributions({this.workspaceProvider, this.turnHooks, this.peer, this.coordinator, this.sessionMessages, this.contextRefresh, this.usageHistory, this.session, this.commands, this.actions, this.panels, this.cards, this.pages, this.openers});
+  const PluginContributions({this.turnHooks, this.coordinator, this.sessionMessages, this.contextRefresh, this.usageHistory, this.session, this.commands, this.actions, this.panels, this.cards, this.pages, this.openers});
 
   factory PluginContributions.fromJson(Object? json) {
     final o = JsonObject(json);
     return PluginContributions(
-      workspaceProvider: o.optional('workspaceProvider', asBool),
       turnHooks: o.optional('turnHooks', listOf(PluginContributionsTurnHooksItem.fromJson)),
-      peer: o.optional('peer', asBool),
       coordinator: o.optional('coordinator', asBool),
       sessionMessages: o.optional('sessionMessages', asBool),
       contextRefresh: o.optional('contextRefresh', asBool),
@@ -10178,9 +10111,7 @@ final class PluginContributions {
     );
   }
 
-  final bool? workspaceProvider;
   final List<PluginContributionsTurnHooksItem>? turnHooks;
-  final bool? peer;
   final bool? coordinator;
   final bool? sessionMessages;
   final bool? contextRefresh;
@@ -10195,9 +10126,7 @@ final class PluginContributions {
   final List<PluginOpener>? openers;
 
   Map<String, Object?> toJson() => {
-    'workspaceProvider': ?workspaceProvider,
     if (turnHooks case final v?) 'turnHooks': [for (final e in v) e.value],
-    'peer': ?peer,
     'coordinator': ?coordinator,
     'sessionMessages': ?sessionMessages,
     'contextRefresh': ?contextRefresh,
@@ -10553,7 +10482,7 @@ enum PluginOpenerAcceptsItem {
 }
 
 final class PluginInfo implements CommandResult {
-  const PluginInfo({this.builtin, this.autoBind, required this.manifest, required this.enabled, required this.peer, required this.status, this.estimatedTokens, this.error});
+  const PluginInfo({this.builtin, this.autoBind, required this.manifest, required this.enabled, required this.status, this.estimatedTokens, this.error});
 
   factory PluginInfo.fromJson(Object? json) {
     final o = JsonObject(json, 'PluginInfo');
@@ -10562,7 +10491,6 @@ final class PluginInfo implements CommandResult {
       autoBind: o.optional('autoBind', asBool),
       manifest: o.required('manifest', PluginManifest.fromJson),
       enabled: o.required('enabled', asBool),
-      peer: o.required('peer', asBool),
       status: o.required('status', PluginInfoStatus.fromJson),
       estimatedTokens: o.optional('estimatedTokens', asInt),
       error: o.optional('error', asString),
@@ -10573,7 +10501,6 @@ final class PluginInfo implements CommandResult {
   final bool? autoBind;
   final PluginManifest manifest;
   final bool enabled;
-  final bool peer;
   final PluginInfoStatus status;
   final int? estimatedTokens;
   final String? error;
@@ -10585,7 +10512,6 @@ final class PluginInfo implements CommandResult {
     'autoBind': ?autoBind,
     'manifest': manifest.toJson(),
     'enabled': enabled,
-    'peer': peer,
     'status': status.value,
     'estimatedTokens': ?estimatedTokens,
     'error': ?error,

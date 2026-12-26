@@ -87,7 +87,7 @@
 
 ## 条目字段
 
-`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。准备工作区、压缩、错误、提示、委派、交接、更换上下文和收到话题交回可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
+`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。压缩、错误、提示、委派、交接、更换上下文和收到话题交回可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
@@ -107,7 +107,7 @@
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |
 | `notice` | `text` | `completed`，用于信息提示 |
-| `pluginActivity` | `pluginId`、`phase`、`message?` | `running / completed / failed / cancelled`。`prepare` 可省略 `turnId`，`turnStarting / turnEnding` 必带。按[插件进度](plugins.md#插件活动与唤醒)更新 |
+| `pluginActivity` | `pluginId`、`phase`、`message?` | `running / completed / failed / cancelled`。`phase` 为 `turnStarting` 或 `turnEnding`。按[插件进度](plugins.md#插件活动与唤醒)更新 |
 | `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`decidedByAgent?`、`reviewingSession?`、`mcpServerName?`、`diffs[]?`、`grant?`、`answeredOn?` | `pending / answered / expired`，仅已回答时必带决策 |
 | `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?`、`elicitation?`、`answeredOn?` | `pending / answered / expired`，仅已回答的非密文问题带答案。MCP 表单和 URL 见 [v4](v4.md) |
 
@@ -154,7 +154,7 @@
 
 `userMessage.attachments` 保存元数据，供历史显示。`Turn` 不重复记录。未知或未传完的 ID 报 `AttachmentNotFound`，整条消息不发送。上传后 7 天仍未发送的附件会在 daemon 启动时清理，已发送的一直保留。
 
-daemon 在提示末尾为每个附件加一行英文，写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远程执行时 agent 经 A 读取附件和图片。镜像会话的执行机没有这些文件，携带附件时报 `AttachmentUnsupported`。
+daemon 在提示末尾为每个附件加一行英文，写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远程执行时 agent 经 A 读取附件和图片。
 
 ## 会话、轮次与能力
 
@@ -216,7 +216,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | [plan](../fixtures/events/plan.ndjson) | 同一个 `plan1` 先运行第一步，再运行第二步，最后两步均完成 |
 | [subagent-parent](../fixtures/events/subagent-parent.ndjson) 和 [subagent-child](../fixtures/events/subagent-child.ndjson) | 用 `child1` 和 `s-child` 双向核对。只有子会话包含读取文件的工具条目 |
 | [agent-approval](../fixtures/events/agent-approval.ndjson) | 直接上级判断时仍可人工回答。允许一次后保留上级和理由 |
-| [remote-mirror](../fixtures/events/remote-mirror.ndjson) | 准备工作区和两个轮次钩子各占一项，进度原位替换 |
+| [remote-session](../fixtures/events/remote-session.ndjson) | Run 标明执行它的电脑。两个轮次钩子各占一项，进度原位替换 |
 | [approval](../fixtures/events/approval.ndjson) | 读取工具先等待，选择 `allowOnce` 后开始执行。未提供 `allowAlways` |
 | [approval-edit](../fixtures/events/approval-edit.ndjson) | 修改文件前带上 `diffs` 和 `grant`，在另一台电脑上允许后记录 `answeredOn` |
 | [question](../fixtures/events/question.ndjson) | 同时选择两项并补充文字。命令样本的 `questionId` 对应条目 `q1` |

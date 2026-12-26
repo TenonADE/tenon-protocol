@@ -219,7 +219,6 @@
         "type": {"const": "SetPluginEnabled"},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "enabled": {"type": "boolean"},
-        "peer": {"type": "boolean"},
         "autoBind": {"type": "boolean"}
       },
       "required": ["type", "pluginId", "enabled"]
@@ -351,12 +350,11 @@
         "autoBind": {"type": "boolean"},
         "manifest": {"$ref": "plugin-manifest.schema.json"},
         "enabled": {"type": "boolean"},
-        "peer": {"type": "boolean"},
         "status": {"type": "string", "enum": ["disabled", "idle", "starting", "running", "failed"]},
         "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "error": {"type": "string", "minLength": 1}
       },
-      "required": ["type", "manifest", "enabled", "peer", "status"]
+      "required": ["type", "manifest", "enabled", "status"]
     },
     "PluginList": {
       "title": "PluginList",

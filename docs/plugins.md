@@ -5,8 +5,8 @@
 ## 安装与使用
 
 1. 本机用户用 `InspectPlugin { path }` 预览本地目录。只读 `tenon-plugin.json` 和目录内容，不运行代码。`PluginPreview` 返回完整清单、目录摘要 `digest` 和绑定时的估算注入量 `estimatedTokens`。贡献就是权限声明，预览和安装遇到未知贡献均拒绝。
-2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用，跨机开关默认关闭。仅本机用户可预览、安装、移除以及启停这类插件。
-3. `SetPluginEnabled { pluginId, enabled, peer?, autoBind? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、两个开关和进程状态。每个启用的插件运行一个 Node 子进程，声明 `activation: "onDemand"` 的只在使用时启动，平时状态为 `idle`。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
+2. 确认后用 `InstallPlugin { path, digest, link? }` 安装。宿主复核摘要，内容变化时重新预览。默认复制，显式 `link: true` 才链接。安装后默认停用。仅本机用户可预览、安装、移除以及启停这类插件。
+3. `SetPluginEnabled { pluginId, enabled, autoBind? }` 启停插件，失败后再次启用可重试。`PluginInfo` 含清单、开关和进程状态。每个启用的插件运行一个 Node 子进程，声明 `activation: "onDemand"` 的只在使用时启动，平时状态为 `idle`。未声明 `restart` 时不自动重启，声明后在 `windowSec` 秒内最多重启 `max` 次。
 4. `ListPlugins` 和 `GetPluginView` 的 `subscribe` 沿用 [Runtime 目录订阅](compatibility.md#请求与流)。`PluginUpdated { pluginId, plugin? }` 整项替换，省略 plugin 表示移除。`PluginViewChanged { pluginId, viewId, sessionId?, projectId? }` 提示重新读取这个视图。面板、概览卡片、整页和打开方式见[写一个面板插件](plugin-panels.md)。动作由清单声明，`InvokePluginAction.values` 按字段 ID 传值。宿主核对文本、布尔、枚举值或宿主提供的选择器 ID，客户端原生渲染。
 5. `CreateSession.plugins` 和 `Session.plugins` 可选，缺省无显式绑定。`SetSessionPlugins` 在轮次之间整体替换，空列表解除全部显式绑定。每个绑定必须提供 `pluginId`，同一 ID 只出现一次。协调角色还可指定 `projectIds`。绑定变化后推送完整 `SessionUpdated`。工具集变化时按需换 Run 续接。
 6. `CallPluginTool { name, arguments }` 仅供 MCP 门面调用。宿主按 `Hello.mcp` 绑定的会话、Run 和当前启用的工具表核对路由和输入，项目根由宿主填写。停用或未绑定时不注入。工具定义和插件说明用英文，说明在新原生上下文首轮前发送一次。`SessionInjections.items[].source` 记为 `plugin:<id>`，说明按原文、工具逐项按紧凑 JSON 的码点数除以 4 向上取整后相加。
@@ -16,8 +16,7 @@
 
 ## 内置插件与项目范围
 
-- `PluginInfo.builtin` 标识发行包内的插件，由宿主写入。默认关闭，声明 `activation: "onDemand"` 的除外：它们不注入、平时不占进程，首次出现时默认启用，用户停用后保持停用。用户从目录安装的插件一律默认关闭。用户可启停内置插件，不能移除。宿主仅从随包目录加载此类插件。协商 `builtinPlugins` 后，已配对的远端用户也可用 `SetPluginEnabled` 启停内置插件及其 `peer`、`autoBind` 开关，其他插件返回 `Forbidden`。
-- 内置插件从停用变为启用时，若声明了 `peer` 且命令省略该字段，宿主同时打开跨机开关。用户随后单独关闭的 `peer` 会保留到下次停用再启用。
+- `PluginInfo.builtin` 标识发行包内的插件，由宿主写入。默认关闭，声明 `activation: "onDemand"` 的除外：它们不注入、平时不占进程，首次出现时默认启用，用户停用后保持停用。用户从目录安装的插件一律默认关闭。用户可启停内置插件，不能移除。宿主仅从随包目录加载此类插件。协商 `builtinPlugins` 后，已配对的远端用户也可用 `SetPluginEnabled` 启停内置插件及其 `autoBind` 开关，其他插件返回 `Forbidden`。
 - 启用插件只启动进程，工具仍按会话绑定提供。`PluginInfo.autoBind` 出现时表示该插件还支持“对所有会话生效”，值为当前开关，默认 false。用 `SetPluginEnabled.autoBind` 修改，停用插件时恢复为 false。没有该字段的插件收到 `autoBind: true` 时返回 `Forbidden`。
 - 创建会话时绑定 `coordinator` 插件即为 Super Agent，宿主自动加上内置记忆的绑定，记忆未启用时一并启用，不改变 `autoBind`。返回的 `Session.plugins` 含完整绑定。此后 `SetSessionPlugins` 按提交的列表整体替换，客户端修改负责的项目时须带上要保留的绑定。
 - 不带项目的新会话可绑定一个声明 `coordinator` 的插件，在[自己的目录](topics.md#独立工作目录)里运行。`projectIds` 是负责的本机项目，须已登记且不得重复。`remoteProjects` 另列[其他电脑上的项目](v4.md#15-其他电脑的项目和会话)。没有负责的本机项目时，daemon 返回 `[Session.projectId]`。多个 Super Agent 可以选择重叠的项目，但各自限于自己的委派树。子会话和话题不继承协调角色。
@@ -28,7 +27,7 @@
 ### Super Agent 角色说明
 
 - coordinator 启用且直接绑定时，宿主把 `Session.superAgentSettings.roleInstructions` 作为独立的一层，原文附在插件内置说明之后，保留首尾空白和换行。未设置时不注入。只给该 Super Agent，派出的任务仍用自己的内置说明，不继承用户文字。
-- 新原生会话支持追加系统提示时写入系统提示，同一原生会话内保持不变。不能追加时（含镜像会话）随首条消息发送，上下文压缩后随下一条消息补发当前有效内容。
+- 新原生会话支持追加系统提示时写入系统提示，同一原生会话内保持不变。不能追加时随首条消息发送，上下文压缩后随下一条消息补发当前有效内容。
 - 中途新增且上下文里尚无这一层时，随下一条消息补发一次。编辑或清空不改写已送达的内容，停用或解绑也不撤回。新原生会话使用当时的设置。
 - `SessionInjections.items` 单列 `{ source: "plugin:<id>", name: "roleInstructions", kind: "prompt", estimatedTokens }`，按注入原文的 Unicode 码点数除以 4 向上取整，计入总量，不返回正文。
 
@@ -39,7 +38,6 @@
 | 发起方 | 请求 | 成功结果 |
 | --- | --- | --- |
 | 内核 | `initialize`、`shutdown`、`session.bound` | `null` |
-| 内核 | `workspace.prepare`、`workspace.resolve` | `{ workspaceKey }`、`{ cwd }`，宿主核对 cwd 在插件数据目录内 |
 | 内核 | `turn.starting`、`turn.ending` | `null`，分别在送给模型前、记录 TurnEnded 前等待 |
 | 内核 | `context.collect` | `{ title, entries[], omitted, more }`，更换上下文时带给新原生会话的内容 |
 | 内核 | `tool.call`、`action.invoke`、`view.get` | `PluginToolResult`、`PluginActionResult`、`{ content }` |
@@ -47,9 +45,8 @@
 | 插件 | `host.sendMessage` | `null` |
 | 插件 | `host.panelMessage`、`host.closePanel` | `null`，前者在客户端可以接收时才返回 |
 | 插件 | `host.request` | 按只读命令返回 `Snapshot`、`DelegationTree`、一帧 `StreamData`、`UsageRequestPage` 或 `UsageSummary` |
-| 插件 / 内核 | `host.peerRequest` / `peer.request` | `{ payload }`，来源由宿主从认证连接取得 |
 
-插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active, busy? }` 和 `log { level, message }` 报进度、视图变化、是否还有工作，以及日志。所有插件都可以发 `keepAlive`。`active: true` 让按需启动的插件保持运行，默认也让 daemon 算忙碌，退出或升级前会先问用户。只需保留状态时同时传 `busy: false`。发 `active: false` 同时解除保活和忙碌。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。准备工作区和轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
+插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active, busy? }` 和 `log { level, message }` 报进度、视图变化、是否还有工作，以及日志。所有插件都可以发 `keepAlive`。`active: true` 让按需启动的插件保持运行，默认也让 daemon 算忙碌，退出或升级前会先问用户。只需保留状态时同时传 `busy: false`。发 `active: false` 同时解除保活和忙碌。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
 
 `host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`，以及[查询用量](#查询用量)的两个命令。前三个由宿主按当前绑定及委派树过滤，插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
 
@@ -71,10 +68,10 @@
 
 ## 插件活动与唤醒
 
-每次准备工作区或调用轮次钩子时，在所属会话写一个 `pluginActivity` 条目，显示为插件活动。`workspace.prepare` 对应 `phase: "prepare"`，可发生在首个 Run 之前，轮次外省略 `turnId`。`turn.starting`、`turn.ending` 对应 `turnStarting`、`turnEnding`，带当前 `turnId`。会话所属机记录活动，模型发起的插件工具调用仍用 `tool`。
+每次调用轮次钩子时，在所属会话写一个 `pluginActivity` 条目，显示为插件活动。`turn.starting`、`turn.ending` 对应 `turnStarting`、`turnEnding`，带当前 `turnId`。会话所属机记录活动，模型发起的插件工具调用仍用 `tool`。
 
 - 发起请求时写 `ItemAdded`，含唯一条目 ID、`pluginId`、`phase` 和 `status: "running"`。按插件进程和 `progress.params.id` 匹配在途 RPC，每次用同一 ID 的 `ItemUpdated` 把 `message` 替换为最新文字，不拼接、不新增条目。
-- 完成、失败或取消时整条更新为 `completed`、`failed` 或 `cancelled`，保留最新文字。没有进度则省略 `message`。忽略已结束请求的迟到通知。见[镜像会话日志](../fixtures/events/remote-mirror.ndjson)。
+- 完成、失败或取消时整条更新为 `completed`、`failed` 或 `cancelled`，保留最新文字。没有进度则省略 `message`。忽略已结束请求的迟到通知。见[远端会话日志](../fixtures/events/remote-session.ndjson)。
 - `contributes.coordinator: true` 声明协调角色，供内核判断是否应用[单会话设置](v4.md#super-agent-设置)和选择 [agent 审批](delegation.md#agent-审批)开关。插件没有审批权限，不能修改这两项设置。`session.bound` 仅传 `sessionId` 和 `projectRoot`。
 - `host.sendMessage` 传 `{ sessionId, text, unknownDelegationId? }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。唤醒模板用英文，投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。消息持久保存，重启后补发。`unknownDelegationId` 表示在提醒该会话直属的一条 `unknown` 委派，同一 revision 只送一次，送达前状态已恢复则作废。
 
@@ -94,28 +91,27 @@
 | A → B | remoteRun | OpenRemoteRun | RemoteRun |
 | A → B | remoteRun | WatchRemoteRun | Subscribed，随后 B 推 PeerStreamData |
 | A → B | remoteRun | RemoteRunInput、ResolveRemoteCallback | Ok |
-| A → B | pluginPeer | PluginRequest | PluginResponse |
 
-每条连接分别用 `negotiatePeerFeatures` 求交集。仅有 `plugins` 的旧端会忽略远端字段，客户端发送远端意图前也须确认 A 支持 `remoteRun`。缺能力报 `PeerUnsupported`，禁止退回本机或普通跨机委派。两项能力互相独立，不改变 Runtime 能力位或跨机委派握手。
+每条连接用 `negotiatePeerFeatures` 求交集。仅有 `plugins` 的旧端会忽略远端字段，客户端发送远端意图前也须确认 A 支持 `remoteRun`。缺能力报 `PeerUnsupported`，禁止退回本机或普通跨机委派。此能力不改变 Runtime 能力位或跨机委派握手。
 
 ### 选择和打开
 
-1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
-2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider? }`，有提供者时使用镜像，仅指定电脑时使用远程执行。创建和交接省略时目标为本机。同一电脑、同一 Runtime 也能在镜像和远程执行之间交接。普通交接在目标打开成功后才创建新会话，失败时不留下新会话或交接记录。Super Agent 主对话和话题原地切换，推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
-3. 镜像模式下，A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
-4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
-5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以 resume 复核工作区，以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
+1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime` 和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
+2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId }`，表示在这台电脑上[远程执行](#远程执行)。创建和交接省略时目标为本机。普通交接在目标打开成功后才创建新会话，失败时不留下新会话或交接记录。Super Agent 主对话和话题原地切换，推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
+3. A 发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、附件目录 attachments 和名称唯一的 MCP 工具清单 tools。B 禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
+4. B 按认证来源和 runId 查记录，复核所属会话、Runtime 及当前权限。只读档和协作档仅可查目录，打开 Run 需要完全档，并受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
+5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
 
 ### 远程执行
 
 - B 在目录的 `remoteExecution` 标明驱动是否实现 `openRemote`，A 在 `remoteExecutionEnabled` 返回本机保存的开关。客户端按电脑和 Runtime 用 `GetRemoteExecution { peerId, runtimeId }` 读取，用 `SetRemoteExecution` 加 `enabled` 写入。默认关闭，开启须已启用出站、B 授予完全档且驱动支持。关闭时拒绝新建和交接到该远程执行目标，已打开的 Run 不受影响。
-- `OpenRemoteRun` 同时省略 workspaceProvider 和 workspaceKey。B 按 Run 创建空占位目录。所有项目工具都经原连接执行，由 A 固定实际工作目录。打开期间可先用 project 批量取规则文件和技能目录下的 SKILL.md，规则路径可含通配符。`attachments` 是 A 保存用户附件的目录，`send` 和 `steer` 的 `images` 只带路径，由 B 经同一通道读取。审批沿用会话档位，后台子任务仍走原轮的 route。文件与命令均使用 A 的本机用户权限，允许绝对路径。
+- B 按 Run 创建空占位目录。所有项目工具都经原连接执行，由 A 固定实际工作目录。打开期间可先用 project 批量取规则文件和技能目录下的 SKILL.md，规则路径可含通配符。`attachments` 是 A 保存用户附件的目录，`send` 和 `steer` 的 `images` 只带路径，由 B 经同一通道读取。审批沿用会话档位，后台子任务仍走原轮的 route。文件与命令均使用 A 的本机用户权限，允许绝对路径。
 - [示例](../fixtures/events/exchanges/remote-exec.ndjson)中 B 推送 `RemoteHostCall { runId, callId, input }`，无需反向建连。普通工具的 input.type 为 read、resolve、write、glob、grep、exec、cancel 或 project。write 按 UTF-16 偏移 offset 顺序拼接 text，last 标记末块，expected 是原文件的 SHA-256，缺省表示预期文件不存在，A 核对不一致时返回 error，不写入。project 的 inside 与 rules 相同，但省略真实位置在项目外的文件。cancel 复用 exec 的 callId。read 带 `encoding: "base64"` 时返回二进制内容。resolve 返回解析符号链接后的路径。grep 的 `fileType`、`before`、`after`、`onlyMatching` 和 `multiline` 需要 A 装有 ripgrep。A 以 `RemoteHostReply { runId, callId, data }` 按序返回 chunk，命令输出带 stream，项目文件带 path。终态为 done（project 带 cwd、platform）、exit（code、cancelled、timedOut，信号退出省略 code）或 error（message）。
 - 每帧含信封最多 1 MiB。文件和输出每次最多 8 MiB，按编码为 base64 之前的大小计算，命令限时默认 120 秒，最多 600 秒。连接断开或 Run 关闭后禁用通道，A 终止命令进程组，B 对在途写入和命令报告结果不明，不重放。
 - 驱动也可以在 A 声明一个常驻进程。B 在打开 Run 时发 `{ type: "process" }`，不传程序名、参数、环境变量或权限。A 按本机注册的驱动和已固定的项目目录启动一次。A 先以 chunk 返回驱动的 UTF-8 初始化信息（最多 8 MiB），以 `{ type: "ready" }` 标志初始化完成。之后双方复用同一个 callId，B 发送 `{ type: "stdin", text }`，A 发 chunk 返回 stdout。每块 text 独立编码为 base64，最多 131072 字符，按到达顺序解码并拼接字节流。进程退出用 exit，失败用 error，cancel 主动关闭。每帧仍限 1 MiB。进程跟随 Run，父轮正常结束后继续可用，关闭或断线时 A 清理进程树。使用进程的驱动仅额外开放附件目录内的二进制读取。
 - Codex 远程执行要求 A 装有支持 `exec-server --listen stdio` 的 Codex CLI，无需登录。A 的临时原生线程给出项目默认权限，`config/read` 给出启用的规则层。B 在隔离的 Codex 目录加载这些命令规则，复用 B 登录和模型服务。只支持文件凭据存储。A 的命名权限配置、托管限制等无法等效应用时拒绝启动。远程审批不提供写入 B 的持久授权。每轮只选 A 的环境，续接须重新绑定并回读确认。B 的回环 WebSocket 仅供本次 app-server 连接，A 不监听端口。原生执行协议由双方驱动处理，只对授予完全档的受信任电脑开启。
 
-选用其他电脑上的助手时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。前三种情况镜像也会遇到。
+选用其他电脑上的助手时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。
 
 | 错误码 | 原因 |
 | --- | --- |
@@ -130,23 +126,13 @@
 | `CodexRemoteStartTimeout` | 远程 Codex 启动超时，需检查连接和两端 CLI |
 | `CodexRemoteFailed` | 远程 Codex 启动时的其他错误 |
 
-A 上的插件面板和视图照常拿到 A 的项目目录和会话的实际工作目录，与本机会话相同。镜像会话的上下文不带目录。
-
-### 镜像工作区
-
-声明 `contributes.workspaceProvider: true` 的插件只能通过 `Session.remote.workspaceProvider` 作用于镜像会话。它的会话工具、说明和轮次钩子只在选用它的镜像会话中生效。用 `SetSessionPlugins` 显式绑定这类插件时，daemon 报 `InvalidPlugin`。
-
-镜像的生命周期由插件管理，内核不发工作区释放通知。插件用 `host.request` 读取会话时，若返回 `PermissionDenied` 或 `NotFound`，说明该会话已不再以它为工作区提供者。
+A 上的插件面板和视图照常拿到 A 的项目目录和会话的实际工作目录，与本机会话相同。
 
 ### 事件和回调
 
 `WatchRemoteRun { runId }` 建立实时流。A 收到 `Subscribed` 后给 Credit，再发 `RemoteRunInput { runId, input }`。input.type 分别为 `configure`（config、unattended）、`send`（同一 Run 的 running Turn）、`steer`（turnId、text）、`cancel`（turnId）、`close`。引导等原生确认再回 Ok。每条 `PeerStreamData` 消耗一份 Credit，复用 Unsubscribe、StreamEnd。
 
 - `RemoteRunEvent { runId, turnId, route?, data }` 只在对应 Run 的流内有效。A 按流、Run 和轮次核对，映射驱动内 ID 并分配本机日志序号。data 传 ItemAdded、ItemUpdated、ItemDelta、UsageUpdated、InputAccepted、PlanModeExited 和 TurnEnded。InputAccepted 只用于主轮首条输入，执行端明确接收或拒收时才发，accepted 为布尔值。断线、超时或执行失败都不能推断拒收。条目限驱动输出，退出计划模式仅恢复先前权限。
-- ChildStarted 和 ChildEnded 按 id 配对。原生子 agent 明细用 route 指向该 id，A 写入只读子会话。`watch: true` 表示驱动另有持续观察流，父轮结束后仍可传回明细和结果。父轮以驱动报告的 TurnEnded 为准，不另开轮。A 在发送前等待 turn.starting，在记录结束和交付回执前等待 turn.ending。镜像写回失败时本轮失败并说明模型已完成。
+- ChildStarted 和 ChildEnded 按 id 配对。原生子 agent 明细用 route 指向该 id，A 写入只读子会话。`watch: true` 表示驱动另有持续观察流，父轮结束后仍可传回明细和结果。父轮以驱动报告的 TurnEnded 为准，不另开轮。A 在发送前等待 turn.starting，在记录结束和交付回执前等待 turn.ending。
 - `data.type = Callback` 时，`request.id` 是 Run 内唯一的 callbackId。approval 和 question 只传 pending 条目，附同轮的父工具 tool，审批可附 plan。A 沿用本机审批和问答规则，密文答案不落日志。toolCall 只传名称和参数。A 必须核对 OpenRemoteRun 时提供的工具清单、当前会话和 Run 的 MCP 权限与参数。项目根由 A 填入，命令在 A 的授权范围执行。
 - A 发 `ResolveRemoteCallback { runId, callbackId, result }`。result.type 对应 approval（decision）、question（answer）或 toolCall（text、可选 isError）。B 按认证来源取仍在等待的回调，用 `canResolveRemoteCallback` 核对 Run、ID、类型和选项，再核对驱动原生限制。原生撤销用 CallbackCancelled，撤销、已答或过期的回调不能再答。B 不能借回调发送通用命令。
-
-### 插件跨机通道
-
-A 将 `host.peerRequest` 路由到指定 peer，按发起插件的身份发送 `PluginRequest { pluginId, payload }`。仅完全档，双方都须启用同一插件、声明 peer 并打开跨机开关。B 从认证连接取得 sourcePeerId，调用本机插件的 `peer.request`，以 `PluginResponse { payload }` 返回。payload 为插件自己的 JSON，不能作为身份或授权依据。B 的插件不能反向请求 A。请求和响应各自含信封的 UTF-8 整帧均受[连接层 1 MiB 上限](connection.md#受保护的帧)约束。插件负责分批，宿主按插件和 peer 限制在途数量。remote hand 依赖此通道，需完全档。

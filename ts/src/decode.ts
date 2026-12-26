@@ -234,7 +234,7 @@ function checkCommand(command: Command) {
     }
   }
   if (command.type === "Delegate" && command.sourceProjectId &&
-    (command.workspaceProvider || !(command.targetPeerId || command.targetDeviceId))) {
+    !(command.targetPeerId || command.targetDeviceId)) {
     throw new TypeError("A source project requires a remote delegation");
   }
   if (command.type === "OpenRemoteRun" && new Set(command.tools.map(tool => tool.name)).size !== command.tools.length) {

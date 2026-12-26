@@ -151,13 +151,11 @@
         "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
-        "phase": {"type": "string", "enum": ["prepare", "turnStarting", "turnEnding"]},
+        "phase": {"type": "string", "enum": ["turnStarting", "turnEnding"]},
         "status": {"type": "string", "enum": ["running", "completed", "failed", "cancelled"]},
         "message": {"type": "string", "minLength": 1}
       },
-      "required": ["type", "id", "pluginId", "phase", "status"],
-      "if": {"properties": {"phase": {"enum": ["turnStarting", "turnEnding"]}}},
-      "then": {"required": ["turnId"]}
+      "required": ["type", "id", "turnId", "pluginId", "phase", "status"]
     },
     "ToolItem": {
       "title": "ToolItem",

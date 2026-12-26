@@ -1,10 +1,8 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"remoteRun":true,"pluginPeer":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"remoteRun":true,"pluginPeer":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"remoteRun":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"remoteRun":true}}
 {"type":"Request","requestId":"list","command":{"type":"ListRemoteRuntimes"}}
-{"type":"Response","requestId":"list","result":{"type":"RemoteRuntimes","runtimes":[{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","runtime":{"type":"Runtime","id":"r","deviceId":"host-lab","harness":"codex","accountId":"default","models":[],"capabilities":{"resume":true,"steer":true,"sessionMcp":true,"disableBuiltinTools":false,"nativeRemoteExec":false,"permissionRequest":true,"subSessions":true,"usageReport":true,"reasoning":false,"plan":false,"planMode":true,"subagents":true,"fork":false,"contextCompaction":false,"imageInput":false,"permissionModes":["auto"]}},"workspaceProviders":["remote-hand"],"access":"full"}]}}
-{"type":"Request","requestId":"sync","command":{"type":"PluginRequest","pluginId":"remote-hand","payload":{"type":"batch","workspaceKey":"mirror-s","files":[{"path":"README.md","text":"项目说明"}]}}}
-{"type":"Response","requestId":"sync","result":{"type":"PluginResponse","payload":{"accepted":true}}}
-{"type":"Request","requestId":"open","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-b","runtimeId":"r","workspaceProvider":"remote-hand","workspaceKey":"mirror-s","config":{"permissionMode":"auto"},"unattended":false,"tools":[{"name":"hand_exec","description":"Run a command in the source project.","inputSchema":{"type":"object","properties":{"command":{"type":"string"}},"required":["command"],"additionalProperties":false}}]}}
+{"type":"Response","requestId":"list","result":{"type":"RemoteRuntimes","runtimes":[{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","runtime":{"type":"Runtime","id":"r","deviceId":"host-lab","harness":"codex","accountId":"default","models":[],"capabilities":{"resume":true,"steer":true,"sessionMcp":true,"disableBuiltinTools":false,"nativeRemoteExec":false,"permissionRequest":true,"subSessions":true,"usageReport":true,"reasoning":false,"plan":false,"planMode":true,"subagents":true,"fork":false,"contextCompaction":false,"imageInput":false,"permissionModes":["auto"]}},"access":"full"}]}}
+{"type":"Request","requestId":"open","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-b","runtimeId":"r","config":{"permissionMode":"auto"},"unattended":false,"tools":[{"name":"probe_echo","description":"Echo text.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}]}}
 {"type":"Response","requestId":"open","result":{"type":"RemoteRun","runId":"run-b","nativeSessionId":"native-b","permissionMode":"auto"}}
 {"type":"Request","requestId":"watch","command":{"type":"WatchRemoteRun","runId":"run-b"}}
 {"type":"Response","requestId":"watch","result":{"type":"Subscribed","streamId":"watch"}}
@@ -23,7 +21,7 @@
 {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"run-b","turnId":"t","data":{"type":"Callback","answerDelivery":"steer","request":{"type":"question","id":"ask","turnId":"t","parentItemId":"q","status":"pending","prompt":"使用哪条命令？","options":[{"id":"test","label":"pnpm test"}],"multiSelect":false,"allowFreeText":false,"secret":false},"tool":{"type":"tool","id":"q","turnId":"t","status":"pending","kind":"other","title":"询问命令","rawInput":{},"locations":[],"content":[]}}}}
 {"type":"Request","requestId":"ask","command":{"type":"ResolveRemoteCallback","runId":"run-b","callbackId":"ask","result":{"type":"question","answer":{"selected":["test"],"text":""}}}}
 {"type":"Response","requestId":"ask","result":{"type":"Ok"}}
-{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"run-b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"hand_exec","arguments":{"command":"pnpm test"}}}}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"run-b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"probe_echo","arguments":{"text":"通过"}}}}}
 {"type":"Request","requestId":"exec","command":{"type":"ResolveRemoteCallback","runId":"run-b","callbackId":"exec","result":{"type":"toolCall","text":"通过"}}}
 {"type":"Response","requestId":"exec","result":{"type":"Ok"}}
 {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"run-b","turnId":"t","data":{"type":"ChildStarted","id":"child","task":"检查 README","nativeSessionId":"native-child","watch":true}}}
@@ -43,5 +41,5 @@
 {"type":"Request","requestId":"close","command":{"type":"RemoteRunInput","runId":"run-b","input":{"type":"close"}}}
 {"type":"Response","requestId":"close","result":{"type":"Ok"}}
 {"type":"StreamEnd","streamId":"watch"}
-{"type":"Request","requestId":"resume","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-next","runtimeId":"r","workspaceProvider":"remote-hand","workspaceKey":"mirror-s","config":{"permissionMode":"auto"},"unattended":false,"tools":[{"name":"hand_exec","description":"Run a command in the source project.","inputSchema":{"type":"object","properties":{"command":{"type":"string"}},"required":["command"],"additionalProperties":false}}],"resumeRunId":"run-b"}}
+{"type":"Request","requestId":"resume","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-next","runtimeId":"r","config":{"permissionMode":"auto"},"unattended":false,"tools":[{"name":"probe_echo","description":"Echo text.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}],"resumeRunId":"run-b"}}
 {"type":"Response","requestId":"resume","result":{"type":"RemoteRun","runId":"run-next","nativeSessionId":"native-b","permissionMode":"auto"}}

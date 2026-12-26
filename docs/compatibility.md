@@ -31,7 +31,7 @@
 
 `pluginPanels` 按连接取交集，且要求 `plugins`。协商后才能发送 `GetPluginAsset`、`OpenPluginPanel`、`PluginPanelMessage` 和 `ClosePluginPanel`。已配对的远端客户端可以使用。见[写一个面板插件](plugin-panels.md#给客户端实现者)。
 
-[远端 Run 和插件通道](plugins.md#远端-run)分别用 `remoteRun` 和 `pluginPeer`。客户端到 A 也用 `remoteRun` 识别远端目录、创建、交接和镜像委派。两项能力都不改变下列跨机委派的四项条件。
+[远端 Run](plugins.md#远端-run)用 `remoteRun`。客户端到 A 也用它识别远端目录、创建和交接。此能力不改变下列跨机委派的四项条件。
 
 ### v4 会话协作
 
@@ -278,7 +278,6 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | WatchRemoteDelegation / GetRemoteDelegationTree | Subscribed / RemoteDelegationSubtree |
 | ListRemoteRuntimes / OpenRemoteRun / WatchRemoteRun | RemoteRuntimes / RemoteRun / Subscribed |
 | RemoteRunInput / ResolveRemoteCallback | Ok |
-| PluginRequest | PluginResponse |
 
 `commandResultTypes` 供请求方核对成功结果。授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
 

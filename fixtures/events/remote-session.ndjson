@@ -1,0 +1,13 @@
+{"type":"SessionCreated","sessionId":"s-remote","seq":1,"session":{"type":"Session","id":"s-remote","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{"permissionMode":"auto"},"remote":{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc"},"plugins":[{"pluginId":"probe"}]}}
+{"type":"RunStarted","sessionId":"s-remote","seq":2,"run":{"type":"Run","id":"run-b","sessionId":"s-remote","runtimeId":"r","peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","nativeSessionId":"native-b","status":"running"}}
+{"type":"TurnStarted","sessionId":"s-remote","seq":3,"turn":{"type":"Turn","id":"t","runId":"run-b","text":"检查项目说明","status":"running","config":{"permissionMode":"auto"}}}
+{"type":"ItemAdded","sessionId":"s-remote","seq":4,"item":{"type":"userMessage","id":"u","turnId":"t","status":"completed","text":"检查项目说明"}}
+{"type":"ItemAdded","sessionId":"s-remote","seq":5,"item":{"type":"pluginActivity","id":"p-turnStarting","pluginId":"probe","phase":"turnStarting","status":"running","turnId":"t"}}
+{"type":"ItemUpdated","sessionId":"s-remote","seq":6,"item":{"type":"pluginActivity","id":"p-turnStarting","pluginId":"probe","phase":"turnStarting","status":"running","turnId":"t","message":"正在检查"}}
+{"type":"ItemUpdated","sessionId":"s-remote","seq":7,"item":{"type":"pluginActivity","id":"p-turnStarting","pluginId":"probe","phase":"turnStarting","status":"running","turnId":"t","message":"准备就绪"}}
+{"type":"ItemUpdated","sessionId":"s-remote","seq":8,"item":{"type":"pluginActivity","id":"p-turnStarting","pluginId":"probe","phase":"turnStarting","status":"completed","turnId":"t","message":"准备就绪"}}
+{"type":"ItemAdded","sessionId":"s-remote","seq":9,"item":{"type":"agentMessage","id":"m","turnId":"t","status":"completed","text":"已检查"}}
+{"type":"ItemAdded","sessionId":"s-remote","seq":10,"item":{"type":"pluginActivity","id":"p-turnEnding","pluginId":"probe","phase":"turnEnding","status":"running","turnId":"t"}}
+{"type":"ItemUpdated","sessionId":"s-remote","seq":11,"item":{"type":"pluginActivity","id":"p-turnEnding","pluginId":"probe","phase":"turnEnding","status":"completed","turnId":"t","message":"检查完成"}}
+{"type":"TurnEnded","sessionId":"s-remote","seq":12,"turnId":"t","status":"completed"}
+{"type":"RunEnded","sessionId":"s-remote","seq":13,"runId":"run-b","status":"completed"}

@@ -121,7 +121,6 @@ export const commandResultTypes = {
   WatchRemoteRun: "Subscribed",
   RemoteRunInput: "Ok",
   ResolveRemoteCallback: "Ok",
-  PluginRequest: "PluginResponse",
   InspectPlugin: "PluginPreview",
   InstallPlugin: "PluginInfo",
   SetPluginEnabled: "PluginInfo",
@@ -148,7 +147,6 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     sessionCollaboration: local?.sessionCollaboration === true && remote?.sessionCollaboration === true,
     plugins: local?.plugins === true && remote?.plugins === true,
     remoteRun: local?.remoteRun === true && remote?.remoteRun === true,
-    pluginPeer: local?.pluginPeer === true && remote?.pluginPeer === true,
     attachments: local?.attachments === true && remote?.attachments === true,
     sessionManagement: local?.sessionManagement === true && remote?.sessionManagement === true,
     lanControl: local?.lanControl === true && remote?.lanControl === true,
@@ -230,23 +228,9 @@ export function effectivePeerAccess(machine: PeerAccess, project?: PeerAccess): 
 // 只判断已认证且启用的 daemon 在当前档位可用的命令。资源归属由持久记录决定。
 export function canUsePeerCommand(access: PeerAccess, command: Command): boolean {
   switch (command.type) {
-    case "RemoteHostReply": case "PluginRequest":
+    // 工具都回到 A 执行，只对授予完全档的电脑开放。
+    case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
       return access === "full";
-    // 远端 Run 的父权限由 A 校验。B 先查机器档，再按 Run 记录复核实际档位和无人值守。
-    case "OpenRemoteRun":
-      return (!!command.workspaceProvider || access === "full") && !remotePermissionError(access, "full-access", command.config.permissionMode, command.unattended);
-    case "RemoteRunInput": {
-      const { input } = command;
-      if (input.type === "configure") {
-        return !remotePermissionError(access, "full-access", input.config.permissionMode, input.unattended);
-      }
-      if (input.type === "send") {
-        return !remotePermissionError(access, "full-access", input.turn.config.permissionMode, false);
-      }
-      return access !== "read-only";
-    }
-    case "WatchRemoteRun": case "ResolveRemoteCallback":
-      return access !== "read-only";
     case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":
       return true;

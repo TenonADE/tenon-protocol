@@ -27,7 +27,6 @@
         "sessionCollaboration": {"type": "boolean"},
         "plugins": {"type": "boolean"},
         "remoteRun": {"type": "boolean"},
-        "pluginPeer": {"type": "boolean"},
         "attachments": {"type": "boolean"},
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
@@ -610,22 +609,6 @@
       "type": "object",
       "properties": {"type": {"const": "PeerUpdated"}, "peer": {"$ref": "#/definitions/PeerTarget"}},
       "required": ["type", "peer"]
-    },
-    "PluginRequest": {
-      "title": "PluginRequest",
-      "type": "object",
-      "properties": {
-        "type": {"const": "PluginRequest"},
-        "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
-        "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}
-      },
-      "required": ["type", "pluginId", "payload"]
-    },
-    "PluginResponse": {
-      "title": "PluginResponse",
-      "type": "object",
-      "properties": {"type": {"const": "PluginResponse"}, "payload": {"$ref": "items.schema.json#/definitions/JsonValue"}},
-      "required": ["type", "payload"]
     },
     "PeerStreamData": {
       "title": "PeerStreamData",

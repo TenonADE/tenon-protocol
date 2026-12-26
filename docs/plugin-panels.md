@@ -193,7 +193,6 @@ tenon plugin view hello notes
 
 - 读写文件和运行命令一律以 `cwd` 为准，不要用网页传来的目录。
 - 会在这台电脑上弹出窗口的动作（如用默认应用打开文件），只在 `computer.local` 为真时提供，否则窗口会出现在用户看不到的电脑上。已配对的客户端一律为假。
-- 助手在别的电脑上运行的镜像任务只有 `sessionId` 和 `projectId`，没有目录。需要目录的面板声明 `requires: "project"`。
 - 面板、视图或动作使用期间，插件可用 `host.request` 读取该任务及它派出的任务，不要求绑定。
 
 ## native 视图
@@ -218,7 +217,7 @@ type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: stri
 列表还可以这样用，客户端不认识的字段会忽略，各项仍按原顺序列出：
 
 - **分段**：`groups` 按顺序给出各段标题，项目用 `group` 归到某一段。没有内容的段显示 `empty`，省略 `empty` 就不显示这一段。`collapsed` 的段默认收起。不属于任何一段的项目排在最前。
-- **说明一项工作**：`status` 显示在标题右侧，颜色随 `tone`。`place` 只填 ID，客户端换成电脑、项目和助手的名称，省略 `peerId` 表示插件所在的电脑，`sessionId` 用来认出在别的电脑上运行的镜像任务。`updatedAt` 是毫秒时间戳，显示为“5 分钟前”。
+- **说明一项工作**：`status` 显示在标题右侧，颜色随 `tone`。`place` 只填 ID，客户端换成电脑、项目和助手的名称，省略 `peerId` 表示插件所在的电脑，`sessionId` 用来认出助手在别的电脑上运行的任务。`updatedAt` 是毫秒时间戳，显示为“5 分钟前”。
 - **角标**：`badge` 显示在面板标签上，例如等用户处理的数量。
 
 数据变化时发通知 `view.changed { viewId?, sessionId? }`，客户端会重新读取。省略 `viewId` 表示全部视图，省略 `sessionId` 表示所有任务。

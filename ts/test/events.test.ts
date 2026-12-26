@@ -107,26 +107,25 @@ describe("NDJSON 会话日志", () => {
     const [local, remote] = sessions;
     expect(local.sessionId).not.toBe(remote.sessionId);
     expect(local.session).not.toHaveProperty("remote");
-    expect(remote.session.remote?.workspaceProvider).toBe("remote-hand");
+    expect(remote.session.remote?.peerId).toBeTruthy();
     expect(() => decodeEvent({ ...local, sessionId: "other" })).toThrow(TypeError);
     const plugins = [{ pluginId: "p" }, { pluginId: "p" }];
     expect(() => decodeEvent({ ...local, session: { ...local.session, plugins } })).toThrow(TypeError);
   });
 
-  it("工作区和轮次钩子分别占一项，进度替换最新消息", () => {
-    const events = log("remote-mirror");
-    expect(replay(events.slice(0, 3))).toMatchObject([{ phase: "prepare", status: "running", message: "正在准备镜像" }]);
+  it("两个轮次钩子各占一项，进度替换最新消息", () => {
+    const events = log("remote-session");
+    expect(replay(events.slice(0, 6)).at(-1)).toMatchObject({ phase: "turnStarting", status: "running", message: "正在检查" });
     const activities = replay(events).filter(item => item.type === "pluginActivity");
     expect(activities).toMatchObject([
-      { phase: "prepare", status: "completed", message: "镜像就绪" },
-      { phase: "turnStarting", status: "completed", turnId: "t" },
-      { phase: "turnEnding", status: "completed", turnId: "t", message: "写回完成" },
+      { phase: "turnStarting", status: "completed", turnId: "t", message: "准备就绪" },
+      { phase: "turnEnding", status: "completed", turnId: "t", message: "检查完成" },
     ]);
     for (const status of ["failed", "cancelled"]) {
       expect(decodeItem({ ...activities[0], status })).toMatchObject({ status });
     }
     expect(decodeItem({ ...activities[0], status: "pending" })).toBeUndefined();
-    expect(() => decodeItem({ ...activities[0], phase: "turnEnding" })).toThrow(TypeError);
+    expect(() => decodeItem({ ...activities[0], turnId: undefined })).toThrow(TypeError);
     expect(() => decodeItem({ ...activities[0], pluginId: "../x" })).toThrow(TypeError);
     expect(() => decodeItem({ ...activities[0], message: "" })).toThrow(TypeError);
   });

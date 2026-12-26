@@ -121,9 +121,7 @@
       "title": "PluginContributions",
       "type": "object",
       "properties": {
-        "workspaceProvider": {"type": "boolean"},
         "turnHooks": {"type": "array", "items": {"type": "string", "enum": ["starting", "ending"]}, "uniqueItems": true},
-        "peer": {"type": "boolean"},
         "coordinator": {"type": "boolean"},
         "sessionMessages": {"type": "boolean"},
         "contextRefresh": {"type": "boolean"},

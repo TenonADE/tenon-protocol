@@ -117,7 +117,6 @@
     {"$ref": "remote-run.schema.json#/definitions/WatchRemoteRun"},
     {"$ref": "remote-run.schema.json#/definitions/RemoteRunInput"},
     {"$ref": "remote-run.schema.json#/definitions/ResolveRemoteCallback"},
-    {"$ref": "peers.schema.json#/definitions/PluginRequest"},
     {"$ref": "plugins.schema.json#/definitions/InspectPlugin"},
     {"$ref": "plugins.schema.json#/definitions/InstallPlugin"},
     {"$ref": "plugins.schema.json#/definitions/SetPluginEnabled"},
@@ -938,16 +937,12 @@
         "task": {"type": "string", "minLength": 1},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "notification": {"$ref": "entities.schema.json#/definitions/DelegationNotification"},
-        "workspaceProvider": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "targetPeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
         "base": {"$ref": "peers.schema.json#/definitions/DelegationBase"},
         "group": {"type": "string", "maxLength": 200, "pattern": "\\S", "description": "对话分组的名字。同一范围里有同名分组就加入，没有就新建。"},
         "fetch": {"type": "boolean", "default": false}
       },
-      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"],
-      "dependencies": {
-        "workspaceProvider": {"required": ["targetPeerId"], "properties": {"base": false, "fetch": false}}
-      }
+      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"]
     },
     "DecideDelegation": {
       "title": "DecideDelegation",
@@ -1440,7 +1435,6 @@
         {"$ref": "remote-run.schema.json#/definitions/RemoteExecution"},
         {"$ref": "remote-run.schema.json#/definitions/RemoteRuntimes"},
         {"$ref": "remote-run.schema.json#/definitions/RemoteRun"},
-        {"$ref": "peers.schema.json#/definitions/PluginResponse"},
         {"$ref": "plugins.schema.json#/definitions/PluginPreview"},
         {"$ref": "plugins.schema.json#/definitions/PluginInfo"},
         {"$ref": "plugins.schema.json#/definitions/PluginList"},

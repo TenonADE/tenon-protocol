@@ -5,23 +5,18 @@ export type PluginRpcRequest =
   | Initialize
   | Shutdown
   | SessionBound
-  | WorkspacePrepare
-  | WorkspaceResolve
   | TurnStarting
   | TurnEnding
   | ToolCall
   | ContextCollect
-  | PeerRequest
   | ActionInvoke
   | ViewGet
   | PanelOpen
   | HostPanelMessage
   | HostClosePanel
   | HostRequest
-  | HostSendMessage
-  | HostPeerRequest;
+  | HostSendMessage;
 export type PluginRpcId = string | number;
-export type PeerId = string;
 export type EndStatus = "completed" | "cancelled" | "failed";
 export type JsonValue =
   | string
@@ -37,9 +32,6 @@ export type PluginRpcNotification =
   Progress | ViewChanged | PanelMessage | PanelClose | KeepAlive | Log | CancelRequest;
 export type PluginRpcResult =
   | null
-  | WorkspacePrepareResult
-  | WorkspaceResolveResult
-  | PeerRequestResult
   | ViewGetResult
   | ContextCollectResult
   | PluginToolResult
@@ -103,6 +95,7 @@ export type PluginIcon =
   | "trash"
   | "user"
   | "waypoints";
+export type PeerId = string;
 export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type DisplayIcon = EmojiIcon | BuiltinIcon;
@@ -316,26 +309,6 @@ export interface SessionBound {
     projectRoot: string;
   };
 }
-export interface WorkspacePrepare {
-  jsonrpc: "2.0";
-  id: PluginRpcId;
-  method: "workspace.prepare";
-  params: {
-    sessionId: string;
-    projectRoot: string;
-    peerId: PeerId;
-    resume: boolean;
-  };
-}
-export interface WorkspaceResolve {
-  jsonrpc: "2.0";
-  id: PluginRpcId;
-  method: "workspace.resolve";
-  params: {
-    sourcePeerId: PeerId;
-    workspaceKey: string;
-  };
-}
 export interface TurnStarting {
   jsonrpc: "2.0";
   id: PluginRpcId;
@@ -390,15 +363,6 @@ export interface ContextCollect {
     sessionId: string;
     scope?: PluginScope;
     maxTokens: number;
-  };
-}
-export interface PeerRequest {
-  jsonrpc: "2.0";
-  id: PluginRpcId;
-  method: "peer.request";
-  params: {
-    sourcePeerId: PeerId;
-    payload: JsonValue;
   };
 }
 export interface ActionInvoke {
@@ -537,15 +501,6 @@ export interface HostSendMessage {
     unknownDelegationId?: string;
   };
 }
-export interface HostPeerRequest {
-  jsonrpc: "2.0";
-  id: PluginRpcId;
-  method: "host.peerRequest";
-  params: {
-    peerId: PeerId;
-    payload: JsonValue;
-  };
-}
 export interface Progress {
   jsonrpc: "2.0";
   method: "progress";
@@ -605,15 +560,6 @@ export interface PluginRpcSuccess {
   jsonrpc: "2.0";
   id: PluginRpcId;
   result: PluginRpcResult;
-}
-export interface WorkspacePrepareResult {
-  workspaceKey: string;
-}
-export interface WorkspaceResolveResult {
-  cwd: string;
-}
-export interface PeerRequestResult {
-  payload: JsonValue;
 }
 export interface ViewGetResult {
   content: PluginViewContent;
@@ -908,7 +854,6 @@ export interface SessionPin {
 }
 export interface RemoteTarget {
   peerId: PeerId;
-  workspaceProvider?: PluginId;
 }
 export interface SessionPlugin {
   pluginId: PluginId;
@@ -1183,12 +1128,12 @@ export interface RefContent {
 export interface PluginActivityItem {
   type: "pluginActivity";
   id: string;
-  turnId?: string;
+  turnId: string;
   parentItemId?: string;
   startedAt?: number;
   endedAt?: number;
   pluginId: PluginId;
-  phase: "prepare" | "turnStarting" | "turnEnding";
+  phase: "turnStarting" | "turnEnding";
   status: "running" | "completed" | "failed" | "cancelled";
   message?: string;
 }

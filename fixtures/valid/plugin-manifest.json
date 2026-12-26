@@ -13,12 +13,10 @@
     "windowSec": 60
   },
   "contributes": {
-    "workspaceProvider": true,
     "turnHooks": [
       "starting",
       "ending"
     ],
-    "peer": true,
     "coordinator": true,
     "sessionMessages": true,
     "contextRefresh": true,

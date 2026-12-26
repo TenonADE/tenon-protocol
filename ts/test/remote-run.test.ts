@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import invalid from "../../fixtures/invalid/remote-run.json" with { type: "json" };
 import {
   canResolveRemoteCallback, canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeMessage,
-  negotiatePeerFeatures, resolveDelegate, supportsRemoteDelegation,
+  negotiatePeerFeatures, supportsRemoteDelegation,
   type Command, type Message, type RemoteRunEvent,
 } from "../src/index.js";
-import { MAX_FRAME_BYTES, protectedRecordByteLength } from "../src/connection/index.js";
 import { exchange, log } from "./fixtures.js";
 
 const peer = log<Message>("exchanges/remote-run");
@@ -17,7 +16,7 @@ function command<T extends Command["type"]>(type: T) {
 const open = command("OpenRemoteRun");
 const events = peer.flatMap(frame => frame.type === "PeerStreamData" && frame.event.type === "RemoteRunEvent" ? [frame.event] : []);
 
-describe("远端 Run 与插件通道", () => {
+describe("远端 Run", () => {
   it.each(["remote-run", "remote-client", "remote-exec"])("%s 按 v4 解码，结果匹配命令", name => {
     const expected = new Map<string, string>();
     for (const frame of exchange(name)) {
@@ -42,11 +41,7 @@ describe("远端 Run 与插件通道", () => {
     expect(decodeCommand(ready)).toEqual(ready);
   });
 
-  it("省略提供者和工作区键才是远程执行，只有完全档可开 Run 或回传结果", () => {
-    const { workspaceProvider, workspaceKey, ...direct } = open;
-    expect(decodeCommand(direct)).toEqual(direct);
-    expect(() => decodeCommand({ ...direct, workspaceProvider })).toThrow(TypeError);
-    expect(() => decodeCommand({ ...direct, workspaceKey })).toThrow(TypeError);
+  it("只有完全档可开 Run 或回传结果，开关只由本机设置", () => {
     for (const frame of exchange("remote-exec")) {
       if (frame.type !== "Request" || !["OpenRemoteRun", "RemoteHostReply"].includes(frame.command.type)) continue;
       expect(canUsePeerCommand("full", frame.command)).toBe(true);
@@ -56,56 +51,31 @@ describe("远端 Run 与插件通道", () => {
     const set = { type: "SetRemoteExecution", peerId, runtimeId: "r", enabled: true } as const;
     expect(decodeCommand(set)).toEqual(set);
     expect(canUsePeerCommand("full", set)).toBe(false);
-    expect(decodeCommand({ ...command("CreateSession"), remote: { peerId } })).toMatchObject({ remote: { peerId } });
   });
 
-  it("两个能力位分别协商，缺省关闭，与跨机委派和本机插件独立", () => {
-    const both = { remoteRun: true, pluginPeer: true };
-    const enabled = negotiatePeerFeatures(both, both);
-    expect(enabled).toMatchObject({ ...both, plugins: false });
+  it("能力位按连接协商，缺省关闭，与跨机委派和本机插件独立", () => {
+    const on = { remoteRun: true };
+    const enabled = negotiatePeerFeatures(on, on);
+    expect(enabled).toMatchObject({ remoteRun: true, plugins: false });
     expect(supportsRemoteDelegation(enabled)).toBe(false);
-    expect(negotiatePeerFeatures(both)).toMatchObject({ remoteRun: false, pluginPeer: false });
-    expect(negotiatePeerFeatures({ remoteRun: true }, both)).toMatchObject({ remoteRun: true, pluginPeer: false });
-    expect(negotiatePeerFeatures(both, { ...both, remoteRun: false })).toMatchObject({ remoteRun: false, pluginPeer: true });
+    expect(negotiatePeerFeatures(on).remoteRun).toBe(false);
+    expect(negotiatePeerFeatures(on, { remoteRun: false }).remoteRun).toBe(false);
   });
 
-  it("只读仅能查询目录，协作不能越过 auto，完全档才能传插件请求", () => {
+  it("只读和协作仅能查询目录，远端 Run 需要完全档", () => {
     for (const frame of peer) {
       if (frame.type !== "Request") continue;
       const cmd = frame.command;
       expect(canUsePeerCommand("read-only", cmd)).toBe(cmd.type === "ListRemoteRuntimes");
-      expect(canUsePeerCommand("collaborate", cmd)).toBe(cmd.type !== "PluginRequest");
+      expect(canUsePeerCommand("collaborate", cmd)).toBe(cmd.type === "ListRemoteRuntimes");
       expect(canUsePeerCommand("full", cmd)).toBe(true);
     }
-    const config = { permissionMode: "full-access" as const };
-    expect(canUsePeerCommand("collaborate", { ...open, config })).toBe(false);
-    expect(canUsePeerCommand("collaborate", { ...open, unattended: true })).toBe(false);
-    const input = command("RemoteRunInput");
-    expect(canUsePeerCommand("collaborate", { ...input, input: { type: "configure", config, unattended: false } })).toBe(false);
-    const send = commands.find(cmd => cmd.type === "RemoteRunInput" && cmd.input.type === "send");
-    if (send?.type !== "RemoteRunInput" || send.input.type !== "send") throw new Error("缺少首轮");
-    expect(canUsePeerCommand("collaborate", { ...send, input: { type: "send", turn: { ...send.input.turn, config } } })).toBe(false);
   });
 
-  it("来源、工作目录和授权不能由请求指定，保留原始工具约束和插件数据", () => {
-    for (const cmd of [open, command("PluginRequest")]) {
-      expect(decodeCommand({ ...cmd, sourcePeerId: "fake", cwd: "/tmp", access: "full" })).toStrictEqual(cmd);
-    }
+  it("来源、工作目录和授权不能由请求指定，保留原始工具约束", () => {
+    expect(decodeCommand({ ...open, sourcePeerId: "fake", cwd: "/tmp", access: "full" })).toStrictEqual(open);
     expect(() => decodeCommand({ ...open, tools: [...open.tools, ...open.tools] })).toThrow(TypeError);
-    expect(() => decodeCommand({ ...open, workspaceKey: "" })).toThrow(TypeError);
     expect(() => decodeCommand({ ...open, tools: [{ ...open.tools[0], inputSchema: {} }] })).toThrow(TypeError);
-  });
-
-  it("插件请求和响应均按含信封的 UTF-8 帧计入连接层 1 MiB 上限", () => {
-    const frames = peer.filter(frame => "requestId" in frame && frame.requestId === "sync");
-    expect(frames.map(frame => frame.type)).toEqual(["Request", "Response"]);
-    for (const frame of frames) {
-      const bytes = (text: string) => Buffer.byteLength(JSON.stringify(frame, (key, value) => key === "payload" ? text : value));
-      const payload = "镜像" + "x".repeat(MAX_FRAME_BYTES - bytes("镜像"));
-      expect(bytes(payload)).toBe(MAX_FRAME_BYTES);
-      expect(() => protectedRecordByteLength(bytes(payload))).not.toThrow();
-      expect(() => protectedRecordByteLength(bytes(payload + "x"))).toThrow();
-    }
   });
 
   it("子 agent 明细沿 route 转发，父轮结束后仍能收到结果", () => {
@@ -148,26 +118,13 @@ describe("远端 Run 与插件通道", () => {
     expect(() => read({ ...data.request, parentItemId: "other" })).toThrow(TypeError);
     expect(() => read({ ...data.request, status: "answered", decision: "allowOnce" })).toThrow(TypeError);
     expect(() => read({ ...data.request, reviewingSession: "root" })).toThrow(TypeError);
-    expect(read({ type: "PluginRequest" })).toBeUndefined();
+    expect(read({ type: "future" })).toBeUndefined();
     expect(decodeCommand({ ...command("RemoteRunInput"), input: { type: "future" } })).toBeUndefined();
   });
 
-  it("镜像委派沿用 A 的项目与上游，可选其他本机项目，不能指定 B 的基线", () => {
-    const create = client.find(frame => frame.type === "Response" && frame.result.type === "Session");
-    if (create?.type !== "Response" || create.result.type !== "Session") throw new Error("缺少发起会话");
-    const parent = create.result;
-    const delegate = command("Delegate");
-    expect(resolveDelegate(delegate, parent)).toMatchObject({ projectId: parent.projectId, config: { permissionMode: "auto" } });
-    expect(resolveDelegate({ ...delegate, projectId: "other" }, parent).projectId).toBe("other");
-    expect(() => decodeCommand({ ...delegate, base: { type: "Branch", value: "main" } })).toThrow(TypeError);
-    expect(() => decodeCommand({ ...delegate, fetch: true })).toThrow(TypeError);
-    const mirror = log("remote-mirror");
-    const [created] = mirror;
-    const started = mirror.find(e => e.type === "RunStarted");
-    if (created.type !== "SessionCreated" || !started) throw new Error("缺少镜像日志");
-    expect(created.session.remote).toEqual({ peerId: delegate.targetPeerId, workspaceProvider: delegate.workspaceProvider });
-    expect(created.session.delegatedFrom).toEqual({ sessionId: parent.id, delegationId: delegate.delegationId });
-    expect(started.run.peerId).toBe(delegate.targetPeerId);
+  it("Run 记录执行它的电脑", () => {
+    const started = log("remote-session").find(e => e.type === "RunStarted")!;
+    expect(started.run.peerId).toBe(command("CreateSession").remote!.peerId);
     expect(() => decodeEntity({ ...started.run, peerId: "invalid" })).toThrow(TypeError);
   });
 

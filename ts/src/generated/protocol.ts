@@ -140,7 +140,6 @@ export type Command =
   | WatchRemoteRun
   | RemoteRunInput
   | ResolveRemoteCallback
-  | PluginRequest
   | InspectPlugin
   | InstallPlugin
   | SetPluginEnabled
@@ -220,6 +219,7 @@ export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
 export type RemoteHostData = HostChunk | HostReady | HostExit | HostDone | HostError;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
+export type PluginViewId = string;
 export type JsonValue =
   | string
   | number
@@ -229,7 +229,6 @@ export type JsonValue =
   | {
       [k: string]: JsonValue;
     };
-export type PluginViewId = string;
 export type CommandResult =
   | DaemonStatus
   | LogStatus
@@ -288,7 +287,6 @@ export type CommandResult =
   | RemoteExecution
   | RemoteRuntimes
   | RemoteRun
-  | PluginResponse
   | PluginPreview
   | PluginInfo
   | PluginList
@@ -592,7 +590,6 @@ export interface PeerFeatures {
   sessionCollaboration?: boolean;
   plugins?: boolean;
   remoteRun?: boolean;
-  pluginPeer?: boolean;
   attachments?: boolean;
   sessionManagement?: boolean;
   lanControl?: boolean;
@@ -850,7 +847,6 @@ export interface CreateSession {
 }
 export interface RemoteTarget {
   peerId: PeerId;
-  workspaceProvider?: PluginId;
 }
 export interface SessionPlugin {
   pluginId: PluginId;
@@ -1236,7 +1232,6 @@ export interface Delegate {
   task: string;
   config?: SessionConfig;
   notification?: DelegationNotification;
-  workspaceProvider?: PluginId;
   targetPeerId?: PeerId;
   base?: DelegationBase;
   /**
@@ -1643,12 +1638,10 @@ export interface OpenRemoteRun {
   resumeRunId?: string;
   config: SessionConfig;
   unattended: boolean;
-  workspaceProvider?: PluginId;
   /**
    * A 保存用户附件的目录，读取时不另行审批。
    */
   attachments?: string;
-  workspaceKey?: string;
   tools: PluginTool[];
 }
 export interface PluginTool {
@@ -1748,11 +1741,6 @@ export interface RemoteToolResult {
   text: string;
   isError?: boolean;
 }
-export interface PluginRequest {
-  type: "PluginRequest";
-  pluginId: PluginId;
-  payload: JsonValue;
-}
 export interface InspectPlugin {
   type: "InspectPlugin";
   path: string;
@@ -1767,7 +1755,6 @@ export interface SetPluginEnabled {
   type: "SetPluginEnabled";
   pluginId: PluginId;
   enabled: boolean;
-  peer?: boolean;
   autoBind?: boolean;
 }
 export interface RemovePlugin {
@@ -2369,12 +2356,12 @@ export interface RefContent {
 export interface PluginActivityItem {
   type: "pluginActivity";
   id: string;
-  turnId?: string;
+  turnId: string;
   parentItemId?: string;
   startedAt?: number;
   endedAt?: number;
   pluginId: PluginId;
-  phase: "prepare" | "turnStarting" | "turnEnding";
+  phase: "turnStarting" | "turnEnding";
   status: "running" | "completed" | "failed" | "cancelled";
   message?: string;
 }
@@ -3092,7 +3079,6 @@ export interface RemoteRuntime {
   runtime: Runtime;
   remoteExecution?: boolean;
   remoteExecutionEnabled?: boolean;
-  workspaceProviders: PluginId[];
   access: PeerAccess;
 }
 export interface RemoteRun {
@@ -3100,10 +3086,6 @@ export interface RemoteRun {
   runId: string;
   nativeSessionId: string;
   permissionMode: DelegationPermissionMode;
-}
-export interface PluginResponse {
-  type: "PluginResponse";
-  payload: JsonValue;
 }
 export interface PluginPreview {
   type: "PluginPreview";
@@ -3126,9 +3108,7 @@ export interface PluginManifest {
   contributes: PluginContributions;
 }
 export interface PluginContributions {
-  workspaceProvider?: boolean;
   turnHooks?: ("starting" | "ending")[];
-  peer?: boolean;
   coordinator?: boolean;
   sessionMessages?: boolean;
   contextRefresh?: boolean;
@@ -3194,7 +3174,6 @@ export interface PluginInfo {
   autoBind?: boolean;
   manifest: PluginManifest;
   enabled: boolean;
-  peer: boolean;
   status: "disabled" | "idle" | "starting" | "running" | "failed";
   estimatedTokens?: number;
   error?: string;

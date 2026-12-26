@@ -96,7 +96,7 @@
 
 ### 选择和打开
 
-1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime` 和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
+1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、电脑名 `name`、完整 `runtime` 和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
 2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId }`，表示在这台电脑上[远程执行](#远程执行)。创建和交接省略时目标为本机。普通交接在目标打开成功后才创建新会话，失败时不留下新会话或交接记录。Super Agent 主对话和话题原地切换，推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
 3. A 发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、附件目录 attachments 和名称唯一的 MCP 工具清单 tools。B 禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime 及当前权限。只读档和协作档仅可查目录，打开 Run 需要完全档，并受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。

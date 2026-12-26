@@ -264,12 +264,13 @@
       "type": "object",
       "properties": {
         "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "name": {"description": "这台电脑的名称。", "type": "string", "minLength": 1},
         "runtime": {"$ref": "entities.schema.json#/definitions/Runtime"},
         "remoteExecution": {"type": "boolean"},
         "remoteExecutionEnabled": {"type": "boolean"},
         "access": {"$ref": "peers.schema.json#/definitions/PeerAccess"}
       },
-      "required": ["peerId", "runtime", "access"]
+      "required": ["peerId", "name", "runtime", "access"]
     },
     "OpenRemoteRun": {
       "title": "OpenRemoteRun",

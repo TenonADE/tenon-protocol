@@ -3076,6 +3076,10 @@ export interface RemoteRuntimes {
 }
 export interface RemoteRuntime {
   peerId: PeerId;
+  /**
+   * 这台电脑的名称。
+   */
+  name: string;
   runtime: Runtime;
   remoteExecution?: boolean;
   remoteExecutionEnabled?: boolean;

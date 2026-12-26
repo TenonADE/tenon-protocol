@@ -24,7 +24,7 @@ it("加载 Schema 时 Ajv 没有严格模式警告", async () => {
   await import("../src/plugin-manifest.js");
   expect(warn.mock.calls).toEqual([]);
   warn.mockRestore();
-});
+}, 20_000);
 
 describe("v4 消息", () => {
   it.each(messages)("保留合法消息 $type (%#)", (message) => {

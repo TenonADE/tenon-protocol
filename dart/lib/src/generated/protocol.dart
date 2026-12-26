@@ -101,7 +101,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -147,6 +147,7 @@ final class PeerFeatures {
       relayControl: o.optional('relayControl', asBool),
       hostRoutes: o.optional('hostRoutes', asBool),
       directChannel: o.optional('directChannel', asBool),
+      directAssist: o.optional('directAssist', asBool),
       remoteUpdate: o.optional('remoteUpdate', asBool),
       peerRelay: o.optional('peerRelay', asBool),
       sessionOrganization: o.optional('sessionOrganization', asBool),
@@ -196,6 +197,7 @@ final class PeerFeatures {
   final bool? relayControl;
   final bool? hostRoutes;
   final bool? directChannel;
+  final bool? directAssist;
   final bool? remoteUpdate;
   final bool? peerRelay;
   final bool? sessionOrganization;
@@ -244,6 +246,7 @@ final class PeerFeatures {
     'relayControl': ?relayControl,
     'hostRoutes': ?hostRoutes,
     'directChannel': ?directChannel,
+    'directAssist': ?directAssist,
     'remoteUpdate': ?remoteUpdate,
     'peerRelay': ?peerRelay,
     'sessionOrganization': ?sessionOrganization,
@@ -444,6 +447,8 @@ sealed class Command {
     'UpdateDevice' => UpdateDevice.fromJson(json),
     'GetLanStatus' => GetLanStatus.fromJson(json),
     'SetLanEnabled' => SetLanEnabled.fromJson(json),
+    'GetDirectAssist' => GetDirectAssist.fromJson(json),
+    'SetDirectAssist' => SetDirectAssist.fromJson(json),
     'GetRelayStatus' => GetRelayStatus.fromJson(json),
     'SetRelay' => SetRelay.fromJson(json),
     'OpenDirectChannel' => OpenDirectChannel.fromJson(json),
@@ -701,6 +706,39 @@ final class SetLanEnabled implements Command {
     'type': 'SetLanEnabled',
     'enabled': enabled,
     'port': ?port,
+  };
+}
+
+final class GetDirectAssist implements Command {
+  const GetDirectAssist();
+
+  factory GetDirectAssist.fromJson(Object? json) {
+    JsonObject(json, 'GetDirectAssist');
+    return const GetDirectAssist();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetDirectAssist',
+  };
+}
+
+final class SetDirectAssist implements Command {
+  const SetDirectAssist({required this.enabled});
+
+  factory SetDirectAssist.fromJson(Object? json) {
+    final o = JsonObject(json, 'SetDirectAssist');
+    return SetDirectAssist(
+      enabled: o.required('enabled', asBool),
+    );
+  }
+
+  final bool enabled;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SetDirectAssist',
+    'enabled': enabled,
   };
 }
 
@@ -4959,6 +4997,7 @@ sealed class CommandResult {
     'LogStatus' => LogStatus.fromJson(json),
     'Device' => Device.fromJson(json),
     'LanStatus' => LanStatus.fromJson(json),
+    'DirectAssistStatus' => DirectAssistStatus.fromJson(json),
     'RelayStatus' => RelayStatus.fromJson(json),
     'DirectChannelAnswer' => DirectChannelAnswer.fromJson(json),
     'UpdateStatus' => UpdateStatus.fromJson(json),
@@ -5097,6 +5136,40 @@ final class LanStatus implements CommandResult {
     'enabled': enabled,
     'port': port,
   };
+}
+
+final class DirectAssistStatus implements CommandResult {
+  const DirectAssistStatus({required this.enabled, this.state});
+
+  factory DirectAssistStatus.fromJson(Object? json) {
+    final o = JsonObject(json, 'DirectAssistStatus');
+    return DirectAssistStatus(
+      enabled: o.required('enabled', asBool),
+      state: o.optional('state', DirectAssistStatusState.fromJson),
+    );
+  }
+
+  final bool enabled;
+  final DirectAssistStatusState? state;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DirectAssistStatus',
+    'enabled': enabled,
+    if (state case final v?) 'state': v.value,
+  };
+}
+
+enum DirectAssistStatusState {
+  waiting('waiting'),
+  connecting('connecting'),
+  online('online'),
+  unavailable('unavailable');
+
+  const DirectAssistStatusState(this.value);
+  factory DirectAssistStatusState.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 /// state 只在开启时出现，reason 只在 state 为 stopped 时出现。
@@ -11376,18 +11449,20 @@ final class DeviceUpdated implements Message {
 
 /// 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。
 final class HostRoutes implements Message {
-  const HostRoutes({required this.addresses, this.tailscaleAddress, this.relay});
+  const HostRoutes({required this.addresses, this.assist, this.tailscaleAddress, this.relay});
 
   factory HostRoutes.fromJson(Object? json) {
     final o = JsonObject(json, 'HostRoutes');
     return HostRoutes(
       addresses: o.required('addresses', listOf(asString)),
+      assist: o.optional('assist', HostAssist.fromJson),
       tailscaleAddress: o.optional('tailscaleAddress', asString),
       relay: o.optional('relay', HostRelay.fromJson),
     );
   }
 
   final List<String> addresses;
+  final HostAssist? assist;
   /// 已由电脑识别、属于 addresses 的 Tailscale 地址。仅供显示与单独测试，不能代替身份验证。
   final String? tailscaleAddress;
   final HostRelay? relay;
@@ -11396,8 +11471,30 @@ final class HostRoutes implements Message {
   Map<String, Object?> toJson() => {
     'type': 'HostRoutes',
     'addresses': addresses,
+    if (assist case final v?) 'assist': v.toJson(),
     'tailscaleAddress': ?tailscaleAddress,
     if (relay case final v?) 'relay': v.toJson(),
+  };
+}
+
+/// 此配对专用的官方直连信令路由。服务地址固定，不能用它建立数据中继或首次配对。
+final class HostAssist {
+  const HostAssist({required this.routeId, this.stunAddress});
+
+  factory HostAssist.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return HostAssist(
+      routeId: o.required('routeId', asString),
+      stunAddress: o.optional('stunAddress', asString),
+    );
+  }
+
+  final String routeId;
+  final String? stunAddress;
+
+  Map<String, Object?> toJson() => {
+    'routeId': routeId,
+    'stunAddress': ?stunAddress,
   };
 }
 

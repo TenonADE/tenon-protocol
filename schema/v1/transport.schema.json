@@ -135,10 +135,21 @@
       "properties": {
         "type": {"const": "HostRoutes"},
         "addresses": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "assist": {"$ref": "#/definitions/HostAssist"},
         "tailscaleAddress": {"type": "string", "minLength": 1, "description": "已由电脑识别、属于 addresses 的 Tailscale 地址。仅供显示与单独测试，不能代替身份验证。"},
         "relay": {"$ref": "#/definitions/HostRelay"}
       },
       "required": ["type", "addresses"]
+    },
+    "HostAssist": {
+      "title": "HostAssist",
+      "description": "此配对专用的官方直连信令路由。服务地址固定，不能用它建立数据中继或首次配对。",
+      "type": "object",
+      "properties": {
+        "routeId": {"type": "string", "pattern": "^rt-[a-z2-7]{52}$"},
+        "stunAddress": {"type": "string", "minLength": 1}
+      },
+      "required": ["routeId"]
     },
     "HostRelay": {
       "title": "HostRelay",

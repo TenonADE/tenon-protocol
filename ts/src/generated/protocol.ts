@@ -34,6 +34,8 @@ export type Command =
   | UpdateDevice
   | GetLanStatus
   | SetLanEnabled
+  | GetDirectAssist
+  | SetDirectAssist
   | GetRelayStatus
   | SetRelay
   | OpenDirectChannel
@@ -257,6 +259,7 @@ export type CommandResult =
   | LogStatus
   | Device
   | LanStatus
+  | DirectAssistStatus
   | RelayStatus
   | DirectChannelAnswer
   | UpdateStatus
@@ -662,6 +665,7 @@ export interface PeerFeatures {
   relayControl?: boolean;
   hostRoutes?: boolean;
   directChannel?: boolean;
+  directAssist?: boolean;
   remoteUpdate?: boolean;
   peerRelay?: boolean;
   sessionOrganization?: boolean;
@@ -733,6 +737,13 @@ export interface SetLanEnabled {
   type: "SetLanEnabled";
   enabled: boolean;
   port?: number;
+}
+export interface GetDirectAssist {
+  type: "GetDirectAssist";
+}
+export interface SetDirectAssist {
+  type: "SetDirectAssist";
+  enabled: boolean;
 }
 export interface GetRelayStatus {
   type: "GetRelayStatus";
@@ -1905,6 +1916,11 @@ export interface LanStatus {
   tailscaleAddress?: string;
   enabled: boolean;
   port: number;
+}
+export interface DirectAssistStatus {
+  type: "DirectAssistStatus";
+  enabled: boolean;
+  state?: "waiting" | "connecting" | "online" | "unavailable";
 }
 /**
  * state 只在开启时出现，reason 只在 state 为 stopped 时出现。
@@ -3414,11 +3430,19 @@ export interface DeviceUpdated {
 export interface HostRoutes {
   type: "HostRoutes";
   addresses: string[];
+  assist?: HostAssist;
   /**
    * 已由电脑识别、属于 addresses 的 Tailscale 地址。仅供显示与单独测试，不能代替身份验证。
    */
   tailscaleAddress?: string;
   relay?: HostRelay1;
+}
+/**
+ * 此配对专用的官方直连信令路由。服务地址固定，不能用它建立数据中继或首次配对。
+ */
+export interface HostAssist {
+  routeId: string;
+  stunAddress?: string;
 }
 /**
  * url 和 routeId 与配对链接的 relay 和 route 含义相同。stunAddress 是 relay 的公网 IPv4，供两端做 STUN，省略时用 relay 主机名。routeId 不写进日志。

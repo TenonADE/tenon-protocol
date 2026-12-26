@@ -83,9 +83,15 @@ relay 是用户自建的转发服务，在两端之间接成一条透明的二�
 
 TS 用 `splitRecord` 和 `RecordAssembler`，Dart 从 `connection.dart` 导入同名实现，两端共用[对拍样本](../fixtures/connection/fragments.json)。分片在 Noise 加密之外，不改变连接格式的版本。
 
+## 官方辅助直连
+
+只有主机的本机管理连接能用 `GetDirectAssist` 和 `SetDirectAssist`。初始关闭，独立于局域网和自建 relay。开启后，仅当已配对用户客户端同时协商 `directAssist`、`directChannel` 和 `hostRoutes` 时，`HostRoutes.assist` 才包含该配对专用的 `routeId` 与可选的 `stunAddress`。它不进入邀请、其他设备路由、日志或委派。关闭时撤回路由并断开该方式的连接。离线设备需从已有途径同步。旧客户端无需升级即可继续使用原途径。
+
+信令服务固定为 `wss://relay.tenon.fans`。两端使用 `tenon-assist.v1` 与配对路由协商，在独立 WebSocket 上只交换四条二进制消息。前两条为已配对 Noise IK 首包及回复，后两条为加密的 `Request(OpenDirectChannel)` 和 `Response(DirectChannelAnswer)`，随后关闭。此通道不接受配对、业务 Hello 或其他请求。两端用 STUN 获取候选地址，不使用 TURN。新 DataChannel 必须再次通过相同配对身份的 IK 验证，之后才走常规业务协议。信令失败不影响既有路径。
+
 ## 更新主机地址
 
-电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端（包括其他电脑的 daemon）协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, relay? { url, routeId, stunAddress? } }`，内容变化时再发，首次和变化用同一条消息。`addresses`、`url`、`routeId` 的格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
+电脑换网络、改端口或后来才开 relay 时，配对链接里的地址会失效。已配对的客户端（包括其他电脑的 daemon）协商 [`hostRoutes`](compatibility.md#v4-主机地址) 后，daemon 在 `Welcome` 之后立即发送一次 `HostRoutes { addresses, tailscaleAddress?, assist? { routeId, stunAddress? }, relay? { url, routeId, stunAddress? } }`，内容变化时再发，首次和变化用同一条消息。`addresses`、`url`、`routeId` 的格式和含义与配对链接的 `addr`、`relay`、`route` 相同。
 
 - `addresses` 是主机当前的全部地址，局域网监听关闭时为空。不含 `198.18.0.0/15`，那是代理软件的虚拟网卡，其他设备连不上。没开 relay 时省略 `relay`。`stunAddress` 是 relay 的公网 IPv4，供 [STUN](#webrtc-直连) 使用，relay 没有提供时省略。网卡地址的变化最迟约 30 秒后发出。
 - 客户端用收到的内容整体替换已保存的地址和 relay，不累积。没有 `relay` 时删掉已保存的 relay，`relay` 里没有 `stunAddress` 时删掉已保存的 `stunAddress`。

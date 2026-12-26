@@ -907,7 +907,7 @@ export interface SessionPin {
 }
 export interface RemoteTarget {
   peerId: PeerId;
-  workspaceProvider: PluginId;
+  workspaceProvider?: PluginId;
 }
 export interface SessionPlugin {
   pluginId: PluginId;

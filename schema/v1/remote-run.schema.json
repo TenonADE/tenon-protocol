@@ -10,7 +10,194 @@
         "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
         "workspaceProvider": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}
       },
-      "required": ["peerId", "workspaceProvider"]
+      "required": ["peerId"]
+    },
+    "GetRemoteExecution": {
+      "title": "GetRemoteExecution",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetRemoteExecution"},
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "runtimeId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "peerId", "runtimeId"]
+    },
+    "SetRemoteExecution": {
+      "title": "SetRemoteExecution",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetRemoteExecution"},
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "peerId", "runtimeId", "enabled"]
+    },
+    "RemoteExecution": {
+      "title": "RemoteExecution",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteExecution"},
+        "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["type", "peerId", "runtimeId", "enabled"]
+    },
+    "RemoteHostCall": {
+      "title": "RemoteHostCall",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteHostCall"},
+        "runId": {"type": "string", "minLength": 1},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "input": {"$ref": "#/definitions/RemoteHostInput"}
+      },
+      "required": ["type", "runId", "callId", "input"]
+    },
+    "RemoteHostInput": {
+      "title": "RemoteHostInput",
+      "oneOf": [
+        {"$ref": "#/definitions/HostRead"},
+        {"$ref": "#/definitions/HostWrite"},
+        {"$ref": "#/definitions/HostGlob"},
+        {"$ref": "#/definitions/HostGrep"},
+        {"$ref": "#/definitions/HostExec"},
+        {"$ref": "#/definitions/HostCancel"},
+        {"$ref": "#/definitions/HostProject"}
+      ]
+    },
+    "HostRead": {
+      "title": "HostRead",
+      "type": "object",
+      "properties": {
+        "type": {"const": "read"},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "path"]
+    },
+    "HostWrite": {
+      "title": "HostWrite",
+      "type": "object",
+      "properties": {
+        "type": {"const": "write"},
+        "path": {"type": "string", "minLength": 1},
+        "text": {"type": "string"},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 8388608},
+        "last": {"type": "boolean"}
+      },
+      "required": ["type", "path", "text", "offset", "last"]
+    },
+    "HostGlob": {
+      "title": "HostGlob",
+      "type": "object",
+      "properties": {
+        "type": {"const": "glob"},
+        "pattern": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "pattern"]
+    },
+    "HostGrep": {
+      "title": "HostGrep",
+      "type": "object",
+      "properties": {
+        "type": {"const": "grep"},
+        "pattern": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "glob": {"type": "string", "minLength": 1},
+        "ignoreCase": {"type": "boolean"}
+      },
+      "required": ["type", "pattern"]
+    },
+    "HostExec": {
+      "title": "HostExec",
+      "type": "object",
+      "properties": {
+        "type": {"const": "exec"},
+        "command": {"type": "string", "minLength": 1},
+        "timeoutMs": {"type": "integer", "minimum": 1, "maximum": 600000}
+      },
+      "required": ["type", "command"]
+    },
+    "HostCancel": {
+      "title": "HostCancel",
+      "type": "object",
+      "properties": {
+        "type": {"const": "cancel"}
+      },
+      "required": ["type"]
+    },
+    "HostProject": {
+      "title": "HostProject",
+      "type": "object",
+      "properties": {
+        "type": {"const": "project"},
+        "rules": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 128},
+        "skillDirs": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 128}
+      },
+      "required": ["type", "rules", "skillDirs"]
+    },
+    "RemoteHostReply": {
+      "title": "RemoteHostReply",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemoteHostReply"},
+        "runId": {"type": "string", "minLength": 1},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "data": {"$ref": "#/definitions/RemoteHostData"}
+      },
+      "required": ["type", "runId", "callId", "data"]
+    },
+    "RemoteHostData": {
+      "title": "RemoteHostData",
+      "oneOf": [
+        {"$ref": "#/definitions/HostChunk"},
+        {"$ref": "#/definitions/HostExit"},
+        {"$ref": "#/definitions/HostDone"},
+        {"$ref": "#/definitions/HostError"}
+      ]
+    },
+    "HostChunk": {
+      "title": "HostChunk",
+      "type": "object",
+      "properties": {
+        "type": {"const": "chunk"},
+        "text": {"type": "string"},
+        "stream": {"enum": ["stdout", "stderr"]},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "text"]
+    },
+    "HostExit": {
+      "title": "HostExit",
+      "type": "object",
+      "properties": {
+        "type": {"const": "exit"},
+        "code": {"type": "integer"},
+        "cancelled": {"type": "boolean"},
+        "timedOut": {"type": "boolean"}
+      },
+      "required": ["type", "cancelled", "timedOut"]
+    },
+    "HostDone": {
+      "title": "HostDone",
+      "type": "object",
+      "properties": {
+        "type": {"const": "done"},
+        "cwd": {"type": "string", "minLength": 1},
+        "platform": {"type": "string", "minLength": 1}
+      },
+      "required": ["type"]
+    },
+    "HostError": {
+      "title": "HostError",
+      "type": "object",
+      "properties": {
+        "type": {"const": "error"},
+        "message": {"type": "string"}
+      },
+      "required": ["type", "message"]
     },
     "ListRemoteRuntimes": {
       "title": "ListRemoteRuntimes",
@@ -33,6 +220,8 @@
       "properties": {
         "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
         "runtime": {"$ref": "entities.schema.json#/definitions/Runtime"},
+        "remoteExecution": {"type": "boolean"},
+        "remoteExecutionEnabled": {"type": "boolean"},
         "workspaceProviders": {"type": "array", "items": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"}, "uniqueItems": true},
         "access": {"$ref": "peers.schema.json#/definitions/PeerAccess"}
       },
@@ -53,7 +242,8 @@
         "workspaceKey": {"type": "string", "minLength": 1},
         "tools": {"type": "array", "items": {"$ref": "plugin-manifest.schema.json#/definitions/PluginTool"}}
       },
-      "required": ["type", "sessionId", "runId", "runtimeId", "config", "unattended", "workspaceProvider", "workspaceKey", "tools"]
+      "required": ["type", "sessionId", "runId", "runtimeId", "config", "unattended", "tools"],
+      "dependencies": {"workspaceProvider": ["workspaceKey"], "workspaceKey": ["workspaceProvider"]}
     },
     "RemoteRun": {
       "title": "RemoteRun",

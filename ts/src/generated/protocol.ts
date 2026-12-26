@@ -530,7 +530,8 @@ export type SessionEvent =
   | UsageUpdated
   | SnapshotRequired
   | UnknownEvent;
-export type RemoteHostInput = HostRead | HostWrite | HostGlob | HostGrep | HostExec | HostCancel | HostProject;
+export type RemoteHostInput =
+  HostRead | HostResolve | HostWrite | HostGlob | HostGrep | HostExec | HostCancel | HostProject;
 export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
@@ -1631,6 +1632,10 @@ export interface OpenRemoteRun {
   config: SessionConfig;
   unattended: boolean;
   workspaceProvider?: PluginId;
+  /**
+   * A 保存用户附件的目录，读取时不另行审批。
+   */
+  attachments?: string;
   workspaceKey?: string;
   tools: PluginTool[];
 }
@@ -1654,6 +1659,7 @@ export interface RemoteRunInput {
 export interface RemoteSend {
   type: "send";
   turn: Turn;
+  images?: RemoteImage[];
 }
 export interface Turn {
   type: "Turn";
@@ -1686,10 +1692,18 @@ export interface TurnError {
     | "other";
   retryAt?: number;
 }
+/**
+ * A 上的图片附件，由 B 经 RemoteHostCall 读取内容。
+ */
+export interface RemoteImage {
+  path: string;
+  mimeType: string;
+}
 export interface RemoteSteer {
   type: "steer";
   turnId: string;
   text: string;
+  images?: RemoteImage[];
 }
 export interface RemoteCancel {
   type: "cancel";
@@ -3467,6 +3481,17 @@ export interface RemoteHostCall {
 export interface HostRead {
   type: "read";
   path: string;
+  /**
+   * 图片和 PDF 按 base64 分块返回，缺省为 UTF-8 文本。
+   */
+  encoding?: "base64";
+}
+/**
+ * 返回 A 上解析符号链接后的绝对路径，用于判断是否在项目内。路径可以还不存在。
+ */
+export interface HostResolve {
+  type: "resolve";
+  path: string;
 }
 export interface HostWrite {
   type: "write";
@@ -3486,6 +3511,15 @@ export interface HostGrep {
   path?: string;
   glob?: string;
   ignoreCase?: boolean;
+  /**
+   * 只列文件，或按文件计数。缺省返回匹配行。
+   */
+  output?: "files" | "count";
+  fileType?: string;
+  before?: number;
+  after?: number;
+  onlyMatching?: boolean;
+  multiline?: boolean;
 }
 export interface HostExec {
   type: "exec";

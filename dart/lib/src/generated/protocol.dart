@@ -4041,7 +4041,7 @@ final class ListRemoteRuntimes implements Command {
 }
 
 final class OpenRemoteRun implements Command {
-  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.workspaceProvider, this.workspaceKey, required this.tools});
+  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.workspaceProvider, this.attachments, this.workspaceKey, required this.tools});
 
   factory OpenRemoteRun.fromJson(Object? json) {
     final o = JsonObject(json, 'OpenRemoteRun');
@@ -4053,6 +4053,7 @@ final class OpenRemoteRun implements Command {
       config: o.required('config', SessionConfig.fromJson),
       unattended: o.required('unattended', asBool),
       workspaceProvider: o.optional('workspaceProvider', asString),
+      attachments: o.optional('attachments', asString),
       workspaceKey: o.optional('workspaceKey', asString),
       tools: o.required('tools', listOf(PluginTool.fromJson)),
     );
@@ -4065,6 +4066,8 @@ final class OpenRemoteRun implements Command {
   final SessionConfig config;
   final bool unattended;
   final String? workspaceProvider;
+  /// A 保存用户附件的目录，读取时不另行审批。
+  final String? attachments;
   final String? workspaceKey;
   final List<PluginTool> tools;
 
@@ -4078,6 +4081,7 @@ final class OpenRemoteRun implements Command {
     'config': config.toJson(),
     'unattended': unattended,
     'workspaceProvider': ?workspaceProvider,
+    'attachments': ?attachments,
     'workspaceKey': ?workspaceKey,
     'tools': [for (final e in tools) e.toJson()],
   };
@@ -4161,21 +4165,24 @@ sealed class RemoteRunInputInput {
 }
 
 final class RemoteSend implements RemoteRunInputInput {
-  const RemoteSend({required this.turn});
+  const RemoteSend({required this.turn, this.images});
 
   factory RemoteSend.fromJson(Object? json) {
     final o = JsonObject(json, 'send');
     return RemoteSend(
       turn: o.required('turn', Turn.fromJson),
+      images: o.optional('images', listOf(RemoteImage.fromJson)),
     );
   }
 
   final Turn turn;
+  final List<RemoteImage>? images;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'send',
     'turn': turn.toJson(),
+    if (images case final v?) 'images': [for (final e in v) e.toJson()],
   };
 }
 
@@ -4303,25 +4310,49 @@ enum TurnErrorKind {
   final String value;
 }
 
+/// A 上的图片附件，由 B 经 RemoteHostCall 读取内容。
+final class RemoteImage {
+  const RemoteImage({required this.path, required this.mimeType});
+
+  factory RemoteImage.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return RemoteImage(
+      path: o.required('path', asString),
+      mimeType: o.required('mimeType', asString),
+    );
+  }
+
+  final String path;
+  final String mimeType;
+
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'mimeType': mimeType,
+  };
+}
+
 final class RemoteSteer implements RemoteRunInputInput {
-  const RemoteSteer({required this.turnId, required this.text});
+  const RemoteSteer({required this.turnId, required this.text, this.images});
 
   factory RemoteSteer.fromJson(Object? json) {
     final o = JsonObject(json, 'steer');
     return RemoteSteer(
       turnId: o.required('turnId', asString),
       text: o.required('text', asString),
+      images: o.optional('images', listOf(RemoteImage.fromJson)),
     );
   }
 
   final String turnId;
   final String text;
+  final List<RemoteImage>? images;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'steer',
     'turnId': turnId,
     'text': text,
+    if (images case final v?) 'images': [for (final e in v) e.toJson()],
   };
 }
 
@@ -11838,6 +11869,7 @@ final class RemoteHostCall implements Message {
 sealed class RemoteHostInput {
   factory RemoteHostInput.fromJson(Object? json) => switch (tagOf(json)) {
     'read' => HostRead.fromJson(json),
+    'resolve' => HostResolve.fromJson(json),
     'write' => HostWrite.fromJson(json),
     'glob' => HostGlob.fromJson(json),
     'grep' => HostGrep.fromJson(json),
@@ -11851,11 +11883,35 @@ sealed class RemoteHostInput {
 }
 
 final class HostRead implements RemoteHostInput {
-  const HostRead({required this.path});
+  const HostRead({required this.path, this.encoding});
 
   factory HostRead.fromJson(Object? json) {
     final o = JsonObject(json, 'read');
     return HostRead(
+      path: o.required('path', asString),
+      encoding: o.optional('encoding', asString),
+    );
+  }
+
+  final String path;
+  /// 图片和 PDF 按 base64 分块返回，缺省为 UTF-8 文本。
+  final String? encoding;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'read',
+    'path': path,
+    'encoding': ?encoding,
+  };
+}
+
+/// 返回 A 上解析符号链接后的绝对路径，用于判断是否在项目内。路径可以还不存在。
+final class HostResolve implements RemoteHostInput {
+  const HostResolve({required this.path});
+
+  factory HostResolve.fromJson(Object? json) {
+    final o = JsonObject(json, 'resolve');
+    return HostResolve(
       path: o.required('path', asString),
     );
   }
@@ -11864,7 +11920,7 @@ final class HostRead implements RemoteHostInput {
 
   @override
   Map<String, Object?> toJson() => {
-    'type': 'read',
+    'type': 'resolve',
     'path': path,
   };
 }
@@ -11920,7 +11976,7 @@ final class HostGlob implements RemoteHostInput {
 }
 
 final class HostGrep implements RemoteHostInput {
-  const HostGrep({required this.pattern, this.path, this.glob, this.ignoreCase});
+  const HostGrep({required this.pattern, this.path, this.glob, this.ignoreCase, this.output, this.fileType, this.before, this.after, this.onlyMatching, this.multiline});
 
   factory HostGrep.fromJson(Object? json) {
     final o = JsonObject(json, 'grep');
@@ -11929,6 +11985,12 @@ final class HostGrep implements RemoteHostInput {
       path: o.optional('path', asString),
       glob: o.optional('glob', asString),
       ignoreCase: o.optional('ignoreCase', asBool),
+      output: o.optional('output', HostGrepOutput.fromJson),
+      fileType: o.optional('fileType', asString),
+      before: o.optional('before', asInt),
+      after: o.optional('after', asInt),
+      onlyMatching: o.optional('onlyMatching', asBool),
+      multiline: o.optional('multiline', asBool),
     );
   }
 
@@ -11936,6 +11998,13 @@ final class HostGrep implements RemoteHostInput {
   final String? path;
   final String? glob;
   final bool? ignoreCase;
+  /// 只列文件，或按文件计数。缺省返回匹配行。
+  final HostGrepOutput? output;
+  final String? fileType;
+  final int? before;
+  final int? after;
+  final bool? onlyMatching;
+  final bool? multiline;
 
   @override
   Map<String, Object?> toJson() => {
@@ -11944,7 +12013,24 @@ final class HostGrep implements RemoteHostInput {
     'path': ?path,
     'glob': ?glob,
     'ignoreCase': ?ignoreCase,
+    if (output case final v?) 'output': v.value,
+    'fileType': ?fileType,
+    'before': ?before,
+    'after': ?after,
+    'onlyMatching': ?onlyMatching,
+    'multiline': ?multiline,
   };
+}
+
+/// 只列文件，或按文件计数。缺省返回匹配行。
+enum HostGrepOutput {
+  files('files'),
+  count('count');
+
+  const HostGrepOutput(this.value);
+  factory HostGrepOutput.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class HostExec implements RemoteHostInput {

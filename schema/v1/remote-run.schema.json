@@ -59,6 +59,7 @@
       "title": "RemoteHostInput",
       "oneOf": [
         {"$ref": "#/definitions/HostRead"},
+        {"$ref": "#/definitions/HostResolve"},
         {"$ref": "#/definitions/HostWrite"},
         {"$ref": "#/definitions/HostGlob"},
         {"$ref": "#/definitions/HostGrep"},
@@ -72,6 +73,17 @@
       "type": "object",
       "properties": {
         "type": {"const": "read"},
+        "path": {"type": "string", "minLength": 1},
+        "encoding": {"description": "图片和 PDF 按 base64 分块返回，缺省为 UTF-8 文本。", "const": "base64"}
+      },
+      "required": ["type", "path"]
+    },
+    "HostResolve": {
+      "title": "HostResolve",
+      "description": "返回 A 上解析符号链接后的绝对路径，用于判断是否在项目内。路径可以还不存在。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "resolve"},
         "path": {"type": "string", "minLength": 1}
       },
       "required": ["type", "path"]
@@ -106,7 +118,13 @@
         "pattern": {"type": "string", "minLength": 1},
         "path": {"type": "string", "minLength": 1},
         "glob": {"type": "string", "minLength": 1},
-        "ignoreCase": {"type": "boolean"}
+        "ignoreCase": {"type": "boolean"},
+        "output": {"description": "只列文件，或按文件计数。缺省返回匹配行。", "enum": ["files", "count"]},
+        "fileType": {"type": "string", "minLength": 1},
+        "before": {"type": "integer", "minimum": 0},
+        "after": {"type": "integer", "minimum": 0},
+        "onlyMatching": {"type": "boolean"},
+        "multiline": {"type": "boolean"}
       },
       "required": ["type", "pattern"]
     },
@@ -239,6 +257,7 @@
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "unattended": {"type": "boolean"},
         "workspaceProvider": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
+        "attachments": {"description": "A 保存用户附件的目录，读取时不另行审批。", "type": "string", "minLength": 1},
         "workspaceKey": {"type": "string", "minLength": 1},
         "tools": {"type": "array", "items": {"$ref": "plugin-manifest.schema.json#/definitions/PluginTool"}}
       },
@@ -278,10 +297,24 @@
       },
       "required": ["type", "runId", "input"]
     },
+    "RemoteImage": {
+      "title": "RemoteImage",
+      "description": "A 上的图片附件，由 B 经 RemoteHostCall 读取内容。",
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "mimeType": {"type": "string", "minLength": 1}
+      },
+      "required": ["path", "mimeType"]
+    },
     "RemoteSend": {
       "title": "RemoteSend",
       "type": "object",
-      "properties": {"type": {"const": "send"}, "turn": {"$ref": "entities.schema.json#/definitions/Turn"}},
+      "properties": {
+        "type": {"const": "send"},
+        "turn": {"$ref": "entities.schema.json#/definitions/Turn"},
+        "images": {"type": "array", "items": {"$ref": "#/definitions/RemoteImage"}}
+      },
       "required": ["type", "turn"]
     },
     "RemoteSteer": {
@@ -290,7 +323,8 @@
       "properties": {
         "type": {"const": "steer"},
         "turnId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1}
+        "text": {"type": "string", "minLength": 1},
+        "images": {"type": "array", "items": {"$ref": "#/definitions/RemoteImage"}}
       },
       "required": ["type", "turnId", "text"]
     },

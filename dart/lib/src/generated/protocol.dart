@@ -4092,7 +4092,7 @@ final class ListRemoteCommandsSkillsItem {
 }
 
 final class OpenRemoteRun implements Command {
-  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.attachments, required this.tools});
+  const OpenRemoteRun({required this.sessionId, required this.runId, required this.runtimeId, this.resumeRunId, required this.config, required this.unattended, this.attachments, required this.tools, this.builtinPluginTools});
 
   factory OpenRemoteRun.fromJson(Object? json) {
     final o = JsonObject(json, 'OpenRemoteRun');
@@ -4105,6 +4105,7 @@ final class OpenRemoteRun implements Command {
       unattended: o.required('unattended', asBool),
       attachments: o.optional('attachments', asString),
       tools: o.required('tools', listOf(PluginTool.fromJson)),
+      builtinPluginTools: o.optional('builtinPluginTools', listOf(asString)),
     );
   }
 
@@ -4117,6 +4118,8 @@ final class OpenRemoteRun implements Command {
   /// A 保存用户附件的目录，读取时不另行审批。
   final String? attachments;
   final List<PluginTool> tools;
+  /// tools 中由发起端内置插件提供的工具名。缺省时不为插件声明免审批。
+  final List<String>? builtinPluginTools;
 
   @override
   Map<String, Object?> toJson() => {
@@ -4129,6 +4132,7 @@ final class OpenRemoteRun implements Command {
     'unattended': unattended,
     'attachments': ?attachments,
     'tools': [for (final e in tools) e.toJson()],
+    'builtinPluginTools': ?builtinPluginTools,
   };
 }
 

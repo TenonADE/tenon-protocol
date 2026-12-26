@@ -1660,6 +1660,10 @@ export interface OpenRemoteRun {
    */
   attachments?: string;
   tools: PluginTool[];
+  /**
+   * tools 中由发起端内置插件提供的工具名。缺省时不为插件声明免审批。
+   */
+  builtinPluginTools?: string[];
 }
 export interface PluginTool {
   name: string;

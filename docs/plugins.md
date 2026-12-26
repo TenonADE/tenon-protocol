@@ -124,6 +124,11 @@
 | `RemoteReadOnly` | B 只授予只读档 |
 | `RemoteFullAccessRequired` | 远程执行需要 B 授予完全档 |
 | `RemoteExecutionDisabled` | A 没有为这个 Runtime 开启远程执行 |
+| `CodexRemoteCliMissing` | A 未安装 Codex CLI，安装即可，无需登录 |
+| `CodexRemoteAuthStorageUnsupported` | B 的 Codex 未使用文件凭据存储 |
+| `CodexRemotePermissionUnsupported` | 无法准确还原 A 的 Codex 权限配置，message 包含配置项名 |
+| `CodexRemoteStartTimeout` | 远程 Codex 启动超时，需检查连接和两端 CLI |
+| `CodexRemoteFailed` | 远程 Codex 启动时的其他错误 |
 
 A 上的插件面板和视图照常拿到 A 的项目目录和会话的实际工作目录，与本机会话相同。镜像会话的上下文不带目录。
 

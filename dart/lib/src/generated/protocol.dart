@@ -543,6 +543,7 @@ sealed class Command {
     'SetRemoteExecution' => SetRemoteExecution.fromJson(json),
     'RemoteHostReply' => RemoteHostReply.fromJson(json),
     'ListRemoteRuntimes' => ListRemoteRuntimes.fromJson(json),
+    'ListRemoteCommands' => ListRemoteCommands.fromJson(json),
     'OpenRemoteRun' => OpenRemoteRun.fromJson(json),
     'WatchRemoteRun' => WatchRemoteRun.fromJson(json),
     'RemoteRunInput' => RemoteRunInput.fromJson(json),
@@ -3050,19 +3051,21 @@ final class SuggestInput implements Command {
 }
 
 final class ListCommands implements Command {
-  const ListCommands({this.projectId, this.sessionId, this.runtimeId});
+  const ListCommands({this.projectId, this.sessionId, this.remote, this.runtimeId});
 
   factory ListCommands.fromJson(Object? json) {
     final o = JsonObject(json, 'ListCommands');
     return ListCommands(
       projectId: o.optional('projectId', asString),
       sessionId: o.optional('sessionId', asString),
+      remote: o.optional('remote', RemoteTarget.fromJson),
       runtimeId: o.optional('runtimeId', asString),
     );
   }
 
   final String? projectId;
   final String? sessionId;
+  final RemoteTarget? remote;
   final String? runtimeId;
 
   @override
@@ -3070,6 +3073,7 @@ final class ListCommands implements Command {
     'type': 'ListCommands',
     'projectId': ?projectId,
     'sessionId': ?sessionId,
+    if (remote case final v?) 'remote': v.toJson(),
     'runtimeId': ?runtimeId,
   };
 }
@@ -4042,6 +4046,48 @@ final class ListRemoteRuntimes implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ListRemoteRuntimes',
+  };
+}
+
+final class ListRemoteCommands implements Command {
+  const ListRemoteCommands({required this.runtimeId, required this.skills});
+
+  factory ListRemoteCommands.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListRemoteCommands');
+    return ListRemoteCommands(
+      runtimeId: o.required('runtimeId', asString),
+      skills: o.required('skills', listOf(ListRemoteCommandsSkillsItem.fromJson)),
+    );
+  }
+
+  final String runtimeId;
+  final List<ListRemoteCommandsSkillsItem> skills;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListRemoteCommands',
+    'runtimeId': runtimeId,
+    'skills': [for (final e in skills) e.toJson()],
+  };
+}
+
+final class ListRemoteCommandsSkillsItem {
+  const ListRemoteCommandsSkillsItem({required this.name, required this.header});
+
+  factory ListRemoteCommandsSkillsItem.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ListRemoteCommandsSkillsItem(
+      name: o.required('name', asString),
+      header: o.required('header', asString),
+    );
+  }
+
+  final String name;
+  final String header;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'header': header,
   };
 }
 

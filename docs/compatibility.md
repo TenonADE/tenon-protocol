@@ -229,7 +229,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListDirectory | ListDirectoryResult |
 | GetAssistSettings / SetAssistSettings | AssistSettings |
 | SuggestInput | InputSuggestion |
-| ListCommands | CommandList |
+| ListCommands / ListRemoteCommands | CommandList |
 | ListUsageRequests / SummarizeUsage | UsageRequestPage / UsageSummary |
 | RefreshContext | Ok |
 | GetContextStatus | ContextStatus |

@@ -136,6 +136,7 @@ export type Command =
   | SetRemoteExecution
   | RemoteHostReply
   | ListRemoteRuntimes
+  | ListRemoteCommands
   | OpenRemoteRun
   | WatchRemoteRun
   | RemoteRunInput
@@ -1379,6 +1380,7 @@ export interface ListCommands {
   type: "ListCommands";
   projectId?: string;
   sessionId?: string;
+  remote?: RemoteTarget;
   runtimeId?: string;
 }
 export interface GetSessionInjections {
@@ -1633,6 +1635,17 @@ export interface HostError {
 }
 export interface ListRemoteRuntimes {
   type: "ListRemoteRuntimes";
+}
+export interface ListRemoteCommands {
+  type: "ListRemoteCommands";
+  runtimeId: string;
+  /**
+   * @maxItems 512
+   */
+  skills: {
+    name: string;
+    header: string;
+  }[];
 }
 export interface OpenRemoteRun {
   type: "OpenRemoteRun";

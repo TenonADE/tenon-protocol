@@ -2,6 +2,8 @@
 {"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"remoteRun":true}}
 {"type":"Request","requestId":"list","command":{"type":"ListRemoteRuntimes"}}
 {"type":"Response","requestId":"list","result":{"type":"RemoteRuntimes","runtimes":[{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc","name":"host-lab","runtime":{"type":"Runtime","id":"r","deviceId":"host-lab","harness":"codex","accountId":"default","models":[],"capabilities":{"resume":true,"steer":true,"sessionMcp":true,"disableBuiltinTools":false,"nativeRemoteExec":false,"permissionRequest":true,"subSessions":true,"usageReport":true,"reasoning":false,"plan":false,"planMode":true,"subagents":true,"fork":false,"contextCompaction":false,"imageInput":false,"permissionModes":["auto"]}},"access":"full"}]}}
+{"type":"Request","requestId":"commands","command":{"type":"ListRemoteCommands","runtimeId":"r","skills":[]}}
+{"type":"Response","requestId":"commands","result":{"type":"CommandList","commands":[]}}
 {"type":"Request","requestId":"open","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-b","runtimeId":"r","config":{"permissionMode":"auto"},"unattended":false,"tools":[{"name":"probe_echo","description":"Echo text.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}]}}
 {"type":"Response","requestId":"open","result":{"type":"RemoteRun","runId":"run-b","nativeSessionId":"native-b","permissionMode":"auto"}}
 {"type":"Request","requestId":"watch","command":{"type":"WatchRemoteRun","runId":"run-b"}}

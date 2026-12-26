@@ -64,6 +64,8 @@
         {"$ref": "#/definitions/HostGlob"},
         {"$ref": "#/definitions/HostGrep"},
         {"$ref": "#/definitions/HostExec"},
+        {"$ref": "#/definitions/HostProcess"},
+        {"$ref": "#/definitions/HostStdin"},
         {"$ref": "#/definitions/HostCancel"},
         {"$ref": "#/definitions/HostProject"}
       ]
@@ -139,6 +141,23 @@
       },
       "required": ["type", "command"]
     },
+    "HostProcess": {
+      "title": "HostProcess",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "type": {"const": "process"} },
+      "required": ["type"]
+    },
+    "HostStdin": {
+      "title": "HostStdin",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {"const": "stdin"},
+        "text": {"type": "string", "minLength": 1, "maxLength": 131072}
+      },
+      "required": ["type", "text"]
+    },
     "HostCancel": {
       "title": "HostCancel",
       "type": "object",
@@ -173,10 +192,17 @@
       "title": "RemoteHostData",
       "oneOf": [
         {"$ref": "#/definitions/HostChunk"},
+        {"$ref": "#/definitions/HostReady"},
         {"$ref": "#/definitions/HostExit"},
         {"$ref": "#/definitions/HostDone"},
         {"$ref": "#/definitions/HostError"}
       ]
+    },
+    "HostReady": {
+      "title": "HostReady",
+      "type": "object",
+      "properties": { "type": {"const": "ready"} },
+      "required": ["type"]
     },
     "HostChunk": {
       "title": "HostChunk",

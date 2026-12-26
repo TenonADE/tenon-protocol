@@ -29,6 +29,19 @@ describe("远端 Run 与插件通道", () => {
     }
   });
 
+  it("进程启动不带程序和权限，标准输入按块限长，ready 可在同一调用内返回", () => {
+    const frame = { type: "RemoteHostCall", runId: "r", callId: "c" };
+    const start = { ...frame, input: { type: "process" } };
+    expect(decodeMessage(start)).toEqual(start);
+    const extra = decodeMessage({ ...frame, input: { type: "process", command: "sh", args: ["-c"], sandbox: "full" } });
+    if (extra) expect(extra).toEqual(start);
+    const stdin = { ...frame, input: { type: "stdin", text: "x".repeat(131072) } };
+    expect(decodeMessage(stdin)).toEqual(stdin);
+    expect(() => decodeMessage({ ...frame, input: { type: "stdin", text: stdin.input.text + "x" } })).toThrow(TypeError);
+    const ready = { type: "RemoteHostReply", runId: "r", callId: "c", data: { type: "ready" } };
+    expect(decodeCommand(ready)).toEqual(ready);
+  });
+
   it("省略提供者和工作区键才是远程执行，只有完全档可开 Run 或回传结果", () => {
     const { workspaceProvider, workspaceKey, ...direct } = open;
     expect(decodeCommand(direct)).toEqual(direct);

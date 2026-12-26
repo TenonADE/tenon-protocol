@@ -406,6 +406,18 @@ export type SubagentItem = {
   endedAt?: number;
   status: ItemStatus;
   childSessionId: string;
+  /**
+   * 原生子助手的名称。
+   */
+  agentName?: string;
+  /**
+   * 此子会话的工具调用次数，不含下级。
+   */
+  toolCount?: number;
+  /**
+   * 原生助手报告的实际用时。
+   */
+  durationMs?: number;
   task: string;
   reason?: string;
   result?: string;
@@ -3691,6 +3703,7 @@ export interface RemoteTurnEnded {
 }
 export interface RemoteChildStarted {
   type: "ChildStarted";
+  agentName?: string;
   id: string;
   nativeSessionId?: string;
   task?: string;
@@ -3698,6 +3711,8 @@ export interface RemoteChildStarted {
 }
 export interface RemoteChildEnded {
   type: "ChildEnded";
+  agentName?: string;
+  durationMs?: number;
   id: string;
   status: EndStatus;
   task?: string;

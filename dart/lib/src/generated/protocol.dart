@@ -7272,7 +7272,7 @@ enum PluginActivityItemStatus {
 }
 
 final class SubagentItem implements SessionItem {
-  const SubagentItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.childSessionId, required this.task, this.reason, this.result});
+  const SubagentItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.childSessionId, this.agentName, this.toolCount, this.durationMs, required this.task, this.reason, this.result});
 
   factory SubagentItem.fromJson(Object? json) {
     final o = JsonObject(json, 'subagent');
@@ -7284,6 +7284,9 @@ final class SubagentItem implements SessionItem {
       endedAt: o.optional('endedAt', asInt),
       status: o.required('status', ItemStatus.fromJson),
       childSessionId: o.required('childSessionId', asString),
+      agentName: o.optional('agentName', asString),
+      toolCount: o.optional('toolCount', asInt),
+      durationMs: o.optional('durationMs', asInt),
       task: o.required('task', asString),
       reason: o.optional('reason', asString),
       result: o.optional('result', asString),
@@ -7302,6 +7305,12 @@ final class SubagentItem implements SessionItem {
   final int? endedAt;
   final ItemStatus status;
   final String childSessionId;
+  /// 原生子助手的名称。
+  final String? agentName;
+  /// 此子会话的工具调用次数，不含下级。
+  final int? toolCount;
+  /// 原生助手报告的实际用时。
+  final int? durationMs;
   final String task;
   final String? reason;
   final String? result;
@@ -7316,6 +7325,9 @@ final class SubagentItem implements SessionItem {
     'endedAt': ?endedAt,
     'status': status.value,
     'childSessionId': childSessionId,
+    'agentName': ?agentName,
+    'toolCount': ?toolCount,
+    'durationMs': ?durationMs,
     'task': task,
     'reason': ?reason,
     'result': ?result,
@@ -12621,11 +12633,12 @@ final class RemoteTurnEnded implements RemoteRunData {
 }
 
 final class RemoteChildStarted implements RemoteRunData {
-  const RemoteChildStarted({required this.id, this.nativeSessionId, this.task, this.watch});
+  const RemoteChildStarted({this.agentName, required this.id, this.nativeSessionId, this.task, this.watch});
 
   factory RemoteChildStarted.fromJson(Object? json) {
     final o = JsonObject(json, 'ChildStarted');
     return RemoteChildStarted(
+      agentName: o.optional('agentName', asString),
       id: o.required('id', asString),
       nativeSessionId: o.optional('nativeSessionId', asString),
       task: o.optional('task', asString),
@@ -12633,6 +12646,7 @@ final class RemoteChildStarted implements RemoteRunData {
     );
   }
 
+  final String? agentName;
   final String id;
   final String? nativeSessionId;
   final String? task;
@@ -12641,6 +12655,7 @@ final class RemoteChildStarted implements RemoteRunData {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ChildStarted',
+    'agentName': ?agentName,
     'id': id,
     'nativeSessionId': ?nativeSessionId,
     'task': ?task,
@@ -12649,11 +12664,13 @@ final class RemoteChildStarted implements RemoteRunData {
 }
 
 final class RemoteChildEnded implements RemoteRunData {
-  const RemoteChildEnded({required this.id, required this.status, this.task, this.result, this.reason});
+  const RemoteChildEnded({this.agentName, this.durationMs, required this.id, required this.status, this.task, this.result, this.reason});
 
   factory RemoteChildEnded.fromJson(Object? json) {
     final o = JsonObject(json, 'ChildEnded');
     return RemoteChildEnded(
+      agentName: o.optional('agentName', asString),
+      durationMs: o.optional('durationMs', asInt),
       id: o.required('id', asString),
       status: o.required('status', EndStatus.fromJson),
       task: o.optional('task', asString),
@@ -12662,6 +12679,8 @@ final class RemoteChildEnded implements RemoteRunData {
     );
   }
 
+  final String? agentName;
+  final int? durationMs;
   final String id;
   final EndStatus status;
   final String? task;
@@ -12671,6 +12690,8 @@ final class RemoteChildEnded implements RemoteRunData {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ChildEnded',
+    'agentName': ?agentName,
+    'durationMs': ?durationMs,
     'id': id,
     'status': status.value,
     'task': ?task,

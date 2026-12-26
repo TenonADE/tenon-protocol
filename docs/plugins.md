@@ -123,7 +123,7 @@
 
 `WatchRemoteRun { runId }` 建立实时流。A 收到 `Subscribed` 后给 Credit，再发 `RemoteRunInput { runId, input }`。input.type 分别为 `configure`（config、unattended）、`send`（同一 Run 的 running Turn）、`steer`（turnId、text）、`cancel`（turnId）、`close`。引导等原生确认再回 Ok。每条 `PeerStreamData` 消耗一份 Credit，复用 Unsubscribe、StreamEnd。
 
-- `RemoteRunEvent { runId, turnId, route?, data }` 只在对应 Run 的流内有效。A 按流、Run 和轮次核对，映射驱动内 ID 并分配本机日志序号。data 传 ItemAdded、ItemUpdated、ItemDelta、UsageUpdated、PlanModeExited 和 TurnEnded。条目限驱动输出，退出计划模式仅恢复先前权限。
+- `RemoteRunEvent { runId, turnId, route?, data }` 只在对应 Run 的流内有效。A 按流、Run 和轮次核对，映射驱动内 ID 并分配本机日志序号。data 传 ItemAdded、ItemUpdated、ItemDelta、UsageUpdated、InputAccepted、PlanModeExited 和 TurnEnded。InputAccepted 只用于主轮首条输入，执行端明确接收或拒收时才发，accepted 为布尔值。断线、超时或执行失败都不能推断拒收。条目限驱动输出，退出计划模式仅恢复先前权限。
 - ChildStarted 和 ChildEnded 按 id 配对。原生子 agent 明细用 route 指向该 id，A 写入只读子会话。`watch: true` 表示驱动另有持续观察流，父轮结束后仍可传回明细和结果。父轮以驱动报告的 TurnEnded 为准，不另开轮。A 在发送前等待 turn.starting，在记录结束和交付回执前等待 turn.ending。镜像写回失败时本轮失败并说明模型已完成。
 - `data.type = Callback` 时，`request.id` 是 Run 内唯一的 callbackId。approval 和 question 只传 pending 条目，附同轮的父工具 tool，审批可附 plan。A 沿用本机审批和问答规则，密文答案不落日志。toolCall 只传名称和参数。A 必须核对 OpenRemoteRun 时提供的工具清单、当前会话和 Run 的 MCP 权限与参数。项目根由 A 填入，命令在 A 的授权范围执行。
 - A 发 `ResolveRemoteCallback { runId, callbackId, result }`。result.type 对应 approval（decision）、question（answer）或 toolCall（text、可选 isError）。B 按认证来源取仍在等待的回调，用 `canResolveRemoteCallback` 核对 Run、ID、类型和选项，再核对驱动原生限制。原生撤销用 CallbackCancelled，撤销、已答或过期的回调不能再答。B 不能借回调发送通用命令。

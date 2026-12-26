@@ -11,6 +11,7 @@
   {"type":"Request","requestId":"plugin","command":{"type":"PluginRequest","pluginId":"remote-hand"}},
   {"type":"Response","requestId":"plugin","result":{"type":"PluginResponse"}},
   {"type":"Response","requestId":"open","result":{"type":"RemoteRun","runId":"b","permissionMode":"auto"}},
+  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"InputAccepted","accepted":false}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"TurnEnded","status":"completed"}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"ItemAdded","item":{"type":"agentMessage","id":"m","turnId":"old","status":"completed","text":"旧轮"}}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"hand_exec"}}}}

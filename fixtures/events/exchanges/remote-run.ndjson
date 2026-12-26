@@ -13,6 +13,7 @@
 {"type":"Response","requestId":"configure","result":{"type":"Ok"}}
 {"type":"Request","requestId":"send","command":{"type":"RemoteRunInput","runId":"run-b","input":{"type":"send","turn":{"type":"Turn","id":"t","runId":"run-b","text":"检查项目说明","status":"running","config":{"permissionMode":"auto","planMode":true}}}}}
 {"type":"Response","requestId":"send","result":{"type":"Ok"}}
+{"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"run-b","turnId":"t","data":{"type":"InputAccepted","accepted":true}}}
 {"type":"Request","requestId":"steer","command":{"type":"RemoteRunInput","runId":"run-b","input":{"type":"steer","turnId":"t","text":"也检查测试命令"}}}
 {"type":"Response","requestId":"steer","result":{"type":"Ok"}}
 {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"run-b","turnId":"t","data":{"type":"Callback","request":{"type":"approval","id":"approve","turnId":"t","parentItemId":"plan","status":"pending","prompt":"允许执行计划？","options":["allowOnce","deny"]},"tool":{"type":"tool","id":"plan","turnId":"t","status":"pending","kind":"switch_mode","title":"退出计划模式","rawInput":{},"locations":[],"content":[]},"plan":{"type":"plan","id":"p1","turnId":"t","status":"completed","steps":[],"text":"检查 README"},"synthetic":true}}}

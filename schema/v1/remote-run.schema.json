@@ -338,6 +338,7 @@
         {"$ref": "#/definitions/RemoteTurnEnded"},
         {"$ref": "#/definitions/RemoteChildStarted"},
         {"$ref": "#/definitions/RemoteChildEnded"},
+        {"$ref": "#/definitions/RemoteInputAccepted"},
         {"$ref": "#/definitions/RemotePlanModeExited"},
         {"$ref": "#/definitions/RemoteCallbackCancelled"},
         {"$ref": "#/definitions/RemoteCallback"}
@@ -439,6 +440,12 @@
         "reason": {"type": "string"}
       },
       "required": ["type", "id", "status"]
+    },
+    "RemoteInputAccepted": {
+      "title": "RemoteInputAccepted",
+      "type": "object",
+      "properties": {"type": {"const": "InputAccepted"}, "accepted": {"type": "boolean"}},
+      "required": ["type", "accepted"]
     },
     "RemotePlanModeExited": {
       "title": "RemotePlanModeExited",

@@ -12022,6 +12022,7 @@ sealed class RemoteRunData {
     'TurnEnded' => RemoteTurnEnded.fromJson(json),
     'ChildStarted' => RemoteChildStarted.fromJson(json),
     'ChildEnded' => RemoteChildEnded.fromJson(json),
+    'InputAccepted' => RemoteInputAccepted.fromJson(json),
     'PlanModeExited' => RemotePlanModeExited.fromJson(json),
     'CallbackCancelled' => RemoteCallbackCancelled.fromJson(json),
     'Callback' => RemoteCallback.fromJson(json),
@@ -12256,6 +12257,25 @@ final class RemoteChildEnded implements RemoteRunData {
     'task': ?task,
     'result': ?result,
     'reason': ?reason,
+  };
+}
+
+final class RemoteInputAccepted implements RemoteRunData {
+  const RemoteInputAccepted({required this.accepted});
+
+  factory RemoteInputAccepted.fromJson(Object? json) {
+    final o = JsonObject(json, 'InputAccepted');
+    return RemoteInputAccepted(
+      accepted: o.required('accepted', asBool),
+    );
+  }
+
+  final bool accepted;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'InputAccepted',
+    'accepted': accepted,
   };
 }
 

@@ -394,6 +394,7 @@
         {"$ref": "#/definitions/RemoteItemAdded"},
         {"$ref": "#/definitions/RemoteItemUpdated"},
         {"$ref": "#/definitions/RemoteItemDelta"},
+        {"$ref": "#/definitions/RemoteOutputChunk"},
         {"$ref": "#/definitions/RemoteUsageUpdated"},
         {"$ref": "#/definitions/RemoteTurnEnded"},
         {"$ref": "#/definitions/RemoteChildStarted"},
@@ -406,6 +407,17 @@
         {"$ref": "#/definitions/RemoteCallbackCancelled"},
         {"$ref": "#/definitions/RemoteCallback"}
       ]
+    },
+    "RemoteOutputChunk": {
+      "title": "RemoteOutputChunk",
+      "description": "超帧输出的 data JSON，按流连续发送，最后一段到达后还原并校验。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "OutputChunk"},
+        "text": {"type": "string", "minLength": 1, "maxLength": 131072},
+        "last": {"type": "boolean"}
+      },
+      "required": ["type", "text", "last"]
     },
     "RemoteItem": {
       "title": "RemoteItem",

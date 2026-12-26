@@ -555,6 +555,7 @@ export type RemoteRunData =
   | RemoteItemAdded
   | RemoteItemUpdated
   | RemoteItemDelta
+  | RemoteOutputChunk
   | RemoteUsageUpdated
   | RemoteTurnEnded
   | RemoteChildStarted
@@ -3608,6 +3609,14 @@ export interface RemoteItemDelta {
   delta: string;
   endStatus?: EndStatus;
   exitCode?: number;
+}
+/**
+ * 超帧输出的 data JSON，按流连续发送，最后一段到达后还原并校验。
+ */
+export interface RemoteOutputChunk {
+  type: "OutputChunk";
+  text: string;
+  last: boolean;
 }
 export interface RemoteUsageUpdated {
   type: "UsageUpdated";

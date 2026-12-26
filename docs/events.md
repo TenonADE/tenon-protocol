@@ -145,7 +145,7 @@
 
 ## 对话图片
 
-协商 `sessionImages` 后，用户客户端用 `ReadSessionImage { sessionId, path }` 读工作目录内的图片。读图工具传 `itemId` 代替路径，内嵌结果另带 `contentIndex`。daemon 按本会话已完成的工具记录核对来源，拒绝客户端指定外部文件。快照和事件中内嵌的图片引用用 `tenon-image:<下标>` 代替原图数据，旧端保持原样。
+协商 `sessionImages` 后，用户客户端用 `ReadSessionImage { sessionId, path }` 读工作目录内的图片。读图工具传 `itemId` 代替路径，内嵌结果另带 `contentIndex`。daemon 按本会话已完成的工具记录核对来源，拒绝客户端指定外部文件。原生读图可用 `ToolItem.imageVersion` 绑定读取时的文件身份。目录外文件的版本缺失或已变化时，只能回读同一原生会话、工具 ID 和路径匹配的原始图片结果。快照和事件中内嵌的图片引用用 `tenon-image:<下标>` 代替原图数据，旧端保持原样。
 
 首次只返回源电脑生成的缩略图。查看原图时带上同一目标、缩略图返回的 `version` 和从 0 开始的字节偏移 `offset`，版本变化需重取缩略图。返回 `SessionImageData { version, mimeType, size, offset, data }`。size 为当前表示的总字节数，data 为最多 512 KiB 的 base64 分段，原图最大 20 MiB，支持 PNG、JPEG、WebP 和 GIF。
 

@@ -2366,6 +2366,10 @@ export interface ToolItem {
   title: string;
   rawInput: JsonValue;
   locations: ToolLocation[];
+  /**
+   * 原生工具成功读图时记录的文件版本，仅用来防止误读替换后的文件。
+   */
+  imageVersion?: string;
   content: ToolContent[];
   command?: string;
   cwd?: string;

@@ -6976,7 +6976,7 @@ final class PlanStep {
 }
 
 final class ToolItem implements SessionItem, RemoteItem {
-  const ToolItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.kind, required this.title, required this.rawInput, required this.locations, required this.content, this.command, this.cwd, this.output, this.exitCode});
+  const ToolItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.kind, required this.title, required this.rawInput, required this.locations, this.imageVersion, required this.content, this.command, this.cwd, this.output, this.exitCode});
 
   factory ToolItem.fromJson(Object? json) {
     final o = JsonObject(json, 'tool');
@@ -6991,6 +6991,7 @@ final class ToolItem implements SessionItem, RemoteItem {
       title: o.required('title', asString),
       rawInput: o.required('rawInput', asJson),
       locations: o.required('locations', listOf(ToolLocation.fromJson)),
+      imageVersion: o.optional('imageVersion', asString),
       content: o.required('content', listOf(ToolContent.fromJson)),
       command: o.optional('command', asString),
       cwd: o.optional('cwd', asString),
@@ -7014,6 +7015,8 @@ final class ToolItem implements SessionItem, RemoteItem {
   final String title;
   final Object? rawInput;
   final List<ToolLocation> locations;
+  /// 原生工具成功读图时记录的文件版本，仅用来防止误读替换后的文件。
+  final String? imageVersion;
   final List<ToolContent> content;
   final String? command;
   final String? cwd;
@@ -7033,6 +7036,7 @@ final class ToolItem implements SessionItem, RemoteItem {
     'title': title,
     'rawInput': rawInput,
     'locations': [for (final e in locations) e.toJson()],
+    'imageVersion': ?imageVersion,
     'content': [for (final e in content) e.toJson()],
     'command': ?command,
     'cwd': ?cwd,

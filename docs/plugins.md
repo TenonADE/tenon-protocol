@@ -102,6 +102,16 @@
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime 及当前权限。只读档和协作档仅可查目录，打开 Run 需要完全档，并受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
 5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
 
+### 后台工作和续写
+
+轮次结束后仍在运行的命令和子任务留在 B 的原生会话里，由 B 沿原连接报告。三种事件不带 route，turnId 是命令所属或最近一轮。
+
+- `BackgroundTool { item }`：首次出现在 TurnEnded 之前，登记这条命令，A 不把它当作随本轮结束。再次出现时带实际结果，可以晚于 TurnEnded，也可以落在后续轮次中间。
+- `BackgroundChanged { running }`：B 上是否还有后台工作。A 据此写 `Session.background`。`RemoteRun.stoppableBackground` 表示归档时关闭 Run 能一并停止后台命令和子会话。
+- `Continued { text }`：该轮结束后原生端自己开始续写，text 是触发它的说明，可以为空。A 新开一轮，发带 `continues: true` 的 `send` 接着读，B 不向原生端发送输入，沿用已生效的配置。续写轮的审批、提问和取消与普通轮相同。A 已先开始用户的一轮时忽略这条通知，仍未读的续写由 B 在那一轮结束后再报告。
+
+还有后台工作或未读的续写时，B 报告忙碌。断线、降权或关闭 Run 时 B 停止后台工作，A 把未结束的命令记为 `cancelled`，不重放续写。
+
 ### 远程执行
 
 - B 在目录的 `remoteExecution` 标明驱动是否实现 `openRemote`，A 在 `remoteExecutionEnabled` 返回本机保存的开关。客户端按电脑和 Runtime 用 `GetRemoteExecution { peerId, runtimeId }` 读取，用 `SetRemoteExecution` 加 `enabled` 写入。默认关闭，开启须已启用出站、B 授予完全档且驱动支持。关闭时拒绝新建和交接到该远程执行目标，已打开的 Run 不受影响。

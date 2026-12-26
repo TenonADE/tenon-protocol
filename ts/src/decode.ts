@@ -275,7 +275,10 @@ function checkTarget(target: DelegationTarget) {
 function checkRemoteRunEvent({ turnId, route, data }: RemoteRunEvent) {
   if (data.type === "InputAccepted" && route) throw new TypeError("Child cannot confirm parent input");
   if (data.type === "TurnEnded" && route) throw new TypeError("Child cannot end parent turn");
-  if ((data.type === "ItemAdded" || data.type === "ItemUpdated") && data.item.turnId && data.item.turnId !== turnId) {
+  if ((data.type === "BackgroundTool" || data.type === "BackgroundChanged" || data.type === "Continued") && route) {
+    throw new TypeError("Child cannot report background work");
+  }
+  if ((data.type === "ItemAdded" || data.type === "ItemUpdated" || data.type === "BackgroundTool") && data.item.turnId && data.item.turnId !== turnId) {
     throw new TypeError("Remote item turn mismatch");
   }
   if (data.type !== "Callback" || data.request.type === "toolCall") return;

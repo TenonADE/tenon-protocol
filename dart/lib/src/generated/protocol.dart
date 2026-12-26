@@ -5075,22 +5075,25 @@ final class LogStatus implements CommandResult {
 }
 
 final class LanStatus implements CommandResult {
-  const LanStatus({required this.enabled, required this.port});
+  const LanStatus({this.tailscaleAddress, required this.enabled, required this.port});
 
   factory LanStatus.fromJson(Object? json) {
     final o = JsonObject(json, 'LanStatus');
     return LanStatus(
+      tailscaleAddress: o.optional('tailscaleAddress', asString),
       enabled: o.required('enabled', asBool),
       port: o.required('port', asInt),
     );
   }
 
+  final String? tailscaleAddress;
   final bool enabled;
   final int port;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'LanStatus',
+    'tailscaleAddress': ?tailscaleAddress,
     'enabled': enabled,
     'port': port,
   };
@@ -11373,23 +11376,27 @@ final class DeviceUpdated implements Message {
 
 /// 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。
 final class HostRoutes implements Message {
-  const HostRoutes({required this.addresses, this.relay});
+  const HostRoutes({required this.addresses, this.tailscaleAddress, this.relay});
 
   factory HostRoutes.fromJson(Object? json) {
     final o = JsonObject(json, 'HostRoutes');
     return HostRoutes(
       addresses: o.required('addresses', listOf(asString)),
+      tailscaleAddress: o.optional('tailscaleAddress', asString),
       relay: o.optional('relay', HostRelay.fromJson),
     );
   }
 
   final List<String> addresses;
+  /// 已由电脑识别、属于 addresses 的 Tailscale 地址。仅供显示与单独测试，不能代替身份验证。
+  final String? tailscaleAddress;
   final HostRelay? relay;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'HostRoutes',
     'addresses': addresses,
+    'tailscaleAddress': ?tailscaleAddress,
     if (relay case final v?) 'relay': v.toJson(),
   };
 }

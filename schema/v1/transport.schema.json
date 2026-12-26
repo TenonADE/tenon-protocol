@@ -135,6 +135,7 @@
       "properties": {
         "type": {"const": "HostRoutes"},
         "addresses": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "tailscaleAddress": {"type": "string", "minLength": 1, "description": "已由电脑识别、属于 addresses 的 Tailscale 地址。仅供显示与单独测试，不能代替身份验证。"},
         "relay": {"$ref": "#/definitions/HostRelay"}
       },
       "required": ["type", "addresses"]

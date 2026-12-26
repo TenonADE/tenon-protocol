@@ -12269,6 +12269,7 @@ sealed class RemoteRunData {
     'ItemAdded' => RemoteItemAdded.fromJson(json),
     'ItemUpdated' => RemoteItemUpdated.fromJson(json),
     'ItemDelta' => RemoteItemDelta.fromJson(json),
+    'OutputChunk' => RemoteOutputChunk.fromJson(json),
     'UsageUpdated' => RemoteUsageUpdated.fromJson(json),
     'TurnEnded' => RemoteTurnEnded.fromJson(json),
     'ChildStarted' => RemoteChildStarted.fromJson(json),
@@ -12385,6 +12386,29 @@ enum RemoteItemDeltaField {
   factory RemoteItemDeltaField.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+/// 超帧输出的 data JSON，按流连续发送，最后一段到达后还原并校验。
+final class RemoteOutputChunk implements RemoteRunData {
+  const RemoteOutputChunk({required this.text, required this.last});
+
+  factory RemoteOutputChunk.fromJson(Object? json) {
+    final o = JsonObject(json, 'OutputChunk');
+    return RemoteOutputChunk(
+      text: o.required('text', asString),
+      last: o.required('last', asBool),
+    );
+  }
+
+  final String text;
+  final bool last;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'OutputChunk',
+    'text': text,
+    'last': last,
+  };
 }
 
 final class RemoteUsageUpdated implements RemoteRunData {

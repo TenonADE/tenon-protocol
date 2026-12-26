@@ -78,6 +78,16 @@ describe("远端 Run", () => {
     expect(() => decodeCommand({ ...open, tools: [{ ...open.tools[0], inputSchema: {} }] })).toThrow(TypeError);
   });
 
+  it("输出分段保留子路由，每段非空并标明是否结束", () => {
+    const event = events.find(e => e.route === "child")!;
+    const chunk = (text: string, last?: boolean) => ({ type: "PeerStreamData", streamId: "s",
+      event: { ...event, data: { type: "OutputChunk", text, last } } });
+    const part = chunk("中文🦊", false);
+    expect(decodeMessage(part)).toEqual(part);
+    expect(() => decodeMessage(chunk("", true))).toThrow(TypeError);
+    expect(() => decodeMessage(chunk("末段"))).toThrow(TypeError);
+  });
+
   it("子 agent 明细沿 route 转发，父轮结束后仍能收到结果", () => {
     const started = events.find(e => e.data.type === "ChildStarted")!;
     expect(started.data).toMatchObject({ id: "child", watch: true });

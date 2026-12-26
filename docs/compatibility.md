@@ -39,6 +39,8 @@
 
 ### v4 附件
 
+`sessionImages` 只供本机或配对的用户客户端协商。取交集后可用 `ReadSessionImage` 按需读取[对话图片](events.md#对话图片)。MCP 和 daemon 间连接不开放。旧端保留文件链接。
+
 `attachments` 按连接取交集，独立于 Runtime 的 `imageInput`。客户端确认此位后才能使用 `UploadAttachment`、`ReadAttachment`，或在 `SendTurn`、`SteerTurn` 中携带 `attachments`。MCP 和 daemon 间的连接不开放这些操作。规则见[附件](events.md#附件)。
 
 ### v4 任务管理
@@ -249,6 +251,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ReadReference | HistoryPage |
 | SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |
+| ReadSessionImage | SessionImageData |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |

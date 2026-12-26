@@ -101,7 +101,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -116,6 +116,7 @@ final class PeerFeatures {
       plugins: o.optional('plugins', asBool),
       remoteRun: o.optional('remoteRun', asBool),
       attachments: o.optional('attachments', asBool),
+      sessionImages: o.optional('sessionImages', asBool),
       sessionManagement: o.optional('sessionManagement', asBool),
       lanControl: o.optional('lanControl', asBool),
       projectDirectories: o.optional('projectDirectories', asBool),
@@ -164,6 +165,7 @@ final class PeerFeatures {
   final bool? plugins;
   final bool? remoteRun;
   final bool? attachments;
+  final bool? sessionImages;
   final bool? sessionManagement;
   final bool? lanControl;
   final bool? projectDirectories;
@@ -211,6 +213,7 @@ final class PeerFeatures {
     'plugins': ?plugins,
     'remoteRun': ?remoteRun,
     'attachments': ?attachments,
+    'sessionImages': ?sessionImages,
     'sessionManagement': ?sessionManagement,
     'lanControl': ?lanControl,
     'projectDirectories': ?projectDirectories,
@@ -477,6 +480,7 @@ sealed class Command {
     'SteerTurn' => SteerTurn.fromJson(json),
     'UploadAttachment' => UploadAttachment.fromJson(json),
     'ReadAttachment' => ReadAttachment.fromJson(json),
+    'ReadSessionImage' => ReadSessionImage.fromJson(json),
     'CancelTurn' => CancelTurn.fromJson(json),
     'CancelSession' => CancelSession.fromJson(json),
     'DecideApproval' => DecideApproval.fromJson(json),
@@ -2025,6 +2029,44 @@ final class ReadAttachment implements Command {
   Map<String, Object?> toJson() => {
     'type': 'ReadAttachment',
     'attachmentId': attachmentId,
+    'offset': ?offset,
+  };
+}
+
+final class ReadSessionImage implements Command {
+  const ReadSessionImage({required this.sessionId, this.path, this.itemId, this.contentIndex, this.version, this.offset});
+
+  factory ReadSessionImage.fromJson(Object? json) {
+    final o = JsonObject(json, 'ReadSessionImage');
+    return ReadSessionImage(
+      sessionId: o.required('sessionId', asString),
+      path: o.optional('path', asString),
+      itemId: o.optional('itemId', asString),
+      contentIndex: o.optional('contentIndex', asInt),
+      version: o.optional('version', asString),
+      offset: o.optional('offset', asInt),
+    );
+  }
+
+  final String sessionId;
+  /// 会话工作目录内的图片。
+  final String? path;
+  /// 已成功的读图工具条目。路径由 daemon 查证，不接受客户端指定。
+  final String? itemId;
+  /// 工具结果中内嵌图片的下标。
+  final int? contentIndex;
+  /// 未带版本时只返回缩略图。取原图须带缩略图返回的版本。
+  final String? version;
+  final int? offset;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadSessionImage',
+    'sessionId': sessionId,
+    'path': ?path,
+    'itemId': ?itemId,
+    'contentIndex': ?contentIndex,
+    'version': ?version,
     'offset': ?offset,
   };
 }
@@ -4938,6 +4980,7 @@ sealed class CommandResult {
     'HandoffPreview' => HandoffPreview.fromJson(json),
     'AttachmentUpload' => AttachmentUpload.fromJson(json),
     'AttachmentData' => AttachmentData.fromJson(json),
+    'SessionImageData' => SessionImageData.fromJson(json),
     'AvatarData' => AvatarData.fromJson(json),
     'SessionInjections' => SessionInjections.fromJson(json),
     'GlobalDelegationTools' => GlobalDelegationTools.fromJson(json),
@@ -6933,7 +6976,7 @@ final class PlanStep {
 }
 
 final class ToolItem implements SessionItem, RemoteItem {
-  const ToolItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.kind, required this.title, required this.rawInput, required this.locations, required this.content, this.command, this.cwd, this.output, this.exitCode});
+  const ToolItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.kind, required this.title, required this.rawInput, required this.locations, this.imageVersion, required this.content, this.command, this.cwd, this.output, this.exitCode});
 
   factory ToolItem.fromJson(Object? json) {
     final o = JsonObject(json, 'tool');
@@ -6948,6 +6991,7 @@ final class ToolItem implements SessionItem, RemoteItem {
       title: o.required('title', asString),
       rawInput: o.required('rawInput', asJson),
       locations: o.required('locations', listOf(ToolLocation.fromJson)),
+      imageVersion: o.optional('imageVersion', asString),
       content: o.required('content', listOf(ToolContent.fromJson)),
       command: o.optional('command', asString),
       cwd: o.optional('cwd', asString),
@@ -6971,6 +7015,8 @@ final class ToolItem implements SessionItem, RemoteItem {
   final String title;
   final Object? rawInput;
   final List<ToolLocation> locations;
+  /// 原生工具成功读图时记录的文件版本，仅用来防止误读替换后的文件。
+  final String? imageVersion;
   final List<ToolContent> content;
   final String? command;
   final String? cwd;
@@ -6990,6 +7036,7 @@ final class ToolItem implements SessionItem, RemoteItem {
     'title': title,
     'rawInput': rawInput,
     'locations': [for (final e in locations) e.toJson()],
+    'imageVersion': ?imageVersion,
     'content': [for (final e in content) e.toJson()],
     'command': ?command,
     'cwd': ?cwd,
@@ -8849,6 +8896,49 @@ final class AttachmentData implements CommandResult {
     'offset': offset,
     'data': data,
   };
+}
+
+final class SessionImageData implements CommandResult {
+  const SessionImageData({required this.version, required this.mimeType, required this.size, required this.offset, required this.data});
+
+  factory SessionImageData.fromJson(Object? json) {
+    final o = JsonObject(json, 'SessionImageData');
+    return SessionImageData(
+      version: o.required('version', asString),
+      mimeType: o.required('mimeType', SessionImageDataMimeType.fromJson),
+      size: o.required('size', asInt),
+      offset: o.required('offset', asInt),
+      data: o.required('data', asString),
+    );
+  }
+
+  final String version;
+  final SessionImageDataMimeType mimeType;
+  final int size;
+  final int offset;
+  final String data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SessionImageData',
+    'version': version,
+    'mimeType': mimeType.value,
+    'size': size,
+    'offset': offset,
+    'data': data,
+  };
+}
+
+enum SessionImageDataMimeType {
+  imagePng('image/png'),
+  imageJpeg('image/jpeg'),
+  imageWebp('image/webp'),
+  imageGif('image/gif');
+
+  const SessionImageDataMimeType(this.value);
+  factory SessionImageDataMimeType.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class AvatarData implements CommandResult {

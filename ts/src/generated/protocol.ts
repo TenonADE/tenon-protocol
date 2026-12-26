@@ -1902,6 +1902,7 @@ export interface LogStatus {
 }
 export interface LanStatus {
   type: "LanStatus";
+  tailscaleAddress?: string;
   enabled: boolean;
   port: number;
 }
@@ -3413,6 +3414,10 @@ export interface DeviceUpdated {
 export interface HostRoutes {
   type: "HostRoutes";
   addresses: string[];
+  /**
+   * 已由电脑识别、属于 addresses 的 Tailscale 地址。仅供显示与单独测试，不能代替身份验证。
+   */
+  tailscaleAddress?: string;
   relay?: HostRelay1;
 }
 /**

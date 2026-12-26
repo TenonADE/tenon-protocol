@@ -3377,7 +3377,7 @@ export interface RuntimeUpdated {
 }
 export interface ListChanged {
   type: "ListChanged";
-  list: "projects" | "sessions";
+  list: "projects" | "sessions" | "remoteRuntimes";
 }
 export interface ActivityUpdated {
   type: "ActivityUpdated";

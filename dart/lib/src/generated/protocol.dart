@@ -11328,7 +11328,8 @@ final class ListChanged implements Message {
 
 enum ListChangedList {
   projects('projects'),
-  sessions('sessions');
+  sessions('sessions'),
+  remoteRuntimes('remoteRuntimes');
 
   const ListChangedList(this.value);
   factory ListChangedList.fromJson(Object? json) => enumOf(values, json, (e) => e.value);

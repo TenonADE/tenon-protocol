@@ -164,7 +164,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "ListChanged"},
-        "list": {"type": "string", "enum": ["projects", "sessions"]}
+        "list": {"type": "string", "enum": ["projects", "sessions", "remoteRuntimes"]}
       },
       "required": ["type", "list"]
     },

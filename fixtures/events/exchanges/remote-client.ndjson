@@ -12,3 +12,4 @@
 {"type":"Request","requestId":"remote","command":{"type":"Handoff","sessionId":"s-local","toRuntimeId":"r","remote":{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc"},"config":{"permissionMode":"auto"}}}
 {"type":"Response","requestId":"remote","result":{"type":"Session","id":"s-remote","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{"permissionMode":"auto"},"remote":{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc"}}}
 {"type":"StreamData","streamId":"sub","event":{"type":"SessionCreated","sessionId":"s-remote","seq":1,"session":{"type":"Session","id":"s-remote","projectId":"p","runtimeId":"r","kind":"main","readOnly":false,"canDelegate":true,"config":{"permissionMode":"auto"},"remote":{"peerId":"NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj-uOWEc"}}}}
+{"type":"ListChanged","list":"remoteRuntimes"}

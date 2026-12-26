@@ -55,3 +55,4 @@
 {"type":"StreamEnd","streamId":"watch"}
 {"type":"Request","requestId":"resume","command":{"type":"OpenRemoteRun","sessionId":"s","runId":"run-next","runtimeId":"r","config":{"permissionMode":"auto"},"unattended":false,"tools":[{"name":"probe_echo","description":"Echo text.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}],"resumeRunId":"run-b"}}
 {"type":"Response","requestId":"resume","result":{"type":"RemoteRun","runId":"run-next","nativeSessionId":"native-b","permissionMode":"auto"}}
+{"type":"ListChanged","list":"remoteRuntimes"}

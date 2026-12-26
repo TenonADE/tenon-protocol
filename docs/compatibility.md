@@ -252,7 +252,8 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |
-| CancelDelegation / CancelSession / Handoff | Ok |
+| CancelDelegation / CancelSession | Ok |
+| Handoff / PreviewHandoff | Session / HandoffPreview |
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |
 | GetGlobalDelegationTools / SetGlobalDelegationTools | GlobalDelegationTools |

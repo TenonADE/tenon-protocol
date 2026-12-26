@@ -101,10 +101,11 @@ describe("NDJSON 会话日志", () => {
     expect(items.some(item => ["pending", "running"].includes(item.status))).toBe(false);
   });
 
-  it("会话整份替换，回本机清除远端目标，拒绝错会话和重复绑定", () => {
+  it("交接回本机的会话无远端目标，拒绝错会话和重复绑定", () => {
     const sessions = log<Message>("exchanges/remote-client")
-      .flatMap(f => f.type === "StreamData" && f.event.type === "SessionUpdated" ? [f.event] : []);
+      .flatMap(f => f.type === "StreamData" && f.event.type === "SessionCreated" ? [f.event] : []);
     const [local, remote] = sessions;
+    expect(local.sessionId).not.toBe(remote.sessionId);
     expect(local.session).not.toHaveProperty("remote");
     expect(remote.session.remote?.workspaceProvider).toBe("remote-hand");
     expect(() => decodeEvent({ ...local, sessionId: "other" })).toThrow(TypeError);

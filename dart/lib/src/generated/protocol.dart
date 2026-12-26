@@ -487,6 +487,8 @@ sealed class Command {
     'SubmitResult' => SubmitResult.fromJson(json),
     'AnswerQuestion' => AnswerQuestion.fromJson(json),
     'Handoff' => Handoff.fromJson(json),
+    'PreviewHandoff' => PreviewHandoff.fromJson(json),
+    'ReadDelegation' => ReadDelegation.fromJson(json),
     'ReadHistory' => ReadHistory.fromJson(json),
     'Subscribe' => Subscribe.fromJson(json),
     'Unsubscribe' => Unsubscribe.fromJson(json),
@@ -2239,7 +2241,7 @@ final class QuestionAnswer {
 }
 
 final class Handoff implements Command {
-  const Handoff({required this.sessionId, this.remote, required this.toRuntimeId, this.replayBudgetTokens});
+  const Handoff({required this.sessionId, this.remote, required this.toRuntimeId, this.config});
 
   factory Handoff.fromJson(Object? json) {
     final o = JsonObject(json, 'Handoff');
@@ -2247,14 +2249,14 @@ final class Handoff implements Command {
       sessionId: o.required('sessionId', asString),
       remote: o.optional('remote', RemoteTarget.fromJson),
       toRuntimeId: o.required('toRuntimeId', asString),
-      replayBudgetTokens: o.optional('replayBudgetTokens', asInt),
+      config: o.optional('config', SessionConfig.fromJson),
     );
   }
 
   final String sessionId;
   final RemoteTarget? remote;
   final String toRuntimeId;
-  final int? replayBudgetTokens;
+  final SessionConfig? config;
 
   @override
   Map<String, Object?> toJson() => {
@@ -2262,7 +2264,54 @@ final class Handoff implements Command {
     'sessionId': sessionId,
     if (remote case final v?) 'remote': v.toJson(),
     'toRuntimeId': toRuntimeId,
-    'replayBudgetTokens': ?replayBudgetTokens,
+    if (config case final v?) 'config': v.toJson(),
+  };
+}
+
+final class PreviewHandoff implements Command {
+  const PreviewHandoff({required this.sessionId});
+
+  factory PreviewHandoff.fromJson(Object? json) {
+    final o = JsonObject(json, 'PreviewHandoff');
+    return PreviewHandoff(
+      sessionId: o.required('sessionId', asString),
+    );
+  }
+
+  final String sessionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'PreviewHandoff',
+    'sessionId': sessionId,
+  };
+}
+
+final class ReadDelegation implements Command {
+  const ReadDelegation({required this.delegationId, this.revision, this.cursor, this.query});
+
+  factory ReadDelegation.fromJson(Object? json) {
+    final o = JsonObject(json, 'ReadDelegation');
+    return ReadDelegation(
+      delegationId: o.required('delegationId', asString),
+      revision: o.optional('revision', asInt),
+      cursor: o.optional('cursor', asString),
+      query: o.optional('query', asString),
+    );
+  }
+
+  final String delegationId;
+  final int? revision;
+  final String? cursor;
+  final String? query;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadDelegation',
+    'delegationId': delegationId,
+    'revision': ?revision,
+    'cursor': ?cursor,
+    'query': ?query,
   };
 }
 
@@ -4825,7 +4874,9 @@ sealed class CommandResult {
     'Snapshot' => Snapshot.fromJson(json),
     'Delegation' => Delegation.fromJson(json),
     'DelegationTree' => DelegationTree.fromJson(json),
+    'DelegationPage' => DelegationPage.fromJson(json),
     'HistoryPage' => HistoryPage.fromJson(json),
+    'HandoffPreview' => HandoffPreview.fromJson(json),
     'AttachmentUpload' => AttachmentUpload.fromJson(json),
     'AttachmentData' => AttachmentData.fromJson(json),
     'AvatarData' => AvatarData.fromJson(json),
@@ -6489,6 +6540,7 @@ sealed class SessionItem {
     'subagent' => SubagentItem.fromJson(json),
     'delegation' => DelegationItem.fromJson(json),
     'handoff' => HandoffItem.fromJson(json),
+    'handoffTo' => HandoffToItem.fromJson(json),
     'contextRefresh' => ContextRefreshItem.fromJson(json),
     'topicProposal' => TopicProposalItem.fromJson(json),
     'topicResult' => TopicResultItem.fromJson(json),
@@ -7167,7 +7219,7 @@ final class SubagentItem implements SessionItem {
 }
 
 final class DelegationItem implements SessionItem {
-  const DelegationItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.delegation, required this.task, required this.notification, this.receipt, this.pending, this.reason});
+  const DelegationItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.delegation, this.takenOverBy, required this.task, required this.notification, this.receipt, this.pending, this.reason});
 
   factory DelegationItem.fromJson(Object? json) {
     final o = JsonObject(json, 'delegation');
@@ -7179,6 +7231,7 @@ final class DelegationItem implements SessionItem {
       endedAt: o.optional('endedAt', asInt),
       status: o.required('status', ItemStatus.fromJson),
       delegation: o.required('delegation', Delegation.fromJson),
+      takenOverBy: o.optional('takenOverBy', asString),
       task: o.required('task', asString),
       notification: o.required('notification', DelegationNotification.fromJson),
       receipt: o.optional('receipt', DelegationReceipt.fromJson),
@@ -7199,6 +7252,7 @@ final class DelegationItem implements SessionItem {
   final int? endedAt;
   final ItemStatus status;
   final Delegation delegation;
+  final String? takenOverBy;
   final String task;
   final DelegationNotification notification;
   final DelegationReceipt? receipt;
@@ -7215,6 +7269,7 @@ final class DelegationItem implements SessionItem {
     'endedAt': ?endedAt,
     'status': status.value,
     'delegation': delegation.toJson(),
+    'takenOverBy': ?takenOverBy,
     'task': task,
     'notification': notification.value,
     if (receipt case final v?) 'receipt': v.toJson(),
@@ -7399,7 +7454,7 @@ final class RemoteApprovalPreviewTool {
 }
 
 final class HandoffItem implements SessionItem {
-  const HandoffItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.fromRuntimeId, required this.toRuntimeId, required this.method, this.replayBudgetTokens, required this.replayedTokens});
+  const HandoffItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.fromSessionId, required this.sections, required this.estimatedTokens});
 
   factory HandoffItem.fromJson(Object? json) {
     final o = JsonObject(json, 'handoff');
@@ -7410,11 +7465,9 @@ final class HandoffItem implements SessionItem {
       startedAt: o.optional('startedAt', asInt),
       endedAt: o.optional('endedAt', asInt),
       status: o.required('status', asString),
-      fromRuntimeId: o.required('fromRuntimeId', asString),
-      toRuntimeId: o.required('toRuntimeId', asString),
-      method: o.required('method', HandoffItemMethod.fromJson),
-      replayBudgetTokens: o.optional('replayBudgetTokens', asInt),
-      replayedTokens: o.required('replayedTokens', asInt),
+      fromSessionId: o.required('fromSessionId', asString),
+      sections: o.required('sections', listOf(ContextSection.fromJson)),
+      estimatedTokens: o.required('estimatedTokens', asInt),
     );
   }
 
@@ -7429,11 +7482,9 @@ final class HandoffItem implements SessionItem {
   @override
   final int? endedAt;
   final String status;
-  final String fromRuntimeId;
-  final String toRuntimeId;
-  final HandoffItemMethod method;
-  final int? replayBudgetTokens;
-  final int replayedTokens;
+  final String fromSessionId;
+  final List<ContextSection> sections;
+  final int estimatedTokens;
 
   @override
   Map<String, Object?> toJson() => {
@@ -7444,22 +7495,101 @@ final class HandoffItem implements SessionItem {
     'startedAt': ?startedAt,
     'endedAt': ?endedAt,
     'status': status,
-    'fromRuntimeId': fromRuntimeId,
-    'toRuntimeId': toRuntimeId,
-    'method': method.value,
-    'replayBudgetTokens': ?replayBudgetTokens,
-    'replayedTokens': replayedTokens,
+    'fromSessionId': fromSessionId,
+    'sections': [for (final e in sections) e.toJson()],
+    'estimatedTokens': estimatedTokens,
   };
 }
 
-enum HandoffItemMethod {
-  native('native'),
-  replay('replay');
+/// 带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。
+final class ContextSection {
+  const ContextSection({required this.kind, this.pluginId, required this.count, required this.omitted, required this.estimatedTokens, required this.text, this.error});
 
-  const HandoffItemMethod(this.value);
-  factory HandoffItemMethod.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+  factory ContextSection.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ContextSection(
+      kind: o.required('kind', ContextSectionKind.fromJson),
+      pluginId: o.optional('pluginId', asString),
+      count: o.required('count', asInt),
+      omitted: o.required('omitted', asInt),
+      estimatedTokens: o.required('estimatedTokens', asInt),
+      text: o.required('text', asString),
+      error: o.optional('error', asString),
+    );
+  }
+
+  final ContextSectionKind kind;
+  final String? pluginId;
+  final int count;
+  final int omitted;
+  final int estimatedTokens;
+  final String text;
+  final String? error;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.value,
+    'pluginId': ?pluginId,
+    'count': count,
+    'omitted': omitted,
+    'estimatedTokens': estimatedTokens,
+    'text': text,
+    'error': ?error,
+  };
+}
+
+enum ContextSectionKind {
+  plugin('plugin'),
+  userMessages('userMessages'),
+  recentMessages('recentMessages'),
+  compaction('compaction'),
+  tools('tools');
+
+  const ContextSectionKind(this.value);
+  factory ContextSectionKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class HandoffToItem implements SessionItem {
+  const HandoffToItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.toSessionId});
+
+  factory HandoffToItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'handoffTo');
+    return HandoffToItem(
+      id: o.required('id', asString),
+      turnId: o.optional('turnId', asString),
+      parentItemId: o.optional('parentItemId', asString),
+      startedAt: o.optional('startedAt', asInt),
+      endedAt: o.optional('endedAt', asInt),
+      status: o.required('status', asString),
+      toSessionId: o.required('toSessionId', asString),
+    );
+  }
+
+  @override
+  final String id;
+  @override
+  final String? turnId;
+  @override
+  final String? parentItemId;
+  @override
+  final int? startedAt;
+  @override
+  final int? endedAt;
+  final String status;
+  final String toSessionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'handoffTo',
+    'id': id,
+    'turnId': ?turnId,
+    'parentItemId': ?parentItemId,
+    'startedAt': ?startedAt,
+    'endedAt': ?endedAt,
+    'status': status,
+    'toSessionId': toSessionId,
+  };
 }
 
 final class ContextRefreshItem implements SessionItem {
@@ -7529,53 +7659,6 @@ enum ContextRefreshItemTrigger {
 
   const ContextRefreshItemTrigger(this.value);
   factory ContextRefreshItemTrigger.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
-
-  final String value;
-}
-
-/// 带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。
-final class ContextSection {
-  const ContextSection({required this.kind, this.pluginId, required this.count, required this.omitted, required this.estimatedTokens, required this.text, this.error});
-
-  factory ContextSection.fromJson(Object? json) {
-    final o = JsonObject(json);
-    return ContextSection(
-      kind: o.required('kind', ContextSectionKind.fromJson),
-      pluginId: o.optional('pluginId', asString),
-      count: o.required('count', asInt),
-      omitted: o.required('omitted', asInt),
-      estimatedTokens: o.required('estimatedTokens', asInt),
-      text: o.required('text', asString),
-      error: o.optional('error', asString),
-    );
-  }
-
-  final ContextSectionKind kind;
-  final String? pluginId;
-  final int count;
-  final int omitted;
-  final int estimatedTokens;
-  final String text;
-  final String? error;
-
-  Map<String, Object?> toJson() => {
-    'kind': kind.value,
-    'pluginId': ?pluginId,
-    'count': count,
-    'omitted': omitted,
-    'estimatedTokens': estimatedTokens,
-    'text': text,
-    'error': ?error,
-  };
-}
-
-enum ContextSectionKind {
-  plugin('plugin'),
-  userMessages('userMessages'),
-  recentMessages('recentMessages');
-
-  const ContextSectionKind(this.value);
-  factory ContextSectionKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
 }
@@ -8520,6 +8603,67 @@ final class DelegationTree implements CommandResult {
   };
 }
 
+final class DelegationPage implements CommandResult {
+  const DelegationPage({this.localSessionId, required this.items, this.nextCursor, this.note});
+
+  factory DelegationPage.fromJson(Object? json) {
+    final o = JsonObject(json, 'DelegationPage');
+    return DelegationPage(
+      localSessionId: o.optional('localSessionId', asString),
+      items: o.required('items', listOf(DelegationPageItemsItem.fromJson)),
+      nextCursor: o.optional('nextCursor', asString),
+      note: o.optional('note', asString),
+    );
+  }
+
+  final String? localSessionId;
+  final List<DelegationPageItemsItem> items;
+  final String? nextCursor;
+  final String? note;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DelegationPage',
+    'localSessionId': ?localSessionId,
+    'items': [for (final e in items) e.toJson()],
+    'nextCursor': ?nextCursor,
+    'note': ?note,
+  };
+}
+
+final class DelegationPageItemsItem {
+  const DelegationPageItemsItem({this.revision, this.status, this.reason, this.text, this.cursor, this.excerpt});
+
+  factory DelegationPageItemsItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'reply');
+    return DelegationPageItemsItem(
+      revision: o.optional('revision', asInt),
+      status: o.optional('status', EndStatus.fromJson),
+      reason: o.optional('reason', asString),
+      text: o.optional('text', asString),
+      cursor: o.optional('cursor', asString),
+      excerpt: o.optional('excerpt', asString),
+    );
+  }
+
+  final int? revision;
+  final EndStatus? status;
+  final String? reason;
+  final String? text;
+  final String? cursor;
+  final String? excerpt;
+
+  Map<String, Object?> toJson() => {
+    'type': 'reply',
+    'revision': ?revision,
+    if (status case final v?) 'status': v.value,
+    'reason': ?reason,
+    'text': ?text,
+    'cursor': ?cursor,
+    'excerpt': ?excerpt,
+  };
+}
+
 final class HistoryPage implements CommandResult {
   const HistoryPage({required this.sessionId, required this.messages, this.nextCursor});
 
@@ -8576,6 +8720,31 @@ enum HistoryMessageRole {
   factory HistoryMessageRole.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class HandoffPreview implements CommandResult {
+  const HandoffPreview({required this.fromSessionId, required this.sections, required this.estimatedTokens});
+
+  factory HandoffPreview.fromJson(Object? json) {
+    final o = JsonObject(json, 'HandoffPreview');
+    return HandoffPreview(
+      fromSessionId: o.required('fromSessionId', asString),
+      sections: o.required('sections', listOf(ContextSection.fromJson)),
+      estimatedTokens: o.required('estimatedTokens', asInt),
+    );
+  }
+
+  final String fromSessionId;
+  final List<ContextSection> sections;
+  final int estimatedTokens;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'HandoffPreview',
+    'fromSessionId': fromSessionId,
+    'sections': [for (final e in sections) e.toJson()],
+    'estimatedTokens': estimatedTokens,
+  };
 }
 
 final class AttachmentUpload implements CommandResult {

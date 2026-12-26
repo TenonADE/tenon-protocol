@@ -8,6 +8,6 @@
 {"type":"Response","requestId":"child","result":{"type":"Delegation","id":"d","rootSessionId":"s-fix","parentSessionId":"s-fix","depth":1,"deviceId":"d1","runtimeId":"r1","projectId":"tmp-1","canDelegate":false,"state":"queued","revision":0}}
 {"type":"StreamData","streamId":"fix","event":{"type":"TurnEnded","sessionId":"s-fix","seq":6,"turnId":"t-fix","status":"completed"}}
 {"type":"Request","requestId":"move","command":{"type":"Handoff","sessionId":"s-fix","toRuntimeId":"r1"}}
-{"type":"Response","requestId":"move","result":{"type":"Ok"}}
+{"type":"Response","requestId":"move","result":{"type":"Session","id":"s-next","projectId":"tmp-1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"检查 CLI 更新失败"}}
 {"type":"Request","requestId":"list","command":{"type":"ListSessions","projectId":"tmp-1"}}
-{"type":"Response","requestId":"list","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s-fix","projectId":"tmp-1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"检查 CLI 更新失败"}]}}
+{"type":"Response","requestId":"list","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"s-next","projectId":"tmp-1","runtimeId":"r1","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"检查 CLI 更新失败"},{"type":"Session","id":"s-fix","projectId":"tmp-1","runtimeId":"r2","kind":"main","readOnly":false,"canDelegate":true,"config":{},"title":"检查 CLI 更新失败"}]}}

@@ -54,6 +54,8 @@
     {"$ref": "#/definitions/SubmitResult"},
     {"$ref": "#/definitions/AnswerQuestion"},
     {"$ref": "#/definitions/Handoff"},
+    {"$ref": "#/definitions/PreviewHandoff"},
+    {"$ref": "#/definitions/ReadDelegation"},
     {"$ref": "#/definitions/ReadHistory"},
     {"$ref": "#/definitions/Subscribe"},
     {"$ref": "#/definitions/Unsubscribe"},
@@ -826,9 +828,58 @@
         "sessionId": {"type": "string", "minLength": 1},
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "toRuntimeId": {"type": "string", "minLength": 1},
-        "replayBudgetTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "default": 16000}
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
       "required": ["type", "sessionId", "toRuntimeId"]
+    },
+    "PreviewHandoff": {
+      "title": "PreviewHandoff",
+      "type": "object",
+      "properties": {"type": {"const": "PreviewHandoff"}, "sessionId": {"type": "string", "minLength": 1}},
+      "required": ["type", "sessionId"]
+    },
+    "HandoffPreview": {
+      "title": "HandoffPreview",
+      "type": "object",
+      "properties": {
+        "type": {"const": "HandoffPreview"},
+        "fromSessionId": {"type": "string", "minLength": 1},
+        "sections": {"type": "array", "items": {"$ref": "items.schema.json#/definitions/ContextSection"}},
+        "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 32000}
+      },
+      "required": ["type", "fromSessionId", "sections", "estimatedTokens"]
+    },
+    "ReadDelegation": {
+      "title": "ReadDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadDelegation"},
+        "delegationId": {"type": "string", "minLength": 1},
+        "revision": {"type": "integer", "minimum": 1},
+        "cursor": {"type": "string", "minLength": 1},
+        "query": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "delegationId"]
+    },
+    "DelegationPage": {
+      "title": "DelegationPage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DelegationPage"},
+        "localSessionId": {"type": "string", "minLength": 1},
+        "items": {"type": "array", "items": {"type": "object", "properties": {
+          "type": {"const": "reply"},
+          "revision": {"type": "integer", "minimum": 1},
+          "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
+          "reason": {"type": "string"},
+          "text": {"type": "string"},
+          "cursor": {"type": "string"},
+          "excerpt": {"type": "string"}
+        }, "anyOf": [{"type": "object", "required": ["type", "revision", "status", "text"]}, {"type": "object", "required": ["cursor", "excerpt"]}]}},
+        "nextCursor": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "required": ["type", "items"]
     },
     "ReadHistory": {
       "title": "ReadHistory",
@@ -1352,7 +1403,9 @@
         {"$ref": "#/definitions/Snapshot"},
         {"$ref": "entities.schema.json#/definitions/Delegation"},
         {"$ref": "#/definitions/DelegationTree"},
+        {"$ref": "#/definitions/DelegationPage"},
         {"$ref": "#/definitions/HistoryPage"},
+        {"$ref": "#/definitions/HandoffPreview"},
         {"$ref": "#/definitions/AttachmentUpload"},
         {"$ref": "#/definitions/AttachmentData"},
         {"$ref": "#/definitions/AvatarData"},

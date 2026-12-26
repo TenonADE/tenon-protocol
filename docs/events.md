@@ -98,7 +98,8 @@
 | `tool` | `kind`、`title`、`rawInput`、`locations[]`、`content[]`，执行字段见下表 | 一般状态，一个调用一个条目 |
 | `subagent` | `childSessionId`、`task`、`result?`、`reason?` | 一般状态。成功时必须有 `result`，原文不得裁剪。`task` 为空串时只允许 `failed` 或 `completed`，且必须有 `reason` |
 | `delegation` | `delegation`、`task`、`notification`、`receipt?`、`reason?` | 一般状态，细分状态在 `delegation.state`。多次回执更新同一条目 |
-| `handoff` | `fromRuntimeId`、`toRuntimeId`、`method`、`replayedTokens`、`replayBudgetTokens?` | `completed`。原生续接回放量为 0，回放时记录预算 |
+| `handoff` | `fromSessionId`、`sections[]`、`estimatedTokens` | `completed`。新会话首条，分段与上下文卡共用 `ContextSection` |
+| `handoffTo` | `toSessionId` | `completed`。原会话每交接一次追加一条 |
 | `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。也是用 `at` 或 `continueFrom` [开的话题](topics.md#开话题)的第一个条目。失败时必带 `reason`，旧的原生会话继续使用 |
 | `topicProposal` | `topics[]`，每项 `id`、`title`、`message`、`toDecide`、`topicSessionId?` | `completed`。每项以有无 `topicSessionId` 区分是否已开始，见[提议话题](topics.md#提议话题) |
 | `topicResult` | `topicSessionId`、`mainSessionId`、`revision`、`conclusion`、`evidence[]?`、`noEvidenceReason?`、`openIssues[]?`、`files[]?`、`recordPath`、`deliveredToTurnId?` | `completed`。话题和主对话各一条，见[交回结论](topics.md#交回结论) |
@@ -157,7 +158,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 
 ## 会话、轮次与能力
 
-`SessionCreated.session` 是初始状态。交接（含远端和回本机）、绑定或解绑插件、切换无人值守、配置和其他 Session 属性实际改变时，daemon 在同一事务追加 `SessionUpdated { sessionId, seq, session }`。`session.id` 必须等于 `sessionId`。客户端按序用完整实体替换旧值，省略的可选字段同时清除。交接回本机时清除 `remote`，保留历史 `Run.peerId`。无人值守仍保留 `UnattendedChanged` 通知。客户端从快照和 `SessionUpdated` 读取当前属性，不再从 Run 或 Turn 推断。
+`SessionCreated.session` 是初始状态。Super Agent 主对话和话题原地换 Runtime、绑定或解绑插件、切换无人值守、配置和其他 Session 属性实际改变时，daemon 在同一事务追加 `SessionUpdated { sessionId, seq, session }`。`session.id` 必须等于 `sessionId`。客户端按序用完整实体替换旧值，省略的可选字段同时清除。交接回本机时清除 `remote`，保留历史 `Run.peerId`。无人值守仍保留 `UnattendedChanged` 通知。客户端从快照和 `SessionUpdated` 读取当前属性，不再从 Run 或 Turn 推断。
 
 `RunStarted.run` 和 `TurnStarted.turn` 的 `status` 从 `running` 开始，分别以 `RunEnded`、`TurnEnded` 的 `status`（`completed / failed / cancelled`）和可选 `reason` 更新对应实体。只有失败轮次可附 `error.kind` 和已知的 `error.retryAt`。原生重试只记 `notice`，详见 [v4](v4.md)。`Turn.text` 保存本轮输入，供驱动执行。时间线只从 `userMessage` 渲染首条消息和引导，避免从 `TurnStarted` 重建第二份气泡。中断时先关闭未完成的条目、将待答请求标记为 `expired`，再结束轮次。[提问卡](topics.md#状态)不随轮次结束。委派随回执原位更新，交接成功后新增交接条目。
 
@@ -231,7 +232,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | [interrupted](../fixtures/events/interrupted.ndjson) | 通知后进程退出，审批失效，工具取消，产生可重试错误并结束轮次 |
 | [delegation-parent](../fixtures/events/delegation-parent.ndjson) 与 [delegation-child](../fixtures/events/delegation-child.ndjson) | 主线中一张委派卡，子会话两轮，逐轮回执 |
 | [delegation-steer](../fixtures/events/delegation-steer.ndjson) | 上级仍在执行时收到回执，不另开一轮 |
-| [handoff](../fixtures/events/handoff.ndjson) | 同一个 Session 先原生续接，再按预算回放 |
+| [handoff](../fixtures/events/handoff.ndjson) | 交接后原会话仍可继续使用原 Run |
 
 [exchanges/](../fixtures/events/exchanges/) 子目录每行是一个完整的 `Message`，包含请求、响应、错误或流消息，使用 `decodeMessage`。详见[示例讲解](delegation.md#示例讲解)。
 

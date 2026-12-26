@@ -169,14 +169,10 @@
     "sessionId": "s1",
     "seq": 13,
     "item": {
-      "type": "handoff",
+      "type": "handoffTo",
       "id": "move",
       "status": "completed",
-      "fromRuntimeId": "r1",
-      "toRuntimeId": "r3",
-      "method": "replay",
-      "replayBudgetTokens": 16000,
-      "replayedTokens": 14
+      "toSessionId": "s3"
     }
   },
   {

@@ -546,6 +546,7 @@ export type RemoteRunData =
   | RemoteTurnEnded
   | RemoteChildStarted
   | RemoteChildEnded
+  | RemoteInputAccepted
   | RemotePlanModeExited
   | RemoteCallbackCancelled
   | RemoteCallback;
@@ -3537,6 +3538,10 @@ export interface RemoteChildEnded {
   task?: string;
   result?: string;
   reason?: string;
+}
+export interface RemoteInputAccepted {
+  type: "InputAccepted";
+  accepted: boolean;
 }
 export interface RemotePlanModeExited {
   type: "PlanModeExited";

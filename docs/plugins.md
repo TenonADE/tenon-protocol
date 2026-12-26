@@ -101,7 +101,7 @@
 ### 选择和打开
 
 1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、完整 `runtime`、可用的 `workspaceProviders` 插件 ID 列表和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer，并按两端可用的提供者过滤。agy 尚未通过镜像真机验收，A 始终返回空的提供者列表，创建、交接、续聊和委派到该目标均返回 `RuntimeUnsupported`。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。
-2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider? }`，有提供者时使用镜像，仅指定电脑时使用远程执行。创建和交接省略时目标为本机。A 在交接成功后推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
+2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId, workspaceProvider? }`，有提供者时使用镜像，仅指定电脑时使用远程执行。创建和交接省略时目标为本机。普通交接返回带目标位置的新会话。Super Agent 主对话和话题原地切换，推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
 3. 镜像模式下，A 调 `workspace.prepare` 后发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、workspaceProvider、workspaceKey 和名称唯一的 MCP 工具清单 tools。B 按认证来源和工作区键调 `workspace.resolve`，核对实际 cwd 限于提供者的数据目录。禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
 4. B 按认证来源和 runId 查记录，复核所属会话、Runtime、工作区及当前权限。只读档仅可查目录。协作档最高 auto，拒绝 full-access 和越界的无人值守。完全档仍受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
 5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以 resume 复核工作区，以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。

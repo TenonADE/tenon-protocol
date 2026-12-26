@@ -1,8 +1,7 @@
-{"type":"Request","requestId":"native","command":{"type":"Handoff","sessionId":"s-move","toRuntimeId":"r2"}}
-{"type":"Response","requestId":"native","result":{"type":"Ok"}}
-{"type":"Request","requestId":"replay","command":{"type":"Handoff","sessionId":"s-move","toRuntimeId":"r3","replayBudgetTokens":16}}
-{"type":"Response","requestId":"replay","result":{"type":"Ok"}}
-{"type":"Request","requestId":"read","command":{"type":"ReadHistory","sessionId":"s-move"}}
-{"type":"Response","requestId":"read","result":{"type":"HistoryPage","sessionId":"s-move","messages":[{"itemId":"u-t1","role":"user","text":"整理发布检查表，先核对测试，再核对构建。"}],"nextCursor":"page2"}}
-{"type":"Request","requestId":"more","command":{"type":"ReadHistory","sessionId":"s-move","cursor":"page2"}}
-{"type":"Response","requestId":"more","result":{"type":"HistoryPage","sessionId":"s-move","messages":[{"itemId":"m-t1","role":"assistant","text":"测试已通过，剩余工作是核对构建。"}]}}
+{"type":"Request","requestId":"preview","command":{"type":"PreviewHandoff","sessionId":"s-move"}}
+{"type":"Response","requestId":"preview","result":{"type":"HandoffPreview","fromSessionId":"s-move","sections":[{"kind":"recentMessages","count":2,"omitted":0,"estimatedTokens":41,"text":"User: 整理发布检查表，先核对测试，再核对构建。\nAssistant: 测试已通过，剩余工作是核对构建。"}],"estimatedTokens":95}}
+{"type":"Request","requestId":"move","command":{"type":"Handoff","sessionId":"s-move","toRuntimeId":"r2","config":{}}}
+{"type":"Response","requestId":"move","result":{"type":"Session","id":"s-next","projectId":"p1","runtimeId":"r2","kind":"main","readOnly":false,"config":{},"canDelegate":true}}
+{"type":"StreamData","streamId":"next","event":{"type":"ItemAdded","sessionId":"s-next","seq":3,"item":{"type":"handoff","id":"h2","status":"completed","fromSessionId":"s-move","sections":[{"kind":"recentMessages","count":2,"omitted":0,"estimatedTokens":41,"text":"User: 整理发布检查表，先核对测试，再核对构建。\nAssistant: 测试已通过，剩余工作是核对构建。"}],"estimatedTokens":95}}}
+{"type":"Request","requestId":"send","command":{"type":"SendTurn","sessionId":"s-next","text":"继续。"}}
+{"type":"Response","requestId":"send","result":{"type":"Turn","id":"t2","runId":"run-b","text":"继续。","config":{},"status":"running"}}

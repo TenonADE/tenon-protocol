@@ -77,6 +77,7 @@ export type Command =
   | SubmitResult
   | AnswerQuestion
   | Handoff
+  | PreviewHandoff
   | ReadHistory
   | Subscribe
   | Unsubscribe
@@ -250,6 +251,7 @@ export type CommandResult =
   | Delegation
   | DelegationTree
   | HistoryPage
+  | HandoffPreview
   | AttachmentUpload
   | AttachmentData
   | AvatarData
@@ -357,6 +359,7 @@ export type SessionItem =
   | SubagentItem
   | DelegationItem
   | HandoffItem
+  | HandoffToItem
   | ContextRefreshItem
   | TopicProposalItem
   | TopicResultItem
@@ -1169,7 +1172,11 @@ export interface Handoff {
   sessionId: string;
   remote?: RemoteTarget;
   toRuntimeId: string;
-  replayBudgetTokens?: number;
+  config?: SessionConfig;
+}
+export interface PreviewHandoff {
+  type: "PreviewHandoff";
+  sessionId: string;
 }
 export interface ReadHistory {
   type: "ReadHistory";
@@ -2414,11 +2421,31 @@ export interface HandoffItem {
   startedAt?: number;
   endedAt?: number;
   status: "completed";
-  fromRuntimeId: string;
-  toRuntimeId: string;
-  method: "native" | "replay";
-  replayBudgetTokens?: number;
-  replayedTokens: number;
+  fromSessionId: string;
+  sections: ContextSection[];
+  estimatedTokens: number;
+}
+/**
+ * 带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。
+ */
+export interface ContextSection {
+  kind: "plugin" | "userMessages" | "recentMessages" | "compaction" | "tools";
+  pluginId?: PluginId;
+  count: number;
+  omitted: number;
+  estimatedTokens: number;
+  text: string;
+  error?: string;
+}
+export interface HandoffToItem {
+  type: "handoffTo";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  toSessionId: string;
 }
 export interface ContextRefreshItem {
   type: "contextRefresh";
@@ -2432,18 +2459,6 @@ export interface ContextRefreshItem {
   sections: ContextSection[];
   estimatedTokens: number;
   reason?: string;
-}
-/**
- * 带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。
- */
-export interface ContextSection {
-  kind: "plugin" | "userMessages" | "recentMessages";
-  pluginId?: PluginId;
-  count: number;
-  omitted: number;
-  estimatedTokens: number;
-  text: string;
-  error?: string;
 }
 /**
  * Super Agent 提议的话题，写在主对话里。不等待用户，不算待处理事项。
@@ -2708,6 +2723,12 @@ export interface HistoryMessage {
   itemId: string;
   role: "user" | "assistant";
   text: string;
+}
+export interface HandoffPreview {
+  type: "HandoffPreview";
+  fromSessionId: string;
+  sections: ContextSection[];
+  estimatedTokens: number;
 }
 export interface AttachmentUpload {
   type: "AttachmentUpload";

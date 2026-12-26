@@ -271,37 +271,28 @@ describe("交接与注入量", () => {
     expect(delegationToolsEnabled({ ...session, readOnly: true })).toBe(false);
   });
 
-  it("原生续接沿用线程，回放创建新线程，省略的主线可用游标回读", () => {
+  it("交接预览与新会话首条内容一致，来源会话仍能在原 Run 上继续", () => {
     const events = log<SessionEvent>("handoff");
-    const runs = events.flatMap(e => e.type === "RunStarted" ? [e.run] : []);
-    const moves = events.flatMap(e => "item" in e && e.item.type === "handoff" ? [e.item] : []);
-    expect(runs[1].nativeSessionId).toBe(runs[0].nativeSessionId);
-    expect(runs[2].nativeSessionId).not.toBe(runs[1].nativeSessionId);
-    expect(moves).toMatchObject([
-      { fromRuntimeId: runs[0].runtimeId, toRuntimeId: runs[1].runtimeId, method: "native", replayedTokens: 0 },
-      { fromRuntimeId: runs[1].runtimeId, toRuntimeId: runs[2].runtimeId, method: "replay", replayBudgetTokens: 16, replayedTokens: 12 },
-    ]);
-    const frames = exchange("handoff");
-    const pages = frames.flatMap(f => f.type === "Response" && f.result.type === "HistoryPage" ? [f.result] : []);
-    expect(frames.at(-2)).toMatchObject({ command: { type: "ReadHistory", cursor: pages[0].nextCursor } });
-    expect(pages[1].nextCursor).toBeUndefined();
-    for (const message of pages.flatMap(page => page.messages)) {
-      expect(events).toContainEqual(expect.objectContaining({
-        item: expect.objectContaining({ id: message.itemId, text: message.text }),
-      }));
-    }
+    const [, preview, , opened, first, send] = exchange("handoff");
+    if (preview.type !== "Response" || preview.result.type !== "HandoffPreview" ||
+        opened.type !== "Response" || opened.result.type !== "Session") throw new Error("缺少交接结果");
+    const { fromSessionId, sections, estimatedTokens } = preview.result;
+    const { id } = opened.result;
+    expect(id).not.toBe(fromSessionId);
+    expect(first).toMatchObject({ event: { sessionId: id, item: { type: "handoff", fromSessionId, sections, estimatedTokens } } });
+    expect(send).toMatchObject({ command: { type: "SendTurn", sessionId: id } });
+    expect(events[6]).toMatchObject({ sessionId: fromSessionId, item: { type: "handoffTo", toSessionId: id } });
+    expect(events.filter(e => e.type === "RunStarted")).toHaveLength(1);
+    expect(events[7]).toMatchObject({ type: "TurnStarted", turn: { runId: "run-a" } });
   });
 
-  it("拒绝无效交接、原生续接虚报回放量和超预算回放", () => {
-    const command = { type: "Handoff", sessionId: "s", toRuntimeId: "r2" };
-    const item = { type: "handoff", id: "i", status: "completed", fromRuntimeId: "r1", toRuntimeId: "r2", method: "native", replayedTokens: 0 };
-    for (const replayBudgetTokens of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
-      expect(() => decodeCommand({ ...command, replayBudgetTokens })).toThrow(TypeError);
+  it("拒绝缺少来源、超预算和指向自己的交接条目", () => {
+    const item = { type: "handoff", id: "i", status: "completed", sections: [], estimatedTokens: 32_000 };
+    expect(() => decodeItem(item)).toThrow(TypeError);
+    expect(() => decodeItem({ ...item, fromSessionId: "s", estimatedTokens: 32_001 })).toThrow(TypeError);
+    for (const entry of [{ ...item, fromSessionId: "s" }, { type: "handoffTo", id: "i", status: "completed", toSessionId: "s" }]) {
+      expect(() => decodeEvent({ type: "ItemAdded", sessionId: "s", seq: 1, item: entry })).toThrow(TypeError);
     }
-    for (const fields of [
-      { toRuntimeId: "r1" }, { replayedTokens: 1 }, { replayBudgetTokens: 3 },
-      { method: "replay" }, { method: "replay", replayBudgetTokens: 5, replayedTokens: 6 },
-    ]) expect(() => decodeItem({ ...item, ...fields })).toThrow(TypeError);
   });
 
   it("按会话开关委派工具，保留插件与交接回读，按估算条目求和", () => {

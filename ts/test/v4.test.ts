@@ -97,7 +97,9 @@ describe("会话、分叉与轮次边界", () => {
     const { projectId } = created.result;
     expect(projects).toMatchObject({ result: { projects: [{ id: projectId, kind: "scratch" }] } });
     expect(delegated).toMatchObject({ result: { projectId } });
-    expect(frames.at(-1)).toMatchObject({ result: { sessions: [{ projectId, runtimeId: "r1" }] } });
+    expect(frames.at(-1)).toMatchObject({ result: { sessions: [
+      { id: "s-next", projectId, runtimeId: "r1" }, { id: created.result.id, projectId, runtimeId: "r2" },
+    ] } });
     const failure = log<Message>("exchanges/runtime").at(-1)!;
     if (failure.type !== "Error" || failure.error.type !== "CommandError") throw new Error("缺少更新原文");
     expect(send).toMatchObject({ command: { text: expect.stringContaining(failure.error.message) } });

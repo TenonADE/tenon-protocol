@@ -179,9 +179,8 @@ function checkItem(item: SessionItem, sessionId?: string) {
   if (item.type === "questionBatch" && item.results && !isValidBatchResults(item.questions, item.results)) {
     throw new TypeError("Results do not match question batch");
   }
-  if (item.type === "handoff" && (item.fromRuntimeId === item.toRuntimeId
-    || (item.replayBudgetTokens !== undefined && item.replayedTokens > item.replayBudgetTokens))) {
-    throw new TypeError("Invalid handoff target or replay budget");
+  if ((item.type === "handoff" && item.fromSessionId === sessionId) || (item.type === "handoffTo" && item.toSessionId === sessionId)) {
+    throw new TypeError("Cannot hand off to the same session");
   }
   if (item.type === "approval" && item.decision) {
     if (!item.options.includes(item.decision)) throw new TypeError("Decision not offered by approval");

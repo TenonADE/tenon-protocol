@@ -12,6 +12,7 @@
     {"$ref": "#/definitions/SubagentItem"},
     {"$ref": "#/definitions/DelegationItem"},
     {"$ref": "#/definitions/HandoffItem"},
+    {"$ref": "#/definitions/HandoffToItem"},
     {"$ref": "#/definitions/ContextRefreshItem"},
     {"$ref": "#/definitions/TopicProposalItem"},
     {"$ref": "#/definitions/TopicResultItem"},
@@ -362,16 +363,26 @@
         "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "status": {"const": "completed"},
-        "fromRuntimeId": {"type": "string", "minLength": 1},
-        "toRuntimeId": {"type": "string", "minLength": 1},
-        "method": {"type": "string", "enum": ["native", "replay"]},
-        "replayBudgetTokens": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "replayedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+        "fromSessionId": {"type": "string", "minLength": 1},
+        "sections": {"type": "array", "items": {"$ref": "#/definitions/ContextSection"}},
+        "estimatedTokens": {"type": "integer", "minimum": 0, "maximum": 32000}
       },
-      "required": ["type", "id", "status", "fromRuntimeId", "toRuntimeId", "method", "replayedTokens"],
-      "if": {"properties": {"method": {"const": "native"}}},
-      "then": {"properties": {"replayedTokens": {"const": 0}, "replayBudgetTokens": false}},
-      "else": {"required": ["replayBudgetTokens"]}
+      "required": ["type", "id", "status", "fromSessionId", "sections", "estimatedTokens"]
+    },
+    "HandoffToItem": {
+      "title": "HandoffToItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "handoffTo"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "toSessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "id", "status", "toSessionId"]
     },
     "ContextRefreshItem": {
       "title": "ContextRefreshItem",
@@ -530,7 +541,7 @@
       "description": "带进新上下文的一部分。omitted 是没有带上的条数，error 表示插件未能提供内容。",
       "type": "object",
       "properties": {
-        "kind": {"type": "string", "enum": ["plugin", "userMessages", "recentMessages"]},
+        "kind": {"type": "string", "enum": ["plugin", "userMessages", "recentMessages", "compaction", "tools"]},
         "pluginId": {"$ref": "plugin-manifest.schema.json#/definitions/PluginId"},
         "count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "omitted": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},

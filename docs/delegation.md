@@ -1,6 +1,6 @@
 # 委派、回执、手动交接与注入量
 
-委派新增一个可独立续聊的 Session。交接保留原 Session，更换承载它的 Runtime 和 Run。两者沿用[会话事件](events.md)，发起方订阅本会话即可看到卡片变更。字段以 [commands](../schema/v1/commands.schema.json)、[entities](../schema/v1/entities.schema.json) 和 [items](../schema/v1/items.schema.json) 为准。以下是 daemon 和客户端要遵守的约定。
+委派新增一个可独立续聊的 Session。普通交接在新 Session 使用目标 Runtime，原 Session 可继续聊。两者沿用[会话事件](events.md)，发起方订阅本会话即可看到卡片变更。字段以 [commands](../schema/v1/commands.schema.json)、[entities](../schema/v1/entities.schema.json) 和 [items](../schema/v1/items.schema.json) 为准。以下是 daemon 和客户端要遵守的约定。
 
 ## 发起委派
 
@@ -133,9 +133,9 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 ## 手动交接与历史回读
 
-1. 在轮次边界发 `Handoff { sessionId, toRuntimeId, remote?, replayBudgetTokens? }`。目标须为另一 Runtime。先检查目标能力和配置。同 harness、同账号、支持 `resume` 且能访问并续接原生记录时优先 `native`。否则在目标新开原生会话，按 `replay` 回放主线历史。预算为正整数，默认 **16,000 token**。Schema 的 `default` 是声明，解码不会补字段，daemon 在执行时应用。
-2. 交接成功返回 `Ok`，同一 Session 结束旧 Run，用 `SessionUpdated` 推送完整会话（含最新 `runtimeId` 和 `remote`，回本机省略 `remote`），启动新 Run，新增一条 `status: "completed"` 的 `handoff`。条目带 `fromRuntimeId / toRuntimeId / method / replayedTokens`。`native` 回放量为 0 且省略预算。`replay` 必带生效的 `replayBudgetTokens`，回放量不得超过预算。失败返回错误，不写成功条目。项目归属、委派上游和日志序号保持连续。
-3. 超预算时，只给交接后的新 Run 注入 `read_history`。MCP 门面将身份绑定到当前会话和这个 Run，调用 `ReadHistory { sessionId, cursor? }`。首请求省略游标，返回 `HistoryPage.messages[]`，按时间顺序给出被省略的主线消息 `itemId / role / text`。每页限制在帧大小内，大消息可跨页按同一 `itemId` 拼接。`nextCursor` 是仅限目标 Run 的非空字符串，原样传回，缺省表示读完。它与事件序号互不通用。[分叉](v4.md#8-forksession)同样只开放目标 Run 的省略范围，不能指定源会话回读。禁止把密文回答、内部思考或原始工具载荷转交给新 agent。
+1. 普通会话可发 `PreviewHandoff { sessionId }`，只返回 `HandoffPreview { fromSessionId, sections, estimatedTokens }`。实际交接重新整理当时的历史。分段沿用 `ContextSection`，最近对话 `recentMessages` 14k、更早的用户原话 `userMessages` 10k、最新压缩正文 `compaction` 6k（有才带）、工具简介和委派清单 `tools` 2k。余量给最近对话，含模型说明总计不超过 32,000 估算 token。
+2. 在轮次间发 `Handoff { sessionId, toRuntimeId, remote?, config? }`，目标须与当前不同。返回新 `Session`，沿用项目和工作区，默认使用目标的默认配置。原会话追加 `handoffTo`，新会话的 `handoff` 记录来源和预览所列字段。打开失败不写交接记录。原会话、委派关系和回执去向保持不变。客户端再向返回的 ID 发 `SendTurn`。Super Agent 主对话和话题在原会话更换上下文，返回同 ID 的 `Session`。
+3. 新会话只保存交接时的主线前缀，连续交接仍从原文整理。超预算时给新 Run 注入 `read_history`。MCP 门面将身份绑定到当前会话和这个 Run，调用 `ReadHistory { sessionId, cursor? }`。首请求省略游标，返回 `HistoryPage.messages[]`，按时间顺序给出被省略的主线消息 `itemId / role / text`。每页限制在帧大小内，大消息可跨页按同一 `itemId` 拼接。`nextCursor` 是仅限目标 Run 的非空字符串，原样传回，缺省表示读完。它与事件序号互不通用。[分叉](v4.md#8-forksession)同样只开放目标 Run 的省略范围，不能指定源会话回读。禁止把密文回答、内部思考或原始工具载荷转交给新 agent。
 
 ## 引用已有会话
 
@@ -210,5 +210,5 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | [插入通知](../fixtures/events/delegation-steer.ndjson) | `d2` 在上级 `active` 轮内送达，仅有一次 `TurnStarted` |
 | [五层上限](../fixtures/events/exchanges/depth.ndjson) | 每一层均有授权，第六层仍返回 `DelegationDepthExceeded` |
 | [委派树与取消](../fixtures/events/exchanges/tree-cancel.ndjson) | 从各会话第 5 条起截取已订阅的流。第二层未获授权，再派被拒。取消根后两层逐一收尾。下层选择 `none`，根只收到直接子会话的取消回执 |
-| [交接命令与回读](../fixtures/events/exchanges/handoff.ndjson) · [交接日志](../fixtures/events/handoff.ndjson) | 前两次 Run 复用 `thread-01`，第三次换到 `thread-02`。示例把预算缩到 16，回放 12，分两页取回省略的第一轮 |
+| [交接预览与发送](../fixtures/events/exchanges/handoff.ndjson) · [交接日志](../fixtures/events/handoff.ndjson) | 预览、创建新会话、用新 ID 发送，原会话继续使用原 Run |
 | [注入量](../fixtures/events/exchanges/injections.ndjson) | 从关闭到开启，展示工具、插件提示与 skill 的估算合计。关闭委派工具后保留插件，交接会话可独立拥有 `read_history` |

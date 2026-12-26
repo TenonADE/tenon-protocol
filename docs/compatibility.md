@@ -115,6 +115,10 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 
 不能跳过检查直接试发。旧 daemon 会忽略 `relay`，但把空的 `addresses` 当成格式错误，断开本机连接。旧的 A 收到没有协商的 `HostRoutes` 也会断开。
 
+### v4 官方辅助直连
+
+`directAssist` 按连接协商。本机 Unix socket（不含 MCP）可以调用 `GetDirectAssist`、`SetDirectAssist`。已配对用户连接即使协商到此能力也没有管理权限，同时协商 `hostRoutes` 和 `directChannel` 才会收到专用信令路由。委派连接不开放。旧端保留原有连接方式。详见[官方辅助直连](connection.md#官方辅助直连)。
+
 ### v4 WebRTC 直连
 
 `directChannel` 按连接取交集，只向已配对的用户客户端开放，直连、经 relay 和已有的 WebRTC 连接均可，本机 Unix socket、MCP 和 daemon 间的连接不开放。协商后才能发送 `OpenDirectChannel`。规则见 [WebRTC 直连](connection.md#webrtc-直连)，样例见[交互样例](../fixtures/events/exchanges/direct-channel.ndjson)。

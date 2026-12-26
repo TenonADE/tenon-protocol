@@ -96,7 +96,7 @@ TS 用 `splitRecord` 和 `RecordAssembler`，Dart 从 `connection.dart` 导入�
 - `addresses` 是主机当前的全部地址，局域网监听关闭时为空。不含 `198.18.0.0/15`，那是代理软件的虚拟网卡，其他设备连不上。没开 relay 时省略 `relay`。`stunAddress` 是 relay 的公网 IPv4，供 [STUN](#webrtc-直连) 使用，relay 没有提供时省略。网卡地址的变化最迟约 30 秒后发出。
 - 客户端用收到的内容整体替换已保存的地址和 relay，不累积。没有 `relay` 时删掉已保存的 relay，`relay` 里没有 `stunAddress` 时删掉已保存的 `stunAddress`。
 - 当前连接使用的直连地址不在列表里时保留它，例如经过端口转发。
-- `addresses` 为空且没有 `relay` 时，不清空已保存的内容。
+- `addresses` 为空且没有 `relay` 或 `assist` 时，保留之前的直连地址和自建中继。手机始终撤回已被移除的辅助直连路由和 Tailscale 标记。
 - 可选的 `tailscaleAddress` 是主机从本机 Tailscale 状态识别的 `host:port`，必须同时出现在 `addresses` 中。缺省或不匹配时忽略这个标记，原有地址仍可直连。客户端可以单独拨这个地址做已配对身份的握手，不与其它地址竞速，不替换业务连接。网段、已安装应用和探测成功都不代表外网一定可达。
 - 主机身份只认配对时固定的公钥。新地址和新 relay 只是拨号的候选，用该公钥完成握手后才算连上这台电脑。
 - 修改端口、关闭局域网或更换 relay 会断开经原途径的连接。daemon 在断开前先发出新内容，不保证送达。客户端要立即保存，不要等到重连。

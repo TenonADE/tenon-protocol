@@ -7189,7 +7189,7 @@ final class SubagentItem implements SessionItem {
 }
 
 final class DelegationItem implements SessionItem {
-  const DelegationItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.delegation, required this.task, required this.notification, this.receipt, this.pending, this.reason});
+  const DelegationItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.delegation, this.takenOverBy, required this.task, required this.notification, this.receipt, this.pending, this.reason});
 
   factory DelegationItem.fromJson(Object? json) {
     final o = JsonObject(json, 'delegation');
@@ -7201,6 +7201,7 @@ final class DelegationItem implements SessionItem {
       endedAt: o.optional('endedAt', asInt),
       status: o.required('status', ItemStatus.fromJson),
       delegation: o.required('delegation', Delegation.fromJson),
+      takenOverBy: o.optional('takenOverBy', asString),
       task: o.required('task', asString),
       notification: o.required('notification', DelegationNotification.fromJson),
       receipt: o.optional('receipt', DelegationReceipt.fromJson),
@@ -7221,6 +7222,7 @@ final class DelegationItem implements SessionItem {
   final int? endedAt;
   final ItemStatus status;
   final Delegation delegation;
+  final String? takenOverBy;
   final String task;
   final DelegationNotification notification;
   final DelegationReceipt? receipt;
@@ -7237,6 +7239,7 @@ final class DelegationItem implements SessionItem {
     'endedAt': ?endedAt,
     'status': status.value,
     'delegation': delegation.toJson(),
+    'takenOverBy': ?takenOverBy,
     'task': task,
     'notification': notification.value,
     if (receipt case final v?) 'receipt': v.toJson(),

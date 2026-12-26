@@ -1201,6 +1201,7 @@ export interface DelegationItem {
   endedAt?: number;
   status: ItemStatus;
   delegation: Delegation;
+  takenOverBy?: string;
   task: string;
   notification: DelegationNotification;
   receipt?: DelegationReceipt;

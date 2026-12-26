@@ -64,6 +64,8 @@ describe("从委派到多轮回执", () => {
     const card = { ...completed, delegation: { ...completed.delegation, permissionMode: "approval-required" },
       receipt: { ...completed.receipt, permissionMode: "runtime-default" } };
     expect(decodeItem(card)).toEqual(card);
+    expect(decodeItem({ ...card, takenOverBy: "next" })).toMatchObject({ takenOverBy: "next" });
+    expect(() => decodeItem({ ...card, takenOverBy: "" })).toThrow(TypeError);
     expect(decodeEntity({ ...runtime, capabilities: { ...runtime.capabilities, defaultPermissionMode: "approval-required" } }))
       .toMatchObject({ capabilities: { defaultPermissionMode: "approval-required" } });
   });

@@ -9942,12 +9942,13 @@ final class RemoteRuntimes implements CommandResult {
 }
 
 final class RemoteRuntime {
-  const RemoteRuntime({required this.peerId, required this.runtime, this.remoteExecution, this.remoteExecutionEnabled, required this.access});
+  const RemoteRuntime({required this.peerId, required this.name, required this.runtime, this.remoteExecution, this.remoteExecutionEnabled, required this.access});
 
   factory RemoteRuntime.fromJson(Object? json) {
     final o = JsonObject(json);
     return RemoteRuntime(
       peerId: o.required('peerId', asString),
+      name: o.required('name', asString),
       runtime: o.required('runtime', Runtime.fromJson),
       remoteExecution: o.optional('remoteExecution', asBool),
       remoteExecutionEnabled: o.optional('remoteExecutionEnabled', asBool),
@@ -9956,6 +9957,8 @@ final class RemoteRuntime {
   }
 
   final String peerId;
+  /// 这台电脑的名称。
+  final String name;
   final Runtime runtime;
   final bool? remoteExecution;
   final bool? remoteExecutionEnabled;
@@ -9963,6 +9966,7 @@ final class RemoteRuntime {
 
   Map<String, Object?> toJson() => {
     'peerId': peerId,
+    'name': name,
     'runtime': runtime.toJson(),
     'remoteExecution': ?remoteExecution,
     'remoteExecutionEnabled': ?remoteExecutionEnabled,

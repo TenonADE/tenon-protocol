@@ -1,0 +1,6 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"directAssist":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"directAssist":true}}
+{"type":"Request","requestId":"get","command":{"type":"GetDirectAssist"}}
+{"type":"Response","requestId":"get","result":{"type":"DirectAssistStatus","enabled":false}}
+{"type":"Request","requestId":"set","command":{"type":"SetDirectAssist","enabled":true}}
+{"type":"Response","requestId":"set","result":{"type":"DirectAssistStatus","enabled":true,"state":"waiting"}}

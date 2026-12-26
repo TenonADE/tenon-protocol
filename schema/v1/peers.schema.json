@@ -59,6 +59,7 @@
         "relayControl": {"type": "boolean"},
         "hostRoutes": {"type": "boolean"},
         "directChannel": {"type": "boolean"},
+        "directAssist": {"type": "boolean"},
         "remoteUpdate": {"type": "boolean"},
         "peerRelay": {"type": "boolean"},
         "sessionOrganization": {"type": "boolean"},

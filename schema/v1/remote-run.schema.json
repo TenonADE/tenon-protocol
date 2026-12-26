@@ -272,6 +272,26 @@
       },
       "required": ["peerId", "name", "runtime", "access"]
     },
+    "ListRemoteCommands": {
+      "title": "ListRemoteCommands",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListRemoteCommands"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "skills": {
+          "type": "array", "maxItems": 512,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "header": {"type": "string"}
+            },
+            "required": ["name", "header"]
+          }
+        }
+      },
+      "required": ["type", "runtimeId", "skills"]
+    },
     "OpenRemoteRun": {
       "title": "OpenRemoteRun",
       "type": "object",

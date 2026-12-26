@@ -85,6 +85,8 @@
 | --- | --- | --- | --- |
 | 客户端 → A | remoteRun | ListRemoteRuntimes | RemoteRuntimes，汇总出站目标 |
 | A → B | remoteRun | ListRemoteRuntimes | RemoteRuntimes，仅 B 本机 |
+| 客户端 → A | inputCommands、remoteRun | ListCommands（远程执行） | CommandList，含 A 的 Tenon 和插件命令 |
+| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的助手命令和技能，要求完全档 |
 | 本机客户端 → A | remoteRun | GetRemoteExecution、SetRemoteExecution | RemoteExecution |
 | B → A | remoteRun | RemoteHostCall 推送 | A 通过 RemoteHostReply 分块回应 |
 | A → B | remoteRun | RemoteHostReply | Ok |

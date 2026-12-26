@@ -117,6 +117,7 @@ export const commandResultTypes = {
   SetRemoteExecution: "RemoteExecution",
   RemoteHostReply: "Ok",
   ListRemoteRuntimes: "RemoteRuntimes",
+  ListRemoteCommands: "CommandList",
   OpenRemoteRun: "RemoteRun",
   WatchRemoteRun: "Subscribed",
   RemoteRunInput: "Ok",
@@ -229,7 +230,7 @@ export function effectivePeerAccess(machine: PeerAccess, project?: PeerAccess): 
 export function canUsePeerCommand(access: PeerAccess, command: Command): boolean {
   switch (command.type) {
     // 工具都回到 A 执行，只对授予完全档的电脑开放。
-    case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
+    case "ListRemoteCommands": case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
       return access === "full";
     case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":

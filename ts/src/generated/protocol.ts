@@ -561,6 +561,9 @@ export type RemoteRunData =
   | RemoteChildEnded
   | RemoteInputAccepted
   | RemotePlanModeExited
+  | RemoteBackgroundTool
+  | RemoteBackgroundChanged
+  | RemoteContinued
   | RemoteCallbackCancelled
   | RemoteCallback;
 export type RemoteItem =
@@ -1664,6 +1667,10 @@ export interface RemoteRunInput {
 export interface RemoteSend {
   type: "send";
   turn: Turn;
+  /**
+   * 接着读原生端自己开始的续写，不发送输入。沿用 B 上已生效的配置。
+   */
+  continues?: true;
   images?: RemoteImage[];
 }
 export interface Turn {
@@ -3090,6 +3097,10 @@ export interface RemoteRun {
   runId: string;
   nativeSessionId: string;
   permissionMode: DelegationPermissionMode;
+  /**
+   * 归档时关闭 Run 能一并停止后台命令和子会话。
+   */
+  stoppableBackground?: boolean;
 }
 export interface PluginPreview {
   type: "PluginPreview";
@@ -3638,6 +3649,24 @@ export interface RemoteInputAccepted {
 export interface RemotePlanModeExited {
   type: "PlanModeExited";
   permissionMode?: PermissionMode;
+}
+/**
+ * 轮次结束后仍在运行的命令。首次出现时登记，再次出现时带实际结果，可以晚于 TurnEnded。
+ */
+export interface RemoteBackgroundTool {
+  type: "BackgroundTool";
+  item: ToolItem;
+}
+export interface RemoteBackgroundChanged {
+  type: "BackgroundChanged";
+  running: boolean;
+}
+/**
+ * 该轮结束后原生端自己开始续写，等 A 用带 continues 的 send 开新一轮。
+ */
+export interface RemoteContinued {
+  type: "Continued";
+  text: string;
 }
 export interface RemoteCallbackCancelled {
   type: "CallbackCancelled";

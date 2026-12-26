@@ -4164,23 +4164,27 @@ sealed class RemoteRunInputInput {
 }
 
 final class RemoteSend implements RemoteRunInputInput {
-  const RemoteSend({required this.turn, this.images});
+  const RemoteSend({required this.turn, this.continues, this.images});
 
   factory RemoteSend.fromJson(Object? json) {
     final o = JsonObject(json, 'send');
     return RemoteSend(
       turn: o.required('turn', Turn.fromJson),
+      continues: o.optional('continues', asBool),
       images: o.optional('images', listOf(RemoteImage.fromJson)),
     );
   }
 
   final Turn turn;
+  /// 接着读原生端自己开始的续写，不发送输入。沿用 B 上已生效的配置。
+  final bool? continues;
   final List<RemoteImage>? images;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'send',
     'turn': turn.toJson(),
+    'continues': ?continues,
     if (images case final v?) 'images': [for (final e in v) e.toJson()],
   };
 }
@@ -9975,7 +9979,7 @@ final class RemoteRuntime {
 }
 
 final class RemoteRun implements CommandResult {
-  const RemoteRun({required this.runId, required this.nativeSessionId, required this.permissionMode});
+  const RemoteRun({required this.runId, required this.nativeSessionId, required this.permissionMode, this.stoppableBackground});
 
   factory RemoteRun.fromJson(Object? json) {
     final o = JsonObject(json, 'RemoteRun');
@@ -9983,12 +9987,15 @@ final class RemoteRun implements CommandResult {
       runId: o.required('runId', asString),
       nativeSessionId: o.required('nativeSessionId', asString),
       permissionMode: o.required('permissionMode', DelegationPermissionMode.fromJson),
+      stoppableBackground: o.optional('stoppableBackground', asBool),
     );
   }
 
   final String runId;
   final String nativeSessionId;
   final DelegationPermissionMode permissionMode;
+  /// 归档时关闭 Run 能一并停止后台命令和子会话。
+  final bool? stoppableBackground;
 
   @override
   Map<String, Object?> toJson() => {
@@ -9996,6 +10003,7 @@ final class RemoteRun implements CommandResult {
     'runId': runId,
     'nativeSessionId': nativeSessionId,
     'permissionMode': permissionMode.value,
+    'stoppableBackground': ?stoppableBackground,
   };
 }
 
@@ -12267,6 +12275,9 @@ sealed class RemoteRunData {
     'ChildEnded' => RemoteChildEnded.fromJson(json),
     'InputAccepted' => RemoteInputAccepted.fromJson(json),
     'PlanModeExited' => RemotePlanModeExited.fromJson(json),
+    'BackgroundTool' => RemoteBackgroundTool.fromJson(json),
+    'BackgroundChanged' => RemoteBackgroundChanged.fromJson(json),
+    'Continued' => RemoteContinued.fromJson(json),
     'CallbackCancelled' => RemoteCallbackCancelled.fromJson(json),
     'Callback' => RemoteCallback.fromJson(json),
     _ => throw const UnknownVariant(),
@@ -12538,6 +12549,65 @@ final class RemotePlanModeExited implements RemoteRunData {
   Map<String, Object?> toJson() => {
     'type': 'PlanModeExited',
     if (permissionMode case final v?) 'permissionMode': v.value,
+  };
+}
+
+/// 轮次结束后仍在运行的命令。首次出现时登记，再次出现时带实际结果，可以晚于 TurnEnded。
+final class RemoteBackgroundTool implements RemoteRunData {
+  const RemoteBackgroundTool({required this.item});
+
+  factory RemoteBackgroundTool.fromJson(Object? json) {
+    final o = JsonObject(json, 'BackgroundTool');
+    return RemoteBackgroundTool(
+      item: o.required('item', ToolItem.fromJson),
+    );
+  }
+
+  final ToolItem item;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'BackgroundTool',
+    'item': item.toJson(),
+  };
+}
+
+final class RemoteBackgroundChanged implements RemoteRunData {
+  const RemoteBackgroundChanged({required this.running});
+
+  factory RemoteBackgroundChanged.fromJson(Object? json) {
+    final o = JsonObject(json, 'BackgroundChanged');
+    return RemoteBackgroundChanged(
+      running: o.required('running', asBool),
+    );
+  }
+
+  final bool running;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'BackgroundChanged',
+    'running': running,
+  };
+}
+
+/// 该轮结束后原生端自己开始续写，等 A 用带 continues 的 send 开新一轮。
+final class RemoteContinued implements RemoteRunData {
+  const RemoteContinued({required this.text});
+
+  factory RemoteContinued.fromJson(Object? json) {
+    final o = JsonObject(json, 'Continued');
+    return RemoteContinued(
+      text: o.required('text', asString),
+    );
+  }
+
+  final String text;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'Continued',
+    'text': text,
   };
 }
 

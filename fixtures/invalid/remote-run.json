@@ -11,5 +11,8 @@
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"InputAccepted","accepted":false}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"TurnEnded","status":"completed"}}},
   {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"ItemAdded","item":{"type":"agentMessage","id":"m","turnId":"old","status":"completed","text":"旧轮"}}}},
-  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"probe_echo"}}}}
+  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"Callback","request":{"type":"toolCall","id":"exec","name":"probe_echo"}}}},
+  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","route":"child","data":{"type":"Continued","text":""}}},
+  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"BackgroundTool","item":{"type":"tool","id":"job","turnId":"old","status":"running","kind":"other","title":"job","rawInput":null,"locations":[],"content":[]}}}},
+  {"type":"PeerStreamData","streamId":"watch","event":{"type":"RemoteRunEvent","runId":"b","turnId":"t","data":{"type":"BackgroundChanged"}}}
 ]

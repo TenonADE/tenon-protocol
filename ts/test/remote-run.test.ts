@@ -87,6 +87,16 @@ describe("远端 Run", () => {
     expect(events.filter(e => e.turnId === started.turnId && e.data.type === "TurnEnded")).toHaveLength(1);
   });
 
+  it("后台命令可晚于 TurnEnded 更新，续写由 A 另开一轮，不带输入", () => {
+    const jobs = events.flatMap((e, i) => e.data.type === "BackgroundTool" ? [{ i, status: e.data.item.status }] : []);
+    const ended = events.findIndex(e => e.data.type === "TurnEnded");
+    expect(jobs).toMatchObject([{ status: "running" }, { status: "completed" }]);
+    expect(jobs[0]!.i).toBeLessThan(ended);
+    expect(jobs[1]!.i).toBeGreaterThan(ended);
+    const sent = commands.flatMap(cmd => cmd.type === "RemoteRunInput" && cmd.input.type === "send" ? [cmd.input] : []);
+    expect(sent.map(input => input.continues)).toEqual([undefined, true, undefined]);
+  });
+
   it("只接受本 Run、对应请求、原始选项内的回答", () => {
     const pending = new Map<string, RemoteRunEvent>();
     for (const frame of peer) {

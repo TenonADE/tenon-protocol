@@ -295,7 +295,8 @@
         "type": {"const": "RemoteRun"},
         "runId": {"type": "string", "minLength": 1},
         "nativeSessionId": {"type": "string", "minLength": 1},
-        "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"}
+        "permissionMode": {"$ref": "entities.schema.json#/definitions/DelegationPermissionMode"},
+        "stoppableBackground": {"description": "归档时关闭 Run 能一并停止后台命令和子会话。", "type": "boolean"}
       },
       "required": ["type", "runId", "nativeSessionId", "permissionMode"]
     },
@@ -337,6 +338,7 @@
       "properties": {
         "type": {"const": "send"},
         "turn": {"$ref": "entities.schema.json#/definitions/Turn"},
+        "continues": {"description": "接着读原生端自己开始的续写，不发送输入。沿用 B 上已生效的配置。", "const": true},
         "images": {"type": "array", "items": {"$ref": "#/definitions/RemoteImage"}}
       },
       "required": ["type", "turn"]
@@ -398,6 +400,9 @@
         {"$ref": "#/definitions/RemoteChildEnded"},
         {"$ref": "#/definitions/RemoteInputAccepted"},
         {"$ref": "#/definitions/RemotePlanModeExited"},
+        {"$ref": "#/definitions/RemoteBackgroundTool"},
+        {"$ref": "#/definitions/RemoteBackgroundChanged"},
+        {"$ref": "#/definitions/RemoteContinued"},
         {"$ref": "#/definitions/RemoteCallbackCancelled"},
         {"$ref": "#/definitions/RemoteCallback"}
       ]
@@ -510,6 +515,26 @@
       "type": "object",
       "properties": {"type": {"const": "PlanModeExited"}, "permissionMode": {"$ref": "capabilities.schema.json#/definitions/PermissionMode"}},
       "required": ["type"]
+    },
+    "RemoteBackgroundTool": {
+      "title": "RemoteBackgroundTool",
+      "description": "轮次结束后仍在运行的命令。首次出现时登记，再次出现时带实际结果，可以晚于 TurnEnded。",
+      "type": "object",
+      "properties": {"type": {"const": "BackgroundTool"}, "item": {"$ref": "items.schema.json#/definitions/ToolItem"}},
+      "required": ["type", "item"]
+    },
+    "RemoteBackgroundChanged": {
+      "title": "RemoteBackgroundChanged",
+      "type": "object",
+      "properties": {"type": {"const": "BackgroundChanged"}, "running": {"type": "boolean"}},
+      "required": ["type", "running"]
+    },
+    "RemoteContinued": {
+      "title": "RemoteContinued",
+      "description": "该轮结束后原生端自己开始续写，等 A 用带 continues 的 send 开新一轮。",
+      "type": "object",
+      "properties": {"type": {"const": "Continued"}, "text": {"type": "string"}},
+      "required": ["type", "text"]
     },
     "RemoteCallbackCancelled": {
       "title": "RemoteCallbackCancelled",

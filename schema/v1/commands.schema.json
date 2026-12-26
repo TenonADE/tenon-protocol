@@ -55,6 +55,7 @@
     {"$ref": "#/definitions/AnswerQuestion"},
     {"$ref": "#/definitions/Handoff"},
     {"$ref": "#/definitions/PreviewHandoff"},
+    {"$ref": "#/definitions/ReadDelegation"},
     {"$ref": "#/definitions/ReadHistory"},
     {"$ref": "#/definitions/Subscribe"},
     {"$ref": "#/definitions/Unsubscribe"},
@@ -848,6 +849,38 @@
       },
       "required": ["type", "fromSessionId", "sections", "estimatedTokens"]
     },
+    "ReadDelegation": {
+      "title": "ReadDelegation",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadDelegation"},
+        "delegationId": {"type": "string", "minLength": 1},
+        "revision": {"type": "integer", "minimum": 1},
+        "cursor": {"type": "string", "minLength": 1},
+        "query": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "delegationId"]
+    },
+    "DelegationPage": {
+      "title": "DelegationPage",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DelegationPage"},
+        "localSessionId": {"type": "string", "minLength": 1},
+        "items": {"type": "array", "items": {"type": "object", "properties": {
+          "type": {"const": "reply"},
+          "revision": {"type": "integer", "minimum": 1},
+          "status": {"$ref": "entities.schema.json#/definitions/EndStatus"},
+          "reason": {"type": "string"},
+          "text": {"type": "string"},
+          "cursor": {"type": "string"},
+          "excerpt": {"type": "string"}
+        }, "anyOf": [{"type": "object", "required": ["type", "revision", "status", "text"]}, {"type": "object", "required": ["cursor", "excerpt"]}]}},
+        "nextCursor": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "required": ["type", "items"]
+    },
     "ReadHistory": {
       "title": "ReadHistory",
       "type": "object",
@@ -1370,6 +1403,7 @@
         {"$ref": "#/definitions/Snapshot"},
         {"$ref": "entities.schema.json#/definitions/Delegation"},
         {"$ref": "#/definitions/DelegationTree"},
+        {"$ref": "#/definitions/DelegationPage"},
         {"$ref": "#/definitions/HistoryPage"},
         {"$ref": "#/definitions/HandoffPreview"},
         {"$ref": "#/definitions/AttachmentUpload"},

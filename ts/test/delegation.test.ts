@@ -71,6 +71,10 @@ describe("从委派到多轮回执", () => {
   });
 
   it("本机 MCP 绑定会话和 Run，单次回读能确定订阅水位", () => {
+    const read = { type: "ReadDelegation", delegationId: "d", revision: 1 };
+    expect(decodeCommand(read)).toEqual(read);
+    expect(response({ type: "DelegationPage", items: [{ type: "reply", revision: 1, status: "completed", text: "done" }] }))
+      .toMatchObject({ result: { items: [{ text: "done" }] } });
     const hello = { type: "Hello", versions: PROTOCOL_VERSIONS, mcp: { sessionId: "s", runId: "r" } };
     expect(decodeMessage(hello)).toEqual(hello);
     expect(() => decodeMessage({ ...hello, mcp: { runId: "r" } })).toThrow(TypeError);

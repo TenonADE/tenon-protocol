@@ -488,6 +488,7 @@ sealed class Command {
     'AnswerQuestion' => AnswerQuestion.fromJson(json),
     'Handoff' => Handoff.fromJson(json),
     'PreviewHandoff' => PreviewHandoff.fromJson(json),
+    'ReadDelegation' => ReadDelegation.fromJson(json),
     'ReadHistory' => ReadHistory.fromJson(json),
     'Subscribe' => Subscribe.fromJson(json),
     'Unsubscribe' => Unsubscribe.fromJson(json),
@@ -2283,6 +2284,34 @@ final class PreviewHandoff implements Command {
   Map<String, Object?> toJson() => {
     'type': 'PreviewHandoff',
     'sessionId': sessionId,
+  };
+}
+
+final class ReadDelegation implements Command {
+  const ReadDelegation({required this.delegationId, this.revision, this.cursor, this.query});
+
+  factory ReadDelegation.fromJson(Object? json) {
+    final o = JsonObject(json, 'ReadDelegation');
+    return ReadDelegation(
+      delegationId: o.required('delegationId', asString),
+      revision: o.optional('revision', asInt),
+      cursor: o.optional('cursor', asString),
+      query: o.optional('query', asString),
+    );
+  }
+
+  final String delegationId;
+  final int? revision;
+  final String? cursor;
+  final String? query;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadDelegation',
+    'delegationId': delegationId,
+    'revision': ?revision,
+    'cursor': ?cursor,
+    'query': ?query,
   };
 }
 
@@ -4845,6 +4874,7 @@ sealed class CommandResult {
     'Snapshot' => Snapshot.fromJson(json),
     'Delegation' => Delegation.fromJson(json),
     'DelegationTree' => DelegationTree.fromJson(json),
+    'DelegationPage' => DelegationPage.fromJson(json),
     'HistoryPage' => HistoryPage.fromJson(json),
     'HandoffPreview' => HandoffPreview.fromJson(json),
     'AttachmentUpload' => AttachmentUpload.fromJson(json),
@@ -8570,6 +8600,67 @@ final class DelegationTree implements CommandResult {
     'rootDeviceId': rootDeviceId,
     'delegations': [for (final e in delegations) e.toJson()],
     'incompleteDevices': ?incompleteDevices,
+  };
+}
+
+final class DelegationPage implements CommandResult {
+  const DelegationPage({this.localSessionId, required this.items, this.nextCursor, this.note});
+
+  factory DelegationPage.fromJson(Object? json) {
+    final o = JsonObject(json, 'DelegationPage');
+    return DelegationPage(
+      localSessionId: o.optional('localSessionId', asString),
+      items: o.required('items', listOf(DelegationPageItemsItem.fromJson)),
+      nextCursor: o.optional('nextCursor', asString),
+      note: o.optional('note', asString),
+    );
+  }
+
+  final String? localSessionId;
+  final List<DelegationPageItemsItem> items;
+  final String? nextCursor;
+  final String? note;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DelegationPage',
+    'localSessionId': ?localSessionId,
+    'items': [for (final e in items) e.toJson()],
+    'nextCursor': ?nextCursor,
+    'note': ?note,
+  };
+}
+
+final class DelegationPageItemsItem {
+  const DelegationPageItemsItem({this.revision, this.status, this.reason, this.text, this.cursor, this.excerpt});
+
+  factory DelegationPageItemsItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'reply');
+    return DelegationPageItemsItem(
+      revision: o.optional('revision', asInt),
+      status: o.optional('status', EndStatus.fromJson),
+      reason: o.optional('reason', asString),
+      text: o.optional('text', asString),
+      cursor: o.optional('cursor', asString),
+      excerpt: o.optional('excerpt', asString),
+    );
+  }
+
+  final int? revision;
+  final EndStatus? status;
+  final String? reason;
+  final String? text;
+  final String? cursor;
+  final String? excerpt;
+
+  Map<String, Object?> toJson() => {
+    'type': 'reply',
+    'revision': ?revision,
+    if (status case final v?) 'status': v.value,
+    'reason': ?reason,
+    'text': ?text,
+    'cursor': ?cursor,
+    'excerpt': ?excerpt,
   };
 }
 

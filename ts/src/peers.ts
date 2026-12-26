@@ -59,6 +59,7 @@ export const commandResultTypes = {
   AnswerQuestion: "Ok",
   Handoff: "Session",
   PreviewHandoff: "HandoffPreview",
+  ReadDelegation: "DelegationPage",
   ReadHistory: "HistoryPage",
   Subscribe: "Subscribed",
   Unsubscribe: "Ok",

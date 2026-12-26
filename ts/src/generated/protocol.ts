@@ -78,6 +78,7 @@ export type Command =
   | AnswerQuestion
   | Handoff
   | PreviewHandoff
+  | ReadDelegation
   | ReadHistory
   | Subscribe
   | Unsubscribe
@@ -250,6 +251,7 @@ export type CommandResult =
   | Snapshot
   | Delegation
   | DelegationTree
+  | DelegationPage
   | HistoryPage
   | HandoffPreview
   | AttachmentUpload
@@ -1177,6 +1179,13 @@ export interface Handoff {
 export interface PreviewHandoff {
   type: "PreviewHandoff";
   sessionId: string;
+}
+export interface ReadDelegation {
+  type: "ReadDelegation";
+  delegationId: string;
+  revision?: number;
+  cursor?: string;
+  query?: string;
 }
 export interface ReadHistory {
   type: "ReadHistory";
@@ -2713,6 +2722,21 @@ export interface DelegationTree {
   rootDeviceId: string;
   delegations: Delegation[];
   incompleteDevices?: string[];
+}
+export interface DelegationPage {
+  type: "DelegationPage";
+  localSessionId?: string;
+  items: ({} & {
+    type?: "reply";
+    revision?: number;
+    status?: EndStatus;
+    reason?: string;
+    text?: string;
+    cursor?: string;
+    excerpt?: string;
+  })[];
+  nextCursor?: string;
+  note?: string;
 }
 export interface HistoryPage {
   type: "HistoryPage";

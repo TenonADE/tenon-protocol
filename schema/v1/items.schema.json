@@ -177,6 +177,7 @@
         "command": {"type": "string", "minLength": 1},
         "cwd": {"type": "string", "minLength": 1},
         "output": {"type": "string"},
+        "outputTruncated": {"type": "boolean"},
         "exitCode": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991}
       },
       "required": ["type", "id", "turnId", "status", "kind", "title", "rawInput", "locations", "content"],
@@ -652,6 +653,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "approval"},
+        "detailsOmitted": {"type": "boolean"},
         "id": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},

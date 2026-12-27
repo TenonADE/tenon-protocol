@@ -65,6 +65,8 @@
 | `task` | `subagent` 的完整任务 | 首段任务原文 |
 | `result` | `subagent.result` 或 `delegation.receipt.text` | 子 agent 没有结果时从空串开始，委派从分段回执的正文前缀开始 |
 
+普通中转例外只在协商了 `relayService` 的连接上使用。命令执行中的 `output` 增量用 `outputOmitted: true` 和空 `delta` 保留游标，结束时用同序号 `ItemUpdated` 替换成首尾预览。预览的 `outputTruncated` 只说明省略工具输出。审批材料被省略时另标 `detailsOmitted`，接入端只能拒绝或取消。原始日志不受投影影响。
+
 通常用 `ItemUpdated` 写终稿。若重发完整条目会超过 1 MiB，按**编码后的整帧字节数**拆开原文，在最后一个 `ItemDelta` 带 `endStatus`（`completed / failed / cancelled`）直接落终态。末段可带最后一段文字，文字已发完时才允许空 `delta`。`exitCode` 只随 `output` 终态传。任务追加完成不代表子 agent 完成，成功时必须已有结果，用 `result` 收尾。终态和此前增量都要持久化，后续回放不依赖内存缓存。
 
 委派回执过大时，按[大回执的分段规则](delegation.md#大回执)传输，末段只结束回执原文的追加。

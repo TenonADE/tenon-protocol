@@ -101,7 +101,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -145,6 +145,7 @@ final class PeerFeatures {
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
       relayControl: o.optional('relayControl', asBool),
+      relayService: o.optional('relayService', asBool),
       hostRoutes: o.optional('hostRoutes', asBool),
       directChannel: o.optional('directChannel', asBool),
       directAssist: o.optional('directAssist', asBool),
@@ -195,6 +196,7 @@ final class PeerFeatures {
   final bool? snapshotPaging;
   final bool? heartbeat;
   final bool? relayControl;
+  final bool? relayService;
   final bool? hostRoutes;
   final bool? directChannel;
   final bool? directAssist;
@@ -244,6 +246,7 @@ final class PeerFeatures {
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
     'relayControl': ?relayControl,
+    'relayService': ?relayService,
     'hostRoutes': ?hostRoutes,
     'directChannel': ?directChannel,
     'directAssist': ?directAssist,
@@ -256,11 +259,12 @@ final class PeerFeatures {
 }
 
 final class Welcome implements Message {
-  const Welcome({required this.versions, required this.version, this.device, this.daemon, this.features});
+  const Welcome({this.relayTier, required this.versions, required this.version, this.device, this.daemon, this.features});
 
   factory Welcome.fromJson(Object? json) {
     final o = JsonObject(json, 'Welcome');
     return Welcome(
+      relayTier: o.optional('relayTier', RelayTier.fromJson),
       versions: o.required('versions', VersionRange.fromJson),
       version: o.required('version', asInt),
       device: o.optional('device', Device.fromJson),
@@ -269,6 +273,7 @@ final class Welcome implements Message {
     );
   }
 
+  final RelayTier? relayTier;
   final VersionRange versions;
   final int version;
   final Device? device;
@@ -278,12 +283,23 @@ final class Welcome implements Message {
   @override
   Map<String, Object?> toJson() => {
     'type': 'Welcome',
+    if (relayTier case final v?) 'relayTier': v.value,
     'versions': versions.toJson(),
     'version': version,
     if (device case final v?) 'device': v.toJson(),
     if (daemon case final v?) 'daemon': v.toJson(),
     if (features case final v?) 'features': v.toJson(),
   };
+}
+
+enum RelayTier {
+  ordinary('ordinary'),
+  full('full');
+
+  const RelayTier(this.value);
+  factory RelayTier.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class Device implements CommandResult, Entity {
@@ -756,19 +772,21 @@ final class GetRelayStatus implements Command {
   };
 }
 
-/// 省略 url 或 accessToken 时沿用已保存的值。更换 url 时必须同时提供 accessToken。
+/// 协商 relayService 后可用 full 指定完整中继。false 不提交密钥，true 时更换地址须重新填写。未提供时沿用原设置。
 final class SetRelay implements Command {
-  const SetRelay({required this.enabled, this.url, this.accessToken});
+  const SetRelay({this.full, required this.enabled, this.url, this.accessToken});
 
   factory SetRelay.fromJson(Object? json) {
     final o = JsonObject(json, 'SetRelay');
     return SetRelay(
+      full: o.optional('full', asBool),
       enabled: o.required('enabled', asBool),
       url: o.optional('url', asString),
       accessToken: o.optional('accessToken', asString),
     );
   }
 
+  final bool? full;
   final bool enabled;
   final String? url;
   final String? accessToken;
@@ -776,6 +794,7 @@ final class SetRelay implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'SetRelay',
+    'full': ?full,
     'enabled': enabled,
     'url': ?url,
     'accessToken': ?accessToken,
@@ -5174,11 +5193,16 @@ enum DirectAssistStatusState {
 
 /// state 只在开启时出现，reason 只在 state 为 stopped 时出现。
 final class RelayStatus implements CommandResult {
-  const RelayStatus({required this.enabled, this.url, this.state, this.reason});
+  const RelayStatus({this.full, this.tier, this.keyStatus, this.remainingBytes, this.renewsAt, required this.enabled, this.url, this.state, this.reason});
 
   factory RelayStatus.fromJson(Object? json) {
     final o = JsonObject(json, 'RelayStatus');
     return RelayStatus(
+      full: o.optional('full', asBool),
+      tier: o.optional('tier', RelayTier.fromJson),
+      keyStatus: o.optional('keyStatus', RelayStatusKeyStatus.fromJson),
+      remainingBytes: o.optional('remainingBytes', asInt),
+      renewsAt: o.optional('renewsAt', asInt),
       enabled: o.required('enabled', asBool),
       url: o.optional('url', asString),
       state: o.optional('state', RelayStatusState.fromJson),
@@ -5186,6 +5210,11 @@ final class RelayStatus implements CommandResult {
     );
   }
 
+  final bool? full;
+  final RelayTier? tier;
+  final RelayStatusKeyStatus? keyStatus;
+  final int? remainingBytes;
+  final int? renewsAt;
   final bool enabled;
   final String? url;
   final RelayStatusState? state;
@@ -5194,11 +5223,28 @@ final class RelayStatus implements CommandResult {
   @override
   Map<String, Object?> toJson() => {
     'type': 'RelayStatus',
+    'full': ?full,
+    if (tier case final v?) 'tier': v.value,
+    if (keyStatus case final v?) 'keyStatus': v.value,
+    'remainingBytes': ?remainingBytes,
+    'renewsAt': ?renewsAt,
     'enabled': enabled,
     'url': ?url,
     if (state case final v?) 'state': v.value,
     if (reason case final v?) 'reason': v.value,
   };
+}
+
+enum RelayStatusKeyStatus {
+  valid('valid'),
+  disabled('disabled'),
+  exhausted('exhausted'),
+  invalid('invalid');
+
+  const RelayStatusKeyStatus(this.value);
+  factory RelayStatusKeyStatus.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 enum RelayStatusState {
@@ -7052,7 +7098,7 @@ final class PlanStep {
 }
 
 final class ToolItem implements SessionItem, RemoteItem {
-  const ToolItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.kind, required this.title, required this.rawInput, required this.locations, this.imageVersion, required this.content, this.command, this.cwd, this.output, this.exitCode});
+  const ToolItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.kind, required this.title, required this.rawInput, required this.locations, this.imageVersion, required this.content, this.command, this.cwd, this.output, this.outputTruncated, this.exitCode});
 
   factory ToolItem.fromJson(Object? json) {
     final o = JsonObject(json, 'tool');
@@ -7072,6 +7118,7 @@ final class ToolItem implements SessionItem, RemoteItem {
       command: o.optional('command', asString),
       cwd: o.optional('cwd', asString),
       output: o.optional('output', asString),
+      outputTruncated: o.optional('outputTruncated', asBool),
       exitCode: o.optional('exitCode', asInt),
     );
   }
@@ -7097,6 +7144,7 @@ final class ToolItem implements SessionItem, RemoteItem {
   final String? command;
   final String? cwd;
   final String? output;
+  final bool? outputTruncated;
   final int? exitCode;
 
   @override
@@ -7117,6 +7165,7 @@ final class ToolItem implements SessionItem, RemoteItem {
     'command': ?command,
     'cwd': ?cwd,
     'output': ?output,
+    'outputTruncated': ?outputTruncated,
     'exitCode': ?exitCode,
   };
 }
@@ -8210,11 +8259,12 @@ final class NoticeItem implements SessionItem, RemoteItem {
 }
 
 final class ApprovalItem implements SessionItem, RemoteCallbackRequest {
-  const ApprovalItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, this.decision, this.decidedBy, this.decidedByAgent, this.reviewingSession, this.mcpServerName, this.diffs, this.grant, this.answeredOn});
+  const ApprovalItem({this.detailsOmitted, required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, this.decision, this.decidedBy, this.decidedByAgent, this.reviewingSession, this.mcpServerName, this.diffs, this.grant, this.answeredOn});
 
   factory ApprovalItem.fromJson(Object? json) {
     final o = JsonObject(json, 'approval');
     return ApprovalItem(
+      detailsOmitted: o.optional('detailsOmitted', asBool),
       id: o.required('id', asString),
       turnId: o.required('turnId', asString),
       parentItemId: o.required('parentItemId', asString),
@@ -8234,6 +8284,7 @@ final class ApprovalItem implements SessionItem, RemoteCallbackRequest {
     );
   }
 
+  final bool? detailsOmitted;
   @override
   final String id;
   @override
@@ -8259,6 +8310,7 @@ final class ApprovalItem implements SessionItem, RemoteCallbackRequest {
   @override
   Map<String, Object?> toJson() => {
     'type': 'approval',
+    'detailsOmitted': ?detailsOmitted,
     'id': id,
     'turnId': turnId,
     'parentItemId': parentItemId,
@@ -11873,7 +11925,7 @@ final class ItemUpdated implements SessionEvent {
 }
 
 final class ItemDelta implements SessionEvent {
-  const ItemDelta({required this.sessionId, required this.seq, required this.itemId, required this.field, required this.delta, this.endStatus, this.exitCode, this.endedAt});
+  const ItemDelta({required this.sessionId, required this.seq, required this.itemId, required this.field, required this.delta, this.outputOmitted, this.endStatus, this.exitCode, this.endedAt});
 
   factory ItemDelta.fromJson(Object? json) {
     final o = JsonObject(json, 'ItemDelta');
@@ -11883,6 +11935,7 @@ final class ItemDelta implements SessionEvent {
       itemId: o.required('itemId', asString),
       field: o.required('field', ItemDeltaField.fromJson),
       delta: o.required('delta', asString),
+      outputOmitted: o.optional('outputOmitted', asBool),
       endStatus: o.optional('endStatus', EndStatus.fromJson),
       exitCode: o.optional('exitCode', asInt),
       endedAt: o.optional('endedAt', asInt),
@@ -11896,6 +11949,7 @@ final class ItemDelta implements SessionEvent {
   final String itemId;
   final ItemDeltaField field;
   final String delta;
+  final bool? outputOmitted;
   final EndStatus? endStatus;
   final int? exitCode;
   final int? endedAt;
@@ -11908,6 +11962,7 @@ final class ItemDelta implements SessionEvent {
     'itemId': itemId,
     'field': field.value,
     'delta': delta,
+    'outputOmitted': ?outputOmitted,
     if (endStatus case final v?) 'endStatus': v.value,
     'exitCode': ?exitCode,
     'endedAt': ?endedAt,

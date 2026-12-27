@@ -24,6 +24,7 @@ export type Message =
   | PluginUpdated
   | PluginViewChanged
   | PluginPanelData;
+export type RelayTier = "ordinary" | "full";
 export type DisplayIcon = EmojiIcon | BuiltinIcon;
 export type Command =
   | GetDaemonStatus
@@ -322,6 +323,7 @@ export type CommandResult =
   | PluginPanelOpened
   | PluginActionResult
   | PluginToolResult;
+export type RelayTier1 = "ordinary" | "full";
 /**
  * 文字或图片头像，与 icon 不会同时存在。
  */
@@ -428,6 +430,7 @@ export type SubagentItem = {
 export type EndStatus = "completed" | "cancelled" | "failed";
 export type ApprovalItem = {
   type: "approval";
+  detailsOmitted?: boolean;
   id: string;
   turnId: string;
   parentItemId: string;
@@ -663,6 +666,7 @@ export interface PeerFeatures {
   snapshotPaging?: boolean;
   heartbeat?: boolean;
   relayControl?: boolean;
+  relayService?: boolean;
   hostRoutes?: boolean;
   directChannel?: boolean;
   directAssist?: boolean;
@@ -674,6 +678,7 @@ export interface PeerFeatures {
 }
 export interface Welcome {
   type: "Welcome";
+  relayTier?: RelayTier;
   versions: VersionRange;
   version: number;
   device?: Device;
@@ -749,10 +754,11 @@ export interface GetRelayStatus {
   type: "GetRelayStatus";
 }
 /**
- * 省略 url 或 accessToken 时沿用已保存的值。更换 url 时必须同时提供 accessToken。
+ * 协商 relayService 后可用 full 指定完整中继。false 不提交密钥，true 时更换地址须重新填写。未提供时沿用原设置。
  */
 export interface SetRelay {
   type: "SetRelay";
+  full?: boolean;
   enabled: boolean;
   url?: string;
   accessToken?: string;
@@ -1927,6 +1933,11 @@ export interface DirectAssistStatus {
  */
 export interface RelayStatus {
   type: "RelayStatus";
+  full?: boolean;
+  tier?: RelayTier1;
+  keyStatus?: "valid" | "disabled" | "exhausted" | "invalid";
+  remainingBytes?: number;
+  renewsAt?: number;
   enabled: boolean;
   url?: string;
   state?: "connecting" | "online" | "stopped";
@@ -2403,6 +2414,7 @@ export interface ToolItem {
   command?: string;
   cwd?: string;
   output?: string;
+  outputTruncated?: boolean;
   exitCode?: number;
 }
 export interface ToolLocation {
@@ -3536,6 +3548,7 @@ export interface ItemDelta {
   itemId: string;
   field: "text" | "output" | "task" | "result";
   delta: string;
+  outputOmitted?: true;
   endStatus?: EndStatus;
   exitCode?: number;
   endedAt?: number;

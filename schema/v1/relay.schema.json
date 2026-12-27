@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "relay.schema.json",
+  "title": "RelayControlMessage",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "registered"},
+        "stunAddress": {"type": "string"},
+        "tier": {"$ref": "transport.schema.json#/definitions/RelayTier"},
+        "keyStatus": {"$ref": "commands.schema.json#/definitions/RelayStatus/properties/keyStatus"},
+        "remainingBytes": {"type": "integer"},
+        "renewsAt": {"type": "integer"}
+      },
+      "required": ["type"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "publicAddress"},
+        "address": {"type": "string"}
+      },
+      "required": ["type", "address"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {"const": "incoming"},
+        "connectionId": {"type": "string"},
+        "channel": {"type": "string", "enum": ["signal", "ordinary", "full"]}
+      },
+      "required": ["type", "connectionId"]
+    }
+  ]
+}

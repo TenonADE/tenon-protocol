@@ -324,3 +324,9 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 ## 委派
 
 `(sessionId, delegationId)` 标识一次委派，`revision` 记录受托会话已结束的轮数，`seq` 排序发起会话日志。同一 revision 可以有多次状态变化。断线后核对原委派，不自动重跑。详见[委派规则与示例](delegation.md)。
+
+## Relay 服务与文字通道
+
+v4 的可选能力 `relayService` 表示客户端理解普通中转的内容限制，也允许本机管理端在 SetRelay 明确传 full。已有配置缺省沿用原完整登记。full=false 启用普通中转，不发送保存在其他服务的密钥。RelayStatus.full 是本机选择，tier 是当前可用档位，keyStatus 区分 valid、disabled、invalid 和 exhausted，remainingBytes、renewsAt 分别为本期剩余字节和 UTC 下一周期的 Unix 毫秒数。客户端只显示本机状态，不转交凭据。
+
+业务 Welcome.relayTier 在实际中转时标明 ordinary 或 full，直连时省略。档位由接收方 daemon 根据服务端的连接登记确定，不接受客户端自报。普通中转双方须协商 relayService，不兼容的端拒绝接入。仍校验原配对身份。禁止附件、图片、终端、独立文件管理与插件面板。工具调用保留可见文本输入，输出按同一次调用全部文本的 Unicode 码点合计，超出 1,024 时首尾各留 512，单独标记 outputTruncated。不得按每帧分别截断。换档时应重取正在查看的内容，不能重放写操作。

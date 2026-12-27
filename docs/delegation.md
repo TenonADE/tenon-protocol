@@ -179,7 +179,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
 | `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话。可用 `group` [指定对话分组](#指定对话分组)，用 `partner` 派给[搭档](v4.md#搭档) |
-| `list_runtimes` | `ListRuntimes`、`ListPartners` | 展示设备、模型、能力和搭档，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
+| `list_runtimes` | `ListRuntimes`、`ListPartners` | 展示设备、模型、能力和搭档（含提示词），跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |

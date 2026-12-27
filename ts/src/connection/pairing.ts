@@ -3,6 +3,15 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
 import type { ConnectionRejectReason } from "../generated/connection.js";
 
+export const DEFAULT_RELAY_URL = "wss://relay.tenon.fans";
+
+export function normalizeRelayUrl(input: string) {
+  const bare = input.trim().replace(/\/$/, "");
+  const url = bare.includes("://") ? bare : "wss://" + bare;
+  checkRelayUrl(url);
+  return new URL(url).origin;
+}
+
 export const MDNS_SERVICE_TYPE = "_tenon._tcp";
 const LINK_PREFIX = "tenon://pair?";
 const encoder = new TextEncoder();

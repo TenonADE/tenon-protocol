@@ -180,6 +180,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     sessionActivity: local?.sessionActivity === true && remote?.sessionActivity === true,
     snapshotPaging: local?.snapshotPaging === true && remote?.snapshotPaging === true,
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
+    relayService: local?.relayService === true && remote?.relayService === true,
     relayControl: local?.relayControl === true && remote?.relayControl === true,
     hostRoutes: local?.hostRoutes === true && remote?.hostRoutes === true,
     directAssist: local?.directAssist === true && remote?.directAssist === true,

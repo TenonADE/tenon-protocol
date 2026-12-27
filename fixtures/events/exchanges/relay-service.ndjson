@@ -1,0 +1,6 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"relayControl":true,"relayService":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"relayControl":true,"relayService":true}}
+{"type":"Request","requestId":"open","command":{"type":"SetRelay","enabled":true,"full":false,"url":"wss://relay.example.com"}}
+{"type":"Response","requestId":"open","result":{"type":"RelayStatus","enabled":true,"full":false,"state":"online","tier":"ordinary"}}
+{"type":"Request","requestId":"status","command":{"type":"GetRelayStatus"}}
+{"type":"Response","requestId":"status","result":{"type":"RelayStatus","enabled":true,"full":true,"state":"online","tier":"ordinary","keyStatus":"exhausted","remainingBytes":0,"renewsAt":1800000000000}}

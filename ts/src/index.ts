@@ -1,4 +1,5 @@
 export type * from "./generated/protocol.js";
+export type { RelayControlMessage } from "./generated/relay.js";
 export { decodeCommand, decodeEntity, decodeEvent, decodeItem, decodeMessage } from "./decode.js";
 export { canRespondToItem, isValidBatchResults, sessionConfigError, unattendedDecision } from "./validation.js";
 export { tenonCommands } from "./commands.js";

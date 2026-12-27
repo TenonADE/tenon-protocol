@@ -28,16 +28,16 @@ tenon://pair?v=1&id=<deviceId>&pk=<publicKey>&secret=<secret>&addr=<host:port>&a
 
 ## 经 relay 连接
 
-relay 是用户自建的转发服务，在两端之间接成一条透明的二进制通道，见 [relay 协议](../../relay/docs/protocol.md)。通道内的握手、加密帧、信任和业务消息与直连相同。
+官方与自建使用同一套 [relay 协议](../../relay/docs/protocol.md)。每个目标 daemon 独立登记自己的实例，客户端和发起连接的 daemon 分别保存各目标的路由。本机 socket 不经过中继。
 
 - 客户端把 `relay` 和 `route` 与主机公钥一起保存，用 `new WebSocket(relay + "/client", ["tenon-relay.v1", route])` 连接。打开后照常发送首包，完成握手才算连上。
 - `route` 不是秘密，但知道它的人可以占用连接名额，不要写进日志。只凭它通不过握手。
-- 手机、桌面端和其他电脑的 daemon 规则相同：有 relay 时，直连和 relay 同时拨，先完成握手的先用。先连上 relay 时，直连成功后切过去。
+- 手机、平板、桌面端和其他电脑的 daemon 先拨已知地址，再经目标实例的 `/signal` 协商 WebRTC。只有直连与打洞都不通时才使用 `/client` 中转业务。档位随 `Welcome.relayTier` 传递。
 - relay 不转发 WebSocket ping，已接通的连接上要用[心跳](compatibility.md#心跳)判断对方是否还在。
 
 ## WebRTC 直连
 
-手机只能经 relay 连上时，可以在这条已加密的连接里再协商一条 WebRTC 直连。双方协商 [`directChannel`](compatibility.md#v4-webrtc-直连) 后，客户端发送 `OpenDirectChannel { offer }`，daemon 返回 `DirectChannelAnswer { answer }`，见[交互样例](../fixtures/events/exchanges/direct-channel.ndjson)。relay 只看到密文。
+首配和重连都能经信令交换加密的 `OpenDirectChannel { offer }`、`DirectChannelAnswer { answer }`。已配对的用户客户端与旧版电脑在业务连接上协商 [`directChannel`](compatibility.md#v4-webrtc-直连) 后，也可发起同样的升级。见[交互样例](../fixtures/events/exchanges/direct-channel.ndjson)。
 
 1. 客户端创建 PeerConnection 和一个 DataChannel。DataChannel 保持默认的可靠、有序，标签不限，daemon 只用收到的第一个。
 2. 收集候选地址，最多等 3 秒，再把完整的 SDP 作为 `offer` 一次发出。不逐条交换候选地址。
@@ -162,3 +162,9 @@ A 主动以自己的主机密钥通过普通 IK 证明身份，复用一条到 B
 防止局域网旁观者读取正文、冒充已固定公钥的主机或篡改、重放、调换传输记录。首条 IK 消息可以重放，不能用它执行命令或判断对端在线，必须等待加密的上层握手。不隐藏地址、mDNS 信息、消息大小与时序，不防拒绝服务、终端失陷或配对链接泄露、替换。持有有效链接的人可以抢先配对。不要记录链接、秘密、PSK 和私钥。
 
 [接入示例](../README.md#局域网直连) · [跨端对拍向量](../fixtures/connection/README.md) · [Paseo 原许可](../ts/PASEO-LICENSE)
+
+## 新版 Relay 的首配与打洞
+
+域名默认 relay.tenon.fans，自建可填裸域名，默认 WSS、443。用户主动开启后，二维码和链接沿用原有邀请字段，不带完整中继密钥。首配和重连先试已知地址，再由接入端在目标 relay 的 /signal 建立一次短协商。沿用 tenon-relay.v1 和 routeId，主机控制登记通过 X-Tenon-Relay-Service: 1 声明支持分档。控制消息类型由 relay.schema.json 生成。
+
+短协商独立于数据中转。双方交替交换一次设备握手和一次加密 OpenDirectChannel 请求、应答。允许首次使用邀请握手，成功后真实 DataChannel 和失败时的 /client 一律用已配对身份及同一主机公钥重新验证。不能二次消费同一邀请。打洞失败、服务不支持信令或超时后才能使用普通或完整数据中转。旧版辅助通道继续只接受已配对设备原有握手。

@@ -231,10 +231,11 @@
     },
     "SetRelay": {
       "title": "SetRelay",
-      "description": "省略 url 或 accessToken 时沿用已保存的值。更换 url 时必须同时提供 accessToken。",
+      "description": "协商 relayService 后可用 full 指定完整中继。false 不提交密钥，true 时更换地址须重新填写。未提供时沿用原设置。",
       "type": "object",
       "properties": {
         "type": {"const": "SetRelay"},
+        "full": {"type": "boolean"},
         "enabled": {"type": "boolean"},
         "url": {"type": "string", "minLength": 1},
         "accessToken": {"type": "string", "minLength": 1}
@@ -1550,6 +1551,11 @@
       "type": "object",
       "properties": {
         "type": {"const": "RelayStatus"},
+        "full": {"type": "boolean"},
+        "tier": {"$ref": "transport.schema.json#/definitions/RelayTier"},
+        "keyStatus": {"type": "string", "enum": ["valid", "disabled", "exhausted", "invalid"]},
+        "remainingBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "renewsAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "enabled": {"type": "boolean"},
         "url": {"type": "string", "minLength": 1},
         "state": {"type": "string", "enum": ["connecting", "online", "stopped"]},

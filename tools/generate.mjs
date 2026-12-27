@@ -16,7 +16,7 @@ async function save(path, content) {
   }
 }
 
-for (const entry of ["transport", "connection", "plugin-manifest", "plugin-rpc"]) {
+for (const entry of ["transport", "connection", "relay", "plugin-manifest", "plugin-rpc"]) {
   const name = entry === "transport" ? "protocol" : entry;
   await save(`ts/src/generated/${name}.ts`, await compileFromFile(`schema/v1/${entry}.schema.json`, {
     additionalProperties: false,

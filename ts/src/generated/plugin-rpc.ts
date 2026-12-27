@@ -256,6 +256,7 @@ export type BatchResults =
   | [BatchResult, BatchResult, BatchResult, BatchResult];
 export type ApprovalItem = {
   type: "approval";
+  detailsOmitted?: boolean;
   id: string;
   turnId: string;
   parentItemId: string;
@@ -1109,6 +1110,7 @@ export interface ToolItem {
   command?: string;
   cwd?: string;
   output?: string;
+  outputTruncated?: boolean;
   exitCode?: number;
 }
 export interface ToolLocation {
@@ -1674,6 +1676,7 @@ export interface ItemDelta {
   itemId: string;
   field: "text" | "output" | "task" | "result";
   delta: string;
+  outputOmitted?: true;
   endStatus?: EndStatus;
   exitCode?: number;
   endedAt?: number;

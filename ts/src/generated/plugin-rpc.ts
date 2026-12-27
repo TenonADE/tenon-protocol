@@ -147,6 +147,12 @@ export type RemoteSessionReferences = [
     title?: string;
   }[]
 ];
+/**
+ * 用户在这条消息里 @ 的本机搭档。
+ *
+ * @minItems 1
+ */
+export type PartnerMentions = [PartnerRef, ...PartnerRef[]];
 export type Delegation = {
   type: "Delegation";
   workspace?: DelegationWorkspace;
@@ -963,6 +969,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
     kind: "plugin";
@@ -977,6 +984,13 @@ export interface Turn {
   reason?: string;
   startedAt?: number;
   endedAt?: number;
+}
+/**
+ * 派活或 @ 时的搭档。之后改名或删除，这里不变。
+ */
+export interface PartnerRef {
+  id: string;
+  name: string;
 }
 export interface TurnError {
   kind:
@@ -1021,13 +1035,6 @@ export interface Group {
   id: string;
   name: string;
 }
-/**
- * 派活时的搭档。之后改名或删除，这里不变。
- */
-export interface PartnerRef {
-  id: string;
-  name: string;
-}
 export interface UserMessageItem {
   type: "userMessage";
   /**
@@ -1042,6 +1049,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
   turnId: string;

@@ -197,6 +197,12 @@ export type RemoteSessionReferences = [
   }[]
 ];
 /**
+ * 用户在这条消息里 @ 的本机搭档。
+ *
+ * @minItems 1
+ */
+export type PartnerMentions = [PartnerRef, ...PartnerRef[]];
+/**
  * @minItems 1
  * @maxItems 4
  */
@@ -1008,6 +1014,14 @@ export interface TopicMessage {
   attachments?: [AttachmentId, ...AttachmentId[]];
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
+}
+/**
+ * 派活或 @ 时的搭档。之后改名或删除，这里不变。
+ */
+export interface PartnerRef {
+  id: string;
+  name: string;
 }
 /**
  * 仅限 MCP。Super Agent 在当前活跃轮次提议话题，由用户决定是否开始。
@@ -1133,6 +1147,7 @@ export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   sessionId: string;
   /**
    * @minItems 1
@@ -1177,6 +1192,7 @@ export interface SteerTurn {
   type: "SteerTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   sessionId: string;
   turnId: string;
   /**
@@ -1801,6 +1817,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
     kind: "plugin";
@@ -2391,13 +2408,6 @@ export interface DelegationPermissionRequest {
   requestedMode: DelegationPermissionMode;
   decision?: DelegationDecision;
 }
-/**
- * 派活时的搭档。之后改名或删除，这里不变。
- */
-export interface PartnerRef {
-  id: string;
-  name: string;
-}
 export interface UserMessageItem {
   type: "userMessage";
   /**
@@ -2412,6 +2422,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
   turnId: string;
@@ -2978,6 +2989,10 @@ export interface SessionInjections {
   type: "SessionInjections";
   sessionId: string;
   delegationToolsEnabled: boolean;
+  /**
+   * 委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。
+   */
+  partnerToolsEnabled?: boolean;
   sessionDelegationTools?: boolean;
   globalDelegationTools?: boolean;
   estimated: true;

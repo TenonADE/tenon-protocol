@@ -139,6 +139,12 @@ describe("委派树与取消", () => {
     expect(() => decodeEntity({ ...delegations[4], depth: 6 })).toThrow(TypeError);
     delegations[2].canDelegate = false;
     expect(() => response(tree)).toThrow(TypeError);
+    // 只有派给 @ 过的搭档、且搭档不能再派时例外。
+    const partner = { id: "p", name: "审查" };
+    delegations[3] = { ...delegations[3], partner };
+    expect(() => response(tree)).toThrow(TypeError);
+    delegations.splice(3, 2, { ...delegations[3], canDelegate: false });
+    expect(response(tree)).toBeDefined();
   });
 
   it("根会话取消后两层依次收尾，不上送孙级正文，none 不回执", () => {

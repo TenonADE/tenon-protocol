@@ -313,13 +313,20 @@
     },
     "PartnerRef": {
       "title": "PartnerRef",
-      "description": "派活时的搭档。之后改名或删除，这里不变。",
+      "description": "派活或 @ 时的搭档。之后改名或删除，这里不变。",
       "type": "object",
       "properties": {
         "id": {"type": "string", "minLength": 1, "maxLength": 64},
         "name": {"$ref": "#/definitions/PartnerName"}
       },
       "required": ["id", "name"]
+    },
+    "PartnerMentions": {
+      "title": "PartnerMentions",
+      "description": "用户在这条消息里 @ 的本机搭档。",
+      "type": "array",
+      "items": {"$ref": "#/definitions/PartnerRef"},
+      "minItems": 1
     },
     "SessionPartner": {
       "title": "SessionPartner",
@@ -438,6 +445,7 @@
         "type": {"const": "Turn"},
         "references": {"$ref": "#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "#/definitions/RemoteSessionReferences"},
+        "partners": {"$ref": "#/definitions/PartnerMentions"},
         "replyFrom": {"type": "string", "minLength": 1},
         "origin": {
           "type": "object",

@@ -56,6 +56,7 @@
         },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
         "replyFrom": {"type": "string", "minLength": 1},
         "id": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},

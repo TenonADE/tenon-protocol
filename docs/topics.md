@@ -32,7 +32,7 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 - 有 `topicOf` 的会话是话题，归到对应的 Super Agent 下。没有 `topicOf` 且绑定了 coordinator 的会话才是 Super Agent。
 - `topicOf` 由 daemon 写入，之后不变。它不是委派链接：话题没有 `delegatedFrom`，不进委派树，不产生回执，取消主对话时不会一并取消。
 - 从消息分出的话题另带 [`forkedFrom`](v4.md#8-forksession)，`forkedFrom.sessionId` 等于 `topicOf`，`at` 指向来源消息。其他方式不带 `forkedFrom`。
-- 话题的 `canDelegate` 恒为 false。`Delegate`（含 CLI）和开启委派工具都报 `DelegationNotAllowed`。
+- 话题的 `canDelegate` 恒为 false。`Delegate`（含 CLI）和开启委派工具都报 `DelegationNotAllowed`。用户 `@` 过的[搭档](v4.md#搭档)例外：可以派到主对话负责的本机项目，回执交给话题。
 - `projectId` 与主对话相同，共用工作目录和负责的项目。`plugins` 沿用主对话的绑定，去掉 coordinator。给话题绑定 coordinator 报 `Forbidden`。
 - 主对话归档时，它的话题跟着隐藏，自身的 `archived` 不变。话题可以单独归档，没有“已结束”状态。规则见[任务管理](v4.md#10-任务管理)。
 - 话题不能更换上下文，`RefreshContext` 报 `Forbidden`。上下文占用照常看 `UsageUpdated`，是否提醒由客户端判断，服务端不写条目。
@@ -49,7 +49,7 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 | 开始一项提议 | `proposal { itemId, topicId }` | 空，随即发出提议的第一句话 |
 
 1. `at`、`continueFrom` 和 `proposal` 最多给一项。`archivePrevious` 只能和 `continueFrom` 一起用。`proposal` 不能带 `title` 和 `message`。违反时请求解码失败。
-2. `message { text, attachments?, references?, remoteReferences? }` 是第一条消息，各字段规则和所需能力同 `SendTurn`。省略时只创建，不开始轮次。
+2. `message { text, attachments?, references?, remoteReferences?, partners? }` 是第一条消息，各字段规则和所需能力同 `SendTurn`。省略时只创建，不开始轮次。
 3. 省略 `runtimeId` 时沿用主对话的 Runtime 和 `remote`。指定时在本机的这个 Runtime 上运行。
 4. 省略 `config` 时，同一 Runtime 沿用主对话的整份配置，换 Runtime 只带主对话的 `permissionMode`。传入时整份采用。Runtime 不支持所选配置时按 [`sessionConfigError`](events.md#配置随新一轮生效) 报错，不自动换档。
 5. 开始提议（`proposal`）时，话题的实际权限不能高于主对话，用 `higherPermission(主对话, 话题)` 判断，超出报 `PermissionDenied`。例如主对话为 `auto` 时不能用只支持 `full-access` 的 Pi。用户用其他三种方式开话题时自己选定配置，可以高于主对话。`unattended` 总是从 false 开始。
@@ -198,7 +198,7 @@ A: 管理员，加上财务两个人
 ### 送达主对话
 
 - 主对话空闲时开新一轮，`TurnStarted` 不带 `userMessage`。正在回复时插入当前轮。Runtime 不支持 `steer` 时等本轮结束。
-- 消息带结论、遗留问题和 `recordPath`，不带证据。主对话有未结束的委派时一并列出，每项为名称，加上本机的 `sessionId` 或其他电脑的 `delegationId`，数量有上限，没有时省略。
+- 消息带结论、遗留问题和 `recordPath`，不带证据。主对话有未结束的委派时一并列出，每项为名称，加上本机的 `sessionId` 或其他电脑的 `delegationId`，数量有上限，没有时省略。话题自己派出的也列入，标 `fromTopic: true`，主对话只能读取，由话题跟进。
 - 插入须有原生送达确认，新开的一轮以输入已交给原生端为准，随后用 `ItemUpdated` 写入 `deliveredToTurnId`。
 - 待送达的交回持久保存，重启后补发。插话送达不明时不重发，规则同[重启补发](delegation.md#重启补发)。
 - 送达前又有新的交回时只送最新一版，旧版保持未送达。客户端只看最新一版的送达状态。
@@ -212,7 +212,7 @@ A: 管理员，加上财务两个人
 | 启用了 coordinator 的 Super Agent | `propose_topics` | `ProposeTopics` |
 | 话题 | `submit_topic` | `SubmitTopic` |
 | 话题 | `ask_questions` | `AskQuestions` |
-| 话题 | `read_session` | `GetSnapshot`、`Subscribe`、`Unsubscribe`，只能读 `topicOf` 指向的主对话 |
+| 话题 | `read_session` | `GetSnapshot`、`Subscribe`、`Unsubscribe`，只能读 `topicOf` 指向的主对话。有委派工具时合并为同一个 `read_session`，不传 ID 仍读主对话 |
 | 话题 | `memory_list`、`memory_search`、`memory_item` | `CallPluginTool`，`memory_item` 只能用 `op: "read"` |
 | 话题 | `task` | `CallPluginTool`，只能用 `op: "list"` |
 

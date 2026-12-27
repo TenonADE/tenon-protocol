@@ -228,6 +228,8 @@ function checkCommand(command: Command) {
   if ((command.type === "SendTurn" || command.type === "SteerTurn") && command.references?.includes(command.sessionId)) {
     throw new TypeError("Cannot reference the current session");
   }
+  const message = command.type === "OpenTopic" ? command.message : command.type === "SendTurn" || command.type === "SteerTurn" ? command : undefined;
+  if (message?.partners) checkIds(message.partners);
   if (command.type === "AskQuestions") {
     for (const { options } of command.questions) {
       if (new Set(options.map(option => option.label.trim())).size !== options.length) throw new TypeError("Duplicate option label");

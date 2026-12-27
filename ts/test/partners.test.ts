@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, negotiatePeerFeatures } from "../src/index.js";
+import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeItem, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
 const partner = { id: "p", name: "代码审查", runtimeId: "codex", config: {} };
@@ -39,4 +39,21 @@ it("子会话保存搭档快照，旧数据没有它也能读", () => {
   for (const value of [session, { ...session, partner: { id: "p", name: "审查", instructions: "只看不改" } }]) {
     expect(decodeEntity(value)).toStrictEqual(value);
   }
+});
+
+it("用户消息可以 @ 搭档，不能为空或重复", () => {
+  const partners = [{ id: "p", name: "审查" }];
+  const send = { type: "SendTurn", sessionId: "s", text: "@审查" };
+  const wrap = [(x: object) => ({ ...send, ...x }), (x: object) => ({ ...send, type: "SteerTurn", turnId: "t", ...x }),
+    (x: object) => ({ type: "OpenTopic", sessionId: "s", message: { text: "@审查", ...x } })];
+  for (const command of wrap) {
+    expect(decodeCommand(command({ partners }))).toStrictEqual(command({ partners }));
+    for (const wrong of [[], [{ id: "p" }], [...partners, { id: "p", name: "其他" }]]) {
+      expect(() => decodeCommand(command({ partners: wrong }))).toThrow();
+    }
+  }
+  const turn = { type: "Turn", id: "t", runId: "r", text: "@审查", config: {}, status: "running", partners };
+  expect(decodeEntity(turn)).toStrictEqual(turn);
+  const item = { type: "userMessage", id: "i", turnId: "t", status: "completed", text: "@审查", partners };
+  expect(decodeItem(item)).toStrictEqual(item);
 });

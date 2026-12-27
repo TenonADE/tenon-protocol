@@ -1588,7 +1588,7 @@ final class TopicProposalRef {
 
 /// 话题的第一条消息，各字段含义同 SendTurn。
 final class TopicMessage {
-  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences});
+  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences, this.partners});
 
   factory TopicMessage.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1597,6 +1597,7 @@ final class TopicMessage {
       attachments: o.optional('attachments', listOf(asString)),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
     );
   }
 
@@ -1604,12 +1605,14 @@ final class TopicMessage {
   final List<String>? attachments;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
 
   Map<String, Object?> toJson() => {
     'text': text,
     'attachments': ?attachments,
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
   };
 }
 
@@ -1633,6 +1636,27 @@ final class RemoteSessionReferencesItem {
     'peerId': peerId,
     'sessionId': sessionId,
     'title': ?title,
+  };
+}
+
+/// 派活或 @ 时的搭档。之后改名或删除，这里不变。
+final class PartnerRef {
+  const PartnerRef({required this.id, required this.name});
+
+  factory PartnerRef.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return PartnerRef(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+    );
+  }
+
+  final String id;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
   };
 }
 
@@ -1932,13 +1956,14 @@ enum PinScope {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
+  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
     return SendTurn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       sessionId: o.required('sessionId', asString),
       attachments: o.optional('attachments', listOf(asString)),
       answers: o.optional('answers', QuestionBatchAnswers.fromJson),
@@ -1949,6 +1974,7 @@ final class SendTurn implements Command {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String sessionId;
   final List<String>? attachments;
   final QuestionBatchAnswers? answers;
@@ -1960,6 +1986,7 @@ final class SendTurn implements Command {
     'type': 'SendTurn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'attachments': ?attachments,
     if (answers case final v?) 'answers': v.toJson(),
@@ -2057,13 +2084,14 @@ final class ReplyToReference implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
+  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
     return SteerTurn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       sessionId: o.required('sessionId', asString),
       turnId: o.required('turnId', asString),
       attachments: o.optional('attachments', listOf(asString)),
@@ -2074,6 +2102,7 @@ final class SteerTurn implements Command {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String sessionId;
   final String turnId;
   final List<String>? attachments;
@@ -2085,6 +2114,7 @@ final class SteerTurn implements Command {
     'type': 'SteerTurn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'turnId': turnId,
     'attachments': ?attachments,
@@ -4486,13 +4516,14 @@ final class RemoteSend implements RemoteRunInputInput {
 }
 
 final class Turn implements CommandResult, Entity {
-  const Turn({this.references, this.remoteReferences, this.replyFrom, this.origin, required this.id, required this.runId, required this.text, required this.config, required this.status, this.error, this.reason, this.startedAt, this.endedAt});
+  const Turn({this.references, this.remoteReferences, this.partners, this.replyFrom, this.origin, required this.id, required this.runId, required this.text, required this.config, required this.status, this.error, this.reason, this.startedAt, this.endedAt});
 
   factory Turn.fromJson(Object? json) {
     final o = JsonObject(json, 'Turn');
     return Turn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
       origin: o.optional('origin', TurnOrigin.fromJson),
       id: o.required('id', asString),
@@ -4509,6 +4540,7 @@ final class Turn implements CommandResult, Entity {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String? replyFrom;
   final TurnOrigin? origin;
   @override
@@ -4527,6 +4559,7 @@ final class Turn implements CommandResult, Entity {
     'type': 'Turn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
     if (origin case final v?) 'origin': v.toJson(),
     'id': id,
@@ -6992,27 +7025,6 @@ enum DelegationState {
   final String value;
 }
 
-/// 派活时的搭档。之后改名或删除，这里不变。
-final class PartnerRef {
-  const PartnerRef({required this.id, required this.name});
-
-  factory PartnerRef.fromJson(Object? json) {
-    final o = JsonObject(json);
-    return PartnerRef(
-      id: o.required('id', asString),
-      name: o.required('name', asString),
-    );
-  }
-
-  final String id;
-  final String name;
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'name': name,
-  };
-}
-
 sealed class SessionItem {
   factory SessionItem.fromJson(Object? json) => switch (tagOf(json)) {
     'userMessage' => UserMessageItem.fromJson(json),
@@ -7046,7 +7058,7 @@ sealed class SessionItem {
 }
 
 final class UserMessageItem implements SessionItem {
-  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
+  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.partners, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
 
   factory UserMessageItem.fromJson(Object? json) {
     final o = JsonObject(json, 'userMessage');
@@ -7054,6 +7066,7 @@ final class UserMessageItem implements SessionItem {
       origin: o.optional('origin', UserMessageItemOrigin.fromJson),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
       id: o.required('id', asString),
       turnId: o.required('turnId', asString),
@@ -7071,6 +7084,7 @@ final class UserMessageItem implements SessionItem {
   final UserMessageItemOrigin? origin;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String? replyFrom;
   @override
   final String id;
@@ -7093,6 +7107,7 @@ final class UserMessageItem implements SessionItem {
     if (origin case final v?) 'origin': v.toJson(),
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
     'id': id,
     'turnId': turnId,
@@ -9379,13 +9394,14 @@ enum AvatarDataMimeType {
 }
 
 final class SessionInjections implements CommandResult {
-  const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
+  const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
   factory SessionInjections.fromJson(Object? json) {
     final o = JsonObject(json, 'SessionInjections');
     return SessionInjections(
       sessionId: o.required('sessionId', asString),
       delegationToolsEnabled: o.required('delegationToolsEnabled', asBool),
+      partnerToolsEnabled: o.optional('partnerToolsEnabled', asBool),
       sessionDelegationTools: o.optional('sessionDelegationTools', asBool),
       globalDelegationTools: o.optional('globalDelegationTools', asBool),
       estimated: o.required('estimated', asBool),
@@ -9396,6 +9412,8 @@ final class SessionInjections implements CommandResult {
 
   final String sessionId;
   final bool delegationToolsEnabled;
+  /// 委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。
+  final bool? partnerToolsEnabled;
   final bool? sessionDelegationTools;
   final bool? globalDelegationTools;
   final bool estimated;
@@ -9407,6 +9425,7 @@ final class SessionInjections implements CommandResult {
     'type': 'SessionInjections',
     'sessionId': sessionId,
     'delegationToolsEnabled': delegationToolsEnabled,
+    'partnerToolsEnabled': ?partnerToolsEnabled,
     'sessionDelegationTools': ?sessionDelegationTools,
     'globalDelegationTools': ?globalDelegationTools,
     'estimated': estimated,

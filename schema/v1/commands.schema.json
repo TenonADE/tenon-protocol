@@ -592,7 +592,8 @@
           "uniqueItems": true, "minItems": 1, "maxItems": 20
         },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
-        "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"}
+        "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"}
       },
       "required": ["text"],
       "if": {"not": {"required": ["attachments"]}},
@@ -738,6 +739,7 @@
         "type": {"const": "SendTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
         "sessionId": {"type": "string", "minLength": 1},
         "attachments": {
           "type": "array",
@@ -779,6 +781,7 @@
         "type": {"const": "SteerTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
         "sessionId": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
         "attachments": {
@@ -1926,6 +1929,7 @@
         "type": {"const": "SessionInjections"},
         "sessionId": {"type": "string", "minLength": 1},
         "delegationToolsEnabled": {"type": "boolean"},
+        "partnerToolsEnabled": {"type": "boolean", "description": "委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。"},
         "sessionDelegationTools": {"type": "boolean"},
         "globalDelegationTools": {"type": "boolean"},
         "estimated": {"const": true},

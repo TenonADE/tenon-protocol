@@ -49,6 +49,12 @@
 
 读取 `Session.background` 和 `Snapshot.lastTurnEndedSeq` 无需协商。旧客户端忽略它们，归档遇到 `BackgroundRunning` 会收到普通命令错误。只有收到这个错误并经用户确认后才发送 `UpdateSession.stopBackground`。旧 daemon 不会返回该错误，沿用原归档行为。
 
+### v4 导入外部对话
+
+`sessionImport` 仅供本机和已配对的用户客户端按连接取交集。缺省时隐藏入口。客户端传已登记的非 scratch 项目 ID，daemon 按最近活动时间降序列出项目根目录与同仓现有工作树根目录中的对话。子目录项目只匹配自身。时间为 Unix 毫秒，分支取当前值，分离 HEAD 时省略。读取失败的 Runtime 只列在 `failedRuntimeIds`，不影响其他结果。
+
+导入传原项目 ID、Runtime ID 和原生会话 ID，daemon 重新核对范围，按原目录登记项目，保留历史并接续原会话。已归档的导入会话再次导入会恢复。可选字段 `Session.importedRunId` 标识历史 Run。客户端在快照和回放中把该 Run 的轮次视为已读，不发通知，后续 Run 照常处理。见[交互样例](../fixtures/events/exchanges/session-import.ndjson)。
+
 ### v4 会话活动摘要
 
 `sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。
@@ -242,6 +248,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | GetContextSettings / SetContextSettings | ContextSettings |
 | GetInstructionSettings / SetInstructionSettings | InstructionSettings |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
+| ListImportableSessions / ImportSession | ListImportableSessionsResult / Session |
 | AddProject / UpdateSession | Project / Session |
 | RemoveProject / SearchFiles | ProjectRemoved / FileMatches |
 | SearchMessages | MessageMatches |

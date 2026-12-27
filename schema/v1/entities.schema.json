@@ -228,6 +228,7 @@
         "projectId": {"type": "string", "minLength": 1},
         "runtimeId": {"type": "string", "minLength": 1},
         "title": {"type": "string", "minLength": 1},
+        "importedRunId": {"type": "string", "minLength": 1, "description": "导入的历史 Run。属于它的轮次视为已读，不通知。"},
         "titleSource": {"type": "string", "enum": ["prompt", "generated", "user", "delegation"]},
         "kind": {"type": "string", "enum": ["main", "subagent"]},
         "readOnly": {"type": "boolean"},

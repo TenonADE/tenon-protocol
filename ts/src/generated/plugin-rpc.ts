@@ -820,6 +820,10 @@ export interface Session {
   projectId: string;
   runtimeId: string;
   title?: string;
+  /**
+   * 导入的历史 Run。属于它的轮次视为已读，不通知。
+   */
+  importedRunId?: string;
   titleSource?: "prompt" | "generated" | "user" | "delegation";
   kind: "main" | "subagent";
   readOnly: boolean;

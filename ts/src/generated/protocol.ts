@@ -66,6 +66,8 @@ export type Command =
   | AskQuestions
   | SetUnattended
   | ListSessions
+  | ListImportableSessions
+  | ImportSession
   | UpdateSession
   | SendTurn
   | ReadReference
@@ -273,6 +275,7 @@ export type CommandResult =
   | Runtime
   | RuntimeUpdateInfo
   | ListSessionsResult
+  | ListImportableSessionsResult
   | Subscribed
   | Snapshot
   | Delegation
@@ -662,6 +665,7 @@ export interface PeerFeatures {
   topics?: boolean;
   remoteMessages?: boolean;
   questionBatches?: boolean;
+  sessionImport?: boolean;
   sessionActivity?: boolean;
   snapshotPaging?: boolean;
   heartbeat?: boolean;
@@ -1093,6 +1097,16 @@ export interface ListSessions {
   projectId?: string;
   includeArchived?: boolean;
   subscribe?: boolean;
+}
+export interface ListImportableSessions {
+  type: "ListImportableSessions";
+  projectId: string;
+}
+export interface ImportSession {
+  type: "ImportSession";
+  projectId: string;
+  runtimeId: string;
+  nativeSessionId: string;
 }
 export interface UpdateSession {
   type: "UpdateSession";
@@ -2160,6 +2174,10 @@ export interface Session {
   projectId: string;
   runtimeId: string;
   title?: string;
+  /**
+   * 导入的历史 Run。属于它的轮次视为已读，不通知。
+   */
+  importedRunId?: string;
   titleSource?: "prompt" | "generated" | "user" | "delegation";
   kind: "main" | "subagent";
   readOnly: boolean;
@@ -2253,6 +2271,20 @@ export interface ActivitySummary {
    * Super Agent 等用户决定的事，没有时是正在做什么、最近一条回复的开头或出错原因。单行纯文本。
    */
   text?: string;
+}
+export interface ListImportableSessionsResult {
+  type: "ListImportableSessionsResult";
+  sessions: ImportableSession[];
+  failedRuntimeIds: string[];
+}
+export interface ImportableSession {
+  runtimeId: string;
+  nativeSessionId: string;
+  title: string;
+  updatedAt: number;
+  cwd: string;
+  worktree: boolean;
+  branch?: string;
 }
 /**
  * 对 Subscribe 的响应始终带 highWater。

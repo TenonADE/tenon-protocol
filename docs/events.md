@@ -140,7 +140,7 @@
 
 先记录工具，再创建挂在工具下的请求。原生回调先到时可先写 `pending` 工具，后续按同一 ID 补全。一个工具可有多个请求，每个请求分配单独的条目 ID。在对应会话中查找待处理条目，TS 可用 `canRespondToItem(item, command)` 检查 ID、种类、状态和允许的回答。daemon 在接受答案时再次核对，原子写入 `ItemUpdated`。请求因撤回、中断、重启而失效时写 `expired`，禁止重复回答。
 
-- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。[上级 agent 审批](delegation.md#agent-审批)只能允许一次，记 `decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`。`reviewingSession` 只出现在提供 `allowOnce` 的待答审批中，判断结束立即移除。用户主动选 `cancel` 记作已回答。
+- `DecideApproval.approvalId` 就是审批条目 ID。`options` 为 harness 实际支持的非空、不重复决策列表。`allowOnce` 本次允许，`allowSession` 本会话允许，`allowAlways` 总是允许，`deny` 拒绝，`cancel` 取消。只展示并允许提交列表内的值。人工持久授权仅在原生端提供明确规则且用户选择后执行。无人值守时按 [v4 的审批规则](v4.md) 记录 `decidedBy: "unattended"`。[上级 agent 审批](delegation.md#agent-审批)只能允许一次，记 `decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`。`reviewingSession` 只出现在提供 `allowOnce` 的待答审批中，判断结束立即移除。daemon 不再提供 `cancel`，只用于旧记录和旧版电脑。
 - `approval.diffs` 是批准后将要做的改动，格式与工具的 `diff` 块相同，每个文件一块，无法得到时省略。新文件的 `oldText` 为空串，修改和覆盖已有文件时省略整文件字段。Codex、agy、Grok 沿用审批所带工具的 `diff`；Claude 由 Write、Edit、MultiEdit 的输入和会话工作目录里的现有文件算出，只读取该目录内的普通文件。条目超过单帧上限时与工具条目一样去掉正文，保留路径和增删行数，标 `truncated: true`。
 - `approval.grant` 说明选 `decision` 后 harness 会记住什么：`rules[]` 是不再询问的操作，`directories[]` 是新增的可访问文件夹，`acceptEdits` 表示不再询问文件修改。`scope` 取 `session`（本会话）、`project`（本项目）或 `user`（该用户的全部项目），原生端没说明保存位置时省略，客户端不要猜。没有结构化规则时省略整个 `grant`，授权说明仍在 `prompt` 中。
 - `answeredOn { deviceId?, name }` 记录用户在哪台设备上回答了审批或提问，由 daemon 按连接身份填写。本机 socket 记 daemon 所在电脑，局域网客户端记配对名称，绑定过所在电脑时附 `deviceId`。无人值守和上级 agent 的决定不带此字段，由谁决定仍看 `decidedBy`。
@@ -271,7 +271,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 | Codex | `turn/plan/updated`、`item/plan/delta`、`plan` | 按轮替换 `plan.steps`，将 `inProgress` 转 `running`。有独立计划正文时按原生条目 ID 追加 `text`，不要把正文作为待办项重复计数 |
 | Codex | `contextCompaction` | 开始和结束更新同一个 `compaction`。只有 ID 时只记状态，不编造摘要和计数 |
 | Codex | `collabAgentToolCall`、`subAgentActivity` | `spawnAgent` 按 `receiverThreadIds` 每个线程建一张父卡片，保留 `prompt`。用 `agentThreadId` 关联活动与子日志，结合 `agentsStates` 和子线程终稿取回完整结果。`wait / sendInput` 不重复建卡。仅有活动通知时先回读原生线程补全任务 |
-| Codex | `item/commandExecution/requestApproval`、`item/fileChange/requestApproval` | `itemId` 定位工具，每次 RPC 独立分配审批 ID。`accept / acceptForSession / decline / cancel` 对应 `allowOnce / allowSession / deny / cancel`。只有具备明确、唯一的持久授权提议（如 `proposedExecpolicyAmendment`）时才提供 `allowAlways`。保留原生请求 ID 等待回传，不阻塞中断 |
+| Codex | `item/commandExecution/requestApproval`、`item/fileChange/requestApproval` | `itemId` 定位工具，每次 RPC 独立分配审批 ID。`accept / acceptForSession / decline` 对应 `allowOnce / allowSession / deny`，原生只给 `cancel` 不给 `decline` 时用 `cancel` 作为 `deny`。只有具备明确、唯一的持久授权提议（如 `proposedExecpolicyAmendment`）时才提供 `allowAlways`。保留原生请求 ID 等待回传，不阻塞中断 |
 | Codex | `item/tool/requestUserInput` | 一题一个 `question`，保留原生问题 ID 映射，`isOther` 或无选项的文本题允许自填，`isSecret` 对应 `secret`。按题目 ID 组合 `answers`，选项 ID 转回原生标签 |
 | Codex | `thread/tokenUsage/updated` | `tokenUsage.total.inputTokens / outputTokens` 更新累计计数。用 `last.totalTokens` 表示近期上下文占用，`modelContextWindow` 为可选上限。不要将 `total.totalTokens` 当作当前上下文 |
 | Codex | `turn/completed`、`error` | 先收尾未关闭的工具和请求。`interrupted` 转 `cancelled`，明确失败时发 `error` 和失败的 `TurnEnded`。`willRetry: true` 仍在重试时只写 `notice` |

@@ -2,6 +2,8 @@
 {"jsonrpc":"2.0","id":1,"result":null}
 {"jsonrpc":"2.0","id":2,"method":"session.bound","params":{"sessionId":"root","projectRoot":"/work/source"}}
 {"jsonrpc":"2.0","id":2,"result":null}
+{"jsonrpc":"2.0","id":"topic","method":"session.bound","params":{"sessionId":"discussion","projectRoot":"/work/source","topicOf":"root"}}
+{"jsonrpc":"2.0","id":"topic","result":null}
 {"jsonrpc":"2.0","id":"wake","method":"host.sendMessage","params":{"sessionId":"root","text":"Check the task ledger for updates.","unknownDelegationId":"d1"}}
 {"jsonrpc":"2.0","id":"wake","result":null}
 {"jsonrpc":"2.0","id":7,"method":"turn.starting","params":{"sessionId":"root","turnId":"wake"}}

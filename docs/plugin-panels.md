@@ -217,7 +217,7 @@ type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: stri
 列表还可以这样用，客户端不认识的字段会忽略，各项仍按原顺序列出：
 
 - **分段**：`groups` 按顺序给出各段标题，项目用 `group` 归到某一段。没有内容的段显示 `empty`，省略 `empty` 就不显示这一段。`collapsed` 的段默认收起。不属于任何一段的项目排在最前。
-- **说明一项工作**：`status` 显示在标题右侧，颜色随 `tone`。`place` 只填 ID，客户端换成电脑、项目和助手的名称，省略 `peerId` 表示插件所在的电脑，`sessionId` 用来认出助手在别的电脑上运行的任务。`updatedAt` 是毫秒时间戳，显示为“5 分钟前”。
+- **说明一项工作**：`status` 显示在标题右侧，颜色随 `tone`。`place` 只填 ID，客户端换成电脑、项目和 Agent 的名称，省略 `peerId` 表示插件所在的电脑，`sessionId` 用来认出 Agent 在别的电脑上运行的任务。`updatedAt` 是毫秒时间戳，显示为“5 分钟前”。
 - **角标**：`badge` 显示在面板标签上，例如等用户处理的数量。
 
 数据变化时发通知 `view.changed { viewId?, sessionId? }`，客户端会重新读取。省略 `viewId` 表示全部视图，省略 `sessionId` 表示所有任务。

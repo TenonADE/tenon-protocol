@@ -1,0 +1,29 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionManagement":true,"partners":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionManagement":true,"partners":true}}
+{"type":"Request","requestId":"list","command":{"type":"ListPartners"}}
+{"type":"Response","requestId":"list","result":{"type":"PartnerList","partners":[]}}
+{"type":"Request","requestId":"save","command":{"type":"SavePartner","partner":{"id":"p-review","name":"代码审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}}}
+{"type":"PartnersUpdated","partners":[{"id":"p-review","name":"代码审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}]}
+{"type":"Response","requestId":"save","result":{"type":"PartnerList","partners":[{"id":"p-review","name":"代码审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}]}}
+{"type":"Request","requestId":"same","command":{"type":"SavePartner","partner":{"id":"p-other","name":"代码审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}}}
+{"type":"Error","requestId":"same","error":{"type":"CommandError","code":"InvalidArguments","message":"Another partner already uses this name"}}
+{"type":"Request","requestId":"rename","command":{"type":"SavePartner","partner":{"id":"p-review","name":"审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}}}
+{"type":"PartnersUpdated","partners":[{"id":"p-review","name":"审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}]}
+{"type":"Response","requestId":"rename","result":{"type":"PartnerList","partners":[{"id":"p-review","name":"审查","runtimeId":"codex","config":{"modelId":"gpt-6","options":{"reasoning_effort":"high"}},"description":"只读审查改动，找出会出错的地方","instructions":"只看不改，按严重程度列出问题。"}]}}
+{"type":"Request","requestId":"delegate","command":{"type":"Delegate","sessionId":"root","delegationId":"d1","targetRuntimeId":"codex","partnerId":"p-review","canDelegate":false,"task":"审查登录改动"}}
+{"type":"Response","requestId":"delegate","result":{"type":"Delegation","id":"d1","rootSessionId":"root","parentSessionId":"root","childSessionId":"child","depth":1,"canDelegate":false,"deviceId":"mac","runtimeId":"codex","projectId":"app","state":"running","permissionMode":"auto","revision":0,"partner":{"id":"p-review","name":"审查"}}}
+{"type":"Request","requestId":"wrong","command":{"type":"Delegate","sessionId":"root","delegationId":"d2","targetRuntimeId":"claude","partnerId":"p-review","canDelegate":false,"task":"审查登录改动"}}
+{"type":"Error","requestId":"wrong","error":{"type":"CommandError","code":"InvalidArguments","message":"This partner uses another agent"}}
+{"type":"Request","requestId":"mention","command":{"type":"SendTurn","sessionId":"topic","text":"让 @审查 看看登录改动","partners":[{"id":"p-review","name":"审查"}]}}
+{"type":"Response","requestId":"mention","result":{"type":"Turn","id":"t1","runId":"r2","text":"让 @审查 看看登录改动","partners":[{"id":"p-review","name":"审查"}],"config":{},"status":"running"}}
+{"type":"Request","requestId":"tools","command":{"type":"GetSessionInjections","sessionId":"topic"}}
+{"type":"Response","requestId":"tools","result":{"type":"SessionInjections","sessionId":"topic","delegationToolsEnabled":false,"partnerToolsEnabled":true,"sessionDelegationTools":true,"globalDelegationTools":true,"estimated":true,"items":[{"source":"tenon","name":"delegate","kind":"mcpTool","estimatedTokens":380},{"source":"tenon","name":"partnerMentions","kind":"prompt","estimatedTokens":80}],"totalEstimatedTokens":460}}
+{"type":"Request","requestId":"busy","command":{"type":"SteerTurn","sessionId":"root","turnId":"t2","text":"也让 @审查 看一下","partners":[{"id":"p-review","name":"审查"}]}}
+{"type":"Error","requestId":"busy","error":{"type":"CommandError","code":"TurnBusy","message":"This turn cannot delegate to partners. Send it as the next turn"}}
+{"type":"Request","requestId":"remove","command":{"type":"RemovePartner","partnerId":"p-review"}}
+{"type":"PartnersUpdated","partners":[]}
+{"type":"Response","requestId":"remove","result":{"type":"PartnerList","partners":[]}}
+{"type":"Request","requestId":"gone","command":{"type":"Delegate","sessionId":"root","delegationId":"d3","targetRuntimeId":"codex","partnerId":"p-review","canDelegate":false,"task":"审查登录改动"}}
+{"type":"Error","requestId":"gone","error":{"type":"CommandError","code":"NotFound","message":"Unknown partner"}}
+{"type":"Request","requestId":"stale","command":{"type":"SendTurn","sessionId":"topic","text":"@审查 再看一次","partners":[{"id":"p-review","name":"审查"}]}}
+{"type":"Error","requestId":"stale","error":{"type":"CommandError","code":"NotFound","message":"Unknown partner"}}

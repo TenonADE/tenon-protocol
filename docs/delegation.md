@@ -142,9 +142,9 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 ## 委派工具开关与注入量
 
-用户用 `GetGlobalDelegationTools` 和 `SetGlobalDelegationTools { enabled }` 查询或更新本机总开关，返回 `GlobalDelegationTools { enabled }`。`SetDelegationTools { sessionId, enabled }` 只改变指定会话的注入偏好。两个开关都默认开启。调用 `delegationToolsEnabled(session, globalEnabled, sessionEnabled)` 计算是否注入，须会话可写、有委派授权、两级开关都开启。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。用户 CLI 不受注入开关影响，仍校验会话授权、路径和深度。
+用户用 `GetGlobalDelegationTools` 和 `SetGlobalDelegationTools { enabled }` 查询或更新本机总开关，返回 `GlobalDelegationTools { enabled }`。`SetDelegationTools { sessionId, enabled }` 只改变指定会话的注入偏好。两个开关都默认开启。调用 `delegationToolsEnabled(session, globalEnabled, sessionEnabled)` 计算是否注入，须会话可写、有委派授权、两级开关都开启。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。用户 CLI 不受注入开关影响，仍校验会话授权、路径和深度。用户 `@搭档` 可以越过这些条件，见[搭档](v4.md#搭档)。
 
-设置成功和只读的 `GetSessionInjections { sessionId }` 均返回 `SessionInjections`。`delegationToolsEnabled` 表示当前生效值，`estimated` 恒为 `true`。`items[]` 按实际注入的内容逐项列出 `source`、`name`、`kind` 和非负整数 `estimatedTokens`。`kind` 是开放字符串，内置类别为 `mcpTool`（工具定义）、`prompt`（提示片段）和 `skill`。按注入文本字符数估算，`totalEstimatedTokens` 为各项之和。空列表合计 0。只返回元数据，不泄露提示正文或凭据。它与 harness 报告的 `UsageUpdated` 分开显示。
+设置成功和只读的 `GetSessionInjections { sessionId }` 均返回 `SessionInjections`。`delegationToolsEnabled` 表示当前生效值，`partnerToolsEnabled` 表示只能派给 `@` 过的搭档，`estimated` 恒为 `true`。`items[]` 按实际注入的内容逐项列出 `source`、`name`、`kind` 和非负整数 `estimatedTokens`。`kind` 是开放字符串，内置类别为 `mcpTool`（工具定义）、`prompt`（提示片段）和 `skill`。按注入文本字符数估算，`totalEstimatedTokens` 为各项之和。空列表合计 0。只返回元数据，不泄露提示正文或凭据。它与 harness 报告的 `UsageUpdated` 分开显示。
 
 Tenon 和插件提供的工具名、描述、参数说明、提示、回执和唤醒模板用英文。用户任务、消息、[角色说明](plugins.md#super-agent-角色说明)和回执原文保持不变。审批的[英文定义和说明](../fixtures/valid/agent-approval-tools.json)按每个工具紧凑 JSON、每段提示原文分别计 Unicode 码点数，除以 4 向上取整。下表是相对原有委派工具的增量，`source` 均为 `tenon`。
 
@@ -178,10 +178,10 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 
 | 工具 | 协议命令 | 约束 |
 | --- | --- | --- |
-| `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话。可用 `group` [指定对话分组](#指定对话分组) |
-| `list_runtimes` | `ListRuntimes` | 展示设备、模型和能力，跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
-| `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
-| `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |
+| `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话。可用 `group` [指定对话分组](#指定对话分组)，用 `partner` 派给[搭档](v4.md#搭档) |
+| `list_runtimes` | `ListRuntimes`、`ListPartners` | 展示设备、模型、能力和搭档（含提示词），跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
+| `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目，话题 `@搭档` 后列主对话负责的本机项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
+| `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。主对话还可管理[自己的话题和话题派出的任务](topics.md#会话工具)。传其他电脑的项目时列出该项目最近的会话，只读 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |
 | `read_session` | 按任务 ID 走限本机 MCP 的 `ReadDelegation`（返回 `DelegationPage`），按会话 ID 走 `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从自己派出或接手的任务卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
 | `propose_topics` / `submit_topic` | `ProposeTopics` / `SubmitTopic` | 分别只给 Super Agent 和话题，见[会话工具](topics.md#会话工具) |

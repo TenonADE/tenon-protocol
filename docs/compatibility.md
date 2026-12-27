@@ -76,6 +76,14 @@
 
 v4 内不给 `pin.scope` 和 `avatar.type` 增加新值，否则旧客户端会从列表里丢弃整个会话。增加内置形象只是新的 `name`，不受影响。
 
+### v4 搭档
+
+`partners` 按连接取交集，本机和已配对的用户客户端均可用，不向 daemon 间的连接开放。协商后才能发送 `ListPartners`、`SavePartner`、`RemovePartner`，在 `Delegate` 中带 `partnerId`，在 `SendTurn`、`SteerTurn` 或 `OpenTopic.message` 中带 `partners`，也才会收到 `PartnersUpdated`。MCP 连接只能列出（含提示词）和派活，不能保存、删除或带 `partners`。不能跳过检查直接试发：旧 daemon 会忽略 `Delegate.partnerId`，按没有搭档的配置派出，也会忽略 `partners`，不给授权。规则见[搭档](v4.md#搭档)，样例见[交互样例](../fixtures/events/exchanges/partners.ndjson)。
+
+读取 `Session.partner`、`Delegation.partner`、`Turn.partners`、`userMessage.partners` 和 `SessionInjections.partnerToolsEnabled` 无需协商，旧客户端忽略它们。
+
+`canDelegate=false` 的会话派给 `@` 过的搭档后，委派树里会出现上级未获授权的节点，它带 `partner` 且自身 `canDelegate` 为 false。不支持搭档的旧版会拒绝解码这样的树。
+
 ### v4 项目头像
 
 `projectAvatars` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能在 `UpdateProject` 中带 `avatar` 或 `color`，以及发送 `ReadProjectAvatar`。`UpdateProject` 原有的 `displaySettings` 要求不变。规则见[项目头像](v4.md#项目头像)。
@@ -247,6 +255,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | GetContextStatus | ContextStatus |
 | GetContextSettings / SetContextSettings | ContextSettings |
 | GetInstructionSettings / SetInstructionSettings | InstructionSettings |
+| ListPartners / SavePartner / RemovePartner | PartnerList |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | ListImportableSessions / ImportSession | ListImportableSessionsResult / Session |
 | AddProject / UpdateSession | Project / Session |

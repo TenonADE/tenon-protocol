@@ -147,6 +147,12 @@ export type RemoteSessionReferences = [
     title?: string;
   }[]
 ];
+/**
+ * 用户在这条消息里 @ 的本机搭档。
+ *
+ * @minItems 1
+ */
+export type PartnerMentions = [PartnerRef, ...PartnerRef[]];
 export type Delegation = {
   type: "Delegation";
   workspace?: DelegationWorkspace;
@@ -170,6 +176,7 @@ export type Delegation = {
   effectiveAccess?: PeerAccess;
   cancelPending?: boolean;
   group?: Group;
+  partner?: PartnerRef;
   /**
    * 指定了分组却没有加入的原因。
    */
@@ -216,7 +223,7 @@ export type SubagentItem = {
   status: ItemStatus;
   childSessionId: string;
   /**
-   * 原生子助手的名称。
+   * 原生子 Agent 的名称。
    */
   agentName?: string;
   /**
@@ -224,7 +231,7 @@ export type SubagentItem = {
    */
   toolCount?: number;
   /**
-   * 原生助手报告的实际用时。
+   * 原生 Agent 报告的实际用时。
    */
   durationMs?: number;
   task: string;
@@ -319,6 +326,10 @@ export interface SessionBound {
   method: "session.bound";
   params: {
     sessionId: string;
+    /**
+     * 通知协调插件只读话题时，值为所属主对话的会话 ID。
+     */
+    topicOf?: string;
     projectRoot: string;
   };
 }
@@ -599,7 +610,7 @@ export interface PluginViewItem {
   actions?: string[];
 }
 /**
- * 一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。
+ * 一项工作在哪里进行，客户端换成电脑、项目和 Agent 的名称。省略 peerId 表示提供视图的电脑。
  */
 export interface PluginItemPlace {
   peerId?: PeerId;
@@ -854,6 +865,7 @@ export interface Session {
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
+  partner?: SessionPartner;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceNotices?: WorkspaceNotice[];
@@ -910,6 +922,14 @@ export interface DelegatedFrom {
   peerId?: PeerId;
   submitResult?: boolean;
 }
+/**
+ * 派出这个会话时的搭档快照。
+ */
+export interface SessionPartner {
+  id: string;
+  name: string;
+  instructions?: string;
+}
 export interface ForkedFrom {
   sessionId: string;
   at: ForkPoint;
@@ -953,6 +973,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
     kind: "plugin";
@@ -967,6 +988,13 @@ export interface Turn {
   reason?: string;
   startedAt?: number;
   endedAt?: number;
+}
+/**
+ * 派活或 @ 时的搭档。之后改名或删除，这里不变。
+ */
+export interface PartnerRef {
+  id: string;
+  name: string;
 }
 export interface TurnError {
   kind:
@@ -1025,6 +1053,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
   turnId: string;

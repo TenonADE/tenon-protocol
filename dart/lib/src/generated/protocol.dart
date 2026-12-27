@@ -14,6 +14,7 @@ sealed class Message {
     'Error' => Error.fromJson(json),
     'Cancel' => Cancel.fromJson(json),
     'DeviceUpdated' => DeviceUpdated.fromJson(json),
+    'PartnersUpdated' => PartnersUpdated.fromJson(json),
     'HostRoutes' => HostRoutes.fromJson(json),
     'RuntimeUpdated' => RuntimeUpdated.fromJson(json),
     'ListChanged' => ListChanged.fromJson(json),
@@ -101,7 +102,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -155,6 +156,7 @@ final class PeerFeatures {
       sessionOrganization: o.optional('sessionOrganization', asBool),
       delegationGroups: o.optional('delegationGroups', asBool),
       projectAvatars: o.optional('projectAvatars', asBool),
+      partners: o.optional('partners', asBool),
     );
   }
 
@@ -207,6 +209,7 @@ final class PeerFeatures {
   final bool? sessionOrganization;
   final bool? delegationGroups;
   final bool? projectAvatars;
+  final bool? partners;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -258,6 +261,7 @@ final class PeerFeatures {
     'sessionOrganization': ?sessionOrganization,
     'delegationGroups': ?delegationGroups,
     'projectAvatars': ?projectAvatars,
+    'partners': ?partners,
   };
 }
 
@@ -542,6 +546,9 @@ sealed class Command {
     'SetContextSettings' => SetContextSettings.fromJson(json),
     'GetInstructionSettings' => GetInstructionSettings.fromJson(json),
     'SetInstructionSettings' => SetInstructionSettings.fromJson(json),
+    'ListPartners' => ListPartners.fromJson(json),
+    'SavePartner' => SavePartner.fromJson(json),
+    'RemovePartner' => RemovePartner.fromJson(json),
     'SuggestInput' => SuggestInput.fromJson(json),
     'ListCommands' => ListCommands.fromJson(json),
     'GetSessionInjections' => GetSessionInjections.fromJson(json),
@@ -1581,7 +1588,7 @@ final class TopicProposalRef {
 
 /// 话题的第一条消息，各字段含义同 SendTurn。
 final class TopicMessage {
-  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences});
+  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences, this.partners});
 
   factory TopicMessage.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1590,6 +1597,7 @@ final class TopicMessage {
       attachments: o.optional('attachments', listOf(asString)),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
     );
   }
 
@@ -1597,12 +1605,14 @@ final class TopicMessage {
   final List<String>? attachments;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
 
   Map<String, Object?> toJson() => {
     'text': text,
     'attachments': ?attachments,
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
   };
 }
 
@@ -1626,6 +1636,27 @@ final class RemoteSessionReferencesItem {
     'peerId': peerId,
     'sessionId': sessionId,
     'title': ?title,
+  };
+}
+
+/// 派活或 @ 时的搭档。之后改名或删除，这里不变。
+final class PartnerRef {
+  const PartnerRef({required this.id, required this.name});
+
+  factory PartnerRef.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return PartnerRef(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+    );
+  }
+
+  final String id;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
   };
 }
 
@@ -1925,13 +1956,14 @@ enum PinScope {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
+  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
     return SendTurn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       sessionId: o.required('sessionId', asString),
       attachments: o.optional('attachments', listOf(asString)),
       answers: o.optional('answers', QuestionBatchAnswers.fromJson),
@@ -1942,6 +1974,7 @@ final class SendTurn implements Command {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String sessionId;
   final List<String>? attachments;
   final QuestionBatchAnswers? answers;
@@ -1953,6 +1986,7 @@ final class SendTurn implements Command {
     'type': 'SendTurn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'attachments': ?attachments,
     if (answers case final v?) 'answers': v.toJson(),
@@ -2050,13 +2084,14 @@ final class ReplyToReference implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
+  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
     return SteerTurn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       sessionId: o.required('sessionId', asString),
       turnId: o.required('turnId', asString),
       attachments: o.optional('attachments', listOf(asString)),
@@ -2067,6 +2102,7 @@ final class SteerTurn implements Command {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String sessionId;
   final String turnId;
   final List<String>? attachments;
@@ -2078,6 +2114,7 @@ final class SteerTurn implements Command {
     'type': 'SteerTurn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'turnId': turnId,
     'attachments': ?attachments,
@@ -2548,7 +2585,7 @@ final class GetSnapshot implements Command {
 }
 
 final class Delegate implements Command {
-  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.worktree, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.targetPeerId, this.base, this.group, this.fetch});
+  const Delegate({this.sourceProjectId, required this.sessionId, required this.delegationId, required this.targetRuntimeId, required this.canDelegate, this.worktree, this.targetDeviceId, this.projectId, required this.task, this.config, this.notification, this.targetPeerId, this.base, this.group, this.partnerId, this.fetch});
 
   factory Delegate.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegate');
@@ -2567,6 +2604,7 @@ final class Delegate implements Command {
       targetPeerId: o.optional('targetPeerId', asString),
       base: o.optional('base', DelegationBase.fromJson),
       group: o.optional('group', asString),
+      partnerId: o.optional('partnerId', asString),
       fetch: o.optional('fetch', asBool),
     );
   }
@@ -2586,6 +2624,8 @@ final class Delegate implements Command {
   final DelegationBase? base;
   /// 对话分组的名字。同一范围里有同名分组就加入，没有就新建。
   final String? group;
+  /// 派给这个搭档。targetRuntimeId 须是它的 Agent，config 只填要临时替换的项。
+  final String? partnerId;
   final bool? fetch;
 
   @override
@@ -2605,6 +2645,7 @@ final class Delegate implements Command {
     'targetPeerId': ?targetPeerId,
     if (base case final v?) 'base': v.toJson(),
     'group': ?group,
+    'partnerId': ?partnerId,
     'fetch': ?fetch,
   };
 }
@@ -3173,6 +3214,93 @@ final class SetInstructionSettings implements Command {
     'type': 'SetInstructionSettings',
     'base': ?base,
     'questionCards': ?questionCards,
+  };
+}
+
+final class ListPartners implements Command {
+  const ListPartners();
+
+  factory ListPartners.fromJson(Object? json) {
+    JsonObject(json, 'ListPartners');
+    return const ListPartners();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListPartners',
+  };
+}
+
+/// ID 由客户端生成，已存在时整体替换。
+final class SavePartner implements Command {
+  const SavePartner({required this.partner});
+
+  factory SavePartner.fromJson(Object? json) {
+    final o = JsonObject(json, 'SavePartner');
+    return SavePartner(
+      partner: o.required('partner', Partner.fromJson),
+    );
+  }
+
+  final Partner partner;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SavePartner',
+    'partner': partner.toJson(),
+  };
+}
+
+/// 用户在某个 Agent 上预设的分工，由 daemon 保存，供派活使用。
+final class Partner {
+  const Partner({required this.id, required this.name, required this.runtimeId, required this.config, this.description, this.instructions});
+
+  factory Partner.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return Partner(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+      runtimeId: o.required('runtimeId', asString),
+      config: o.required('config', SessionConfig.fromJson),
+      description: o.optional('description', asString),
+      instructions: o.optional('instructions', asString),
+    );
+  }
+
+  final String id;
+  final String name;
+  final String runtimeId;
+  final SessionConfig config;
+  /// 适合做什么，供其他 Agent 选用时参考。
+  final String? description;
+  final String? instructions;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'runtimeId': runtimeId,
+    'config': config.toJson(),
+    'description': ?description,
+    'instructions': ?instructions,
+  };
+}
+
+final class RemovePartner implements Command {
+  const RemovePartner({required this.partnerId});
+
+  factory RemovePartner.fromJson(Object? json) {
+    final o = JsonObject(json, 'RemovePartner');
+    return RemovePartner(
+      partnerId: o.required('partnerId', asString),
+    );
+  }
+
+  final String partnerId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'RemovePartner',
+    'partnerId': partnerId,
   };
 }
 
@@ -4388,13 +4516,14 @@ final class RemoteSend implements RemoteRunInputInput {
 }
 
 final class Turn implements CommandResult, Entity {
-  const Turn({this.references, this.remoteReferences, this.replyFrom, this.origin, required this.id, required this.runId, required this.text, required this.config, required this.status, this.error, this.reason, this.startedAt, this.endedAt});
+  const Turn({this.references, this.remoteReferences, this.partners, this.replyFrom, this.origin, required this.id, required this.runId, required this.text, required this.config, required this.status, this.error, this.reason, this.startedAt, this.endedAt});
 
   factory Turn.fromJson(Object? json) {
     final o = JsonObject(json, 'Turn');
     return Turn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
       origin: o.optional('origin', TurnOrigin.fromJson),
       id: o.required('id', asString),
@@ -4411,6 +4540,7 @@ final class Turn implements CommandResult, Entity {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String? replyFrom;
   final TurnOrigin? origin;
   @override
@@ -4429,6 +4559,7 @@ final class Turn implements CommandResult, Entity {
     'type': 'Turn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
     if (origin case final v?) 'origin': v.toJson(),
     'id': id,
@@ -5104,6 +5235,7 @@ sealed class CommandResult {
     'ContextStatus' => ContextStatus.fromJson(json),
     'ContextSettings' => ContextSettings.fromJson(json),
     'InstructionSettings' => InstructionSettings.fromJson(json),
+    'PartnerList' => PartnerList.fromJson(json),
     'Ok' => Ok.fromJson(json),
     'Session' => Session.fromJson(json),
     'Turn' => Turn.fromJson(json),
@@ -6179,7 +6311,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.partner, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -6207,6 +6339,7 @@ final class Session implements CommandResult, Entity {
       parentSessionId: o.optional('parentSessionId', asString),
       parentItemId: o.optional('parentItemId', asString),
       delegatedFrom: o.optional('delegatedFrom', DelegatedFrom.fromJson),
+      partner: o.optional('partner', SessionPartner.fromJson),
       forkedFrom: o.optional('forkedFrom', ForkedFrom.fromJson),
       config: o.required('config', SessionConfig.fromJson),
       workspaceNotices: o.optional('workspaceNotices', listOf(WorkspaceNotice.fromJson)),
@@ -6246,6 +6379,7 @@ final class Session implements CommandResult, Entity {
   final String? parentSessionId;
   final String? parentItemId;
   final DelegatedFrom? delegatedFrom;
+  final SessionPartner? partner;
   final ForkedFrom? forkedFrom;
   final SessionConfig config;
   final List<WorkspaceNotice>? workspaceNotices;
@@ -6280,6 +6414,7 @@ final class Session implements CommandResult, Entity {
     'parentSessionId': ?parentSessionId,
     'parentItemId': ?parentItemId,
     if (delegatedFrom case final v?) 'delegatedFrom': v.toJson(),
+    if (partner case final v?) 'partner': v.toJson(),
     if (forkedFrom case final v?) 'forkedFrom': v.toJson(),
     'config': config.toJson(),
     if (workspaceNotices case final v?) 'workspaceNotices': [for (final e in v) e.toJson()],
@@ -6395,6 +6530,30 @@ final class DelegatedFrom {
     'deviceId': ?deviceId,
     'peerId': ?peerId,
     'submitResult': ?submitResult,
+  };
+}
+
+/// 派出这个会话时的搭档快照。
+final class SessionPartner {
+  const SessionPartner({required this.id, required this.name, this.instructions});
+
+  factory SessionPartner.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SessionPartner(
+      id: o.required('id', asString),
+      name: o.required('name', asString),
+      instructions: o.optional('instructions', asString),
+    );
+  }
+
+  final String id;
+  final String name;
+  final String? instructions;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'instructions': ?instructions,
   };
 }
 
@@ -6714,7 +6873,7 @@ final class Run implements Entity {
 }
 
 final class Delegation implements CommandResult, Entity {
-  const Delegation({this.workspace, this.permissionRequest, required this.id, required this.rootSessionId, required this.parentSessionId, this.childSessionId, required this.depth, this.canDelegate, required this.deviceId, required this.runtimeId, required this.projectId, required this.state, this.permissionMode, required this.revision, this.targetPeerId, this.parentDeviceId, this.rootDeviceId, this.base, this.effectiveAccess, this.cancelPending, this.group, this.ungroupedReason});
+  const Delegation({this.workspace, this.permissionRequest, required this.id, required this.rootSessionId, required this.parentSessionId, this.childSessionId, required this.depth, this.canDelegate, required this.deviceId, required this.runtimeId, required this.projectId, required this.state, this.permissionMode, required this.revision, this.targetPeerId, this.parentDeviceId, this.rootDeviceId, this.base, this.effectiveAccess, this.cancelPending, this.group, this.partner, this.ungroupedReason});
 
   factory Delegation.fromJson(Object? json) {
     final o = JsonObject(json, 'Delegation');
@@ -6740,6 +6899,7 @@ final class Delegation implements CommandResult, Entity {
       effectiveAccess: o.optional('effectiveAccess', PeerAccess.fromJson),
       cancelPending: o.optional('cancelPending', asBool),
       group: o.optional('group', Group.fromJson),
+      partner: o.optional('partner', PartnerRef.fromJson),
       ungroupedReason: o.optional('ungroupedReason', asString),
     );
   }
@@ -6766,6 +6926,7 @@ final class Delegation implements CommandResult, Entity {
   final PeerAccess? effectiveAccess;
   final bool? cancelPending;
   final Group? group;
+  final PartnerRef? partner;
   /// 指定了分组却没有加入的原因。
   final String? ungroupedReason;
 
@@ -6793,6 +6954,7 @@ final class Delegation implements CommandResult, Entity {
     if (effectiveAccess case final v?) 'effectiveAccess': v.value,
     'cancelPending': ?cancelPending,
     if (group case final v?) 'group': v.toJson(),
+    if (partner case final v?) 'partner': v.toJson(),
     'ungroupedReason': ?ungroupedReason,
   };
 }
@@ -6896,7 +7058,7 @@ sealed class SessionItem {
 }
 
 final class UserMessageItem implements SessionItem {
-  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
+  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.partners, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
 
   factory UserMessageItem.fromJson(Object? json) {
     final o = JsonObject(json, 'userMessage');
@@ -6904,6 +7066,7 @@ final class UserMessageItem implements SessionItem {
       origin: o.optional('origin', UserMessageItemOrigin.fromJson),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
       id: o.required('id', asString),
       turnId: o.required('turnId', asString),
@@ -6921,6 +7084,7 @@ final class UserMessageItem implements SessionItem {
   final UserMessageItemOrigin? origin;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<PartnerRef>? partners;
   final String? replyFrom;
   @override
   final String id;
@@ -6943,6 +7107,7 @@ final class UserMessageItem implements SessionItem {
     if (origin case final v?) 'origin': v.toJson(),
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
     'id': id,
     'turnId': turnId,
@@ -7541,11 +7706,11 @@ final class SubagentItem implements SessionItem {
   final int? endedAt;
   final ItemStatus status;
   final String childSessionId;
-  /// 原生子助手的名称。
+  /// 原生子 Agent 的名称。
   final String? agentName;
   /// 此子会话的工具调用次数，不含下级。
   final int? toolCount;
-  /// 原生助手报告的实际用时。
+  /// 原生 Agent 报告的实际用时。
   final int? durationMs;
   final String task;
   final String? reason;
@@ -9229,13 +9394,14 @@ enum AvatarDataMimeType {
 }
 
 final class SessionInjections implements CommandResult {
-  const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
+  const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
   factory SessionInjections.fromJson(Object? json) {
     final o = JsonObject(json, 'SessionInjections');
     return SessionInjections(
       sessionId: o.required('sessionId', asString),
       delegationToolsEnabled: o.required('delegationToolsEnabled', asBool),
+      partnerToolsEnabled: o.optional('partnerToolsEnabled', asBool),
       sessionDelegationTools: o.optional('sessionDelegationTools', asBool),
       globalDelegationTools: o.optional('globalDelegationTools', asBool),
       estimated: o.required('estimated', asBool),
@@ -9246,6 +9412,8 @@ final class SessionInjections implements CommandResult {
 
   final String sessionId;
   final bool delegationToolsEnabled;
+  /// 委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。
+  final bool? partnerToolsEnabled;
   final bool? sessionDelegationTools;
   final bool? globalDelegationTools;
   final bool estimated;
@@ -9257,6 +9425,7 @@ final class SessionInjections implements CommandResult {
     'type': 'SessionInjections',
     'sessionId': sessionId,
     'delegationToolsEnabled': delegationToolsEnabled,
+    'partnerToolsEnabled': ?partnerToolsEnabled,
     'sessionDelegationTools': ?sessionDelegationTools,
     'globalDelegationTools': ?globalDelegationTools,
     'estimated': estimated,
@@ -9775,6 +9944,25 @@ final class InstructionSettings implements CommandResult {
     'type': 'InstructionSettings',
     'base': base,
     'questionCards': ?questionCards,
+  };
+}
+
+final class PartnerList implements CommandResult {
+  const PartnerList({required this.partners});
+
+  factory PartnerList.fromJson(Object? json) {
+    final o = JsonObject(json, 'PartnerList');
+    return PartnerList(
+      partners: o.required('partners', listOf(Partner.fromJson)),
+    );
+  }
+
+  final List<Partner> partners;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'PartnerList',
+    'partners': [for (final e in partners) e.toJson()],
   };
 }
 
@@ -11079,7 +11267,7 @@ enum PluginViewItemTone {
   final String value;
 }
 
-/// 一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。
+/// 一项工作在哪里进行，客户端换成电脑、项目和 Agent 的名称。省略 peerId 表示提供视图的电脑。
 final class PluginItemPlace {
   const PluginItemPlace({this.peerId, this.sessionId, this.projectId, this.runtimeId});
 
@@ -11607,6 +11795,26 @@ final class DeviceUpdated implements Message {
   Map<String, Object?> toJson() => {
     'type': 'DeviceUpdated',
     'device': device.toJson(),
+  };
+}
+
+/// 搭档有变化，客户端整体替换这台电脑的列表。
+final class PartnersUpdated implements Message {
+  const PartnersUpdated({required this.partners});
+
+  factory PartnersUpdated.fromJson(Object? json) {
+    final o = JsonObject(json, 'PartnersUpdated');
+    return PartnersUpdated(
+      partners: o.required('partners', listOf(Partner.fromJson)),
+    );
+  }
+
+  final List<Partner> partners;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'PartnersUpdated',
+    'partners': [for (final e in partners) e.toJson()],
   };
 }
 

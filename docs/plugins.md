@@ -48,7 +48,7 @@
 
 插件用通知 `progress { id, message }`、`view.changed { viewId?, sessionId? }`、`keepAlive { active, busy? }` 和 `log { level, message }` 报进度、视图变化、是否还有工作，以及日志。所有插件都可以发 `keepAlive`。`active: true` 让按需启动的插件保持运行，默认也让 daemon 算忙碌，退出或升级前会先问用户。只需保留状态时同时传 `busy: false`。发 `active: false` 同时解除保活和忙碌。请求发起方用 `$/cancelRequest { id }` 撤销，通知没有顶层 id。轮次钩子不设超时。钩子失败终止本轮，记 `TurnError.kind: "plugin"`。
 
-`host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`，以及[查询用量](#查询用量)的两个命令。前三个由宿主按当前绑定及委派树过滤，插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
+`host.request` 只允许 `GetSnapshot`、`GetDelegationTree`、`Subscribe`，以及[查询用量](#查询用量)的两个命令。前三个可读当前绑定的会话及其本机委派树。主对话绑定的协调插件还可读该主对话的每个话题及话题的本机委派树，解绑即失去这项权限。协调插件用话题或话题所派任务的 ID 调用 `GetDelegationTree` 时，返回以话题为根的树。插件为某个任务显示面板或视图期间也能读取该任务及它派出的任务，查看主对话不授予话题读取权限。stdio 的 Subscribe 从 cursor 等下一帧，收到后用新 cursor 继续请求，碰到 SnapshotRequired 先取快照。客户端的 v4 流和 Credit 规则保持不变。
 
 ### 查询用量
 
@@ -72,7 +72,8 @@
 
 - 发起请求时写 `ItemAdded`，含唯一条目 ID、`pluginId`、`phase` 和 `status: "running"`。按插件进程和 `progress.params.id` 匹配在途 RPC，每次用同一 ID 的 `ItemUpdated` 把 `message` 替换为最新文字，不拼接、不新增条目。
 - 完成、失败或取消时整条更新为 `completed`、`failed` 或 `cancelled`，保留最新文字。没有进度则省略 `message`。忽略已结束请求的迟到通知。见[远端会话日志](../fixtures/events/remote-session.ndjson)。
-- `contributes.coordinator: true` 声明协调角色，供内核判断是否应用[单会话设置](v4.md#super-agent-设置)和选择 [agent 审批](delegation.md#agent-审批)开关。插件没有审批权限，不能修改这两项设置。`session.bound` 仅传 `sessionId` 和 `projectRoot`。
+- `contributes.coordinator: true` 声明协调角色，供内核判断是否应用[单会话设置](v4.md#super-agent-设置)和选择 [agent 审批](delegation.md#agent-审批)开关。插件没有审批权限，不能修改这两项设置。
+- `session.bound` 传 `sessionId` 和 `projectRoot`。协调插件启动或重新绑定时，宿主先通知主对话，再逐个通知它已有的话题（含已归档话题）。新开话题时也通知一次。给协调插件的话题通知多带 `topicOf`，值为主对话 ID，`sessionId` 为话题 ID。插件应将话题归入对应主对话，按话题 ID 去重。此通知只授予读取权限，不将协调插件绑定到话题，也不允许它向话题发消息。
 - `host.sendMessage` 传 `{ sessionId, text, unknownDelegationId? }`。宿主检查该插件已声明 `sessionMessages` 且直接绑定目标会话，不能凭委派树读取权限向子会话发消息。唤醒模板用英文，投递沿用回执唤醒路径。新开一轮时记 `Turn.origin { kind: "plugin", pluginId }`，用户输入和回执省略该字段。消息持久保存，重启后补发。`unknownDelegationId` 表示在提醒该会话直属的一条 `unknown` 委派，同一 revision 只送一次，送达前状态已恢复则作废。
 
 见[双向 RPC](../fixtures/events/exchanges/plugin-rpc.ndjson)和[唤醒轮次](../fixtures/events/plugin-wake.ndjson)。
@@ -86,7 +87,7 @@
 | 客户端 → A | remoteRun | ListRemoteRuntimes | RemoteRuntimes，汇总出站目标 |
 | A → B | remoteRun | ListRemoteRuntimes | RemoteRuntimes，仅 B 本机 |
 | 客户端 → A | inputCommands、remoteRun | ListCommands（远程执行） | CommandList，含 A 的 Tenon 和插件命令 |
-| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的助手命令和技能，要求完全档 |
+| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的 Agent 命令和技能，要求完全档 |
 | 本机客户端 → A | remoteRun | GetRemoteExecution、SetRemoteExecution | RemoteExecution |
 | B → A | remoteRun | RemoteHostCall 推送 | A 通过 RemoteHostReply 分块回应 |
 | A → B | remoteRun | RemoteHostReply | Ok |
@@ -124,7 +125,7 @@
 - 驱动也可以在 A 声明一个常驻进程。B 在打开 Run 时发 `{ type: "process" }`，不传程序名、参数、环境变量或权限。A 按本机注册的驱动和已固定的项目目录启动一次。A 先以 chunk 返回驱动的 UTF-8 初始化信息（最多 8 MiB），以 `{ type: "ready" }` 标志初始化完成。之后双方复用同一个 callId，B 发送 `{ type: "stdin", text }`，A 发 chunk 返回 stdout。每块 text 独立编码为 base64，最多 131072 字符，按到达顺序解码并拼接字节流。进程退出用 exit，失败用 error，cancel 主动关闭。每帧仍限 1 MiB。进程跟随 Run，父轮正常结束后继续可用，关闭或断线时 A 清理进程树。使用进程的驱动仅额外开放附件目录内的二进制读取。
 - Codex 远程执行要求 A 装有支持 `exec-server --listen stdio` 的 Codex CLI，无需登录。A 的临时原生线程给出项目默认权限，`config/read` 给出启用的规则层。B 在隔离的 Codex 目录加载这些命令规则，复用 B 登录和模型服务。只支持文件凭据存储。A 的命名权限配置、托管限制等无法等效应用时拒绝启动。远程审批不提供写入 B 的持久授权。每轮只选 A 的环境，续接须重新绑定并回读确认。B 的回环 WebSocket 仅供本次 app-server 连接，A 不监听端口。原生执行协议由双方驱动处理，只对授予完全档的受信任电脑开启。
 
-选用其他电脑上的助手时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。
+选用其他电脑上的 Agent 时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。
 
 | 错误码 | 原因 |
 | --- | --- |

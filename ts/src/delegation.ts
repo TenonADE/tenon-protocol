@@ -172,7 +172,8 @@ export function checkDelegationTree(
     : new Set(wire.flatMap(d => d.childSessionId ? [node(d.deviceId, d.childSessionId)] : []));
   for (const d of delegations) {
     const parent = node(d.parentDeviceId ?? d.deviceId, d.parentSessionId);
-    if (leaves.has(parent)) throw new TypeError("Delegation without permission");
+    // 用户 @ 过的搭档不受上级授权限制，但不能再往下派。
+    if (leaves.has(parent) && !(d.partner && d.canDelegate === false)) throw new TypeError("Delegation without permission");
     if (!depths.has(parent) && unfiltered?.has(parent)) continue;
     if (depths.get(parent) !== d.depth - 1) throw new TypeError("Invalid delegation depth");
   }

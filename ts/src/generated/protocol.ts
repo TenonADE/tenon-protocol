@@ -9,6 +9,7 @@ export type Message =
   | Error
   | Cancel
   | DeviceUpdated
+  | PartnersUpdated
   | HostRoutes
   | RuntimeUpdated
   | ListChanged
@@ -111,6 +112,9 @@ export type Command =
   | SetContextSettings
   | GetInstructionSettings
   | SetInstructionSettings
+  | ListPartners
+  | SavePartner
+  | RemovePartner
   | SuggestInput
   | ListCommands
   | GetSessionInjections
@@ -192,6 +196,12 @@ export type RemoteSessionReferences = [
     title?: string;
   }[]
 ];
+/**
+ * 用户在这条消息里 @ 的本机搭档。
+ *
+ * @minItems 1
+ */
+export type PartnerMentions = [PartnerRef, ...PartnerRef[]];
 /**
  * @minItems 1
  * @maxItems 4
@@ -301,6 +311,7 @@ export type CommandResult =
   | ContextStatus
   | ContextSettings
   | InstructionSettings
+  | PartnerList
   | Ok
   | Session
   | Turn
@@ -374,6 +385,7 @@ export type Delegation = {
   effectiveAccess?: PeerAccess;
   cancelPending?: boolean;
   group?: Group;
+  partner?: PartnerRef;
   /**
    * 指定了分组却没有加入的原因。
    */
@@ -415,7 +427,7 @@ export type SubagentItem = {
   status: ItemStatus;
   childSessionId: string;
   /**
-   * 原生子助手的名称。
+   * 原生子 Agent 的名称。
    */
   agentName?: string;
   /**
@@ -423,7 +435,7 @@ export type SubagentItem = {
    */
   toolCount?: number;
   /**
-   * 原生助手报告的实际用时。
+   * 原生 Agent 报告的实际用时。
    */
   durationMs?: number;
   task: string;
@@ -679,6 +691,7 @@ export interface PeerFeatures {
   sessionOrganization?: boolean;
   delegationGroups?: boolean;
   projectAvatars?: boolean;
+  partners?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1001,6 +1014,14 @@ export interface TopicMessage {
   attachments?: [AttachmentId, ...AttachmentId[]];
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
+}
+/**
+ * 派活或 @ 时的搭档。之后改名或删除，这里不变。
+ */
+export interface PartnerRef {
+  id: string;
+  name: string;
 }
 /**
  * 仅限 MCP。Super Agent 在当前活跃轮次提议话题，由用户决定是否开始。
@@ -1126,6 +1147,7 @@ export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   sessionId: string;
   /**
    * @minItems 1
@@ -1170,6 +1192,7 @@ export interface SteerTurn {
   type: "SteerTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   sessionId: string;
   turnId: string;
   /**
@@ -1310,6 +1333,10 @@ export interface Delegate {
    * 对话分组的名字。同一范围里有同名分组就加入，没有就新建。
    */
   group?: string;
+  /**
+   * 派给这个搭档。targetRuntimeId 须是它的 Agent，config 只填要临时替换的项。
+   */
+  partnerId?: string;
   fetch?: boolean;
 }
 export interface Branch {
@@ -1437,6 +1464,34 @@ export interface SetInstructionSettings {
   type: "SetInstructionSettings";
   base?: boolean;
   questionCards?: boolean;
+}
+export interface ListPartners {
+  type: "ListPartners";
+}
+/**
+ * ID 由客户端生成，已存在时整体替换。
+ */
+export interface SavePartner {
+  type: "SavePartner";
+  partner: Partner;
+}
+/**
+ * 用户在某个 Agent 上预设的分工，由 daemon 保存，供派活使用。
+ */
+export interface Partner {
+  id: string;
+  name: string;
+  runtimeId: string;
+  config: SessionConfig;
+  /**
+   * 适合做什么，供其他 Agent 选用时参考。
+   */
+  description?: string;
+  instructions?: string;
+}
+export interface RemovePartner {
+  type: "RemovePartner";
+  partnerId: string;
 }
 export interface SuggestInput {
   type: "SuggestInput";
@@ -1762,6 +1817,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
     kind: "plugin";
@@ -2208,6 +2264,7 @@ export interface Session {
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
+  partner?: SessionPartner;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceNotices?: WorkspaceNotice[];
@@ -2235,6 +2292,14 @@ export interface DelegatedFrom {
   deviceId?: string;
   peerId?: PeerId;
   submitResult?: boolean;
+}
+/**
+ * 派出这个会话时的搭档快照。
+ */
+export interface SessionPartner {
+  id: string;
+  name: string;
+  instructions?: string;
 }
 export interface ForkedFrom {
   sessionId: string;
@@ -2357,6 +2422,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
   turnId: string;
@@ -2923,6 +2989,10 @@ export interface SessionInjections {
   type: "SessionInjections";
   sessionId: string;
   delegationToolsEnabled: boolean;
+  /**
+   * 委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。
+   */
+  partnerToolsEnabled?: boolean;
   sessionDelegationTools?: boolean;
   globalDelegationTools?: boolean;
   estimated: true;
@@ -3080,6 +3150,13 @@ export interface InstructionSettings {
   type: "InstructionSettings";
   base: boolean;
   questionCards?: boolean;
+}
+export interface PartnerList {
+  type: "PartnerList";
+  /**
+   * @maxItems 30
+   */
+  partners: Partner[];
 }
 export interface Ok {
   type: "Ok";
@@ -3352,7 +3429,7 @@ export interface PluginViewItem {
   actions?: string[];
 }
 /**
- * 一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。
+ * 一项工作在哪里进行，客户端换成电脑、项目和 Agent 的名称。省略 peerId 表示提供视图的电脑。
  */
 export interface PluginItemPlace {
   peerId?: PeerId;
@@ -3467,6 +3544,16 @@ export interface Cancel {
 export interface DeviceUpdated {
   type: "DeviceUpdated";
   device: Device;
+}
+/**
+ * 搭档有变化，客户端整体替换这台电脑的列表。
+ */
+export interface PartnersUpdated {
+  type: "PartnersUpdated";
+  /**
+   * @maxItems 30
+   */
+  partners: Partner[];
 }
 /**
  * 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。

@@ -42,6 +42,8 @@
     {"$ref": "#/definitions/AskQuestions"},
     {"$ref": "#/definitions/SetUnattended"},
     {"$ref": "#/definitions/ListSessions"},
+    {"$ref": "#/definitions/ListImportableSessions"},
+    {"$ref": "#/definitions/ImportSession"},
     {"$ref": "#/definitions/UpdateSession"},
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/ReadReference"},
@@ -674,6 +676,26 @@
         "enabled": {"type": "boolean"}
       },
       "required": ["type", "sessionId", "enabled"]
+    },
+    "ListImportableSessions": {
+      "title": "ListImportableSessions",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListImportableSessions"},
+        "projectId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "projectId"]
+    },
+    "ImportSession": {
+      "title": "ImportSession",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ImportSession"},
+        "projectId": {"type": "string", "minLength": 1},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "nativeSessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "projectId", "runtimeId", "nativeSessionId"]
     },
     "ListSessions": {
       "title": "ListSessions",
@@ -1448,6 +1470,7 @@
         {"$ref": "entities.schema.json#/definitions/Runtime"},
         {"$ref": "#/definitions/RuntimeUpdateInfo"},
         {"$ref": "#/definitions/ListSessionsResult"},
+        {"$ref": "#/definitions/ListImportableSessionsResult"},
         {"$ref": "#/definitions/Subscribed"},
         {"$ref": "#/definitions/Snapshot"},
         {"$ref": "entities.schema.json#/definitions/Delegation"},
@@ -1720,6 +1743,30 @@
       "required": ["type", "runtimeId", "currentVersion", "latestVersion", "canUpdate", "method"],
       "if": {"properties": {"method": {"const": "manual"}}},
       "then": {"properties": {"canUpdate": {"const": false}}, "required": ["instructions"]}
+    },
+    "ImportableSession": {
+      "title": "ImportableSession",
+      "type": "object",
+      "properties": {
+        "runtimeId": {"type": "string", "minLength": 1},
+        "nativeSessionId": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "cwd": {"type": "string", "minLength": 1},
+        "worktree": {"type": "boolean"},
+        "branch": {"type": "string", "minLength": 1}
+      },
+      "required": ["runtimeId", "nativeSessionId", "title", "updatedAt", "cwd", "worktree"]
+    },
+    "ListImportableSessionsResult": {
+      "title": "ListImportableSessionsResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListImportableSessionsResult"},
+        "sessions": {"type": "array", "items": {"$ref": "#/definitions/ImportableSession"}},
+        "failedRuntimeIds": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["type", "sessions", "failedRuntimeIds"]
     },
     "ListSessionsResult": {
       "title": "ListSessionsResult",

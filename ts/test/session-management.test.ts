@@ -15,6 +15,19 @@ it("改名、置顶、归档和添加项目，结果类型与命令对应", () =
   expect(canUsePeerCommand("full", { type: "AddProject", path: "/work" })).toBe(false);
 });
 
+it("导入要求双方协商，列表可同时返回成功项和失败的 Runtime", () => {
+  const feature = { sessionImport: true };
+  expect(negotiatePeerFeatures(feature, feature).sessionImport).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).sessionImport).toBe(false);
+  for (const frame of exchange("session-import")) {
+    if (frame.type === "Request") {
+      expect(commandResultTypes[frame.command.type]).toBe(frame.requestId === "list" ? "ListImportableSessionsResult" : "Session");
+      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+    }
+  }
+  expect(() => decodeCommand({ type: "ImportSession", projectId: "p", runtimeId: "r" })).toThrow();
+});
+
 it("UpdateSession 至少改一项，标题不能空白或过长", () => {
   const base = { type: "UpdateSession", sessionId: "s" };
   expect(() => decodeCommand(base)).toThrow();

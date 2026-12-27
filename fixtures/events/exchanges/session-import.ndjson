@@ -1,0 +1,4 @@
+{"type":"Request","requestId":"list","command":{"type":"ListImportableSessions","projectId":"/app"}}
+{"type":"Response","requestId":"list","result":{"type":"ListImportableSessionsResult","sessions":[{"runtimeId":"r","nativeSessionId":"n","cwd":"/feature","worktree":true,"branch":"feature","title":"Fix","updatedAt":123}],"failedRuntimeIds":["r2"]}}
+{"type":"Request","requestId":"import","command":{"type":"ImportSession","projectId":"/app","runtimeId":"r","nativeSessionId":"n"}}
+{"type":"Response","requestId":"import","result":{"type":"Session","id":"s","projectId":"/feature","runtimeId":"r","title":"Fix","importedRunId":"history","kind":"main","readOnly":false,"canDelegate":false,"config":{}}}

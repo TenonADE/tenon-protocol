@@ -101,7 +101,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -141,6 +141,7 @@ final class PeerFeatures {
       topics: o.optional('topics', asBool),
       remoteMessages: o.optional('remoteMessages', asBool),
       questionBatches: o.optional('questionBatches', asBool),
+      sessionImport: o.optional('sessionImport', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
@@ -192,6 +193,7 @@ final class PeerFeatures {
   final bool? topics;
   final bool? remoteMessages;
   final bool? questionBatches;
+  final bool? sessionImport;
   final bool? sessionActivity;
   final bool? snapshotPaging;
   final bool? heartbeat;
@@ -242,6 +244,7 @@ final class PeerFeatures {
     'topics': ?topics,
     'remoteMessages': ?remoteMessages,
     'questionBatches': ?questionBatches,
+    'sessionImport': ?sessionImport,
     'sessionActivity': ?sessionActivity,
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
@@ -494,6 +497,8 @@ sealed class Command {
     'AskQuestions' => AskQuestions.fromJson(json),
     'SetUnattended' => SetUnattended.fromJson(json),
     'ListSessions' => ListSessions.fromJson(json),
+    'ListImportableSessions' => ListImportableSessions.fromJson(json),
+    'ImportSession' => ImportSession.fromJson(json),
     'UpdateSession' => UpdateSession.fromJson(json),
     'SendTurn' => SendTurn.fromJson(json),
     'ReadReference' => ReadReference.fromJson(json),
@@ -1820,6 +1825,50 @@ final class ListSessions implements Command {
     'projectId': ?projectId,
     'includeArchived': ?includeArchived,
     'subscribe': ?subscribe,
+  };
+}
+
+final class ListImportableSessions implements Command {
+  const ListImportableSessions({required this.projectId});
+
+  factory ListImportableSessions.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListImportableSessions');
+    return ListImportableSessions(
+      projectId: o.required('projectId', asString),
+    );
+  }
+
+  final String projectId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListImportableSessions',
+    'projectId': projectId,
+  };
+}
+
+final class ImportSession implements Command {
+  const ImportSession({required this.projectId, required this.runtimeId, required this.nativeSessionId});
+
+  factory ImportSession.fromJson(Object? json) {
+    final o = JsonObject(json, 'ImportSession');
+    return ImportSession(
+      projectId: o.required('projectId', asString),
+      runtimeId: o.required('runtimeId', asString),
+      nativeSessionId: o.required('nativeSessionId', asString),
+    );
+  }
+
+  final String projectId;
+  final String runtimeId;
+  final String nativeSessionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ImportSession',
+    'projectId': projectId,
+    'runtimeId': runtimeId,
+    'nativeSessionId': nativeSessionId,
   };
 }
 
@@ -5029,6 +5078,7 @@ sealed class CommandResult {
     'Runtime' => Runtime.fromJson(json),
     'RuntimeUpdateInfo' => RuntimeUpdateInfo.fromJson(json),
     'ListSessionsResult' => ListSessionsResult.fromJson(json),
+    'ListImportableSessionsResult' => ListImportableSessionsResult.fromJson(json),
     'Subscribed' => Subscribed.fromJson(json),
     'Snapshot' => Snapshot.fromJson(json),
     'Delegation' => Delegation.fromJson(json),
@@ -6129,7 +6179,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -6138,6 +6188,7 @@ final class Session implements CommandResult, Entity {
       projectId: o.required('projectId', asString),
       runtimeId: o.required('runtimeId', asString),
       title: o.optional('title', asString),
+      importedRunId: o.optional('importedRunId', asString),
       titleSource: o.optional('titleSource', SessionTitleSource.fromJson),
       kind: o.required('kind', SessionKind.fromJson),
       readOnly: o.required('readOnly', asBool),
@@ -6171,6 +6222,8 @@ final class Session implements CommandResult, Entity {
   final String projectId;
   final String runtimeId;
   final String? title;
+  /// 导入的历史 Run。属于它的轮次视为已读，不通知。
+  final String? importedRunId;
   final SessionTitleSource? titleSource;
   final SessionKind kind;
   final bool readOnly;
@@ -6208,6 +6261,7 @@ final class Session implements CommandResult, Entity {
     'projectId': projectId,
     'runtimeId': runtimeId,
     'title': ?title,
+    'importedRunId': ?importedRunId,
     if (titleSource case final v?) 'titleSource': v.value,
     'kind': kind.value,
     'readOnly': readOnly,
@@ -6442,7 +6496,7 @@ final class SessionWorkspace {
   };
 }
 
-/// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。
+/// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
 final class ActivitySummary {
   const ActivitySummary({required this.sessionId, this.status, required this.waitingCount, this.updatedAt, this.text});
 
@@ -6472,6 +6526,63 @@ final class ActivitySummary {
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
     'text': ?text,
+  };
+}
+
+final class ListImportableSessionsResult implements CommandResult {
+  const ListImportableSessionsResult({required this.sessions, required this.failedRuntimeIds});
+
+  factory ListImportableSessionsResult.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListImportableSessionsResult');
+    return ListImportableSessionsResult(
+      sessions: o.required('sessions', listOf(ImportableSession.fromJson)),
+      failedRuntimeIds: o.required('failedRuntimeIds', listOf(asString)),
+    );
+  }
+
+  final List<ImportableSession> sessions;
+  final List<String> failedRuntimeIds;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListImportableSessionsResult',
+    'sessions': [for (final e in sessions) e.toJson()],
+    'failedRuntimeIds': failedRuntimeIds,
+  };
+}
+
+final class ImportableSession {
+  const ImportableSession({required this.runtimeId, required this.nativeSessionId, required this.title, required this.updatedAt, required this.cwd, required this.worktree, this.branch});
+
+  factory ImportableSession.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ImportableSession(
+      runtimeId: o.required('runtimeId', asString),
+      nativeSessionId: o.required('nativeSessionId', asString),
+      title: o.required('title', asString),
+      updatedAt: o.required('updatedAt', asInt),
+      cwd: o.required('cwd', asString),
+      worktree: o.required('worktree', asBool),
+      branch: o.optional('branch', asString),
+    );
+  }
+
+  final String runtimeId;
+  final String nativeSessionId;
+  final String title;
+  final int updatedAt;
+  final String cwd;
+  final bool worktree;
+  final String? branch;
+
+  Map<String, Object?> toJson() => {
+    'runtimeId': runtimeId,
+    'nativeSessionId': nativeSessionId,
+    'title': title,
+    'updatedAt': updatedAt,
+    'cwd': cwd,
+    'worktree': worktree,
+    'branch': ?branch,
   };
 }
 

@@ -3153,6 +3153,9 @@ export interface InstructionSettings {
 }
 export interface PartnerList {
   type: "PartnerList";
+  /**
+   * @maxItems 30
+   */
   partners: Partner[];
 }
 export interface Ok {
@@ -3547,6 +3550,9 @@ export interface DeviceUpdated {
  */
 export interface PartnersUpdated {
   type: "PartnersUpdated";
+  /**
+   * @maxItems 30
+   */
   partners: Partner[];
 }
 /**

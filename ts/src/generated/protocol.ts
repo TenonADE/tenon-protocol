@@ -2254,7 +2254,7 @@ export interface SessionWorkspace {
   worktree?: boolean;
 }
 /**
- * 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。
+ * 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
  */
 export interface ActivitySummary {
   sessionId: string;

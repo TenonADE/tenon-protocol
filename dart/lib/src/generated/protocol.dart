@@ -6496,7 +6496,7 @@ final class SessionWorkspace {
   };
 }
 
-/// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次时省略。
+/// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
 final class ActivitySummary {
   const ActivitySummary({required this.sessionId, this.status, required this.waitingCount, this.updatedAt, this.text});
 

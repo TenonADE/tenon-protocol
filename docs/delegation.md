@@ -181,7 +181,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | `delegate` | `Delegate` | 保留幂等 ID，必填 `canDelegate`，只新开普通会话。可用 `group` [指定对话分组](#指定对话分组)，用 `partner` 派给[搭档](v4.md#搭档) |
 | `list_runtimes` | `ListRuntimes`、`ListPartners` | 展示设备、模型、能力和搭档（含提示词），跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目，话题 `@搭档` 后列主对话负责的本机项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
-| `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。传其他电脑的项目时列出该项目最近的会话，只读 |
+| `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。主对话还可管理[自己的话题和话题派出的任务](topics.md#会话工具)。传其他电脑的项目时列出该项目最近的会话，只读 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |
 | `read_session` | 按任务 ID 走限本机 MCP 的 `ReadDelegation`（返回 `DelegationPage`），按会话 ID 走 `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从自己派出或接手的任务卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
 | `propose_topics` / `submit_topic` | `ProposeTopics` / `SubmitTopic` | 分别只给 Super Agent 和话题，见[会话工具](topics.md#会话工具) |

@@ -181,7 +181,7 @@ A: 管理员，加上财务两个人
 | `openIssues` | 遗留问题 | 5 条，每条 200 |
 | `files` | 写过的文件，绝对路径或相对工作目录 | 50 个，不重复，每个 1,024 |
 
-1. 话题里还没有用户亲自发的消息时报 `InvalidArguments`。Super Agent 写的第一句（带 `replyFrom`）和 daemon 的自动消息不算，用户只发附件的消息算。
+1. 话题里还没有用户亲自发的消息时报 `InvalidArguments`。Super Agent 写的第一句（带 `replyFrom`）、会话间消息和 daemon 的自动消息不算，用户只发附件的消息算。
 2. 格式不合格或 `files` 中有不存在的文件时也报 `InvalidArguments`，`message` 说明哪一项要改，供模型补全。
 3. 有等待中的[提问卡](#提问卡)时报 `SessionBusy`。以上报错都不写条目、不更新记录。
 4. 成功时更新记录目录，再在同一事务里向话题和主对话各写一条 `topicResult`，内容相同，`revision` 从 1 起逐次加 1。返回 `Ok` 表示已保存，不表示主对话已收到。
@@ -198,12 +198,19 @@ A: 管理员，加上财务两个人
 ### 送达主对话
 
 - 主对话空闲时开新一轮，`TurnStarted` 不带 `userMessage`。正在回复时插入当前轮。Runtime 不支持 `steer` 时等本轮结束。
-- 消息带结论、遗留问题和 `recordPath`，不带证据。主对话有未结束的委派时一并列出，每项为名称，加上本机的 `sessionId` 或其他电脑的 `delegationId`，数量有上限，没有时省略。话题自己派出的也列入，标 `fromTopic: true`，主对话只能读取，由话题跟进。
+- 消息带结论、遗留问题和 `recordPath`，不带证据。主对话有未结束的委派时一并列出，每项为名称，加上本机的 `sessionId` 或其他电脑的 `delegationId`，数量有上限，没有时省略。话题派出的任务也列入，标 `fromTopic: true`。建好会话后，主对话用 `sessionId` 跟进，回执仍交给话题。
 - 插入须有原生送达确认，新开的一轮以输入已交给原生端为准，随后用 `ItemUpdated` 写入 `deliveredToTurnId`。
 - 待送达的交回持久保存，重启后补发。插话送达不明时不重发，规则同[重启补发](delegation.md#重启补发)。
 - 送达前又有新的交回时只送最新一版，旧版保持未送达。客户端只看最新一版的送达状态。
 
 ## 会话工具
+
+主对话可用现有[委派工具](delegation.md#建议的-mcp-工具清单)管理自己的话题和话题派出的任务。项目范围、权限档位、审批、5 层委派上限和只读限制不变。话题对主对话仍只有读取权限。
+
+- `list_sessions` 省略 `projectId` 时列出可见的话题和任务。归档后隐藏。用目标的 `sessionId` 调用 `read_session`、`send_message` 或 `cancel`。话题派出的任务仍由话题持有 `delegationId`。
+- `send_message` 在空闲时用 `SendTurn` 开新一轮，已归档的会话随之恢复。正在回复时用 `SteerTurn` 插话，Runtime 不支持时返回 `UnsupportedCapability`，消息未送达。
+- `userMessage.origin` 记为 `{ kind: "session", sessionId: 主对话 ID }`。交给模型时，`<tenon-event kind="message">` 包住正文，标明来源并说明这条消息不代表用户同意。消息不算用户发言，不授予 `@搭档` 权限，不改变等待中的提问卡。
+- `cancel` 沿用 `CancelSession`，停止目标当前轮次及其下级工作，不影响主对话和其他话题，不归档。
 
 以下工具独立于委派工具开关，`tools/list` 和 `tools/call` 都核对绑定的会话和 Run。
 

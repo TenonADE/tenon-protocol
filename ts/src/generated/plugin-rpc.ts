@@ -326,6 +326,10 @@ export interface SessionBound {
   method: "session.bound";
   params: {
     sessionId: string;
+    /**
+     * 通知协调插件只读话题时，值为所属主对话的会话 ID。
+     */
+    topicOf?: string;
     projectRoot: string;
   };
 }

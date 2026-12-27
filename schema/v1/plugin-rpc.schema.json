@@ -56,6 +56,7 @@
           "type": "object",
           "properties": {
             "sessionId": {"type": "string", "minLength": 1},
+            "topicOf": {"type": "string", "minLength": 1, "description": "通知协调插件只读话题时，值为所属主对话的会话 ID。"},
             "projectRoot": {"type": "string", "minLength": 1}
           },
           "required": ["sessionId", "projectRoot"],

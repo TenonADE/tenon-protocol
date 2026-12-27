@@ -86,7 +86,7 @@
 | 客户端 → A | remoteRun | ListRemoteRuntimes | RemoteRuntimes，汇总出站目标 |
 | A → B | remoteRun | ListRemoteRuntimes | RemoteRuntimes，仅 B 本机 |
 | 客户端 → A | inputCommands、remoteRun | ListCommands（远程执行） | CommandList，含 A 的 Tenon 和插件命令 |
-| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的助手命令和技能，要求完全档 |
+| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的 Agent 命令和技能，要求完全档 |
 | 本机客户端 → A | remoteRun | GetRemoteExecution、SetRemoteExecution | RemoteExecution |
 | B → A | remoteRun | RemoteHostCall 推送 | A 通过 RemoteHostReply 分块回应 |
 | A → B | remoteRun | RemoteHostReply | Ok |
@@ -124,7 +124,7 @@
 - 驱动也可以在 A 声明一个常驻进程。B 在打开 Run 时发 `{ type: "process" }`，不传程序名、参数、环境变量或权限。A 按本机注册的驱动和已固定的项目目录启动一次。A 先以 chunk 返回驱动的 UTF-8 初始化信息（最多 8 MiB），以 `{ type: "ready" }` 标志初始化完成。之后双方复用同一个 callId，B 发送 `{ type: "stdin", text }`，A 发 chunk 返回 stdout。每块 text 独立编码为 base64，最多 131072 字符，按到达顺序解码并拼接字节流。进程退出用 exit，失败用 error，cancel 主动关闭。每帧仍限 1 MiB。进程跟随 Run，父轮正常结束后继续可用，关闭或断线时 A 清理进程树。使用进程的驱动仅额外开放附件目录内的二进制读取。
 - Codex 远程执行要求 A 装有支持 `exec-server --listen stdio` 的 Codex CLI，无需登录。A 的临时原生线程给出项目默认权限，`config/read` 给出启用的规则层。B 在隔离的 Codex 目录加载这些命令规则，复用 B 登录和模型服务。只支持文件凭据存储。A 的命名权限配置、托管限制等无法等效应用时拒绝启动。远程审批不提供写入 B 的持久授权。每轮只选 A 的环境，续接须重新绑定并回读确认。B 的回环 WebSocket 仅供本次 app-server 连接，A 不监听端口。原生执行协议由双方驱动处理，只对授予完全档的受信任电脑开启。
 
-选用其他电脑上的助手时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。
+选用其他电脑上的 Agent 时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。
 
 | 错误码 | 原因 |
 | --- | --- |

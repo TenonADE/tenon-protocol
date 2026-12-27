@@ -415,7 +415,7 @@ export type SubagentItem = {
   status: ItemStatus;
   childSessionId: string;
   /**
-   * 原生子助手的名称。
+   * 原生子 Agent 的名称。
    */
   agentName?: string;
   /**
@@ -423,7 +423,7 @@ export type SubagentItem = {
    */
   toolCount?: number;
   /**
-   * 原生助手报告的实际用时。
+   * 原生 Agent 报告的实际用时。
    */
   durationMs?: number;
   task: string;
@@ -3352,7 +3352,7 @@ export interface PluginViewItem {
   actions?: string[];
 }
 /**
- * 一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。
+ * 一项工作在哪里进行，客户端换成电脑、项目和 Agent 的名称。省略 peerId 表示提供视图的电脑。
  */
 export interface PluginItemPlace {
   peerId?: PeerId;

@@ -7541,11 +7541,11 @@ final class SubagentItem implements SessionItem {
   final int? endedAt;
   final ItemStatus status;
   final String childSessionId;
-  /// 原生子助手的名称。
+  /// 原生子 Agent 的名称。
   final String? agentName;
   /// 此子会话的工具调用次数，不含下级。
   final int? toolCount;
-  /// 原生助手报告的实际用时。
+  /// 原生 Agent 报告的实际用时。
   final int? durationMs;
   final String task;
   final String? reason;
@@ -11079,7 +11079,7 @@ enum PluginViewItemTone {
   final String value;
 }
 
-/// 一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。
+/// 一项工作在哪里进行，客户端换成电脑、项目和 Agent 的名称。省略 peerId 表示提供视图的电脑。
 final class PluginItemPlace {
   const PluginItemPlace({this.peerId, this.sessionId, this.projectId, this.runtimeId});
 

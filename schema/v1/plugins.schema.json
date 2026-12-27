@@ -63,7 +63,7 @@
     },
     "PluginItemPlace": {
       "title": "PluginItemPlace",
-      "description": "一项工作在哪里进行，客户端换成电脑、项目和助手的名称。省略 peerId 表示提供视图的电脑。",
+      "description": "一项工作在哪里进行，客户端换成电脑、项目和 Agent 的名称。省略 peerId 表示提供视图的电脑。",
       "type": "object",
       "properties": {
         "peerId": {"$ref": "peers.schema.json#/definitions/PeerId"},

@@ -87,6 +87,9 @@
     {"$ref": "#/definitions/SetContextSettings"},
     {"$ref": "#/definitions/GetInstructionSettings"},
     {"$ref": "#/definitions/SetInstructionSettings"},
+    {"$ref": "#/definitions/ListPartners"},
+    {"$ref": "#/definitions/SavePartner"},
+    {"$ref": "#/definitions/RemovePartner"},
     {"$ref": "#/definitions/SuggestInput"},
     {"$ref": "#/definitions/ListCommands"},
     {"$ref": "#/definitions/GetSessionInjections"},
@@ -982,9 +985,11 @@
         "targetPeerId": {"$ref": "peers.schema.json#/definitions/PeerId"},
         "base": {"$ref": "peers.schema.json#/definitions/DelegationBase"},
         "group": {"type": "string", "maxLength": 200, "pattern": "\\S", "description": "对话分组的名字。同一范围里有同名分组就加入，没有就新建。"},
+        "partnerId": {"type": "string", "minLength": 1, "maxLength": 64, "description": "派给这个搭档。targetRuntimeId 须是它的 Agent，config 只填要临时替换的项。"},
         "fetch": {"type": "boolean", "default": false}
       },
-      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"]
+      "required": ["type", "sessionId", "delegationId", "targetRuntimeId", "canDelegate", "task"],
+      "dependencies": {"partnerId": {"properties": {"targetPeerId": false, "targetDeviceId": false, "sourceProjectId": false, "base": false, "fetch": false}}}
     },
     "DecideDelegation": {
       "title": "DecideDelegation",
@@ -1146,6 +1151,40 @@
         "suggestion": {"$ref": "#/definitions/AssistModel"}
       },
       "required": ["type", "title"]
+    },
+    "ListPartners": {
+      "title": "ListPartners",
+      "type": "object",
+      "properties": {"type": {"const": "ListPartners"}},
+      "required": ["type"]
+    },
+    "SavePartner": {
+      "title": "SavePartner",
+      "description": "ID 由客户端生成，已存在时整体替换。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SavePartner"},
+        "partner": {"$ref": "entities.schema.json#/definitions/Partner"}
+      },
+      "required": ["type", "partner"]
+    },
+    "RemovePartner": {
+      "title": "RemovePartner",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RemovePartner"},
+        "partnerId": {"type": "string", "minLength": 1, "maxLength": 64}
+      },
+      "required": ["type", "partnerId"]
+    },
+    "PartnerList": {
+      "title": "PartnerList",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PartnerList"},
+        "partners": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/Partner"}}
+      },
+      "required": ["type", "partners"]
     },
     "SuggestInput": {
       "title": "SuggestInput",
@@ -1496,6 +1535,7 @@
         {"$ref": "#/definitions/ContextStatus"},
         {"$ref": "#/definitions/ContextSettings"},
         {"$ref": "#/definitions/InstructionSettings"},
+        {"$ref": "#/definitions/PartnerList"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},
         {"$ref": "entities.schema.json#/definitions/Turn"},

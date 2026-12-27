@@ -9,6 +9,7 @@ export type Message =
   | Error
   | Cancel
   | DeviceUpdated
+  | PartnersUpdated
   | HostRoutes
   | RuntimeUpdated
   | ListChanged
@@ -111,6 +112,9 @@ export type Command =
   | SetContextSettings
   | GetInstructionSettings
   | SetInstructionSettings
+  | ListPartners
+  | SavePartner
+  | RemovePartner
   | SuggestInput
   | ListCommands
   | GetSessionInjections
@@ -301,6 +305,7 @@ export type CommandResult =
   | ContextStatus
   | ContextSettings
   | InstructionSettings
+  | PartnerList
   | Ok
   | Session
   | Turn
@@ -374,6 +379,7 @@ export type Delegation = {
   effectiveAccess?: PeerAccess;
   cancelPending?: boolean;
   group?: Group;
+  partner?: PartnerRef;
   /**
    * 指定了分组却没有加入的原因。
    */
@@ -679,6 +685,7 @@ export interface PeerFeatures {
   sessionOrganization?: boolean;
   delegationGroups?: boolean;
   projectAvatars?: boolean;
+  partners?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1310,6 +1317,10 @@ export interface Delegate {
    * 对话分组的名字。同一范围里有同名分组就加入，没有就新建。
    */
   group?: string;
+  /**
+   * 派给这个搭档。targetRuntimeId 须是它的 Agent，config 只填要临时替换的项。
+   */
+  partnerId?: string;
   fetch?: boolean;
 }
 export interface Branch {
@@ -1437,6 +1448,34 @@ export interface SetInstructionSettings {
   type: "SetInstructionSettings";
   base?: boolean;
   questionCards?: boolean;
+}
+export interface ListPartners {
+  type: "ListPartners";
+}
+/**
+ * ID 由客户端生成，已存在时整体替换。
+ */
+export interface SavePartner {
+  type: "SavePartner";
+  partner: Partner;
+}
+/**
+ * 用户在某个 Agent 上预设的分工，由 daemon 保存，供派活使用。
+ */
+export interface Partner {
+  id: string;
+  name: string;
+  runtimeId: string;
+  config: SessionConfig;
+  /**
+   * 适合做什么，供其他 Agent 选用时参考。
+   */
+  description?: string;
+  instructions?: string;
+}
+export interface RemovePartner {
+  type: "RemovePartner";
+  partnerId: string;
 }
 export interface SuggestInput {
   type: "SuggestInput";
@@ -2208,6 +2247,7 @@ export interface Session {
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
+  partner?: SessionPartner;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceNotices?: WorkspaceNotice[];
@@ -2235,6 +2275,14 @@ export interface DelegatedFrom {
   deviceId?: string;
   peerId?: PeerId;
   submitResult?: boolean;
+}
+/**
+ * 派出这个会话时的搭档快照。
+ */
+export interface SessionPartner {
+  id: string;
+  name: string;
+  instructions?: string;
 }
 export interface ForkedFrom {
   sessionId: string;
@@ -2342,6 +2390,13 @@ export interface DelegationPermissionRequest {
   parentMode: DelegationPermissionMode;
   requestedMode: DelegationPermissionMode;
   decision?: DelegationDecision;
+}
+/**
+ * 派活时的搭档。之后改名或删除，这里不变。
+ */
+export interface PartnerRef {
+  id: string;
+  name: string;
 }
 export interface UserMessageItem {
   type: "userMessage";
@@ -3081,6 +3136,10 @@ export interface InstructionSettings {
   base: boolean;
   questionCards?: boolean;
 }
+export interface PartnerList {
+  type: "PartnerList";
+  partners: Partner[];
+}
 export interface Ok {
   type: "Ok";
 }
@@ -3467,6 +3526,13 @@ export interface Cancel {
 export interface DeviceUpdated {
   type: "DeviceUpdated";
   device: Device;
+}
+/**
+ * 搭档有变化，客户端整体替换这台电脑的列表。
+ */
+export interface PartnersUpdated {
+  type: "PartnersUpdated";
+  partners: Partner[];
 }
 /**
  * 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。

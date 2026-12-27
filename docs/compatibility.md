@@ -76,6 +76,12 @@
 
 v4 内不给 `pin.scope` 和 `avatar.type` 增加新值，否则旧客户端会从列表里丢弃整个会话。增加内置形象只是新的 `name`，不受影响。
 
+### v4 搭档
+
+`partners` 按连接取交集，本机和已配对的用户客户端均可用，不向 daemon 间的连接开放。协商后才能发送 `ListPartners`、`SavePartner`、`RemovePartner`，或在 `Delegate` 中带 `partnerId`，也才会收到 `PartnersUpdated`。MCP 连接只能列出和派活，不能保存或删除。不能跳过检查直接试发：旧 daemon 会忽略 `Delegate.partnerId`，按没有搭档的配置派出。规则见[搭档](v4.md#搭档)，样例见[交互样例](../fixtures/events/exchanges/partners.ndjson)。
+
+读取 `Session.partner` 和 `Delegation.partner` 无需协商，旧客户端忽略它们。
+
 ### v4 项目头像
 
 `projectAvatars` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能在 `UpdateProject` 中带 `avatar` 或 `color`，以及发送 `ReadProjectAvatar`。`UpdateProject` 原有的 `displaySettings` 要求不变。规则见[项目头像](v4.md#项目头像)。
@@ -247,6 +253,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | GetContextStatus | ContextStatus |
 | GetContextSettings / SetContextSettings | ContextSettings |
 | GetInstructionSettings / SetInstructionSettings | InstructionSettings |
+| ListPartners / SavePartner / RemovePartner | PartnerList |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | ListImportableSessions / ImportSession | ListImportableSessionsResult / Session |
 | AddProject / UpdateSession | Project / Session |

@@ -170,6 +170,7 @@ export type Delegation = {
   effectiveAccess?: PeerAccess;
   cancelPending?: boolean;
   group?: Group;
+  partner?: PartnerRef;
   /**
    * 指定了分组却没有加入的原因。
    */
@@ -854,6 +855,7 @@ export interface Session {
   parentSessionId?: string;
   parentItemId?: string;
   delegatedFrom?: DelegatedFrom;
+  partner?: SessionPartner;
   forkedFrom?: ForkedFrom;
   config: SessionConfig;
   workspaceNotices?: WorkspaceNotice[];
@@ -909,6 +911,14 @@ export interface DelegatedFrom {
   deviceId?: string;
   peerId?: PeerId;
   submitResult?: boolean;
+}
+/**
+ * 派出这个会话时的搭档快照。
+ */
+export interface SessionPartner {
+  id: string;
+  name: string;
+  instructions?: string;
 }
 export interface ForkedFrom {
   sessionId: string;
@@ -1008,6 +1018,13 @@ export interface Group {
   /**
    * 新建分组时生成，用 UUID。
    */
+  id: string;
+  name: string;
+}
+/**
+ * 派活时的搭档。之后改名或删除，这里不变。
+ */
+export interface PartnerRef {
   id: string;
   name: string;
 }

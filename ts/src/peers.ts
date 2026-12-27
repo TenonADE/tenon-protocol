@@ -83,6 +83,9 @@ export const commandResultTypes = {
   ReadProjectAvatar: "AvatarData",
   GetAssistSettings: "AssistSettings",
   SetAssistSettings: "AssistSettings",
+  ListPartners: "PartnerList",
+  SavePartner: "PartnerList",
+  RemovePartner: "PartnerList",
   SuggestInput: "InputSuggestion",
   ListCommands: "CommandList",
   ListUsageRequests: "UsageRequestPage",
@@ -193,6 +196,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     sessionOrganization: local?.sessionOrganization === true && remote?.sessionOrganization === true,
     delegationGroups: local?.delegationGroups === true && remote?.delegationGroups === true,
     projectAvatars: local?.projectAvatars === true && remote?.projectAvatars === true,
+    partners: local?.partners === true && remote?.partners === true,
   };
 }
 

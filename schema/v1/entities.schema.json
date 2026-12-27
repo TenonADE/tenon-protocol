@@ -247,6 +247,7 @@
         "parentSessionId": {"type": "string", "minLength": 1},
         "parentItemId": {"type": "string", "minLength": 1},
         "delegatedFrom": {"$ref": "#/definitions/DelegatedFrom"},
+        "partner": {"$ref": "#/definitions/SessionPartner"},
         "forkedFrom": {"$ref": "#/definitions/ForkedFrom"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
         "workspaceNotices": {"type": "array", "items": {"$ref": "#/definitions/WorkspaceNotice"}},
@@ -292,6 +293,44 @@
         "id": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "图片内容的 SHA-256，换了图片就会变。Super Agent 的用 ReadAvatar 读取，项目的用 ReadProjectAvatar。"}
       },
       "required": ["type", "id"]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "用户在某个 Agent 上预设的分工，由 daemon 保存，供派活使用。",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 64},
+        "name": {"$ref": "#/definitions/PartnerName"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"},
+        "description": {"type": "string", "maxLength": 300, "pattern": "\\S", "description": "适合做什么，供其他 Agent 选用时参考。"},
+        "instructions": {"$ref": "#/definitions/RoleInstructions"}
+      },
+      "required": ["id", "name", "runtimeId", "config"]
+    },
+    "PartnerName": {
+      "type": "string", "maxLength": 40, "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+    },
+    "PartnerRef": {
+      "title": "PartnerRef",
+      "description": "派活时的搭档。之后改名或删除，这里不变。",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 64},
+        "name": {"$ref": "#/definitions/PartnerName"}
+      },
+      "required": ["id", "name"]
+    },
+    "SessionPartner": {
+      "title": "SessionPartner",
+      "description": "派出这个会话时的搭档快照。",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 64},
+        "name": {"$ref": "#/definitions/PartnerName"},
+        "instructions": {"$ref": "#/definitions/RoleInstructions"}
+      },
+      "required": ["id", "name"]
     },
     "RoleInstructions": {
       "type": "string", "maxLength": 4000, "pattern": "\\S"
@@ -491,6 +530,7 @@
         "effectiveAccess": {"$ref": "peers.schema.json#/definitions/PeerAccess"},
         "cancelPending": {"type": "boolean"},
         "group": {"$ref": "#/definitions/Group"},
+        "partner": {"$ref": "#/definitions/PartnerRef"},
         "ungroupedReason": {"type": "string", "minLength": 1, "description": "指定了分组却没有加入的原因。"}
       },
       "required": ["type", "id", "rootSessionId", "parentSessionId", "depth", "deviceId", "runtimeId", "projectId", "state", "revision"],

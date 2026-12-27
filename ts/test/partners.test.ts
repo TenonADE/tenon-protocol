@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, negotiatePeerFeatures } from "../src/index.js";
+import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
 const partner = { id: "p", name: "代码审查", runtimeId: "codex", config: {} };
@@ -23,6 +23,15 @@ it("名字、描述和提示词有上限，名字不能换行或以空格开头�
   for (const wrong of [{ name: "" }, { name: " a" }, { name: "a\nb" }, { name: "x".repeat(41) }, { description: " " },
     { description: "x".repeat(301) }, { instructions: "x".repeat(4001) }, { runtimeId: "" }]) {
     expect(() => save(wrong)).toThrow();
+  }
+});
+
+it("一台电脑最多 30 个搭档", () => {
+  const list = (length: number) => Array.from({ length }, (_, i) => ({ ...partner, id: "p" + i, name: "搭档" + i }));
+  for (const wrap of [(partners: object[]) => ({ type: "PartnersUpdated", partners }),
+    (partners: object[]) => ({ type: "Response", requestId: "r", result: { type: "PartnerList", partners } })]) {
+    expect(decodeMessage(wrap(list(30)))).toBeDefined();
+    expect(() => decodeMessage(wrap(list(31)))).toThrow();
   }
 });
 

@@ -141,7 +141,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "PartnersUpdated"},
-        "partners": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/Partner"}}
+        "partners": {"type": "array", "maxItems": 30, "items": {"$ref": "entities.schema.json#/definitions/Partner"}}
       },
       "required": ["type", "partners"]
     },

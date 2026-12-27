@@ -183,7 +183,7 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目，话题 `@搭档` 后列主对话负责的本机项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。主对话还可管理[自己的话题和话题派出的任务](topics.md#会话工具)。传其他电脑的项目时列出该项目最近的会话，只读 |
 | `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |
-| `read_session` | 按任务 ID 走限本机 MCP 的 `ReadDelegation`（返回 `DelegationPage`），按会话 ID 走 `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从自己派出或接手的任务卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。`notification: "none"` 的任务没有回执，本机从子会话读取回复，跨机不交回复，只在 `note` 写明原因。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
+| `read_session` | 按任务 ID 走限本机 MCP 的 `ReadDelegation`（返回 `DelegationPage`），按会话 ID 走 `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从自己派出或接手的任务卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。`notification: "none"` 的任务没有回执，本机从子会话读取回复；跨机用 `ReadPeerSession` 读最新一版，不支持 `query`，读不到时在 `note` 写明原因。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
 | `propose_topics` / `submit_topic` | `ProposeTopics` / `SubmitTopic` | 分别只给 Super Agent 和话题，见[会话工具](topics.md#会话工具) |
 | `ask_questions` | `AskQuestions` | 只给话题，见[提问卡](topics.md#提问卡) |
 | `submit_result` | `SubmitResult` | 仅注入[总管直接派出的子会话](#结果摘要)，独立于委派工具开关 |

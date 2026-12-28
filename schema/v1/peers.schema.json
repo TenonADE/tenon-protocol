@@ -67,7 +67,8 @@
         "sessionOrganization": {"type": "boolean"},
         "delegationGroups": {"type": "boolean"},
         "projectAvatars": {"type": "boolean"},
-        "partners": {"type": "boolean"}
+        "partners": {"type": "boolean"},
+        "favoriteModels": {"type": "boolean"}
       },
       "required": []
     },

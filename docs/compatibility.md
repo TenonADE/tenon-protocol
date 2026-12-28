@@ -172,6 +172,10 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 
 `resultSubmission` 按 MCP 门面到 daemon 的连接取交集，确认后才列出 `submit_result` 和发送 `SubmitResult`。用户客户端和 daemon 间的连接不能发送此命令。`DelegationReceipt.summary`、`delegatedFrom.submitResult` 和 `AcceptRemoteDelegation.submitResult` 是可忽略的可选字段，无需协商。规则见[结果摘要](delegation.md#结果摘要)。
 
+### v4 常用模型
+
+`favoriteModels` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `SetFavoriteModels`。读取 `Runtime.favoriteModelIds` 无需协商，旧客户端忽略它。规则见[配置随新一轮生效](events.md#配置随新一轮生效)。
+
 ### v4 用量记录和更换上下文
 
 `usageHistory` 支持用户客户端使用 `ListUsageRequests` 和 `SummarizeUsage`。`contextRefresh` 支持 `RefreshContext`、`GetContextStatus`、`GetContextSettings` 和 `SetContextSettings`。两项按连接分别取交集，不向 MCP 或 daemon 间的连接开放。插件进程按[清单声明](plugins.md#查询用量)查询用量，不看此位。`UsageUpdated` 新增的字段和 `contextRefresh` 条目无需协商。规则见[用量记录和更换上下文](v4.md#14-用量记录和更换上下文)。
@@ -262,7 +266,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | RemoveProject / SearchFiles | ProjectRemoved / FileMatches |
 | SearchMessages | MessageMatches |
 | UpdateGroup | Ok |
-| RefreshRuntime / RefreshQuota / UpdateRuntime | Runtime |
+| RefreshRuntime / SetFavoriteModels / RefreshQuota / UpdateRuntime | Runtime |
 | CheckRuntimeUpdate | RuntimeUpdateInfo |
 | CreateSession / ForkSession / SetUnattended | Session |
 | OpenTopic | Session |

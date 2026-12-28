@@ -171,6 +171,11 @@
     "runtimeId": "r1"
   },
   {
+    "type": "SetFavoriteModels",
+    "runtimeId": "r1",
+    "modelIds": ["demo"]
+  },
+  {
     "type": "RefreshQuota",
     "runtimeId": "r1"
   },

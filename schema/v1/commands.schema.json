@@ -31,6 +31,7 @@
     {"$ref": "#/definitions/SearchMessages"},
     {"$ref": "#/definitions/ListRuntimes"},
     {"$ref": "#/definitions/RefreshRuntime"},
+    {"$ref": "#/definitions/SetFavoriteModels"},
     {"$ref": "#/definitions/RefreshQuota"},
     {"$ref": "#/definitions/CheckRuntimeUpdate"},
     {"$ref": "#/definitions/UpdateRuntime"},
@@ -488,6 +489,17 @@
         "runtimeId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "runtimeId"]
+    },
+    "SetFavoriteModels": {
+      "title": "SetFavoriteModels",
+      "description": "整体替换一个 Runtime 的常用模型，空列表表示都不设。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetFavoriteModels"},
+        "runtimeId": {"type": "string", "minLength": 1},
+        "modelIds": {"type": "array", "maxItems": 200, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      },
+      "required": ["type", "runtimeId", "modelIds"]
     },
     "RefreshQuota": {
       "title": "RefreshQuota",

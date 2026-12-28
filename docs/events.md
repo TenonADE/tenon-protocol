@@ -179,6 +179,8 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 
 模型有 `id`、`label`、`optionDescriptors[]`。描述符共享 `id` 和 `label`，`select` 给出非空 `options: [{id,label}]` 和可选的默认选项 ID `defaultValue`，`boolean` 的 `defaultValue` 是可选布尔值。模型、描述符和选项 ID 在各自列表内唯一。无法列出可选模型时提供空列表，仍可用 harness 默认设置。
 
+`favoriteModelIds` 是用户设为常用的模型，存在 Runtime 所在电脑，没设过时省略。`SetFavoriteModels { runtimeId, modelIds }` 整体替换，返回更新后的 `Runtime`，并向订阅目录的客户端推送 `RuntimeUpdated`。它只影响选择器的排列，不限制能用哪些模型。暂时不在 `models[]` 中的 id 照样保留，由客户端忽略。
+
 `CreateSession.config` 和 `SendTurn.config` 共用 `SessionConfig`。示例对应[命令样本](../fixtures/valid/commands.json)和 [Runtime 声明样本](../fixtures/valid/messages.json)。
 
 ```json

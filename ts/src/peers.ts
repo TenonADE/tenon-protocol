@@ -35,6 +35,7 @@ export const commandResultTypes = {
   SearchMessages: "MessageMatches",
   ListRuntimes: "ListRuntimesResult",
   RefreshRuntime: "Runtime",
+  SetFavoriteModels: "Runtime",
   RefreshQuota: "Runtime",
   CheckRuntimeUpdate: "RuntimeUpdateInfo",
   UpdateRuntime: "Runtime",
@@ -197,6 +198,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     delegationGroups: local?.delegationGroups === true && remote?.delegationGroups === true,
     projectAvatars: local?.projectAvatars === true && remote?.projectAvatars === true,
     partners: local?.partners === true && remote?.partners === true,
+    favoriteModels: local?.favoriteModels === true && remote?.favoriteModels === true,
   };
 }
 

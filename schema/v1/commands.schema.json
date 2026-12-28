@@ -351,7 +351,8 @@
         "icon": {"$ref": "#/definitions/DisplayIconUpdate"},
         "avatar": {"anyOf": [{"$ref": "#/definitions/ProjectAvatarUpdate"}, {"type": "null"}]},
         "color": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ColorName"}, {"type": "null"}]},
-        "group": {"$ref": "#/definitions/GroupUpdate"}
+        "group": {"$ref": "#/definitions/GroupUpdate"},
+        "pluginIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "整体替换，空列表清除。"}
       },
       "required": ["type", "projectId"],
       "minProperties": 3

@@ -199,6 +199,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     projectAvatars: local?.projectAvatars === true && remote?.projectAvatars === true,
     partners: local?.partners === true && remote?.partners === true,
     favoriteModels: local?.favoriteModels === true && remote?.favoriteModels === true,
+    projectPlugins: local?.projectPlugins === true && remote?.projectPlugins === true,
   };
 }
 

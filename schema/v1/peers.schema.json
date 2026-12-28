@@ -68,7 +68,8 @@
         "delegationGroups": {"type": "boolean"},
         "projectAvatars": {"type": "boolean"},
         "partners": {"type": "boolean"},
-        "favoriteModels": {"type": "boolean"}
+        "favoriteModels": {"type": "boolean"},
+        "projectPlugins": {"type": "boolean"}
       },
       "required": []
     },

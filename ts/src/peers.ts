@@ -97,6 +97,8 @@ export const commandResultTypes = {
   SetContextSettings: "ContextSettings",
   GetInstructionSettings: "InstructionSettings",
   SetInstructionSettings: "InstructionSettings",
+  GetProxySettings: "ProxySettings",
+  SetProxySettings: "ProxySettings",
   GetSessionInjections: "SessionInjections",
   GetPeerIdentity: "PeerIdentity",
   PairPeer: "PeerTarget",
@@ -200,6 +202,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     partners: local?.partners === true && remote?.partners === true,
     favoriteModels: local?.favoriteModels === true && remote?.favoriteModels === true,
     projectPlugins: local?.projectPlugins === true && remote?.projectPlugins === true,
+    proxySettings: local?.proxySettings === true && remote?.proxySettings === true,
   };
 }
 

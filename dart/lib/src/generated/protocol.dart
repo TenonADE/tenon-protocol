@@ -102,7 +102,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -159,6 +159,7 @@ final class PeerFeatures {
       partners: o.optional('partners', asBool),
       favoriteModels: o.optional('favoriteModels', asBool),
       projectPlugins: o.optional('projectPlugins', asBool),
+      proxySettings: o.optional('proxySettings', asBool),
     );
   }
 
@@ -214,6 +215,7 @@ final class PeerFeatures {
   final bool? partners;
   final bool? favoriteModels;
   final bool? projectPlugins;
+  final bool? proxySettings;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -268,6 +270,7 @@ final class PeerFeatures {
     'partners': ?partners,
     'favoriteModels': ?favoriteModels,
     'projectPlugins': ?projectPlugins,
+    'proxySettings': ?proxySettings,
   };
 }
 
@@ -553,6 +556,8 @@ sealed class Command {
     'SetContextSettings' => SetContextSettings.fromJson(json),
     'GetInstructionSettings' => GetInstructionSettings.fromJson(json),
     'SetInstructionSettings' => SetInstructionSettings.fromJson(json),
+    'GetProxySettings' => GetProxySettings.fromJson(json),
+    'SetProxySettings' => SetProxySettings.fromJson(json),
     'ListPartners' => ListPartners.fromJson(json),
     'SavePartner' => SavePartner.fromJson(json),
     'RemovePartner' => RemovePartner.fromJson(json),
@@ -3251,6 +3256,39 @@ final class SetInstructionSettings implements Command {
   };
 }
 
+final class GetProxySettings implements Command {
+  const GetProxySettings();
+
+  factory GetProxySettings.fromJson(Object? json) {
+    JsonObject(json, 'GetProxySettings');
+    return const GetProxySettings();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetProxySettings',
+  };
+}
+
+final class SetProxySettings implements Command {
+  const SetProxySettings({required this.system});
+
+  factory SetProxySettings.fromJson(Object? json) {
+    final o = JsonObject(json, 'SetProxySettings');
+    return SetProxySettings(
+      system: o.required('system', asBool),
+    );
+  }
+
+  final bool system;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SetProxySettings',
+    'system': system,
+  };
+}
+
 final class ListPartners implements Command {
   const ListPartners();
 
@@ -5269,6 +5307,7 @@ sealed class CommandResult {
     'ContextStatus' => ContextStatus.fromJson(json),
     'ContextSettings' => ContextSettings.fromJson(json),
     'InstructionSettings' => InstructionSettings.fromJson(json),
+    'ProxySettings' => ProxySettings.fromJson(json),
     'PartnerList' => PartnerList.fromJson(json),
     'Ok' => Ok.fromJson(json),
     'Session' => Session.fromJson(json),
@@ -10014,6 +10053,25 @@ final class InstructionSettings implements CommandResult {
     'type': 'InstructionSettings',
     'base': base,
     'questionCards': ?questionCards,
+  };
+}
+
+final class ProxySettings implements CommandResult {
+  const ProxySettings({required this.system});
+
+  factory ProxySettings.fromJson(Object? json) {
+    final o = JsonObject(json, 'ProxySettings');
+    return ProxySettings(
+      system: o.required('system', asBool),
+    );
+  }
+
+  final bool system;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ProxySettings',
+    'system': system,
   };
 }
 

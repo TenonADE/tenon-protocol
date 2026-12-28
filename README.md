@@ -9,10 +9,11 @@ Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4
 | 路径 | 内容 |
 | --- | --- |
 | `schema/v1/` | 保留原目录名。`transport` 定义消息外层，`items` 和 `events` 定义 v2 会话内容，`connection` 定义 Noise 握手载荷 |
-| `tools/generate.mjs` | 分别从业务、连接、插件清单和插件 RPC 四个入口解析引用，生成或检查 TypeScript 类型，并调用 `tools/generate-dart.mjs` 生成 Dart 类型 |
-| `ts/src/generated/` | 随仓库提交的四组生成类型 |
+| `tools/generate.mjs` | 分别从业务、连接、Relay、反馈、插件清单和插件 RPC 入口解析引用，生成或检查 TypeScript 类型，并调用 `tools/generate-dart.mjs` 生成 Dart 类型 |
+| `ts/src/generated/` | 随仓库提交的生成类型 |
 | `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
 | `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
+| `ts/src/feedback.ts` | `@tenonade/protocol/feedback` 导出反馈提交类型、附件上限和 `decodeFeedbackSubmission`。HTTP 层先按 `FEEDBACK_MAX_BODY_BYTES` 限制原始字节数，再把解析后的 JSON 交给解码器。反馈提交不参与业务版本协商 |
 | `dart/` | 手机端用的 Dart 包 `tenon_protocol`，含生成类型、解码、版本协商和客户端一侧的加密连接 |
 | `fixtures/`、`ts/test/` | 合法、非法、未知变体样本及 Vitest 测试 |
 | [docs/plugins.md](docs/plugins.md) | 插件命令、会话绑定和活动条目，独立入口 `@tenonade/protocol/plugin-manifest` 与 `@tenonade/protocol/plugin-rpc` |

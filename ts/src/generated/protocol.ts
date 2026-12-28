@@ -427,6 +427,10 @@ export type SubagentItem = {
   status: ItemStatus;
   childSessionId: string;
   /**
+   * 正在等待原生任务原文，task 暂为兼容旧端的提示。
+   */
+  taskPending?: boolean;
+  /**
    * 原生子 Agent 的名称。
    */
   agentName?: string;

@@ -277,6 +277,7 @@
         "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "status": {"$ref": "#/definitions/ItemStatus"},
         "childSessionId": {"type": "string", "minLength": 1},
+        "taskPending": {"type": "boolean", "description": "正在等待原生任务原文，task 暂为兼容旧端的提示。"},
         "agentName": {"type": "string", "minLength": 1, "description": "原生子 Agent 的名称。"},
         "toolCount": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "此子会话的工具调用次数，不含下级。"},
         "durationMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "原生 Agent 报告的实际用时。"},

@@ -7697,7 +7697,7 @@ enum PluginActivityItemStatus {
 }
 
 final class SubagentItem implements SessionItem {
-  const SubagentItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.childSessionId, this.agentName, this.toolCount, this.durationMs, required this.task, this.reason, this.result});
+  const SubagentItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.childSessionId, this.taskPending, this.agentName, this.toolCount, this.durationMs, required this.task, this.reason, this.result});
 
   factory SubagentItem.fromJson(Object? json) {
     final o = JsonObject(json, 'subagent');
@@ -7709,6 +7709,7 @@ final class SubagentItem implements SessionItem {
       endedAt: o.optional('endedAt', asInt),
       status: o.required('status', ItemStatus.fromJson),
       childSessionId: o.required('childSessionId', asString),
+      taskPending: o.optional('taskPending', asBool),
       agentName: o.optional('agentName', asString),
       toolCount: o.optional('toolCount', asInt),
       durationMs: o.optional('durationMs', asInt),
@@ -7730,6 +7731,8 @@ final class SubagentItem implements SessionItem {
   final int? endedAt;
   final ItemStatus status;
   final String childSessionId;
+  /// 正在等待原生任务原文，task 暂为兼容旧端的提示。
+  final bool? taskPending;
   /// 原生子 Agent 的名称。
   final String? agentName;
   /// 此子会话的工具调用次数，不含下级。
@@ -7750,6 +7753,7 @@ final class SubagentItem implements SessionItem {
     'endedAt': ?endedAt,
     'status': status.value,
     'childSessionId': childSessionId,
+    'taskPending': ?taskPending,
     'agentName': ?agentName,
     'toolCount': ?toolCount,
     'durationMs': ?durationMs,

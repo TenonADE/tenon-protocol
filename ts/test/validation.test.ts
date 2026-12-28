@@ -39,6 +39,11 @@ describe("条目约束", () => {
     expect(() => decodeItem({ ...submitted, status: "answered", answer })).toThrow(TypeError);
   });
 
+  it("缺少原文的运行卡仍可由 v4 解码", () => {
+    const item = { ...base, type: "subagent", status: "running", task: "Original subtask text pending", taskPending: true, childSessionId: "sub" };
+    expect(decodeItem(item)).toEqual(item);
+  });
+
   it.each([
     { type: "userMessage", status: "completed", text: "" },
     { type: "userMessage", status: "running", text: "Hi" },

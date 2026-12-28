@@ -118,6 +118,12 @@ export type Runtime = {
    * 不选模型时使用的模型，是 models 中某一项的 id。读不到时省略。
    */
   defaultModelId?: string;
+  /**
+   * 用户设为常用的模型。可能含有已经不在 models 中的 id，没设过时省略。
+   *
+   * @maxItems 200
+   */
+  favoriteModelIds?: string[];
   capabilities: RuntimeCapabilities;
 };
 export type ModelOptionDescriptor = SelectOptionDescriptor | BooleanOptionDescriptor;

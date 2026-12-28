@@ -102,7 +102,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -157,6 +157,7 @@ final class PeerFeatures {
       delegationGroups: o.optional('delegationGroups', asBool),
       projectAvatars: o.optional('projectAvatars', asBool),
       partners: o.optional('partners', asBool),
+      favoriteModels: o.optional('favoriteModels', asBool),
     );
   }
 
@@ -210,6 +211,7 @@ final class PeerFeatures {
   final bool? delegationGroups;
   final bool? projectAvatars;
   final bool? partners;
+  final bool? favoriteModels;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -262,6 +264,7 @@ final class PeerFeatures {
     'delegationGroups': ?delegationGroups,
     'projectAvatars': ?projectAvatars,
     'partners': ?partners,
+    'favoriteModels': ?favoriteModels,
   };
 }
 
@@ -490,6 +493,7 @@ sealed class Command {
     'SearchMessages' => SearchMessages.fromJson(json),
     'ListRuntimes' => ListRuntimes.fromJson(json),
     'RefreshRuntime' => RefreshRuntime.fromJson(json),
+    'SetFavoriteModels' => SetFavoriteModels.fromJson(json),
     'RefreshQuota' => RefreshQuota.fromJson(json),
     'CheckRuntimeUpdate' => CheckRuntimeUpdate.fromJson(json),
     'UpdateRuntime' => UpdateRuntime.fromJson(json),
@@ -1246,6 +1250,29 @@ final class RefreshRuntime implements Command {
   Map<String, Object?> toJson() => {
     'type': 'RefreshRuntime',
     'runtimeId': runtimeId,
+  };
+}
+
+/// 整体替换一个 Runtime 的常用模型，空列表表示都不设。
+final class SetFavoriteModels implements Command {
+  const SetFavoriteModels({required this.runtimeId, required this.modelIds});
+
+  factory SetFavoriteModels.fromJson(Object? json) {
+    final o = JsonObject(json, 'SetFavoriteModels');
+    return SetFavoriteModels(
+      runtimeId: o.required('runtimeId', asString),
+      modelIds: o.required('modelIds', listOf(asString)),
+    );
+  }
+
+  final String runtimeId;
+  final List<String> modelIds;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SetFavoriteModels',
+    'runtimeId': runtimeId,
+    'modelIds': modelIds,
   };
 }
 
@@ -5919,7 +5946,7 @@ final class ListRuntimesResult implements CommandResult {
 }
 
 final class Runtime implements CommandResult, Entity {
-  const Runtime({required this.id, required this.deviceId, required this.harness, required this.accountId, this.discoveryStatus, this.cliVersion, this.quota, this.discoveryError, required this.models, this.defaultModelId, required this.capabilities});
+  const Runtime({required this.id, required this.deviceId, required this.harness, required this.accountId, this.discoveryStatus, this.cliVersion, this.quota, this.discoveryError, required this.models, this.defaultModelId, this.favoriteModelIds, required this.capabilities});
 
   factory Runtime.fromJson(Object? json) {
     final o = JsonObject(json, 'Runtime');
@@ -5934,6 +5961,7 @@ final class Runtime implements CommandResult, Entity {
       discoveryError: o.optional('discoveryError', asString),
       models: o.required('models', listOf(RuntimeModel.fromJson)),
       defaultModelId: o.optional('defaultModelId', asString),
+      favoriteModelIds: o.optional('favoriteModelIds', listOf(asString)),
       capabilities: o.required('capabilities', RuntimeCapabilities.fromJson),
     );
   }
@@ -5950,6 +5978,8 @@ final class Runtime implements CommandResult, Entity {
   final List<RuntimeModel> models;
   /// 不选模型时使用的模型，是 models 中某一项的 id。读不到时省略。
   final String? defaultModelId;
+  /// 用户设为常用的模型。可能含有已经不在 models 中的 id，没设过时省略。
+  final List<String>? favoriteModelIds;
   final RuntimeCapabilities capabilities;
 
   @override
@@ -5965,6 +5995,7 @@ final class Runtime implements CommandResult, Entity {
     'discoveryError': ?discoveryError,
     'models': [for (final e in models) e.toJson()],
     'defaultModelId': ?defaultModelId,
+    'favoriteModelIds': ?favoriteModelIds,
     'capabilities': capabilities.toJson(),
   };
 }

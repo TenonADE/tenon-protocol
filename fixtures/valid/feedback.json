@@ -1,0 +1,9 @@
+{
+  "text": "连接失败",
+  "contact": "me@example.com",
+  "client": {"platform": "ios", "version": "0.2.0", "os": "iOS 26"},
+  "context": {"page": "home", "connection": "ordinary"},
+  "files": [
+    {"id": "9aa0c8b1-60fb-4f53-b99a-f58c2c687e37", "kind": "log", "name": "logs.jsonl.gz", "size": 1024}
+  ]
+}

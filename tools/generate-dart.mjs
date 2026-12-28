@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../schema/v1/", import.meta.url);
-const files = ["transport", "connection", "commands", "entities", "events", "items", "capabilities", "peers", "plugins", "plugin-manifest", "remote-run"];
+const files = ["transport", "connection", "commands", "entities", "events", "items", "capabilities", "peers", "plugins", "plugin-manifest", "remote-run", "feedback"];
 const documents = new Map(await Promise.all(files.map(async (name) =>
   [`${name}.schema.json`, JSON.parse(await readFile(new URL(`${name}.schema.json`, root), "utf8"))])));
 
@@ -14,7 +14,7 @@ function identifier(text) {
 const quote = (text) => `'${text.replace(/[\\'$]/g, "\\$&")}'`;
 const comment = (text, indent = "") => text ? `${indent}/// ${text}\n` : "";
 
-/** 从 transport 和 connection 出发，把用到的定义生成到同一个 Dart 库，sealed class 要求子类同库。 */
+/** 从 transport、connection 和 feedback 出发，把用到的定义生成到同一个 Dart 库，sealed class 要求子类同库。 */
 export function generateDart() {
   /** 名字 → 生成好的声明。先占位再生成，支持递归引用。 */
   const declarations = new Map();
@@ -147,7 +147,7 @@ export function generateDart() {
       `  const ${name}(this.value);\n  factory ${name}.fromJson(Object? json) => enumOf(values, json, (e) => e.value);\n\n  final String value;\n}\n`;
   }
 
-  for (const file of ["transport.schema.json", "connection.schema.json"]) {
+  for (const file of ["transport.schema.json", "connection.schema.json", "feedback.schema.json"]) {
     const { title } = documents.get(file);
     typeOf(documents.get(file), file, title);
   }

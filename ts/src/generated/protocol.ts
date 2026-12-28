@@ -33,6 +33,7 @@ export type Command =
   | GetLogStatus
   | SetTestLogging
   | ClearLogs
+  | ReadLogs
   | UpdateDevice
   | GetLanStatus
   | SetLanEnabled
@@ -273,6 +274,7 @@ export type JsonValue =
 export type CommandResult =
   | DaemonStatus
   | LogStatus
+  | LogData
   | Device
   | LanStatus
   | DirectAssistStatus
@@ -680,6 +682,7 @@ export interface PeerFeatures {
   projectRemoval?: boolean;
   daemonControl?: boolean;
   logManagement?: boolean;
+  logExport?: boolean;
   displaySettings?: boolean;
   pluginPanels?: boolean;
   usageHistory?: boolean;
@@ -763,6 +766,12 @@ export interface SetTestLogging {
 }
 export interface ClearLogs {
   type: "ClearLogs";
+}
+/**
+ * 读取最近 24 小时的日常日志和测试日志。
+ */
+export interface ReadLogs {
+  type: "ReadLogs";
 }
 export interface UpdateDevice {
   type: "UpdateDevice";
@@ -2025,6 +2034,17 @@ export interface LogStatus {
   testExpiresAt?: number;
   sizeBytes: number;
   writeStopped: boolean;
+}
+export interface LogData {
+  type: "LogData";
+  /**
+   * gzip 压缩的 JSONL，最多 512 KiB，再编码为 base64。
+   */
+  data: string;
+  /**
+   * 是否因超限丢弃了较早的日志。
+   */
+  truncated: boolean;
 }
 export interface LanStatus {
   type: "LanStatus";

@@ -42,6 +42,7 @@
         "projectRemoval": {"type": "boolean"},
         "daemonControl": {"type": "boolean"},
         "logManagement": {"type": "boolean"},
+        "logExport": {"type": "boolean"},
         "displaySettings": {"type": "boolean"},
         "pluginPanels": {"type": "boolean"},
         "usageHistory": {"type": "boolean"},

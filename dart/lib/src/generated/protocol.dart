@@ -102,7 +102,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -131,6 +131,7 @@ final class PeerFeatures {
       projectRemoval: o.optional('projectRemoval', asBool),
       daemonControl: o.optional('daemonControl', asBool),
       logManagement: o.optional('logManagement', asBool),
+      logExport: o.optional('logExport', asBool),
       displaySettings: o.optional('displaySettings', asBool),
       pluginPanels: o.optional('pluginPanels', asBool),
       usageHistory: o.optional('usageHistory', asBool),
@@ -187,6 +188,7 @@ final class PeerFeatures {
   final bool? projectRemoval;
   final bool? daemonControl;
   final bool? logManagement;
+  final bool? logExport;
   final bool? displaySettings;
   final bool? pluginPanels;
   final bool? usageHistory;
@@ -242,6 +244,7 @@ final class PeerFeatures {
     'projectRemoval': ?projectRemoval,
     'daemonControl': ?daemonControl,
     'logManagement': ?logManagement,
+    'logExport': ?logExport,
     'displaySettings': ?displaySettings,
     'pluginPanels': ?pluginPanels,
     'usageHistory': ?usageHistory,
@@ -476,6 +479,7 @@ sealed class Command {
     'GetLogStatus' => GetLogStatus.fromJson(json),
     'SetTestLogging' => SetTestLogging.fromJson(json),
     'ClearLogs' => ClearLogs.fromJson(json),
+    'ReadLogs' => ReadLogs.fromJson(json),
     'UpdateDevice' => UpdateDevice.fromJson(json),
     'GetLanStatus' => GetLanStatus.fromJson(json),
     'SetLanEnabled' => SetLanEnabled.fromJson(json),
@@ -688,6 +692,21 @@ final class ClearLogs implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ClearLogs',
+  };
+}
+
+/// 读取最近 24 小时的日常日志和测试日志。
+final class ReadLogs implements Command {
+  const ReadLogs();
+
+  factory ReadLogs.fromJson(Object? json) {
+    JsonObject(json, 'ReadLogs');
+    return const ReadLogs();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadLogs',
   };
 }
 
@@ -5266,6 +5285,7 @@ sealed class CommandResult {
   factory CommandResult.fromJson(Object? json) => switch (tagOf(json)) {
     'DaemonStatus' => DaemonStatus.fromJson(json),
     'LogStatus' => LogStatus.fromJson(json),
+    'LogData' => LogData.fromJson(json),
     'Device' => Device.fromJson(json),
     'LanStatus' => LanStatus.fromJson(json),
     'DirectAssistStatus' => DirectAssistStatus.fromJson(json),
@@ -5384,6 +5404,30 @@ final class LogStatus implements CommandResult {
     'testExpiresAt': ?testExpiresAt,
     'sizeBytes': sizeBytes,
     'writeStopped': writeStopped,
+  };
+}
+
+final class LogData implements CommandResult {
+  const LogData({required this.data, required this.truncated});
+
+  factory LogData.fromJson(Object? json) {
+    final o = JsonObject(json, 'LogData');
+    return LogData(
+      data: o.required('data', asString),
+      truncated: o.required('truncated', asBool),
+    );
+  }
+
+  /// gzip 压缩的 JSONL，最多 512 KiB，再编码为 base64。
+  final String data;
+  /// 是否因超限丢弃了较早的日志。
+  final bool truncated;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'LogData',
+    'data': data,
+    'truncated': truncated,
   };
 }
 
@@ -13661,3 +13705,144 @@ enum ConnectionRejectReason {
 
   final String value;
 }
+
+final class FeedbackSubmission {
+  const FeedbackSubmission({required this.text, this.contact, required this.client, this.context, this.files});
+
+  factory FeedbackSubmission.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return FeedbackSubmission(
+      text: o.required('text', asString),
+      contact: o.optional('contact', asString),
+      client: o.required('client', FeedbackClient.fromJson),
+      context: o.optional('context', FeedbackContext.fromJson),
+      files: o.optional('files', listOf(FeedbackFile.fromJson)),
+    );
+  }
+
+  final String text;
+  final String? contact;
+  final FeedbackClient client;
+  final FeedbackContext? context;
+  final List<FeedbackFile>? files;
+
+  Map<String, Object?> toJson() => {
+    'text': text,
+    'contact': ?contact,
+    'client': client.toJson(),
+    if (context case final v?) 'context': v.toJson(),
+    if (files case final v?) 'files': [for (final e in v) e.toJson()],
+  };
+}
+
+final class FeedbackClient {
+  const FeedbackClient({required this.platform, required this.version, required this.os, this.device});
+
+  factory FeedbackClient.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return FeedbackClient(
+      platform: o.required('platform', FeedbackPlatform.fromJson),
+      version: o.required('version', asString),
+      os: o.required('os', asString),
+      device: o.optional('device', asString),
+    );
+  }
+
+  final FeedbackPlatform platform;
+  final String version;
+  final String os;
+  final String? device;
+
+  Map<String, Object?> toJson() => {
+    'platform': platform.value,
+    'version': version,
+    'os': os,
+    'device': ?device,
+  };
+}
+
+enum FeedbackPlatform {
+  macos('macos'),
+  windows('windows'),
+  linux('linux'),
+  ios('ios'),
+  android('android');
+
+  const FeedbackPlatform(this.value);
+  factory FeedbackPlatform.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class FeedbackContext {
+  const FeedbackContext({this.page, this.errorCode, this.connection, this.daemonVersion, this.harness});
+
+  factory FeedbackContext.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return FeedbackContext(
+      page: o.optional('page', asString),
+      errorCode: o.optional('errorCode', asString),
+      connection: o.optional('connection', asString),
+      daemonVersion: o.optional('daemonVersion', asString),
+      harness: o.optional('harness', asString),
+    );
+  }
+
+  final String? page;
+  final String? errorCode;
+  final String? connection;
+  final String? daemonVersion;
+  final String? harness;
+
+  Map<String, Object?> toJson() => {
+    'page': ?page,
+    'errorCode': ?errorCode,
+    'connection': ?connection,
+    'daemonVersion': ?daemonVersion,
+    'harness': ?harness,
+  };
+}
+
+final class FeedbackFile {
+  const FeedbackFile({required this.id, required this.kind, required this.name, required this.size});
+
+  factory FeedbackFile.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return FeedbackFile(
+      id: o.required('id', asString),
+      kind: o.required('kind', FeedbackFileKind.fromJson),
+      name: o.required('name', asString),
+      size: o.required('size', asInt),
+    );
+  }
+
+  final String id;
+  final FeedbackFileKind kind;
+  final String name;
+  final int size;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.value,
+    'name': name,
+    'size': size,
+  };
+}
+
+enum FeedbackFileKind {
+  image('image'),
+  video('video'),
+  log('log');
+
+  const FeedbackFileKind(this.value);
+  factory FeedbackFileKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+const feedbackMaxFiles = 8;
+const feedbackMaxFileBytes = {
+  FeedbackFileKind.image: 10485760,
+  FeedbackFileKind.video: 52428800,
+  FeedbackFileKind.log: 2097152,
+};

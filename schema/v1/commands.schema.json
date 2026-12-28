@@ -8,6 +8,7 @@
     {"$ref": "#/definitions/GetLogStatus"},
     {"$ref": "#/definitions/SetTestLogging"},
     {"$ref": "#/definitions/ClearLogs"},
+    {"$ref": "#/definitions/ReadLogs"},
     {"$ref": "#/definitions/UpdateDevice"},
     {"$ref": "#/definitions/GetLanStatus"},
     {"$ref": "#/definitions/SetLanEnabled"},
@@ -175,6 +176,13 @@
       "title": "ClearLogs",
       "type": "object",
       "properties": {"type": {"const": "ClearLogs"}},
+      "required": ["type"]
+    },
+    "ReadLogs": {
+      "title": "ReadLogs",
+      "description": "读取最近 24 小时的日常日志和测试日志。",
+      "type": "object",
+      "properties": {"type": {"const": "ReadLogs"}},
       "required": ["type"]
     },
     "DisplayNameUpdate": {
@@ -1536,6 +1544,7 @@
       "oneOf": [
         {"$ref": "#/definitions/DaemonStatus"},
         {"$ref": "#/definitions/LogStatus"},
+        {"$ref": "#/definitions/LogData"},
         {"$ref": "entities.schema.json#/definitions/Device"},
         {"$ref": "#/definitions/LanStatus"},
         {"$ref": "#/definitions/DirectAssistStatus"},
@@ -1629,6 +1638,24 @@
       "if": {"properties": {"testEnabled": {"const": true}}},
       "then": {"required": ["testExpiresAt"]},
       "else": {"not": {"required": ["testExpiresAt"]}}
+    },
+    "LogData": {
+      "title": "LogData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "LogData"},
+        "data": {
+          "description": "gzip 压缩的 JSONL，最多 512 KiB，再编码为 base64。",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 699052,
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+          "if": {"minLength": 699052},
+          "then": {"pattern": "=$"}
+        },
+        "truncated": {"type": "boolean", "description": "是否因超限丢弃了较早的日志。"}
+      },
+      "required": ["type", "data", "truncated"]
     },
     "LanStatus": {
       "title": "LanStatus",

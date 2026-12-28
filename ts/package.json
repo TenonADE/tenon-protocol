@@ -13,6 +13,10 @@
       "types": "./dist/ts/src/connection/index.d.ts",
       "import": "./dist/ts/src/connection/index.js"
     },
+    "./feedback": {
+      "types": "./dist/ts/src/feedback.d.ts",
+      "import": "./dist/ts/src/feedback.js"
+    },
     "./plugin-manifest": {
       "types": "./dist/ts/src/plugin-manifest.d.ts",
       "import": "./dist/ts/src/plugin-manifest.js"

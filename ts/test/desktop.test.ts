@@ -10,7 +10,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
   const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, proxySettings: true, questionCards: true, questionBatches: true, inputSuggestions: true,
     inputCommands: true, fileSearch: true, messageSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true,
-    logManagement: true, displaySettings: true };
+    logManagement: true, logExport: true, displaySettings: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
   for (const key of Object.keys(features)) {
     expect(negotiatePeerFeatures(features, { ...features, [key]: false })).toMatchObject({ [key]: false });
@@ -48,6 +48,23 @@ it("旧 v4 连接没有日志和显示设置能力，电脑和项目仍可省略
   const list = { type: "Response", requestId: "r", result: { type: "ListProjectsResult", projects: [project] } };
   expect(decodeMessage(list)).toStrictEqual(list);
   expect(decodeEntity({ ...project, futureIcon: { type: "image" } })).toStrictEqual(project);
+});
+
+it("读取日志独立协商，忽略时间范围，单帧严格限制压缩后的字节数", () => {
+  const enabled = { logExport: true };
+  expect(negotiatePeerFeatures(enabled, enabled).logExport).toBe(true);
+  expect(negotiatePeerFeatures(enabled, { logManagement: true }).logExport).toBe(false);
+  expect(decodeCommand({ type: "ReadLogs", hours: 48 })).toStrictEqual({ type: "ReadLogs" });
+  const read = (data: string, truncated?: boolean) =>
+    decodeMessage({ type: "Response", requestId: "r", result: { type: "LogData", data, truncated } });
+  const limit = 512 * 1024;
+  const data = Buffer.alloc(limit).toString("base64");
+  expect(read(data, true)).toMatchObject({ result: { data, truncated: true } });
+  expect(() => read(data)).toThrow();
+  // 多一个字节与恰好到上限的编码长度相同，区别在末尾填充。
+  for (const invalid of ["", "!!!", "AAA", Buffer.alloc(limit + 1).toString("base64"), data + "AAAA"]) {
+    expect(() => read(invalid, false)).toThrow();
+  }
 });
 
 it("测试日志只传开关，开启时必须返回到期时间，关闭时省略", () => {

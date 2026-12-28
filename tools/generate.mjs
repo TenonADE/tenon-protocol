@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { compileFromFile } from "json-schema-to-typescript";
+import feedback from "../schema/v1/feedback.schema.json" with { type: "json" };
 import { generateDart } from "./generate-dart.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -16,12 +17,29 @@ async function save(path, content) {
   }
 }
 
-for (const entry of ["transport", "connection", "relay", "plugin-manifest", "plugin-rpc"]) {
+// 两端共用附件清单和按类别校验 size 的上限。
+const maxFiles = feedback.properties.files.maxItems;
+const fileBytes = feedback.definitions.FeedbackFile.allOf.map(rule =>
+  [rule.if.properties.kind.const, rule.then.properties.size.maximum]);
+
+for (const entry of ["transport", "connection", "relay", "feedback", "plugin-manifest", "plugin-rpc"]) {
   const name = entry === "transport" ? "protocol" : entry;
-  await save(`ts/src/generated/${name}.ts`, await compileFromFile(`schema/v1/${entry}.schema.json`, {
+  let content = await compileFromFile(`schema/v1/${entry}.schema.json`, {
     additionalProperties: false,
-    maxItems: 10,
+    maxItems: entry === "feedback" ? -1 : 10,
     bannerComment: "// 由 pnpm gen 根据 schema/v1 生成，请勿手改。",
-  }));
+  });
+  if (entry === "feedback") {
+    content += `
+export const FEEDBACK_MAX_FILES = ${maxFiles};
+export const FEEDBACK_MAX_FILE_BYTES = ${JSON.stringify(Object.fromEntries(fileBytes), null, 2)} as const satisfies Record<FeedbackFileKind, number>;
+`;
+  }
+  await save(`ts/src/generated/${name}.ts`, content);
 }
-await save("dart/lib/src/generated/protocol.dart", generateDart());
+await save("dart/lib/src/generated/protocol.dart", generateDart() + `
+const feedbackMaxFiles = ${maxFiles};
+const feedbackMaxFileBytes = {
+${fileBytes.map(([kind, size]) => `  FeedbackFileKind.${kind}: ${size},`).join("\n")}
+};
+`);

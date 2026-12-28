@@ -43,6 +43,10 @@
 
 `attachments` 按连接取交集，独立于 Runtime 的 `imageInput`。客户端确认此位后才能使用 `UploadAttachment`、`ReadAttachment`，或在 `SendTurn`、`SteerTurn` 中携带 `attachments`。MCP 和 daemon 间的连接不开放这些操作。规则见[附件](events.md#附件)。
 
+### v4 读取日志
+
+`logExport` 按连接取交集，独立于 `logManagement`。仅本机和已配对的用户客户端可用，MCP 和 daemon 间的连接不开放。日志已脱敏且有大小上限，普通中继（`ordinary`）也允许。协商后才能发送无参数的 `ReadLogs`，未协商时跳过该机日志。返回单帧 `LogData`，详见[日志](v4.md#日志)和[交互样例](../fixtures/events/exchanges/desktop.ndjson)。
+
 ### v4 任务管理
 
 `sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
@@ -247,6 +251,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | --- | --- |
 | GetDaemonStatus / StopDaemon | DaemonStatus / Ok |
 | GetLogStatus / SetTestLogging / ClearLogs | LogStatus |
+| ReadLogs | LogData |
 | UpdateDevice / UpdateProject | Device / Project |
 | GetLanStatus / SetLanEnabled | LanStatus |
 | GetRelayStatus / SetRelay | RelayStatus |

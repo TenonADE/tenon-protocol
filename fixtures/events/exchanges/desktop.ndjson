@@ -1,5 +1,5 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"proxySettings":true,"questionCards":true,"questionBatches":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"messageSearch":true,"projectRemoval":true,"daemonControl":true,"logManagement":true,"displaySettings":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"proxySettings":true,"questionCards":true,"questionBatches":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"messageSearch":true,"projectRemoval":true,"daemonControl":true,"logManagement":true,"displaySettings":true},"device":{"type":"Device","id":"b","name":"mini"}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"proxySettings":true,"questionCards":true,"questionBatches":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"messageSearch":true,"projectRemoval":true,"daemonControl":true,"logManagement":true,"logExport":true,"displaySettings":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"lanControl":true,"projectDirectories":true,"sessionManagement":true,"assistSettings":true,"instructionSettings":true,"proxySettings":true,"questionCards":true,"questionBatches":true,"inputSuggestions":true,"plugins":true,"builtinPlugins":true,"inputCommands":true,"fileSearch":true,"messageSearch":true,"projectRemoval":true,"daemonControl":true,"logManagement":true,"logExport":true,"displaySettings":true},"device":{"type":"Device","id":"b","name":"mini"}}
 {"type":"Request","requestId":"enable","command":{"type":"SetLanEnabled","enabled":true,"port":4040}}
 {"type":"Response","requestId":"enable","result":{"type":"LanStatus","enabled":true,"port":4040}}
 {"type":"Request","requestId":"home","command":{"type":"ListDirectory"}}
@@ -14,6 +14,8 @@
 {"type":"Response","requestId":"test-on","result":{"type":"LogStatus","testEnabled":true,"sizeBytes":4096,"writeStopped":false,"testExpiresAt":1800007200000}}
 {"type":"Request","requestId":"test-off","command":{"type":"SetTestLogging","enabled":false}}
 {"type":"Response","requestId":"test-off","result":{"type":"LogStatus","testEnabled":false,"sizeBytes":4096,"writeStopped":true}}
+{"type":"Request","requestId":"read-logs","command":{"type":"ReadLogs"}}
+{"type":"Response","requestId":"read-logs","result":{"type":"LogData","data":"H4sIAAAAAAAAE6uu5QIABrCh3QMAAAA=","truncated":false}}
 {"type":"Request","requestId":"clear","command":{"type":"ClearLogs"}}
 {"type":"Response","requestId":"clear","result":{"type":"LogStatus","testEnabled":false,"sizeBytes":0,"writeStopped":false}}
 {"type":"Request","requestId":"device","command":{"type":"UpdateDevice","name":"工作电脑","icon":{"type":"emoji","emoji":"👩🏽‍💻"}}}

@@ -6558,7 +6558,7 @@ final class SessionPartner {
 }
 
 final class ForkedFrom {
-  const ForkedFrom({required this.sessionId, required this.at, required this.throughSeq, required this.method, required this.replayedTokens, this.replayBudgetTokens});
+  const ForkedFrom({required this.sessionId, required this.at, required this.throughSeq, required this.method, this.cache, required this.replayedTokens, this.replayBudgetTokens});
 
   factory ForkedFrom.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -6567,6 +6567,7 @@ final class ForkedFrom {
       at: o.required('at', ForkPoint.fromJson),
       throughSeq: o.required('throughSeq', asInt),
       method: o.required('method', ForkedFromMethod.fromJson),
+      cache: o.optional('cache', ForkCache.fromJson),
       replayedTokens: o.required('replayedTokens', asInt),
       replayBudgetTokens: o.optional('replayBudgetTokens', asInt),
     );
@@ -6576,6 +6577,7 @@ final class ForkedFrom {
   final ForkPoint at;
   final int throughSeq;
   final ForkedFromMethod method;
+  final ForkCache? cache;
   final int replayedTokens;
   final int? replayBudgetTokens;
 
@@ -6584,6 +6586,7 @@ final class ForkedFrom {
     'at': at.toJson(),
     'throughSeq': throughSeq,
     'method': method.value,
+    if (cache case final v?) 'cache': v.toJson(),
     'replayedTokens': replayedTokens,
     'replayBudgetTokens': ?replayBudgetTokens,
   };
@@ -6597,6 +6600,27 @@ enum ForkedFromMethod {
   factory ForkedFromMethod.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+/// 原生分叉截点内的主线请求时间与缓存时长，仅用于估算。
+final class ForkCache {
+  const ForkCache({required this.lastRequestAt, this.cacheTtlSeconds});
+
+  factory ForkCache.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ForkCache(
+      lastRequestAt: o.required('lastRequestAt', asInt),
+      cacheTtlSeconds: o.optional('cacheTtlSeconds', asInt),
+    );
+  }
+
+  final int lastRequestAt;
+  final int? cacheTtlSeconds;
+
+  Map<String, Object?> toJson() => {
+    'lastRequestAt': lastRequestAt,
+    'cacheTtlSeconds': ?cacheTtlSeconds,
+  };
 }
 
 final class WorkspaceNotice {

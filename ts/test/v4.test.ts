@@ -114,6 +114,7 @@ describe("会话、分叉与轮次边界", () => {
     const sessions = frames.flatMap(f => f.type === "Response" && f.result.type === "Session" ? [f.result] : []);
     const snapshots = frames.flatMap(f => f.type === "Response" && f.result.type === "Snapshot" ? [f.result] : []);
     expect(sessions.map(s => s.forkedFrom?.method)).toEqual(["native", "replay"]);
+    expect(sessions[0].forkedFrom?.cache).toEqual({ lastRequestAt: 1790000000000, cacheTtlSeconds: 300 });
     for (const [index, session] of sessions.entries()) {
       const link = session.forkedFrom!;
       expect(session).not.toHaveProperty("delegatedFrom");
@@ -141,6 +142,7 @@ describe("会话、分叉与轮次边界", () => {
     const link = { sessionId: "source", at, throughSeq: 2, method: "native", replayedTokens: 0 };
     for (const change of [
       { sessionId: "s" }, { at: { kind: "item", id: "" } }, { throughSeq: 0 }, { replayedTokens: 1 },
+      { cache: { lastRequestAt: 1, cacheTtlSeconds: 0 } }, { method: "replay", replayBudgetTokens: 1, cache: { lastRequestAt: 1 } },
       { replayBudgetTokens: 1 }, { method: "replay" }, { method: "replay", replayedTokens: 2, replayBudgetTokens: 1 },
     ]) expect(() => response({ ...session, forkedFrom: { ...link, ...change } })).toThrow(TypeError);
     for (const fields of [

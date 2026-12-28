@@ -935,12 +935,20 @@ export interface ForkedFrom {
   at: ForkPoint;
   throughSeq: number;
   method: "native" | "replay";
+  cache?: ForkCache;
   replayedTokens: number;
   replayBudgetTokens?: number;
 }
 export interface ForkPoint {
   kind: "turn" | "item";
   id: string;
+}
+/**
+ * 原生分叉截点内的主线请求时间与缓存时长，仅用于估算。
+ */
+export interface ForkCache {
+  lastRequestAt: number;
+  cacheTtlSeconds?: number;
 }
 export interface SessionConfig {
   modelId?: string;

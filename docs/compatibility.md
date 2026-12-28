@@ -161,7 +161,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 - `proxySettings` 支持用户客户端用 `GetProxySettings` 和 `SetProxySettings` 读写所连 daemon 的系统代理开关。
 - `inputCommands` 支持 `ListCommands`，`fileSearch` 支持 `SearchFiles`，`messageSearch` 支持 `SearchMessages`。
 - `projectRemoval` 支持 `RemoveProject`。远端调用沿用 `AddProject` 的权限，只需已配对。
-- `daemonControl` 支持 `GetDaemonStatus` 和 `StopDaemon`，只在本机 Unix socket 上协商。
+- `daemonControl` 支持 `GetDaemonStatus` 和 `StopDaemon`，只在本机连接上协商。Windows 本机 CLI 确认中断时可以传 `StopDaemon.forcePid`，旧版忽略该字段，忙时仍拒绝停止。
 - `logManagement` 支持 `GetLogStatus`、`SetTestLogging` 和 `ClearLogs`。本机和已配对的用户客户端均可用，无需 `daemonControl`。
 - `displaySettings` 支持 `UpdateDevice`、`UpdateProject` 和连接级通知 `DeviceUpdated`。本机和已配对的用户客户端均可用。`Device.icon` 和 `Project.icon` 可省略，读取无需协商。项目列表订阅仍使用 `sessionManagement`。
 

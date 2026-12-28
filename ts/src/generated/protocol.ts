@@ -753,6 +753,7 @@ export interface GetDaemonStatus {
 }
 export interface StopDaemon {
   type: "StopDaemon";
+  forcePid?: number;
 }
 export interface GetLogStatus {
   type: "GetLogStatus";

@@ -88,6 +88,8 @@
     {"$ref": "#/definitions/SetContextSettings"},
     {"$ref": "#/definitions/GetInstructionSettings"},
     {"$ref": "#/definitions/SetInstructionSettings"},
+    {"$ref": "#/definitions/GetProxySettings"},
+    {"$ref": "#/definitions/SetProxySettings"},
     {"$ref": "#/definitions/ListPartners"},
     {"$ref": "#/definitions/SavePartner"},
     {"$ref": "#/definitions/RemovePartner"},
@@ -1420,6 +1422,30 @@
       },
       "required": ["type", "base"]
     },
+    "GetProxySettings": {
+      "title": "GetProxySettings",
+      "type": "object",
+      "properties": {"type": {"const": "GetProxySettings"}},
+      "required": ["type"]
+    },
+    "SetProxySettings": {
+      "title": "SetProxySettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SetProxySettings"},
+        "system": {"type": "boolean"}
+      },
+      "required": ["type", "system"]
+    },
+    "ProxySettings": {
+      "title": "ProxySettings",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ProxySettings"},
+        "system": {"type": "boolean", "default": true}
+      },
+      "required": ["type", "system"]
+    },
     "GetSessionInjections": {
       "title": "GetSessionInjections",
       "type": "object",
@@ -1551,6 +1577,7 @@
         {"$ref": "#/definitions/ContextStatus"},
         {"$ref": "#/definitions/ContextSettings"},
         {"$ref": "#/definitions/InstructionSettings"},
+        {"$ref": "#/definitions/ProxySettings"},
         {"$ref": "#/definitions/PartnerList"},
         {"$ref": "#/definitions/Ok"},
         {"$ref": "entities.schema.json#/definitions/Session"},

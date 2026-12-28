@@ -113,6 +113,8 @@ export type Command =
   | SetContextSettings
   | GetInstructionSettings
   | SetInstructionSettings
+  | GetProxySettings
+  | SetProxySettings
   | ListPartners
   | SavePartner
   | RemovePartner
@@ -312,6 +314,7 @@ export type CommandResult =
   | ContextStatus
   | ContextSettings
   | InstructionSettings
+  | ProxySettings
   | PartnerList
   | Ok
   | Session
@@ -705,6 +708,7 @@ export interface PeerFeatures {
   partners?: boolean;
   favoriteModels?: boolean;
   projectPlugins?: boolean;
+  proxySettings?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1492,6 +1496,13 @@ export interface SetInstructionSettings {
   type: "SetInstructionSettings";
   base?: boolean;
   questionCards?: boolean;
+}
+export interface GetProxySettings {
+  type: "GetProxySettings";
+}
+export interface SetProxySettings {
+  type: "SetProxySettings";
+  system: boolean;
 }
 export interface ListPartners {
   type: "ListPartners";
@@ -3190,6 +3201,10 @@ export interface InstructionSettings {
   type: "InstructionSettings";
   base: boolean;
   questionCards?: boolean;
+}
+export interface ProxySettings {
+  type: "ProxySettings";
+  system: boolean;
 }
 export interface PartnerList {
   type: "PartnerList";

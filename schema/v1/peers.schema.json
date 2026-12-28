@@ -69,7 +69,8 @@
         "projectAvatars": {"type": "boolean"},
         "partners": {"type": "boolean"},
         "favoriteModels": {"type": "boolean"},
-        "projectPlugins": {"type": "boolean"}
+        "projectPlugins": {"type": "boolean"},
+        "proxySettings": {"type": "boolean"}
       },
       "required": []
     },

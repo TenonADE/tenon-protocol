@@ -8,7 +8,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   const frames = exchange("desktop");
   const [hello, welcome] = frames;
   if (hello.type !== "Hello" || welcome.type !== "Welcome") throw new Error("缺少握手");
-  const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, questionCards: true, questionBatches: true, inputSuggestions: true,
+  const features = { lanControl: true, projectDirectories: true, assistSettings: true, instructionSettings: true, proxySettings: true, questionCards: true, questionBatches: true, inputSuggestions: true,
     inputCommands: true, fileSearch: true, messageSearch: true, projectRemoval: true, daemonControl: true, builtinPlugins: true,
     logManagement: true, displaySettings: true };
   expect(negotiatePeerFeatures(hello.features, welcome.features)).toMatchObject(features);
@@ -121,6 +121,13 @@ it("基础说明与提问卡可独立开关", () => {
     expect(decodeCommand(command)).toEqual(command);
   }
   expect(() => decodeCommand({ type: "SetInstructionSettings" })).toThrow();
+});
+
+it("系统代理开关必须带取值，响应只含开关", () => {
+  expect(() => decodeCommand({ type: "SetProxySettings" })).toThrow();
+  expect(() => decodeCommand({ type: "SetProxySettings", system: "on" })).toThrow();
+  const response = { type: "Response", requestId: "r", result: { type: "ProxySettings", system: true } };
+  expect(decodeMessage({ ...response, result: { ...response.result, url: "http://a:b@c" } })).toStrictEqual(response);
 });
 
 it("命名和建议独立修改，旧响应可读，建议必须对应会话和轮次", () => {

@@ -1,0 +1,12 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"plugins":true,"sessionManagement":true,"displaySettings":true,"projectPlugins":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"plugins":true,"sessionManagement":true,"displaySettings":true,"projectPlugins":true}}
+{"type":"Request","requestId":"list","command":{"type":"ListProjects","subscribe":true}}
+{"type":"Response","requestId":"list","result":{"type":"ListProjectsResult","projects":[{"type":"Project","id":"app","deviceId":"mac","name":"app","path":"/work/app"}]}}
+{"type":"Request","requestId":"on","command":{"type":"UpdateProject","projectId":"app","pluginIds":["memory"]}}
+{"type":"Response","requestId":"on","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","path":"/work/app","pluginIds":["memory"]}}
+{"type":"ListChanged","list":"projects"}
+{"type":"Request","requestId":"domo","command":{"type":"UpdateProject","projectId":"app","pluginIds":["super-agent"]}}
+{"type":"Error","requestId":"domo","error":{"type":"CommandError","code":"InvalidPlugin","message":"Coordinators cannot apply to a project"}}
+{"type":"Request","requestId":"off","command":{"type":"UpdateProject","projectId":"app","pluginIds":[]}}
+{"type":"Response","requestId":"off","result":{"type":"Project","id":"app","deviceId":"mac","name":"app","path":"/work/app"}}
+{"type":"ListChanged","list":"projects"}

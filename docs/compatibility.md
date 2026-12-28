@@ -174,6 +174,8 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 
 ### v4 常用模型
 
+`projectPlugins` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能在 `UpdateProject` 中带 `pluginIds`，仍要求 `plugins` 和 `displaySettings`。旧 daemon 会忽略该字段并返回成功，所以不能直接试发。读取 `Project.pluginIds` 无需协商，旧客户端忽略它。规则见[内置插件与项目范围](plugins.md#内置插件与项目范围)。
+
 `favoriteModels` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `SetFavoriteModels`。读取 `Runtime.favoriteModelIds` 无需协商，旧客户端忽略它。规则见[配置随新一轮生效](events.md#配置随新一轮生效)。
 
 ### v4 用量记录和更换上下文

@@ -102,7 +102,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -158,6 +158,7 @@ final class PeerFeatures {
       projectAvatars: o.optional('projectAvatars', asBool),
       partners: o.optional('partners', asBool),
       favoriteModels: o.optional('favoriteModels', asBool),
+      projectPlugins: o.optional('projectPlugins', asBool),
     );
   }
 
@@ -212,6 +213,7 @@ final class PeerFeatures {
   final bool? projectAvatars;
   final bool? partners;
   final bool? favoriteModels;
+  final bool? projectPlugins;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -265,6 +267,7 @@ final class PeerFeatures {
     'projectAvatars': ?projectAvatars,
     'partners': ?partners,
     'favoriteModels': ?favoriteModels,
+    'projectPlugins': ?projectPlugins,
   };
 }
 
@@ -1001,7 +1004,7 @@ final class AddProject implements Command {
 }
 
 final class UpdateProject implements Command {
-  const UpdateProject({required this.projectId, this.name, this.icon, this.avatar, this.color, this.group});
+  const UpdateProject({required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
 
   factory UpdateProject.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateProject');
@@ -1012,6 +1015,7 @@ final class UpdateProject implements Command {
       avatar: o.optional('avatar', nullable(ProjectAvatarUpdate.fromJson)),
       color: o.optional('color', nullable(asString)),
       group: o.optional('group', nullable(Group.fromJson)),
+      pluginIds: o.optional('pluginIds', listOf(asString)),
     );
   }
 
@@ -1021,6 +1025,8 @@ final class UpdateProject implements Command {
   final Nullable<ProjectAvatarUpdate>? avatar;
   final Nullable<String>? color;
   final Nullable<Group>? group;
+  /// 整体替换，空列表清除。
+  final List<String>? pluginIds;
 
   @override
   Map<String, Object?> toJson() => {
@@ -1031,6 +1037,7 @@ final class UpdateProject implements Command {
     if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
     if (color case final v?) 'color': v.value,
     if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
+    'pluginIds': ?pluginIds,
   };
 }
 
@@ -5739,7 +5746,7 @@ final class ListProjectsResult implements CommandResult {
 }
 
 final class Project implements CommandResult, Entity {
-  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.color, required this.path, this.group, this.repository});
+  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.color, required this.path, this.group, this.pluginIds, this.repository});
 
   factory Project.fromJson(Object? json) {
     final o = JsonObject(json, 'Project');
@@ -5753,6 +5760,7 @@ final class Project implements CommandResult, Entity {
       color: o.optional('color', asString),
       path: o.required('path', asString),
       group: o.optional('group', SavedGroup.fromJson),
+      pluginIds: o.optional('pluginIds', listOf(asString)),
       repository: o.optional('repository', ProjectRepository.fromJson),
     );
   }
@@ -5768,6 +5776,8 @@ final class Project implements CommandResult, Entity {
   final String? color;
   final String path;
   final SavedGroup? group;
+  /// 对这个项目的所有会话生效的插件。省略时没有。
+  final List<String>? pluginIds;
   final ProjectRepository? repository;
 
   @override
@@ -5782,6 +5792,7 @@ final class Project implements CommandResult, Entity {
     'color': ?color,
     'path': path,
     if (group case final v?) 'group': v.toJson(),
+    'pluginIds': ?pluginIds,
     if (repository case final v?) 'repository': v.toJson(),
   };
 }

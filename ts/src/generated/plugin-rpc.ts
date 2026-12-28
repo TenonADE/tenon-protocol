@@ -740,6 +740,10 @@ export interface Project {
   color?: string;
   path: string;
   group?: SavedGroup;
+  /**
+   * 对这个项目的所有会话生效的插件。省略时没有。
+   */
+  pluginIds?: string[];
   repository?: ProjectRepository;
 }
 export interface TextAvatar {

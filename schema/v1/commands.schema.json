@@ -154,7 +154,10 @@
     "StopDaemon": {
       "title": "StopDaemon",
       "type": "object",
-      "properties": { "type": {"const": "StopDaemon"} },
+      "properties": {
+        "type": {"const": "StopDaemon"},
+        "forcePid": {"type": "integer", "minimum": 2, "maximum": 4294967295}
+      },
       "required": ["type"]
     },
     "GetLogStatus": {

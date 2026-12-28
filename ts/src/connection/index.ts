@@ -1,3 +1,4 @@
+export { windowsPipe } from "./windows-pipe.js";
 export { CipherState, NoiseProtocolError, NOISE_MAX_MESSAGE_BYTES, NOISE_TAG_BYTES } from "./cipher-state.js";
 export { SymmetricState } from "./symmetric-state.js";
 export { HandshakeState, generateKeyPair, publicKeyOf } from "./handshake-state.js";

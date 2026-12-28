@@ -195,3 +195,10 @@ it("分支可缺省，实体新增字段只读，不接受客户端指定来源�
   expect(() => decodeEntity({ type: "Project", id: "p", deviceId: "b", name: "app", path: "/p",
     repository: { root: "/p", worktree: false } })).toThrow();
 });
+
+it("Windows 确认中断只针对指定的后台进程，普通空闲停止不变", () => {
+  const stop = { type: "StopDaemon" };
+  expect(decodeCommand(stop)).toEqual(stop);
+  expect(decodeCommand({ ...stop, forcePid: 1234 })).toEqual({ ...stop, forcePid: 1234 });
+  for (const forcePid of [0, -1, 1.5, "1234"]) expect(() => decodeCommand({ ...stop, forcePid })).toThrow();
+});

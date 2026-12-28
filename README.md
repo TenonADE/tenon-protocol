@@ -2,6 +2,8 @@
 
 Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4.md) 沿用会话事件 v2 的条目模型和局域网连接格式 v1。TypeScript 和 Dart 类型都由它生成。
 
+本机通信在 Windows 上使用 `@tenonade/protocol/connection` 导出的 `windowsPipe`。调用方传入已解析的绝对数据目录，同一目录大小写不同也指向同一条管道。访问权限由服务端的 Windows ACL 限制。
+
 ## 目录
 
 | 路径 | 内容 |

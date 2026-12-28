@@ -635,16 +635,21 @@ final class GetDaemonStatus implements Command {
 }
 
 final class StopDaemon implements Command {
-  const StopDaemon();
+  const StopDaemon({this.forcePid});
 
   factory StopDaemon.fromJson(Object? json) {
-    JsonObject(json, 'StopDaemon');
-    return const StopDaemon();
+    final o = JsonObject(json, 'StopDaemon');
+    return StopDaemon(
+      forcePid: o.optional('forcePid', asInt),
+    );
   }
+
+  final int? forcePid;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'StopDaemon',
+    'forcePid': ?forcePid,
   };
 }
 

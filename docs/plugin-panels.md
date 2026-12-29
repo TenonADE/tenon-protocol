@@ -259,13 +259,19 @@ type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: stri
 | `send(payload)` | 发给插件进程。daemon 收下后完成，断线时失败 |
 | `onMessage(fn)` | 接收插件进程的消息。`fn` 返回 Promise 时，处理完才接收下一条 |
 | `onEnvironment(fn)` | 语言、深浅色或主题变化 |
-| `onOpen(fn)` | 用户点了交给本面板打开的文件、改动或网址，参数是 `Link` |
+| `onOpen(fn)` | 接收交给本面板打开的目标，参数是 `PluginLink` |
 | `update({ title, badge, confirmClose, state })` | 改标签标题、角标，关闭前是否确认，以及要保存的状态。只传要改的 |
-| `open(link)` | 打开任务、文件、改动或网址。网址须由用户在本面板里点击触发，点击别处不算 |
+| `open(link)` | 打开任务、文件、改动、网址或模型请求。网址须由用户在本面板里点击触发，点击别处不算 |
 
 三个 `on…` 各只保留最后一次设置的函数。设置之前到达的消息和打开目标不会丢失。
 
 `state` 序列化后最多 16 KiB，保存在客户端，重新打开时通过 `panel.open` 和 `ready` 送回。只放恢复现场所需的标识和少量草稿，不要随每次输出更新。它来自网页，插件进程使用前要核对，不能当作授权依据。
+
+### 定位模型请求
+
+`PluginRequestLink` 只在桌面端和面板网页之间传递。桌面端按插件 ID `requests` 直接打开内置的「请求」面板，通过 `onOpen` 交付 `{ type: "request", sessionId, runId, at }`。三个定位字段分别取自 `ListUsageRequests` 返回的 `UsageRecord.sessionId`、`runId` 和 `request.at`。原生会话记录的时间含义可能不同，面板先查用量记录，再匹配原生请求。
+
+清单的 `contributes.openers[].accepts` 仅允许 `file`、`diff` 和 `url`。多台电脑的版本可能不同，旧版桌面端会严格校验远端 `PluginList` 里的每份清单。只要一份清单声明了未知的 `request` 打开方式，整份插件列表就会被拒绝。
 
 ### 主题和语言
 

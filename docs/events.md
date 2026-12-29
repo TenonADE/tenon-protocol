@@ -209,9 +209,10 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 
 `UsageUpdated` 按 `runId` 报告最新 `inputTokens`、`outputTokens`，可带 `contextUsedTokens`、`contextLimitTokens`。同一 Run 后报的计数覆盖前值，客户端不累加各帧。只有原生端提供单次增量时才由驱动在去重后累计。上下文占用是当前值，压缩后可下降，不能用累计输入输出相加推算。未知的上下文数值省略，零用量和未知值有区别。
 
-下列可选字段只在 harness 自己给出时出现，不估算。
+下列可选字段取自 harness 的用量报告和流事件。
 
-- `request` 是刚完成的一次模型请求：完成时间 `at`、`model`、`inputTokens`（不含缓存）、`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`。harness 只给整轮合计时用 `calls` 注明包含几次请求。子 agent 的请求带 `subagent: true`，不影响主线的占用和 `lastRequestAt`。没有 `request` 的帧只更新累计值或占用。
+- `request` 是刚完成的一次模型请求：记录时间 `at`（Claude 取 `message_start`，其他驱动取用量上报时刻）、`model`、`inputTokens`（不含缓存）、`cacheReadTokens`、`cacheWriteTokens`、`outputTokens`。harness 只给整轮合计时用 `calls` 注明包含几次请求。子 agent 的请求带 `subagent: true`，不影响主线的占用和 `lastRequestAt`。没有 `request` 的帧只更新累计值或占用。
+- 单次请求的 `durationMs` 从发出请求算到回复结束，`firstTokenMs` 算到首段思考、正文或工具参数。取不到的字段省略，多次合计不计时。仅当两者都有值且前者更大时，用 `outputTokens * 1000 / (durationMs - firstTokenMs)` 算每秒输出 token 数。
 - `context[]` 按类别列出上下文占用 `{ name, tokens }`，名称沿用 harness 的原文。`costUsd` 是当前原生会话的累计费用。
 - `cacheTtlSeconds` 是最近一次写入缓存的保留时长，`lastRequestAt` 是主线最近一次请求的时间。daemon 在后续帧中沿用上次的值。
 

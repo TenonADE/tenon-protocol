@@ -50,10 +50,10 @@ export interface TenonPanel {
   onHosts?(listener: (hosts: PanelHost[]) => void): void;
   /** 语言、深浅或主题变化。 */
   onEnvironment(listener: (environment: PanelEnvironment) => void): void;
-  /** 用户点了交给本面板打开的文件、改动或网址。 */
+  /** 接收交给本面板打开的目标，包括内置请求面板的模型请求。 */
   onOpen(listener: (target: PluginLink) => void): void;
   update(change: PanelUpdate): void;
-  /** 打开任务、文件、改动或网址。网址须由用户点击触发。 */
+  /** 打开任务、文件、改动、网址或模型请求。网址须由用户点击触发。 */
   open(link: PluginLink): void;
 }
 

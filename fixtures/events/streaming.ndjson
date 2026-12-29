@@ -9,6 +9,6 @@
 {"type":"ItemDelta","sessionId":"s-stream","seq":9,"itemId":"m1","field":"text","delta":"Tenon "}
 {"type":"ItemDelta","sessionId":"s-stream","seq":10,"itemId":"m1","field":"text","delta":"管理跨设备会话。"}
 {"type":"ItemUpdated","sessionId":"s-stream","seq":11,"item":{"type":"agentMessage","id":"m1","turnId":"turn-streaming","status":"completed","text":"Tenon 管理跨设备会话。","startedAt":1797900003200,"endedAt":1797900005400}}
-{"type":"UsageUpdated","sessionId":"s-stream","seq":12,"runId":"run-streaming","inputTokens":120,"outputTokens":18,"contextUsedTokens":138,"contextLimitTokens":128000,"request":{"at":1790000000000,"model":"claude-opus","inputTokens":20,"cacheReadTokens":100,"cacheWriteTokens":0,"outputTokens":18},"context":[{"name":"System prompt","tokens":80},{"name":"Messages","tokens":58}],"costUsd":0.0021,"cacheTtlSeconds":3600,"lastRequestAt":1790000000000}
+{"type":"UsageUpdated","sessionId":"s-stream","seq":12,"runId":"run-streaming","inputTokens":120,"outputTokens":18,"contextUsedTokens":138,"contextLimitTokens":128000,"request":{"at":1790000000000,"model":"claude-opus","inputTokens":20,"cacheReadTokens":100,"cacheWriteTokens":0,"outputTokens":18,"durationMs":1200,"firstTokenMs":600},"context":[{"name":"System prompt","tokens":80},{"name":"Messages","tokens":58}],"costUsd":0.0021,"cacheTtlSeconds":3600,"lastRequestAt":1790000000000}
 {"type":"TurnEnded","sessionId":"s-stream","seq":13,"turnId":"turn-streaming","status":"completed","endedAt":1797900005600}
 {"type":"RunEnded","sessionId":"s-stream","seq":14,"runId":"run-streaming","status":"completed"}

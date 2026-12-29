@@ -24,6 +24,11 @@ it("请求记录只有时间和输入必填，合计多次请求时才带次数"
   for (const request of [{ at: 1, inputTokens: 0 }, { at: 1, inputTokens: 5, calls: 2 }, { at: 1, inputTokens: 5, subagent: true }]) {
     expect(decodeEvent(usage(request))).toEqual(usage(request));
   }
+  for (const field of ["durationMs", "firstTokenMs"]) {
+    const timed = (ms: number) => usage({ at: 1, inputTokens: 1, [field]: ms });
+    for (const ms of [0, Number.MAX_SAFE_INTEGER]) expect(decodeEvent(timed(ms))).toEqual(timed(ms));
+    for (const ms of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) expect(() => decodeEvent(timed(ms))).toThrow();
+  }
   for (const request of [{ inputTokens: 1 }, { at: 1 }, { at: 1, inputTokens: 1, calls: 1 }]) expect(() => decodeEvent(usage(request))).toThrow();
 });
 

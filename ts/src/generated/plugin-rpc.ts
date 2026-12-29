@@ -96,7 +96,7 @@ export type PluginIcon =
   | "user"
   | "waypoints";
 export type PeerId = string;
-export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink;
+export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink | PluginRequestLink;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type DisplayIcon = EmojiIcon | BuiltinIcon;
 /**
@@ -646,6 +646,15 @@ export interface PluginDiffLink {
 export interface PluginUrlLink {
   type: "url";
   url: string;
+}
+/**
+ * 定位 ListUsageRequests 返回的记录。sessionId 和 runId 取自 UsageRecord，at 取自该记录的 request.at。
+ */
+export interface PluginRequestLink {
+  type: "request";
+  sessionId: string;
+  runId: string;
+  at: number;
 }
 export interface PluginViewGroup {
   id: string;
@@ -1604,6 +1613,14 @@ export interface UsageRequest {
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
   outputTokens?: number;
+  /**
+   * 从发出本次模型请求到回复结束的毫秒数，包含等待第一段输出的时间。
+   */
+  durationMs?: number;
+  /**
+   * 从发出本次模型请求到收到第一段输出的毫秒数，思考、正文和工具参数都算输出。
+   */
+  firstTokenMs?: number;
   calls?: number;
   subagent?: boolean;
 }

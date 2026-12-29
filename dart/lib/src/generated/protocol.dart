@@ -9193,7 +9193,7 @@ final class UsageUpdated implements SessionEvent {
 
 /// 一次模型请求。inputTokens 不含缓存读写。calls 表示 harness 只给出了这几次请求的合计。
 final class UsageRequest {
-  const UsageRequest({required this.at, this.model, required this.inputTokens, this.cacheReadTokens, this.cacheWriteTokens, this.outputTokens, this.calls, this.subagent});
+  const UsageRequest({required this.at, this.model, required this.inputTokens, this.cacheReadTokens, this.cacheWriteTokens, this.outputTokens, this.durationMs, this.firstTokenMs, this.calls, this.subagent});
 
   factory UsageRequest.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -9204,6 +9204,8 @@ final class UsageRequest {
       cacheReadTokens: o.optional('cacheReadTokens', asInt),
       cacheWriteTokens: o.optional('cacheWriteTokens', asInt),
       outputTokens: o.optional('outputTokens', asInt),
+      durationMs: o.optional('durationMs', asInt),
+      firstTokenMs: o.optional('firstTokenMs', asInt),
       calls: o.optional('calls', asInt),
       subagent: o.optional('subagent', asBool),
     );
@@ -9215,6 +9217,10 @@ final class UsageRequest {
   final int? cacheReadTokens;
   final int? cacheWriteTokens;
   final int? outputTokens;
+  /// 从发出本次模型请求到回复结束的毫秒数，包含等待第一段输出的时间。
+  final int? durationMs;
+  /// 从发出本次模型请求到收到第一段输出的毫秒数，思考、正文和工具参数都算输出。
+  final int? firstTokenMs;
   final int? calls;
   final bool? subagent;
 
@@ -9225,6 +9231,8 @@ final class UsageRequest {
     'cacheReadTokens': ?cacheReadTokens,
     'cacheWriteTokens': ?cacheWriteTokens,
     'outputTokens': ?outputTokens,
+    'durationMs': ?durationMs,
+    'firstTokenMs': ?firstTokenMs,
     'calls': ?calls,
     'subagent': ?subagent,
   };
@@ -11477,6 +11485,7 @@ sealed class PluginLink {
     'file' => PluginFileLink.fromJson(json),
     'diff' => PluginDiffLink.fromJson(json),
     'url' => PluginUrlLink.fromJson(json),
+    'request' => PluginRequestLink.fromJson(json),
     _ => throw const UnknownVariant(),
   };
 
@@ -11565,6 +11574,32 @@ final class PluginUrlLink implements PluginLink {
   Map<String, Object?> toJson() => {
     'type': 'url',
     'url': url,
+  };
+}
+
+/// 定位 ListUsageRequests 返回的记录。sessionId 和 runId 取自 UsageRecord，at 取自该记录的 request.at。
+final class PluginRequestLink implements PluginLink {
+  const PluginRequestLink({required this.sessionId, required this.runId, required this.at});
+
+  factory PluginRequestLink.fromJson(Object? json) {
+    final o = JsonObject(json, 'request');
+    return PluginRequestLink(
+      sessionId: o.required('sessionId', asString),
+      runId: o.required('runId', asString),
+      at: o.required('at', asInt),
+    );
+  }
+
+  final String sessionId;
+  final String runId;
+  final int at;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'request',
+    'sessionId': sessionId,
+    'runId': runId,
+    'at': at,
   };
 }
 

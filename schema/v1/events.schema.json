@@ -180,6 +180,8 @@
         "cacheReadTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "cacheWriteTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "outputTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "durationMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "从发出本次模型请求到回复结束的毫秒数，包含等待第一段输出的时间。"},
+        "firstTokenMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "从发出本次模型请求到收到第一段输出的毫秒数，思考、正文和工具参数都算输出。"},
         "calls": {"type": "integer", "minimum": 2, "maximum": 9007199254740991},
         "subagent": {"type": "boolean"}
       },

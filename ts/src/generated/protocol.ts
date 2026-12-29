@@ -13,6 +13,7 @@ export type Message =
   | HostRoutes
   | RuntimeUpdated
   | ListChanged
+  | SessionsDeleted
   | ActivityUpdated
   | StreamData
   | StreamEnd
@@ -72,6 +73,7 @@ export type Command =
   | ListImportableSessions
   | ImportSession
   | UpdateSession
+  | DeleteSession
   | SendTurn
   | ReadReference
   | ReplyToReference
@@ -312,6 +314,7 @@ export type CommandResult =
   | FileMatches
   | MessageMatches
   | ProjectRemoved
+  | SessionDeleted
   | UsageRequestPage
   | UsageSummary
   | ContextStatus
@@ -714,6 +717,7 @@ export interface PeerFeatures {
   favoriteModels?: boolean;
   projectPlugins?: boolean;
   proxySettings?: boolean;
+  sessionDeletion?: boolean;
 }
 export interface Welcome {
   type: "Welcome";
@@ -1186,6 +1190,13 @@ export interface UpdateSession {
   pin?: PinScope | null;
   snoozedUntil?: number | null;
   group?: GroupUpdate;
+}
+/**
+ * 永久删除 Super Agent 及其名下全部话题和本机派出的任务，无法恢复。
+ */
+export interface DeleteSession {
+  type: "DeleteSession";
+  sessionId: string;
 }
 export interface SendTurn {
   type: "SendTurn";
@@ -3194,6 +3205,15 @@ export interface ProjectRemoved {
    */
   superAgentIds: string[];
 }
+export interface SessionDeleted {
+  type: "SessionDeleted";
+  /**
+   * 本次一并永久删除的所有本机会话 ID。
+   *
+   * @minItems 1
+   */
+  sessionIds: [string, ...string[]];
+}
 export interface UsageRequestPage {
   type: "UsageRequestPage";
   requests: UsageRecord[];
@@ -3708,6 +3728,16 @@ export interface RuntimeUpdated {
 export interface ListChanged {
   type: "ListChanged";
   list: "projects" | "sessions" | "remoteRuntimes";
+}
+/**
+ * 会话已被永久删除，客户端应立即清理本地缓存并退出正打开的对应会话。仅向协商 sessionDeletion 的连接推送。
+ */
+export interface SessionsDeleted {
+  type: "SessionsDeleted";
+  /**
+   * @minItems 1
+   */
+  sessionIds: [string, ...string[]];
 }
 export interface ActivityUpdated {
   type: "ActivityUpdated";

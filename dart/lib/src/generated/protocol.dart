@@ -18,6 +18,7 @@ sealed class Message {
     'HostRoutes' => HostRoutes.fromJson(json),
     'RuntimeUpdated' => RuntimeUpdated.fromJson(json),
     'ListChanged' => ListChanged.fromJson(json),
+    'SessionsDeleted' => SessionsDeleted.fromJson(json),
     'ActivityUpdated' => ActivityUpdated.fromJson(json),
     'StreamData' => StreamData.fromJson(json),
     'StreamEnd' => StreamEnd.fromJson(json),
@@ -102,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -162,6 +163,7 @@ final class PeerFeatures {
       favoriteModels: o.optional('favoriteModels', asBool),
       projectPlugins: o.optional('projectPlugins', asBool),
       proxySettings: o.optional('proxySettings', asBool),
+      sessionDeletion: o.optional('sessionDeletion', asBool),
     );
   }
 
@@ -220,6 +222,7 @@ final class PeerFeatures {
   final bool? favoriteModels;
   final bool? projectPlugins;
   final bool? proxySettings;
+  final bool? sessionDeletion;
 
   Map<String, Object?> toJson() => {
     'peerBinding': ?peerBinding,
@@ -277,6 +280,7 @@ final class PeerFeatures {
     'favoriteModels': ?favoriteModels,
     'projectPlugins': ?projectPlugins,
     'proxySettings': ?proxySettings,
+    'sessionDeletion': ?sessionDeletion,
   };
 }
 
@@ -521,6 +525,7 @@ sealed class Command {
     'ListImportableSessions' => ListImportableSessions.fromJson(json),
     'ImportSession' => ImportSession.fromJson(json),
     'UpdateSession' => UpdateSession.fromJson(json),
+    'DeleteSession' => DeleteSession.fromJson(json),
     'SendTurn' => SendTurn.fromJson(json),
     'ReadReference' => ReadReference.fromJson(json),
     'ReplyToReference' => ReplyToReference.fromJson(json),
@@ -2020,6 +2025,26 @@ enum PinScope {
   factory PinScope.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+/// 永久删除 Super Agent 及其名下全部话题和本机派出的任务，无法恢复。
+final class DeleteSession implements Command {
+  const DeleteSession({required this.sessionId});
+
+  factory DeleteSession.fromJson(Object? json) {
+    final o = JsonObject(json, 'DeleteSession');
+    return DeleteSession(
+      sessionId: o.required('sessionId', asString),
+    );
+  }
+
+  final String sessionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DeleteSession',
+    'sessionId': sessionId,
+  };
 }
 
 final class SendTurn implements Command {
@@ -5373,6 +5398,7 @@ sealed class CommandResult {
     'FileMatches' => FileMatches.fromJson(json),
     'MessageMatches' => MessageMatches.fromJson(json),
     'ProjectRemoved' => ProjectRemoved.fromJson(json),
+    'SessionDeleted' => SessionDeleted.fromJson(json),
     'UsageRequestPage' => UsageRequestPage.fromJson(json),
     'UsageSummary' => UsageSummary.fromJson(json),
     'ContextStatus' => ContextStatus.fromJson(json),
@@ -10000,6 +10026,26 @@ final class ProjectRemoved implements CommandResult {
   };
 }
 
+final class SessionDeleted implements CommandResult {
+  const SessionDeleted({required this.sessionIds});
+
+  factory SessionDeleted.fromJson(Object? json) {
+    final o = JsonObject(json, 'SessionDeleted');
+    return SessionDeleted(
+      sessionIds: o.required('sessionIds', listOf(asString)),
+    );
+  }
+
+  /// 本次一并永久删除的所有本机会话 ID。
+  final List<String> sessionIds;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SessionDeleted',
+    'sessionIds': sessionIds,
+  };
+}
+
 final class UsageRequestPage implements CommandResult {
   const UsageRequestPage({required this.requests, this.nextCursor});
 
@@ -12228,6 +12274,26 @@ enum ListChangedList {
   factory ListChangedList.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+/// 会话已被永久删除，客户端应立即清理本地缓存并退出正打开的对应会话。仅向协商 sessionDeletion 的连接推送。
+final class SessionsDeleted implements Message {
+  const SessionsDeleted({required this.sessionIds});
+
+  factory SessionsDeleted.fromJson(Object? json) {
+    final o = JsonObject(json, 'SessionsDeleted');
+    return SessionsDeleted(
+      sessionIds: o.required('sessionIds', listOf(asString)),
+    );
+  }
+
+  final List<String> sessionIds;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SessionsDeleted',
+    'sessionIds': sessionIds,
+  };
 }
 
 final class ActivityUpdated implements Message {

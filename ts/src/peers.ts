@@ -51,6 +51,7 @@ export const commandResultTypes = {
   ImportSession: "Session",
   ListSessions: "ListSessionsResult",
   UpdateSession: "Session",
+  DeleteSession: "SessionDeleted",
   SendTurn: "Turn",
   ReadReference: "HistoryPage",
   ReplyToReference: "Turn",
@@ -207,6 +208,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     favoriteModels: local?.favoriteModels === true && remote?.favoriteModels === true,
     projectPlugins: local?.projectPlugins === true && remote?.projectPlugins === true,
     proxySettings: local?.proxySettings === true && remote?.proxySettings === true,
+    sessionDeletion: local?.sessionDeletion === true && remote?.sessionDeletion === true,
   };
 }
 

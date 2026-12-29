@@ -190,4 +190,30 @@ void main() {
     expect(() => applyItemDelta(item, delta('text')), throwsArgumentError);
     expect(() => applyItemDelta(item, delta('output')), throwsArgumentError);
   });
+
+  test('DeleteSession、SessionDeleted 与 SessionsDeleted 编解码', () {
+    final cmd = Command.fromJson({'type': 'DeleteSession', 'sessionId': 'domo-1'});
+    expect(cmd, isA<DeleteSession>());
+    expect(cmd.toJson(), {'type': 'DeleteSession', 'sessionId': 'domo-1'});
+    final res = decodeMessage({
+      'type': 'Response',
+      'requestId': 'r1',
+      'result': {
+        'type': 'SessionDeleted',
+        'sessionIds': ['domo-1', 'topic-1'],
+      },
+    });
+    expect(res, isA<Response>());
+    expect((res as Response).result, isA<SessionDeleted>());
+    expect((res.result as SessionDeleted).sessionIds, ['domo-1', 'topic-1']);
+    final notice = decodeMessage({
+      'type': 'SessionsDeleted',
+      'sessionIds': ['domo-1', 'topic-1'],
+    });
+    expect(notice, isA<SessionsDeleted>());
+    expect((notice as SessionsDeleted).sessionIds, ['domo-1', 'topic-1']);
+    final features = PeerFeatures.fromJson({'sessionDeletion': true});
+    expect(features.sessionDeletion, true);
+    expect(features.toJson(), {'sessionDeletion': true});
+  });
 }

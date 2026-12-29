@@ -35,7 +35,7 @@
 
 ### v4 会话协作
 
-`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读和回复分别用 `ReadReference`、`ReplyToReference`。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。`SteerTurn` 带 `references` 或 `remoteReferences` 前还须确认 `steerReferences`，后者同时要求 `remoteProjects`。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
+`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读用 `ReadReference`，给认识的会话发消息用 `SendSessionMessage`，两者只在本机 socket 上使用。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。`SteerTurn` 带 `references` 或 `remoteReferences` 前还须确认 `steerReferences`，后者同时要求 `remoteProjects`。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
 
 ### v4 附件
 
@@ -220,7 +220,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 
 ### v4 agent 审批
 
-`agentApproval` 按连接取交集，独立于插件和跨机委派。客户端和 CLI 用它确认 daemon 支持[全局设置](delegation.md#agent-审批)，MCP 门面用它确认支持作答。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
+`agentApproval` 按连接取交集，独立于插件和跨机委派。MCP 门面用它确认支持作答，旧客户端用它确认支持 `GetAgentApproval`。新客户端改看 `GlobalDelegationTools.requireApproval` 是否存在，见[开关](delegation.md#委派工具开关与注入量)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
 
 `superAgentSettings` 由用户客户端或 CLI 与会话所在 daemon 独立协商。双方都显式开启后才能发 [`SetSuperAgentSettings`](v4.md#super-agent-设置)。未协商到时禁止试发，已有的 `agentApproval`、`sessionManagement` 或 `plugins` 都不能替代。读取可选的 `Session.superAgentSettings` 无需协商。MCP 和 daemon 间的连接不开放该能力。
 
@@ -282,7 +282,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | CreateSession / ForkSession / SetUnattended | Session |
 | OpenTopic | Session |
 | ProposeTopics / SubmitTopic / AskQuestions | Ok |
-| SendTurn / ReplyToReference | Turn |
+| SendTurn | Turn |
 | ReadReference | HistoryPage |
 | SteerTurn / CancelTurn / StopBackgroundTask / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |
@@ -290,7 +290,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |
-| CancelDelegation / CancelSession | Ok |
+| CancelDelegation / CancelSession / SendSessionMessage | Ok |
 | Handoff / PreviewHandoff | Session / HandoffPreview |
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |
@@ -317,7 +317,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListRemoteRuntimes / OpenRemoteRun / WatchRemoteRun | RemoteRuntimes / RemoteRun / Subscribed |
 | RemoteRunInput / ResolveRemoteCallback | Ok |
 
-`commandResultTypes` 供请求方核对成功结果。授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
+`commandResultTypes` 供请求方核对成功结果。旧版电脑的授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
 
 - `ListRuntimes` 立即返回当前目录。传 `subscribe: true` 同时订阅本连接的变更，先收列表，再收 `RuntimeUpdated.runtime`，按 ID 替换整个 Runtime。同一连接重复订阅只推一次，传 `false` 取消，省略则保持订阅状态。断线后重新请求列表并订阅。此类通知无需会话，不记日志、不消耗 Credit，写入受阻时可合并同一 Runtime 的更新。
 - `ListProjects.subscribe` 和 `ListSessions.subscribe` 沿用同样的连接级订阅规则。列表变化时推送 `ListChanged { list }`，客户端收到后重新读取对应列表。它不带内容，短时间内的多次变化可合并成一条。新建会话和会话属性改变都会触发 `sessions`，轮次起止只更新 `updatedAt`，不触发。协商到 `sessionActivity` 后，轮次起止和待处理数的变化由 `ActivityUpdated { activity }` 推送，按 `sessionId` 替换，见[活动摘要](v4.md#活动摘要)。

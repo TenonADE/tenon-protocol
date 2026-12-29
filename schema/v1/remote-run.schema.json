@@ -305,7 +305,7 @@
         "unattended": {"type": "boolean"},
         "attachments": {"description": "A 保存用户附件的目录，读取时不另行审批。", "type": "string", "minLength": 1},
         "tools": {"type": "array", "items": {"$ref": "plugin-manifest.schema.json#/definitions/PluginTool"}},
-        "builtinPluginTools": {"description": "tools 中由发起端内置插件提供的工具名。缺省时不为插件声明免审批。", "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+        "builtinPluginTools": {"description": "tools 中由发起端内置插件提供的工具名，以及协作不需要审批时的协作工具名。缺省时不声明免审批。", "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
       },
       "required": ["type", "sessionId", "runId", "runtimeId", "config", "unattended", "tools"]
     },

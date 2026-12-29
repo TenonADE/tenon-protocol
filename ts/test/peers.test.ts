@@ -3,7 +3,7 @@ import invalid from "../../fixtures/invalid/peers.json" with { type: "json" };
 import future from "../../fixtures/unknown/peers.json" with { type: "json" };
 import {
   appendRemoteReceipt, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, decodeCommand, decodeEntity, decodeItem, decodeMessage,
-  effectivePeerAccess, negotiatePeerFeatures, remoteDelegationPathError, remotePermissionError, remoteReceiptOrder,
+  negotiatePeerFeatures, remoteDelegationPathError, remotePermissionError, remoteReceiptOrder,
   resolveDelegate, supportsRemoteDelegation,
 } from "../src/index.js";
 import type { Command, CommandResult, Message, PeerEvent, PeerFeatures, RemoteReceipt } from "../src/index.js";
@@ -103,23 +103,14 @@ describe("跨机 v4 契约", () => {
 });
 
 describe("授权、路径和树", () => {
-  it("只读仅查询，协作与完全都不能管理目标，项目只能收紧", () => {
-    expect(effectivePeerAccess("read-only", "full")).toBe("read-only");
-    expect(effectivePeerAccess("full", "collaborate")).toBe("collaborate");
-    expect(effectivePeerAccess("collaborate", "full")).toBe("collaborate");
-    for (const access of ["read-only", "collaborate", "full"] as const) {
-      expect(canUsePeerCommand(access, command("SetPeerGrant"))).toBe(false);
-      expect(canUsePeerCommand(access, command("Delegate"))).toBe(false);
-      expect(canUsePeerCommand(access, command("WatchRemoteDelegation"))).toBe(true);
-      expect(canUsePeerCommand(access, { ...command("ResolveDelegationTarget"), fetch: false })).toBe(true);
-      for (const type of ["AcceptRemoteDelegation", "CancelRemoteDelegation", "ResolveDelegationTarget"] as const) {
-        expect(canUsePeerCommand(access, command(type))).toBe(access !== "read-only");
-      }
+  it("对端不能管理目标，受托任务不超过上级权限", () => {
+    for (const type of ["SetPeerGrant", "Delegate"] as const) expect(canUsePeerCommand(command(type))).toBe(false);
+    for (const type of ["WatchRemoteDelegation", "AcceptRemoteDelegation", "CancelRemoteDelegation", "ResolveDelegationTarget"] as const) {
+      expect(canUsePeerCommand(command(type))).toBe(true);
     }
     const pi = { ...command("AcceptRemoteDelegation"), config: { permissionMode: "full-access" as const } };
-    expect(canUsePeerCommand("collaborate", pi)).toBe(false);
-    expect(canUsePeerCommand("full", pi)).toBe(false);
-    expect(canUsePeerCommand("full", { ...pi, parentContext: { ...pi.parentContext, permissionMode: "full-access" } })).toBe(true);
+    expect(canUsePeerCommand(pi)).toBe(false);
+    expect(canUsePeerCommand({ ...pi, parentContext: { ...pi.parentContext, permissionMode: "full-access" } })).toBe(true);
     const grant = command("SetPeerGrant");
     const future = { projectId: "p", access: "future" };
     expect(decodeCommand({ ...grant, projectOverrides: [future] })).toBeUndefined();
@@ -127,18 +118,14 @@ describe("授权、路径和树", () => {
     expect(() => decodeCommand({ ...grant, projectOverrides: Array(2).fill(grant.projectOverrides![0]) })).toThrow();
   });
 
-  it("四者取低，协作拒绝 Pi、无人值守和不明原生权限，完全仍受父限制", () => {
+  it("目标档位不能高于上级，上级档位不明时拒绝", () => {
     const modes = ["approval-required", "auto-accept-edits", "auto", "full-access"] as const;
-    for (const access of ["read-only", "collaborate", "full"] as const) {
-      for (const [i, parent] of modes.entries()) for (const [j, target] of modes.entries()) {
-        const allowed = access !== "read-only" && j <= i && (access === "full" || j < 3);
-        expect(!remotePermissionError(access, parent, target, false)).toBe(allowed);
-      }
+    for (const [i, parent] of modes.entries()) for (const [j, target] of modes.entries()) {
+      expect(!remotePermissionError(parent, target)).toBe(j <= i);
     }
-    expect(remotePermissionError("collaborate", "auto", "auto", true)).toMatchObject({ code: "PermissionDenied" });
-    expect(remotePermissionError("collaborate", "full-access", "runtime-default", false)).toBeDefined();
-    expect(remotePermissionError("full", "runtime-default", "auto", false)).toBeDefined();
-    expect(remotePermissionError("full", "full-access", "runtime-default", false)).toBeUndefined();
+    expect(remotePermissionError("runtime-default", "auto")).toBeDefined();
+    expect(remotePermissionError("auto", "runtime-default")).toBeDefined();
+    expect(remotePermissionError("full-access", "runtime-default")).toBeUndefined();
   });
 
   it("同名跨设备可用，本机回环、第六层、派回来源或转派第三机均拒绝", () => {

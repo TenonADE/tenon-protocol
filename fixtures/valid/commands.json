@@ -159,6 +159,16 @@
     "enabled": false
   },
   {
+    "type": "SetGlobalDelegationTools",
+    "enabled": true,
+    "requireApproval": true
+  },
+  {
+    "type": "SendSessionMessage",
+    "sessionId": "s2",
+    "text": "main 上的冲突我来解，你先别合。"
+  },
+  {
     "type": "ForkSession",
     "sessionId": "s1",
     "at": {

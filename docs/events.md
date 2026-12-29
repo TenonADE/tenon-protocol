@@ -197,7 +197,7 @@ daemon 在提示末尾为每个附件加一行英文，写明文件名和本机�
 }
 ```
 
-- 配置只记录显式选择。创建时省略等于 `{}`，沿用 harness 默认值。`SendTurn` 省略配置时沿用 `Session.config`，传入时**整份替换**，`{}` 清空选择。只改一项时客户端带上其余仍要保留的字段。更换模型时不要带旧模型的选项。`options` 要求同时指定 `modelId`，键是描述符 ID，值是选项 ID 或布尔值。
+- 模型、选项和计划开关只记录显式选择，省略时沿用 harness 默认值。权限始终是具体的一档：创建和发送时没选过的，daemon 按 `defaultPermission(permissionModes)` 定为 `auto`，不支持就用 `approval-required`，再没有就用唯一的一档，并写回 `Session.config`。模型或项目用不了 `auto` 时换下一档，用户明确选的不换，返回错误。`permissionModes` 为空的 Runtime（如 Cursor）不写权限。`SendTurn` 省略配置时沿用 `Session.config`，传入时**整份替换**，`{}` 清空选择，权限回到默认档。只改一项时客户端带上其余仍要保留的字段。更换模型时不要带旧模型的选项。`options` 要求同时指定 `modelId`，键是描述符 ID，值是选项 ID 或布尔值。
 - daemon 先核对目标 Runtime 和当前原生会话实际能力，再接受配置和输入。成功时在同一事务保存 `Session.config` 和 `TurnStarted.turn.config`，后者也是该轮历史值。配置变化时先写 `SessionUpdated`，再写 `TurnStarted`。失败保留旧值。`SteerTurn` 不改运行中的配置。把配置和输入放在一个命令中，可消除先改配置、后发消息之间的竞态。
 - `capabilities.permissionModes` 列出支持的 `approval-required`（需要审批）、`auto-accept-edits`（自动接受编辑）、`auto`（原生自动审批）、`full-access`（完全放开）子集。`planMode` 独立于四档权限。不要用“全部允许”模拟 `auto`，也不要靠客户端记住答案模拟会话级授权。
 - `sessionConfigError(runtime, config)` 检查模型、选项和值、权限列表和计划开关。档位不支持时返回 `UnsupportedCapability`，含 `runtimeId`、`capability: "permissionModes"` 和请求的 `permissionMode`。不支持开启计划模式时报告 `capability: "planMode"`。无效模型和选项返回 `CommandError`，`code` 为 `InvalidSessionConfig`。daemon 通过 `Error.error` 返回错误，不能悄悄改选。

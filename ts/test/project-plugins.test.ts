@@ -7,7 +7,7 @@ it("项目插件整体替换，空列表清除，委派来源不能修改", () =
   for (const frame of exchange("project-plugins")) {
     if (frame.type === "Request") {
       types.set(frame.requestId, commandResultTypes[frame.command.type]);
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(types.get(frame.requestId));
   }

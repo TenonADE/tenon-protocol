@@ -8,21 +8,20 @@
 
 `ListPeers` 和 `PeerUpdated` 合并出站目标与入站来源。`PeerTarget.outboundRegistered` 表示本机有该目标的出站登记，关闭出站时仍为 `true`。纯入站来源为 `false`。旧端省略此字段时，只有 `outboundEnabled: true` 能确认出站登记存在。自动刷新地址前必须确认已有登记，避免创建新的出站目标。
 
-1. B 发出邀请，A 接受并完成身份关联后，A 到 B 的出站和 B 对 A 的授权默认开启，初始档位为 `full`。授权单向，B 不因此获得对 A 的访问权。仅本机用户能管理配对、目标和授权。A 用 `SetPeerEnabled` 控制出站，B 用 `SetPeerGrant` 按来源调低档位或关闭，普通重连不重置用户选择。`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。
-2. 修改授权时省略项保持不变，`projectOverrides` 整表替换，项目不可重复，按 B 已登记项目 ID 并复核路径。每次变更递增 `policyRevision`，机器和项目取低。目录中的授权摘要仅供展示。
-3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下表所列命令。来源只可访问授权目录、[已登记项目的会话主线](#读取会话)及自己派出的记录。任何档位都不能管理 B 的设备、授权、服务、密钥或转派其他机器。
+1. B 发出邀请，A 接受并完成身份关联后，A 到 B 的出站和 B 对 A 的授权默认开启。授权单向，B 不因此获得对 A 的访问权。仅本机用户能管理配对、目标和授权。A 用 `SetPeerEnabled` 控制出站，B 用 `SetPeerGrant { peerId, enabled }` 按来源开关，普通重连不重置用户选择。`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。
+2. 授权只有开和关，不分档位，也不按项目区分。每次变更递增 `policyRevision`。`access` 恒为 `full`，`projectOverrides` 恒为空，与 `PeerAccess` 的 `read-only`、`collaborate` 一起只为兼容旧版电脑保留。旧客户端仍想调低时返回 `InvalidArguments`，授权不变。升级前调低过机器或任一项目的来源改为关闭，由用户重新打开。
+3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下列命令。来源只可访问 B 登记的项目、[已登记项目的会话主线](#读取会话)及自己派出的记录。不能管理 B 的设备、授权、服务、密钥或转派其他机器。
 
-| 机器与项目取低 | 允许的操作 | 子会话上限 |
-| --- | --- | --- |
-| read-only | ResolveDelegationTarget（禁止 fetch）、ListPeerProjects、ListPeerSessions、ReadPeerSession、ListPeerGroups、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree | 仅查询，禁止启动、取消、确认等写入 |
-| collaborate | 上述查询、显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval、SendRemoteMessage | auto |
-| full | 同协作档 | full-access |
+授权开启时可用：
 
-用 `effectivePeerAccess` 和 `canUsePeerCommand` 校验范围，`remotePermissionError` 复核执行档位。先核对机器与项目上限，再按[创建前授权](delegation.md#创建前授权)决定能否超出发起会话的档位。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时仍优先 auto，否则取原生默认。Pi 只能 full-access，协作档明确拒绝并提示需要完全档。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended，协作档拒绝无人值守执行。
+- 查询：ResolveDelegationTarget、ListPeerProjects、ListPeerSessions、ReadPeerSession、ListPeerGroups、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree
+- 写入：显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval、SendRemoteMessage，以及[远端 Run](plugins.md#远端-run) 的命令
 
-打开原生会话后、发送首轮前复核，续聊、交接、再委派、审批、配置更改、Run 重开及降权时继续复核。停止新的越权操作，已越权的运行尝试停止，结果不明保留 unknown。权限档位不保证操作系统隔离。
+用 `canUsePeerCommand(command)` 校验命令范围，`remotePermissionError(parent, target)` 复核执行档位。能否超出发起会话的档位由[创建前授权](delegation.md#创建前授权)决定，B 只核对结果没有超过受理时记录的上限。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时由 `defaultPermission` 定为 auto，不支持就用 approval-required，只有 full-access 的（如 Pi）用 full-access。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended。
 
-A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实机器及项目授权，拒绝超过任一上限的请求。`submitResult: true` 要求 B 按[结果摘要](delegation.md#结果摘要)处理子会话。`group` 是 A 选定的[对话分组](delegation.md#指定对话分组)，B 写入子会话。A 的“允许本会话”不会改变 B 的机器或项目授权。
+打开原生会话后、发送首轮前复核，续聊、交接、再委派、审批、配置更改、Run 重开及关闭授权时继续复核。停止新的越权操作，已越权的运行尝试停止，结果不明保留 unknown。权限档位不保证操作系统隔离。
+
+A 预检目标后，如需用户授权，只在本机登记待答卡。批准后复用已解析的目标和基线，再发 `AcceptRemoteDelegation`。`parentContext.permissionMode` 保持父会话的实际值，`authorizedMode` 可选，只记录此笔批准的档位。B 核实授权，拒绝超过批准档位的请求。`submitResult: true` 要求 B 按[结果摘要](delegation.md#结果摘要)处理子会话。`group` 是 A 选定的[对话分组](delegation.md#指定对话分组)，B 写入子会话。A 的“允许本会话”不会改变 B 的授权。
 
 ## 目标和基线
 
@@ -39,7 +38,7 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 双方协商 `remoteProjects` 后，A 的 daemon 可以查询 B。`ListPeerProjects` 返回已登记的项目，不含无项目会话。`ListPeerSessions { projectId }` 返回该项目最近 50 个未归档的主会话，还有更多时带 `truncated: true`。`ReadPeerSession { sessionId, projectIds?, cursor? }` 返回 `HistoryPage`，从最近一页向前翻，只含用户消息和模型回复。会话不在 `projectIds` 内，或所属项目已移除时，返回 `NotFound`。
 
-三条命令都只读，任何已启用的授权档位都可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
+三条命令都只读，B 开启授权即可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
 
 双方协商 `delegationGroups` 后，A 用 `ListPeerGroups` 查询 B 的分组，返回 `PeerGroups { projects[], sessions[], repositories[]? }`。前两个列表的每项都是 `{ projectId, group }`：`projects` 是各项目所属的项目分组，`sessions` 是未归档的会话所属的对话分组，每个项目和分组的组合只列一次。`repositories` 的每项是 `{ projectIds[] }`，列出 B 上属于同一仓库的几个项目，只登记了一个项目的仓库不列。A 按[同一个项目的范围](delegation.md#指定对话分组)使用。已移除的项目和其中的会话不列。权限同上面三条命令。
 
@@ -51,7 +50,7 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 1. **定位**：只能用委派键，命令不接受会话 ID。A 要求 `parentSessionId` 等于 MCP 绑定的会话，委派由它直接派出且子会话在 B。B 从认证连接取来源，按来源和 `key` 找到受理记录，只操作该记录绑定的子会话。下级再派出的会话和 B 上的其他会话都无法指定。
 2. **方式**：省略 `steer` 或传 false 时开始新一轮，子会话须空闲。`steer: true` 插入正在进行的一轮。A 不知道 B 当前的轮次 ID，由 B 取子会话此时的活跃轮次，没有时报 `TurnNotActive`，不改为新开一轮。
-3. **权限**：只读档拒绝。B 按续聊的规则复核机器与项目授权、受理时记录的上限和子会话的实际档位。命令不能改配置，也不带附件和引用。
+3. **权限**：B 按续聊的规则复核授权、受理时记录的上限和子会话的实际档位。命令不能改配置，也不带附件和引用。
 4. **返回时机**：新一轮在 B 提交 `TurnStarted` 后返回，插话在原生端确认送达后返回。
 5. **后续**：B 照常推 `RemoteDelegationChanged`，新一轮开始时为 `running`，结束后 `revision` 加 1，按原委派的 `notification` 交回执。插话不单独产生回执。这一轮由上级发起，[结果摘要](delegation.md#结果摘要)的提醒照常适用。
 
@@ -66,7 +65,7 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 | --- | --- |
 | `NotFound` | A 或 B 没有这个委派，或尚无子会话 |
 | `InvalidArguments` | 子会话不在 B |
-| `PermissionDenied` | 不是调用方自己派出的，或超出授权档位 |
+| `PermissionDenied` | 不是调用方自己派出的，或超出受理时的档位 |
 | `TargetOffline` / `PeerUnsupported` | 对方离线，或版本较旧 |
 | `TurnBusy` / `TurnNotActive` | 开新一轮时正在回复，或插话时没有活跃轮次 |
 | `SessionBusy` | 正在等审批或回答而不能插话，或委派的取消尚未确认 |
@@ -99,7 +98,7 @@ RemoteDelegationStatus 返回当前 delegation 和 changeSeq，不能据此跳�
 | --- | --- |
 | TargetOffline / PeerUnsupported | 恢复连接或升级目标 daemon |
 | PeerIdentityMismatch / AmbiguousDevice | 核对固定身份并重新配对，或明确选择 peerId |
-| RemoteDelegationDisabled / PermissionDenied | 核对两端开关、项目授权与实际权限 |
+| RemoteDelegationDisabled / PermissionDenied | 核对两端开关与实际权限 |
 | RemoteProjectRequired / AmbiguousProject | 显式选择已授权项目 |
 | RemoteProjectMissing | 先在目标电脑登记该项目 |
 | RemoteBranchMissing / InvalidBaseRef | 选择已有分支或修正基线 |

@@ -1,5 +1,5 @@
 import type {
-  AgentApproval, CommandError, Delegate, Delegation, DelegationReceipt, DelegationState, DelegationTree, ItemStatus, RemoteDelegationKey,
+  CommandError, Delegate, Delegation, DelegationReceipt, DelegationState, DelegationTree, ItemStatus, PermissionMode, RemoteDelegationKey,
   RemoteDelegationSubtree, ResultSummary, Runtime, Session, SessionRef,
 } from "./generated/protocol.js";
 import { checkBase } from "./peers.js";
@@ -43,19 +43,24 @@ export function receiptSummary({ summary, text }: Pick<DelegationReceipt, "summa
   return summary ?? { submitted: false, text: clipText(text, 1200) };
 }
 
+/** 没选过权限时用哪一档：优先“自动”，其次“编辑前询问”。没有这两档的取最低的一档，没有档位的返回空。 */
+export function defaultPermission(modes: readonly PermissionMode[]): PermissionMode | undefined {
+  return (["auto", "approval-required"] as const).find(mode => modes.includes(mode)) ?? modes[0];
+}
+
 // 仅创建受托会话时应用默认值。随后用 sessionConfigError 核对目标 Runtime。
 export function resolveDelegate(command: Delegate, parent: Session, target?: Runtime) {
   if (command.sessionId !== parent.id) throw new TypeError("Delegation parent mismatch");
   if (command.targetPeerId && !command.projectId) {
     throw new TypeError("Resolve remote project before launch");
   }
-  const useDefault = target && !target.capabilities.permissionModes.includes("auto");
+  const permissionMode = target ? defaultPermission(target.capabilities.permissionModes) : "auto";
   return {
     ...command,
     projectId: command.projectId ?? parent.projectId,
     unattended: parent.unattended ?? false,
     notification: command.notification ?? "after_turn",
-    config: { ...(useDefault ? {} : { permissionMode: "auto" as const }), ...command.config },
+    config: { ...(permissionMode && { permissionMode }), ...command.config },
   } as const;
 }
 
@@ -64,11 +69,6 @@ export function delegationToolsEnabled(
   session: Pick<Session, "canDelegate" | "readOnly">, globalEnabled = true, sessionEnabled = true,
 ): boolean {
   return !session.readOnly && session.canDelegate && globalEnabled && sessionEnabled;
-}
-
-// 只选直接上级的审批开关。coordinator 由宿主按当前启用的绑定判断，不能从保留的设置推断。
-export function agentApprovalEnabled(session: Pick<Session, "superAgentSettings">, coordinator: boolean, global: AgentApproval) {
-  return coordinator ? session.superAgentSettings?.agentApproval ?? global.superAgent : global.sessions;
 }
 
 // path 来自 daemon 保存的链接，从根到发起会话（含）。长度就是下一层的深度。

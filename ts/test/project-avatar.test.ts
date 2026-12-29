@@ -9,7 +9,7 @@ it("项目头像的结果类型与命令对应，图标和头像不同时出现�
   for (const frame of exchange("project-avatar")) {
     if (frame.type === "Request") {
       types.set(frame.requestId, commandResultTypes[frame.command.type]);
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
     }
     if (frame.type !== "Response") continue;
     expect(frame.result.type).toBe(types.get(frame.requestId));

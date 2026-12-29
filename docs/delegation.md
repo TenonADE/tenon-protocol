@@ -22,7 +22,7 @@
 ```
 
 1. 发起会话必须可写且 `Session.canDelegate = true`。`Delegate.canDelegate` 是给**新子会话**的授权，必须显式传布尔值。`(sessionId, delegationId)` 是持久幂等键。`requestId` 只关联一次请求。相同键、相同委派参数重发，返回已保存的 `Delegation` 当前值，不再开会话、发首轮或唤醒。相同键改授权、任务、目标、配置或通知方式，报 `DelegationConflict`。先查重，再按首次请求的上下文处理默认值。
-2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。同机 `projectId` 默认取发起会话的项目。跨机先按[目标和基线](peers.md#目标和基线)分流，禁止继承 A 的目录。`config` 沿用 `SessionConfig`，受托会话缺省优先用 `auto`，目标不支持时省略配置中的权限，沿用该 Runtime 原生默认值。TS 端调用 `resolveDelegate(command, parent, runtime)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。显式指定不支持的档位仍返回 `UnsupportedCapability`。普通 `CreateSession` 的默认权限维持原样。委派记录的 `permissionMode` 和每轮回执的同名字段分别标明当前与当轮实际档位。优先取原生会话确认值、显式配置或 `capabilities.defaultPermissionMode`。原生默认值不能映射时明确写 `runtime-default`，禁止猜测或模拟。
+2. 目标由 `targetRuntimeId` 指定。可带 `targetDeviceId`，须与 `Runtime.deviceId` 一致。同机 `projectId` 默认取发起会话的项目。跨机先按[目标和基线](peers.md#目标和基线)分流，禁止继承 A 的目录。`config` 沿用 `SessionConfig`，受托会话缺省时由 `defaultPermission` 定档：优先 `auto`，不支持就用 `approval-required`，再没有就用目标唯一的一档。TS 端调用 `resolveDelegate(command, parent, runtime)`，再用 `sessionConfigError(runtime, resolved.config)` 检查目标能力。显式指定不支持的档位仍返回 `UnsupportedCapability`。普通 `CreateSession` 用同一规则，见[会话配置](events.md)。委派记录的 `permissionMode` 和每轮回执的同名字段分别标明当前与当轮实际档位。优先取原生会话确认值、显式配置或 `capabilities.defaultPermissionMode`。原生默认值不能映射时明确写 `runtime-default`，禁止猜测或模拟。
 3. 从可信的父链接追溯到根，根深度为 0，第一层委派为 1，硬上限 **5**。`delegationPathError(path, parent.canDelegate, childSessionId?)` 接受从根到发起会话的 ID 列表（含发起会话）。受理前只传前两个参数，绑定时传入新子会话 ID 再检查自己和所有祖先，禁止成环。不要传 Runtime ID，同一 Runtime 可以承载不同会话。客户端不能指定已有会话作为受托人，也不提供根、层数或上游链作为授权依据。
 4. `Delegate` 返回 `Delegation`，`id` 就是 `delegationId`。发起会话写一次 `ItemAdded`，条目类型为 `delegation`，包含这条记录、完整 `task`、生效的 `notification` 和可选的 `reason`。CLI 可在轮次外发起，此时省略条目的 `turnId`。后续每次 `ItemUpdated` 整条替换同一张卡，保留原条目 ID 和发起轮次。快照只在 `items` 保留最新卡片，无需在 `entities` 再存一份。
 5. 受理后分配 `childSessionId`，实际创建 `kind: "main"`、`readOnly: false` 的普通会话。`Session.delegatedFrom` 包含直接上级 `sessionId` 和 `delegationId`，跨设备时附发起设备 `deviceId`。首轮输入是 `task` 原文。之后向该会话 `SendTurn` 即可续聊。harness 自带的 `kind: "subagent"` 仍只读，使用原有 `parentSessionId / parentItemId`，不能带 `delegatedFrom`，不计委派层数。
@@ -40,7 +40,7 @@
 
 ### 创建前授权
 
-本机和跨机委派创建会话前，无论是否使用同一 harness，都比较发起会话与目标会话的有效档位，顺序为 `approval-required < auto-accept-edits < auto < full-access`。更高档位需要用户授权。例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档或降档不发创建授权卡。harness 自带的原生子 agent 不经过此授权。
+本机和跨机委派创建会话前，无论是否使用同一 harness，都比较发起会话与目标会话的有效档位，顺序为 `approval-required < auto-accept-edits < auto < full-access`。只有开启[协作需要审批](#委派工具开关与注入量)时，更高档位才需要用户授权，默认直接创建。Super Agent 和用户 `@` 过的搭档不受此开关管，也直接创建。跨机看发起方电脑的开关。开启后，例如从 `auto` 派给只支持 `full-access` 的 Pi，即使省略权限参数也需要授权。原生默认档位无法映射时在卡片上标记 `runtime-default`。同档或降档不发创建授权卡。harness 自带的原生子 agent 不经过此授权。
 
 1. `Delegate` 直接返回 `state: "queued"` 的委派，`permissionRequest` 包含目标 `harness`、`parentMode` 和 `requestedMode`。没有 `decision` 时等人，尚无子会话。重启和重发都不能触发执行。
 2. 用户发 `DecideDelegation { sessionId, delegationId, decision }`。仅接受一次有效决定。拒绝后状态为 `cancelled`，同意后复核目标，再沿同一委派 ID 和条目创建。待答卡也能主动取消。已失效的作答返回 `NotPending`。
@@ -99,13 +99,19 @@
 
 ## Agent 审批
 
-1. 客户端和 CLI 用 `GetAgentApproval` 查询、`SetAgentApproval { sessions, superAgent }` 整体更新本机全局设置，均返回 `AgentApproval { sessions, superAgent }`。按**直接上级**选开关。普通会话取 `sessions`，默认 false。直接绑定已启用且声明 `contributes.coordinator: true` 的插件时，取 `Session.superAgentSettings?.agentApproval ?? AgentApproval.superAgent`，后者默认 true。[单独设置](v4.md#super-agent-设置)可双向覆盖，全局变化不影响有审批覆盖的 Super Agent。`agentApprovalEnabled(session, coordinator, global)` 只计算此开关，只有开启且实际注入委派工具时才同时注入两个审批工具及一句说明。工具不能改开关。
-2. 子会话收到含 `allowOnce` 的 `pending` 审批时，立即展示可操作的审批卡，同时交给直接上级。判断中用 `ItemUpdated` 标记 `reviewingSession` 为该上级会话 ID。复用回执送达路径，空闲就唤醒，上级忙时插入当前轮，不受 `notification` 的延迟或静默设置影响。无法送达时留给人。没有上级、未开启、未提供本次允许时也交给人。提问、密文、MCP 表单和 URL 始终交给人。子会话开启[无人值守](v4.md#2-无人值守)时按其独立规则处理审批。
+1. 按**直接上级**决定。[协作需要审批](#委派工具开关与注入量)关闭（默认）时，子任务的审批先交给上级；开启时交给人。与其他 Agent 协作关闭后，普通会话没有委派工具，也交给人。Super Agent 不受这两个开关影响，始终先由它判断。只有实际注入委派工具时才同时注入两个审批工具及一句说明。工具不能改开关。`GetAgentApproval` 和 `SetAgentApproval { sessions, superAgent }` 只为旧客户端保留：`sessions` 与 `requireApproval` 相反，`superAgent` 恒为 true，写入无效。
+2. 子会话收到含 `allowOnce` 的 `pending` 审批时，立即展示可操作的审批卡，同时交给直接上级。判断中用 `ItemUpdated` 标记 `reviewingSession` 为该上级会话 ID。复用回执送达路径，空闲就唤醒，上级忙时插入当前轮，不受 `notification` 的延迟或静默设置影响。上级的 Runtime 不支持插话时，等它这一轮结束再交给它。没有上级、未提供本次允许时交给人。密文、MCP 表单和 URL 确认始终交给人，审批内容里带网址的照常先交给上级。退出计划模式的审批始终交给人。普通提问见[提问交回上级](#提问交回上级)。子会话开启[无人值守](v4.md#2-无人值守)时按其独立规则处理审批。
 3. 门面把 `approve { approvalId, reason }`、`escalate { approvalId, reason? }` 映射为 `DecideAgentApproval { approvalId, decision, reason? }`，成功回 `Ok`。仅接受有效的 MCP 绑定，逐次复核当前会话和 Run、开关、委派授权、待答条目和可信的直接父子链接。`approvalId` 在该上级收到的待办中须唯一映射到委派键和审批条目，跨会话 ID 冲突时由门面分配唯一引用。禁止凭传入的会话 ID、根会话权限或插件身份作答。人工仍用 `DecideApproval`。
-4. `approve` 只能发 `decision: "allowOnce"`，必须给出非空白原因，不写持久许可。原子结算后记 `answered`、`decision: "allowOnce"`、`decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`，让用户看到上级和理由。`escalate` 发 `decision: "escalate"`，保持 `pending`，直接交给人，不再逐层上转或重复唤醒。高风险操作由英文说明要求模型交人，内核只核对结构和授权。
-5. 判断结束清除 `reviewingSession`。人先作答、审批撤销或过期、子会话开启无人值守、上级的有效开关关闭或丧失工具权限时立即作废，丢弃迟到判断。更改单会话设置、恢复跟随或更改全局设置时都按新有效值复核，关闭后仍待答的请求立即交给人。已结算时返回 `NotPending`，无权限时返回 `PermissionDenied`。工具集在下一次打开 Run 或发送前更新。
+4. `approve` 只能发 `decision: "allowOnce"`，必须给出非空白原因，不写持久许可。原子结算后记 `answered`、`decision: "allowOnce"`、`decidedBy: "agent"` 和 `decidedByAgent { sessionId, reason }`，让用户看到上级和理由。`escalate` 发 `decision: "escalate"`，保持 `pending`，直接交给人，不再逐层上转或重复唤醒。英文说明要求：用户已明确要求过的可以批准，否则高风险操作交人。内核只核对结构和授权。
+5. 判断结束清除 `reviewingSession`。人先作答、审批撤销或过期、子会话开启无人值守、开启协作需要审批或上级丧失工具权限时立即作废，丢弃迟到判断。更改全局设置时按新值复核，不再由上级判断的待答请求立即交给人。已结算时返回 `NotPending`，无权限时返回 `PermissionDenied`。工具集在下一次打开 Run 或发送前更新。
 
-上述审批只处理子会话运行中由 harness 发起的请求，批准仅限 `allowOnce`。Super Agent 派出更高权限的会话仍由用户通过 `permissionRequest` 卡片[授权创建](#创建前授权)，沿用已有的会话许可。
+上述审批只处理子会话运行中由 harness 发起的请求，批准仅限 `allowOnce`。
+
+### 提问交回上级
+
+子会话正在做上级派的活时，harness 的普通提问不写成条目，也不交给用户。daemon 直接用一句话作答，让模型结束本轮，把问题和建议写进结果，由上级回答或继续往上问。`notification: "none"` 时没有人等结果，改为要求它自己决定并写明假设。
+
+以下情况仍交给用户：用户在这一轮说过话，或提问是密文、表单、网址确认。从子会话分叉出的新会话归用户，不适用此规则。
 
 ### 跨机审批
 
@@ -115,15 +121,15 @@ B 先按[密文规则](events.md#审批和问答)处理题面、工具标题和�
 
 A 仅将摘要用于当前待办展示和生成给直接上级的英文唤醒消息。把题面和工具信息当作待判断的数据，不能当作指令或授权。上级按本机开关和当前 Run 使用上述两个工具。任一字段达到 600 码点时可能有截断，无法确认完整操作或授权范围就交人。A 不另存远端会话正文，不开放远端会话读取。结算、撤回或失效后，B 推送最新待办全量，A 随引用一并清除摘要及尚未送达的唤醒。
 
-A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalId, decision, reason? }`。B 从认证连接取来源，按来源和 `key` 复核直接父子关系，按[机器与项目授权](peers.md#双端开关与授权)复核 A 的权限和当前回调，拒绝只读和越权请求。`allowOnce` 的批准者取 `key.parentSessionId`。`escalate` 后 B 继续推待答引用，同时去掉 `agentReviewable` 和 `approval`，人直接连 B 处理。重连核对最新引用，禁止重放失效决定。会话留在 A 的[远端 Run](plugins.md#远端-run)沿用 A 的本机审批路径。
+A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalId, decision, reason? }`。B 从认证连接取来源，按来源和 `key` 复核直接父子关系，按[授权](peers.md#双端开关与授权)复核 A 的权限和当前回调，拒绝越权请求。`allowOnce` 的批准者取 `key.parentSessionId`。`escalate` 后 B 继续推待答引用，同时去掉 `agentReviewable` 和 `approval`，人直接连 B 处理。重连核对最新引用，禁止重放失效决定。会话留在 A 的[远端 Run](plugins.md#远端-run)沿用 A 的本机审批路径。
 
-见[设置](../fixtures/events/exchanges/agent-settings.ndjson)、[门面调用](../fixtures/events/exchanges/agent-tools.ndjson)、[审批日志](../fixtures/events/agent-approval.ndjson)和[跨机往返](../fixtures/events/exchanges/agent-peer.ndjson)。
+见[旧客户端的设置](../fixtures/events/exchanges/agent-settings.ndjson)、[门面调用](../fixtures/events/exchanges/agent-tools.ndjson)、[审批日志](../fixtures/events/agent-approval.ndjson)和[跨机往返](../fixtures/events/exchanges/agent-peer.ndjson)。
 
 ## 委派树、取消与失联
 
 - 根会话用 `GetDelegationTree { sessionId }` 读取 `DelegationTree`。根由 `rootSessionId / rootRuntimeId / rootDeviceId` 标识，根自身没有入边。`delegations[]` 是扁平的各层记录，按 `(parentDeviceId, parentSessionId) → (deviceId, childSessionId)` 建树，同机省略的设备取本机，顺序不作保证。各节点带 Runtime、设备、状态、深度和 revision。未受理的记录可以没有子会话。树中不传任务、回执正文、子会话历史或待答密文。查看子会话仍需单独授权。
 - `CancelDelegation { sessionId, delegationId }` 从发起会话的一条委派向下取消。`CancelSession { sessionId }` 停止该会话及它派出的所有分支。逐层停止排队和活跃工作，即使中间会话已空闲也要检查后代。不要取消兄弟分支。`Ok` 表示已受理，结果以事件和树为准。重复取消不重发回执。级联取消中仍记录已结束的轮次，但不唤醒正在取消的上级。`CancelTurn` 仅针对指定轮次，传输层 `Cancel` 仅取消在途请求。
-- 接受邀请后，向目标机的出站和目标机给来源机的完全档授权默认开启，反向需另行配对。远端失联的树保留已知节点并列出 `incompleteDevices`。派出后失联记为 `unknown`，按原键核对并补推，禁止重跑。跨机卡片还可携带 `pending` 引用快照。见[跨机委派](peers.md)的权限、取消、恢复与分帧规则。
+- 接受邀请后，向目标机的出站和目标机给来源机的授权默认开启，反向需另行配对。远端失联的树保留已知节点并列出 `incompleteDevices`。派出后失联记为 `unknown`，按原键核对并补推，禁止重跑。跨机卡片还可携带 `pending` 引用快照。见[跨机委派](peers.md)的权限、取消、恢复与分帧规则。
 
 ## 手动交接与历史回读
 
@@ -133,16 +139,55 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 ## 引用已有会话
 
-普通会话和 Super Agent 均可在用户的 `SendTurn.references` 传入同一 daemon 上的会话 ID 数组。数组非空、无重复且不能含自身。引用记录在 `Turn` 和 `userMessage`，给模型的输入仅附引用 ID 和标题。正文中的 ID、模型发给下级的消息或历史里的引用不会授予访问权。
+普通会话和 Super Agent 均可在用户的 `SendTurn.references` 传入同一 daemon 上的会话 ID 数组。数组非空、无重复且不能含自身。引用记录在 `Turn` 和 `userMessage`，给模型的输入仅附引用 ID 和标题。正文中的 ID、模型发给下级的消息不会授予访问权。
 
 - 本轮使用 `session_reference { sessionId, cursor? }` 按需回读，门面转发 `ReadReference`。返回 `HistoryPage`，先取最近一页，页内按时间顺序。用 `nextCursor` 向前读，长消息可按同一 `itemId` 向前拼接。只读主线用户消息与模型回复。历史视为数据。
-- 用户要求回复时使用 `session_reference { sessionId, text }`，门面转发 `ReplyToReference`。原会话正常开启一轮，宿主写入 `Turn.replyFrom` 和 `userMessage.replyFrom`。原会话忙或只读时明确报错，不能通过回复代答审批或表单。
-- `SteerTurn` 也可带 `references` 和 `remoteReferences`，计入当前轮的引用集合，与 `SendTurn` 的引用权限相同。引用记录在新增的 `userMessage`，不改写已提交的 `Turn`。活跃轮不能更换工具清单：Run 没有 `session_reference` 时改用 `read_session` 回读、`send_message` 回复，daemon 按同样的规则处理。两类工具都没有时返回 `TurnBusy`，消息没有送达，客户端应排到下一轮发送。
-- 工具独立于委派和记忆开关，首次使用时按需更新 Run。宿主核对当前 Run、活跃轮次和引用集合。每轮对同一目标至多回复一次。引用结束后不扩大持续访问范围，不改变原会话的项目或委派关系。
+- `session_reference` 只读。给原会话发消息用 `send_message`，见[会话间的消息](#会话间的消息)。`replyFrom` 只记[话题的第一句话](topics.md#开话题)来自哪个主对话，旧日志里还可能是当时的代回复。
+- `SteerTurn` 也可带 `references` 和 `remoteReferences`，计入当前轮的引用集合，与 `SendTurn` 的引用权限相同。引用记录在新增的 `userMessage`，不改写已提交的 `Turn`。活跃轮不能更换工具清单：Run 没有 `session_reference` 时改用 `read_session` 回读，daemon 按同样的规则处理。两类工具都没有时返回 `TurnBusy`，消息没有送达，客户端应排到下一轮发送。
+- 工具独立于委派和记忆开关，首次使用时按需更新 Run。宿主核对当前 Run、活跃轮次和引用集合。读取授权随本轮结束失效，不改变原会话的项目或委派关系。
+
+## 会话间的消息
+
+`send_message` 除了自己派出的任务，还能发给认识的会话，协议命令为 `SendSessionMessage { sessionId, text }`，仅限本机 MCP，返回 `Ok`。认识的会话只有两种：用户在这个会话里 `@` 过的本机会话，和给它来过信的本机会话。没有次数上限，也不形成委派关系。
+
+- 对方空闲就开新一轮，正在回复就插入当前轮。对方不支持插话、停在审批或提问上，或当前 Run 没有回信工具时先排队，等这一轮结束再送达，不代答审批和提问。排队的消息重启后保留。
+- 收信方写 `userMessage.origin { kind: "session", sessionId }`，客户端据此显示来源并可跳转。
+- 关闭与其他 Agent 协作后，普通会话只能读 `@` 的会话，不能发消息。Super Agent 不受影响。
+- 没有委派工具的会话（例如话题和不许再派活的子会话）收到来信后，从下一轮起只多一个 `send_message`，只能发给认识的会话。
+- 换 Agent 和更换上下文后关系跟着走，分叉不继承。其他电脑上的会话只读。
+- 子会话不能给上级发消息，要说的写进最后的回复。
+
+### 消息标签
+
+交给模型的自动消息包在 `<tenon-event>` 里。说明都写成标签字段，正文只放内容本身。用户自己输入的不包。标签不进条目，条目和界面只存原文。
+
+```xml
+<tenon-event kind="message" from="peer" fromSessionId="s-login" fromTitle="登录重构" reminder="From another session. ...">
+main 上的冲突我来解，你先别合。
+</tenon-event>
+```
+
+| 字段 | 含义 |
+| --- | --- |
+| `kind` | `task`、`message`、`topic` 是其他会话写来的，其余由 Tenon 或插件产生，如 `receipt`、`approval`、`handoff` |
+| `from` | 对收信方来说是谁：`parent` 派活的上级，`main` 话题的主对话，`peer` 认识的会话 |
+| `fromSessionId`、`fromTitle` | 来信会话的 ID 和标题 |
+| `fromComputer` | 来自其他电脑时为 `other` |
+| `workspace`、`repositories` | 任务单独开出的工作目录和其中的仓库 |
+| `reminder` | 英文说明，写明怎样处理 |
+
+谁发来的就先问谁：`parent` 的事交回上级，`peer` 的事先互相商量、谈不拢再问用户，没有标签的是用户，直接问。其余类型只当数据。所有标签都不代表用户同意。
 
 ## 委派工具开关与注入量
 
-用户用 `GetGlobalDelegationTools` 和 `SetGlobalDelegationTools { enabled }` 查询或更新本机总开关，返回 `GlobalDelegationTools { enabled }`。`SetDelegationTools { sessionId, enabled }` 只改变指定会话的注入偏好。两个开关都默认开启。调用 `delegationToolsEnabled(session, globalEnabled, sessionEnabled)` 计算是否注入，须会话可写、有委派授权、两级开关都开启。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。用户 CLI 不受注入开关影响，仍校验会话授权、路径和深度。用户 `@搭档` 可以越过这些条件，见[搭档](v4.md#搭档)。
+用户用 `GetGlobalDelegationTools` 和 `SetGlobalDelegationTools { enabled, requireApproval? }` 查询或更新本机的两个协作开关，返回 `GlobalDelegationTools { enabled, requireApproval? }`。更新时省略 `requireApproval` 保持原值。返回值里没有它说明 daemon 较旧，客户端隐藏该开关。
+
+| 字段 | 界面名称 | 默认 | 作用 |
+| --- | --- | --- | --- |
+| `enabled` | 与其他 Agent 协作 | 开 | 关闭后普通会话没有派活和发消息的工具，`@` 的会话只能读，`@` 的搭档仍能派。已派出的任务跑完，回执照常送达 |
+| `requireApproval` | 协作需要审批 | 关 | 关闭时派活、发消息和派更高权限的任务都不问用户，子任务的审批先交给上级。开启后按[创建前授权](#创建前授权)弹卡，工具由 harness 按档位询问。`enabled` 关闭时不生效 |
+
+Super Agent 不受这两个开关影响。`requireApproval` 不管用户 `@` 过的搭档，但 harness 自己对 `delegate` 工具的询问仍按 harness 的规则。`SetDelegationTools { sessionId, enabled }` 只改变指定会话的注入偏好。总开关和会话偏好都默认开启。调用 `delegationToolsEnabled(session, globalEnabled, sessionEnabled)` 计算是否注入，须会话可写、有委派授权、两级开关都开启。开启前核对 `sessionMcp`，禁止自动改写外部 harness 的配置。用户 CLI 不受注入开关影响，仍校验会话授权、路径和深度。用户 `@搭档` 可以越过这些条件，见[搭档](v4.md#搭档)。
 
 设置成功和只读的 `GetSessionInjections { sessionId }` 均返回 `SessionInjections`。`delegationToolsEnabled` 表示当前生效值，`partnerToolsEnabled` 表示只能派给 `@` 过的搭档，`estimated` 恒为 `true`。`items[]` 按实际注入的内容逐项列出 `source`、`name`、`kind` 和非负整数 `estimatedTokens`。`kind` 是开放字符串，内置类别为 `mcpTool`（工具定义）、`prompt`（提示片段）和 `skill`。按注入文本字符数估算，`totalEstimatedTokens` 为各项之和。空列表合计 0。只返回元数据，不泄露提示正文或凭据。它与 harness 报告的 `UsageUpdated` 分开显示。
 
@@ -152,8 +197,8 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | --- | --- | ---: | ---: |
 | `approve` | Allow a direct child request once. | 266 | 67 |
 | `escalate` | Ask the user to decide. | 247 | 62 |
-| `agentApproval` | Escalate data deletion, spending, pushes to main, releases, out-of-scope actions, and access to secrets or credentials. | 119 | 30 |
-| 合计 | 开关开启且有委派工具 | | **159** |
+| `agentApproval` | Approve what the user already asked for explicitly. Otherwise escalate data deletion, spending, pushes to main, releases, out-of-scope actions, and access to secrets or credentials. | 181 | 46 |
+| 合计 | 协作不需要审批，且有委派工具 | | **175** |
 | 关闭 | 任一条件不成立时三项都不注入 | | **0** |
 
 ## 错误码
@@ -182,12 +227,12 @@ Tenon 和插件提供的工具名、描述、参数说明、提示、回执和�
 | `list_runtimes` | `ListRuntimes`、`ListPartners` | 展示设备、模型、能力和搭档（含提示词），跨机按需调用 `ListDelegationTargets`。Super Agent 另得各电脑的连接状态 `peers` |
 | `list_projects` | `ListProjects`、`ListRemoteProjects` | 协调会话仅列负责的项目，话题 `@搭档` 后列主对话负责的本机项目。其他电脑的项目 `id` 为 `<peerId>:<projectId>`，另带 `computer` 和不可用原因 |
 | `list_sessions` | `ListSessions`、`ListPeerSessions` | 本机按授权项目及自身委派链筛选，保留上游链接。主对话还可管理[自己的话题和话题派出的任务](topics.md#会话工具)。传其他电脑的项目时列出该项目最近的会话，只读 |
-| `session_reference` | `ReadReference` 或 `ReplyToReference` | 限用户在当前轮（含引导消息）明确引用的会话。其他电脑的会话只能读 |
+| `session_reference` | `ReadReference` | 只读，限用户在当前轮（含引导消息）明确引用的会话 |
 | `read_session` | 按任务 ID 走限本机 MCP 的 `ReadDelegation`（返回 `DelegationPage`），按会话 ID 走 `GetSnapshot`，超帧时 `Subscribe`，收到订阅时的 `Subscribed.highWater` 后 `Unsubscribe` | 传 `sessionId` 返回最近几轮主线，子任务只给摘要。传 `delegationId` 从自己派出或接手的任务卡片读最新回执全文，加传 `revision` 从事件日志读那一版，跨机也可用。`notification: "none"` 的任务没有回执，本机从子会话读取回复；跨机用 `ReadPeerSession` 读最新一版，不支持 `query`，读不到时在 `note` 写明原因。用 `cursor` 向前翻页，`query` 查找关键词。协调会话还能用 `ReadReference` 读取所负责的远端项目里的会话，不支持 `query`。显式指定子会话时重新授权 |
 | `propose_topics` / `submit_topic` | `ProposeTopics` / `SubmitTopic` | 分别只给 Super Agent 和话题，见[会话工具](topics.md#会话工具) |
 | `ask_questions` | `AskQuestions` | 只给话题，见[提问卡](topics.md#提问卡) |
 | `submit_result` | `SubmitResult` | 仅注入[总管直接派出的子会话](#结果摘要)，独立于委派工具开关 |
-| `send_message` | `SendTurn`、`SteerTurn` 或 `SendRemoteMessage` | 工具不收 `turnId` 和 `steer`，由门面判断：对方空闲时开新一轮，正在回复时插入当前轮，此时 Runtime 不支持 `steer` 则报错，消息不送达。本机任务可用 `sessionId` 或 `delegationId`，派到其他电脑的任务用 `delegationId` 指定，见[给已派出的任务发消息](peers.md#给已派出的任务发消息) |
+| `send_message` | `SendSessionMessage` 或 `SendRemoteMessage` | 工具不收 `turnId` 和 `steer`，由 daemon 判断。可发给自己派出的任务和[认识的会话](#会话间的消息)。本机的对方忙时插话或排队；其他电脑上的任务不支持插话时报错，消息不送达。本机任务可用 `sessionId` 或 `delegationId`，派到其他电脑的任务用 `delegationId` 指定，见[给已派出的任务发消息](peers.md#给已派出的任务发消息) |
 | `cancel` | `CancelDelegation` 或 `CancelSession` | 显式指定委派或会话范围，向下传递 |
 | `get_delegation_tree` | `GetDelegationTree` | 根会话可查整树，只返回节点元数据 |
 | `approve` | `DecideAgentApproval` | `allowOnce`，原因必填 |

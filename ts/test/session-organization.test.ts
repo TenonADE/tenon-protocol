@@ -10,7 +10,7 @@ it("置顶、稍后提醒和分组，结果类型与命令对应，委派来源�
   for (const frame of exchange("session-organization")) {
     if (frame.type === "Request") {
       expected.set(frame.requestId, commandResultTypes[frame.command.type]);
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));
   }
@@ -53,7 +53,7 @@ it("头像可以是内置形象或图片，列表只带图片的内容标识", (
   for (const frame of exchange("super-agent-avatar")) {
     if (frame.type === "Request") {
       types.set(frame.requestId, commandResultTypes[frame.command.type]);
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(types.get(frame.requestId));
   }
@@ -73,9 +73,9 @@ it("总管等用户处理时，短文字是要决定的事，处理完或出错�
   for (const text of ["", "x".repeat(121)]) expect(() => decodeMessage({ type: "ActivityUpdated", activity: { ...activity, text } })).toThrow();
 });
 
-it("派任务按名字指定分组，独立协商，只读授权也能查询分组", () => {
+it("派任务按名字指定分组，独立协商，对端能查询分组", () => {
   const commands = exchange("delegation-group").flatMap(frame => frame.type === "Request" ? [frame.command] : []);
-  expect(commands.filter(command => canUsePeerCommand("read-only", command)).map(command => command.type)).toEqual(["ListPeerGroups"]);
+  expect(commands.filter(command => canUsePeerCommand(command)).map(command => command.type)).toEqual(["ListPeerGroups"]);
   const groups = exchange("delegation-group").flatMap(frame => frame.type === "Response" && frame.result.type === "PeerGroups" ? [frame.result] : [])[0]!;
   expect(groups.repositories).toEqual([{ projectIds: ["/srv/api", "/srv/api-login"] }]);
   const { repositories: _, ...without } = groups;

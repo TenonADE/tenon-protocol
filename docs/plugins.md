@@ -88,7 +88,7 @@
 | 客户端 → A | remoteRun | ListRemoteRuntimes | RemoteRuntimes，汇总出站目标 |
 | A → B | remoteRun | ListRemoteRuntimes | RemoteRuntimes，仅 B 本机 |
 | 客户端 → A | inputCommands、remoteRun | ListCommands（远程执行） | CommandList，含 A 的 Tenon 和插件命令 |
-| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的 Agent 命令和技能，要求完全档 |
+| A → B | remoteRun | ListRemoteCommands | CommandList，仅远程可用的 Agent 命令和技能 |
 | 本机客户端 → A | remoteRun | GetRemoteExecution、SetRemoteExecution | RemoteExecution |
 | B → A | remoteRun | RemoteHostCall 推送 | A 通过 RemoteHostReply 分块回应 |
 | A → B | remoteRun | RemoteHostReply | Ok |
@@ -103,8 +103,8 @@
 1. `RemoteRuntimes.runtimes[]` 每项含 B 的 `peerId`、电脑名 `name`、完整 `runtime` 和 B 对 A 的机器档 `access`。A 核对身份，只汇总已启用的出站 peer。相同 Runtime ID 按 peerId 区分。目录只供选择，执行时重新授权。B 调整给 A 的机器档时，通过已协商 `remoteRun` 的连接只通知 A。A 向已读取目录的用户客户端推送同一条 `ListChanged { list: "remoteRuntimes" }`，客户端重读 `ListRemoteRuntimes`。
 2. `CreateSession.remote`、`Handoff.remote` 和 `Session.remote` 共用 `{ peerId }`，表示在这台电脑上[远程执行](#远程执行)。创建和交接省略时目标为本机。普通交接在目标打开成功后才创建新会话，失败时不留下新会话或交接记录。Super Agent 主对话和话题原地切换，推送完整 `SessionUpdated`，回本机清除 remote。每次远端 Run 在 A 的日志里带 `Run.peerId`，历史 Run 保留原值。
 3. A 发 `OpenRemoteRun`，携带 A 分配的 sessionId 和 runId、runtimeId、config、unattended、附件目录 attachments 和名称唯一的 MCP 工具清单 tools。B 禁止接受 A 指定的绝对路径或启动命令。成功回传 runId、nativeSessionId 和实际 permissionMode，无法映射的原生默认档记 `runtime-default`。
-   A 可用 `builtinPluginTools` 标明其中哪些来自内置插件。B 只在已注册的 `tools` 里识别这些名称，并且只放行自身认可的只读操作。省略时插件照常审批。此字段不改变 A 的调用权限。
-4. B 按认证来源和 runId 查记录，复核所属会话、Runtime 及当前权限。只读档和协作档仅可查目录，打开 Run 需要完全档，并受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令及显式配置，A 再按发起权限、B 按机器档复核实际权限及已保存的无人值守状态。打开、配置、发送和降权时均须复核，禁止静默降档。
+   A 可用 `builtinPluginTools` 标明其中哪些来自内置插件，以及协作不需要审批时的 `delegate`、`send_message`、`cancel`、`approve`。B 只在已注册的 `tools` 里识别这些名称，并且只放行这四个工具和自身认可的只读操作。省略时照常审批。此字段不改变 A 的调用权限。
+4. B 按认证来源和 runId 查记录，复核所属会话、Runtime 及当前权限。B 须开启授权，打开 Run 还受发起会话和 Runtime 限制。用 `canUsePeerCommand` 先检查命令，A 按发起权限、B 按授权复核。打开、配置和发送时均须复核，禁止静默降档。关闭授权时 B 清退已有 Run。
 5. 断线时 B 取消在途轮次，保留 Run 记录。A 本轮失败，不重发输入。下一次发送前 A 以新 runId 和 `resumeRunId` 指向的原 Run 续接。B 从同一来源的记录取原生会话标识，不能凭外部传入的原生 ID 打开会话。
 
 ### 后台工作和续写
@@ -119,12 +119,12 @@
 
 ### 远程执行
 
-- B 在目录的 `remoteExecution` 标明驱动是否实现 `openRemote`，A 在 `remoteExecutionEnabled` 返回本机保存的开关。客户端按电脑和 Runtime 用 `GetRemoteExecution { peerId, runtimeId }` 读取，用 `SetRemoteExecution` 加 `enabled` 写入。默认关闭，开启须已启用出站、B 授予完全档且驱动支持。关闭时拒绝新建和交接到该远程执行目标，已打开的 Run 不受影响。
+- B 在目录的 `remoteExecution` 标明驱动是否实现 `openRemote`，A 在 `remoteExecutionEnabled` 返回本机保存的开关。客户端按电脑和 Runtime 用 `GetRemoteExecution { peerId, runtimeId }` 读取，用 `SetRemoteExecution` 加 `enabled` 写入。默认关闭，开启须已启用出站、B 已授权且驱动支持。关闭时拒绝新建和交接到该远程执行目标，已打开的 Run 不受影响。
 - B 按 Run 创建空占位目录。所有项目工具都经原连接执行，由 A 固定实际工作目录。打开期间可先用 project 批量取规则文件和技能目录下的 SKILL.md，规则路径可含通配符。`attachments` 是 A 保存用户附件的目录，`send` 和 `steer` 的 `images` 只带路径，由 B 经同一通道读取。审批沿用会话档位，后台子任务仍走原轮的 route。文件与命令均使用 A 的本机用户权限，允许绝对路径。
 - [示例](../fixtures/events/exchanges/remote-exec.ndjson)中 B 推送 `RemoteHostCall { runId, callId, input }`，无需反向建连。普通工具的 input.type 为 read、resolve、write、glob、grep、exec、cancel 或 project。write 按 UTF-16 偏移 offset 顺序拼接 text，last 标记末块，expected 是原文件的 SHA-256，缺省表示预期文件不存在，A 核对不一致时返回 error，不写入。project 的 inside 与 rules 相同，但省略真实位置在项目外的文件。cancel 复用 exec 的 callId。read 带 `encoding: "base64"` 时返回二进制内容。resolve 返回解析符号链接后的路径。grep 的 `fileType`、`before`、`after`、`onlyMatching` 和 `multiline` 需要 A 装有 ripgrep。A 以 `RemoteHostReply { runId, callId, data }` 按序返回 chunk，命令输出带 stream，项目文件带 path。终态为 done（project 带 cwd、platform）、exit（code、cancelled、timedOut，信号退出省略 code）或 error（message）。
 - 每帧含信封最多 1 MiB。文件和输出每次最多 8 MiB，按编码为 base64 之前的大小计算，命令限时默认 120 秒，最多 600 秒。连接断开或 Run 关闭后禁用通道，A 终止命令进程组，B 对在途写入和命令报告结果不明，不重放。
 - 驱动也可以在 A 声明一个常驻进程。B 在打开 Run 时发 `{ type: "process" }`，不传程序名、参数、环境变量或权限。A 按本机注册的驱动和已固定的项目目录启动一次。A 先以 chunk 返回驱动的 UTF-8 初始化信息（最多 8 MiB），以 `{ type: "ready" }` 标志初始化完成。之后双方复用同一个 callId，B 发送 `{ type: "stdin", text }`，A 发 chunk 返回 stdout。每块 text 独立编码为 base64，最多 131072 字符，按到达顺序解码并拼接字节流。进程退出用 exit，失败用 error，cancel 主动关闭。每帧仍限 1 MiB。进程跟随 Run，父轮正常结束后继续可用，关闭或断线时 A 清理进程树。使用进程的驱动仅额外开放附件目录内的二进制读取。
-- Codex 远程执行要求 A 装有支持 `exec-server --listen stdio` 的 Codex CLI，无需登录。A 的临时原生线程给出项目默认权限，`config/read` 给出启用的规则层。B 在隔离的 Codex 目录加载这些命令规则，复用 B 登录和模型服务。只支持文件凭据存储。A 的命名权限配置、托管限制等无法等效应用时拒绝启动。远程审批不提供写入 B 的持久授权。每轮只选 A 的环境，续接须重新绑定并回读确认。B 的回环 WebSocket 仅供本次 app-server 连接，A 不监听端口。原生执行协议由双方驱动处理，只对授予完全档的受信任电脑开启。
+- Codex 远程执行要求 A 装有支持 `exec-server --listen stdio` 的 Codex CLI，无需登录。A 的临时原生线程给出项目默认权限，`config/read` 给出启用的规则层。B 在隔离的 Codex 目录加载这些命令规则，复用 B 登录和模型服务。只支持文件凭据存储。A 的命名权限配置、托管限制等无法等效应用时拒绝启动。远程审批不提供写入 B 的持久授权。每轮只选 A 的环境，续接须重新绑定并回读确认。B 的回环 WebSocket 仅供本次 app-server 连接，A 不监听端口。原生执行协议由双方驱动处理，只对已授权的受信任电脑开启。
 
 选用其他电脑上的 Agent 时，新建、交接、开启和发送用下列错误码说明原因，客户端按错误码显示文案。
 
@@ -132,8 +132,8 @@
 | --- | --- |
 | `RemotePeerOutdated` | B 没有协商 `remoteRun`，需要升级 |
 | `RemoteRuntimeUnavailable` | B 不再提供这个 Runtime，或它的驱动不支持远程执行 |
-| `RemoteReadOnly` | B 只授予只读档 |
-| `RemoteFullAccessRequired` | 远程执行需要 B 授予完全档 |
+| `RemoteReadOnly` | B 是旧版，只授予只读档 |
+| `RemoteFullAccessRequired` | B 是旧版，没有授予完全档 |
 | `RemoteExecutionDisabled` | A 没有为这个 Runtime 开启远程执行 |
 | `CodexRemoteCliMissing` | A 未安装 Codex CLI，安装即可，无需登录 |
 | `CodexRemoteAuthStorageUnsupported` | B 的 Codex 未使用文件凭据存储 |

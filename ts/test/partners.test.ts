@@ -10,7 +10,7 @@ it("搭档的结果类型与命令对应，daemon 之间不能使用", () => {
   for (const frame of exchange("partners")) {
     if (frame.type === "Request") {
       types.set(frame.requestId, commandResultTypes[frame.command.type]);
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(types.get(frame.requestId));
   }

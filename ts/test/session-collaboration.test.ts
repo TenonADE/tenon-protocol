@@ -12,7 +12,7 @@ it("多项目绑定、会话引用和用户授权按 v4 协商", () => {
     const command = { type: "DecideDelegation", decision, sessionId: "s", delegationId: "d" } as const;
     expect(decodeCommand(command)).toEqual(command);
     expect(commandResultTypes[command.type]).toBe("Delegation");
-    expect(canUsePeerCommand("full", command)).toBe(false);
+    expect(canUsePeerCommand(command)).toBe(false);
   }
   const command = { type: "Delegate", sessionId: "s", delegationId: "d", canDelegate: false, task: "q", targetRuntimeId: "pi" };
   expect(decodeCommand({ ...command, authorizedMode: "full-access", permissionRequest: {} })).toEqual(command);
@@ -39,7 +39,7 @@ it("引用是用户输入的结构化字段，来源只能由宿主写入", () =
   }
   const item = { type: "userMessage", id: "i", turnId: "t", status: "completed", text: "answer", replyFrom: "a" };
   expect(decodeItem(item)).toEqual(item);
-  for (const command of [{ type: "ReadReference", sessionId: "b" }, { type: "ReplyToReference", sessionId: "b", text: "Hi" }]) {
+  for (const command of [{ type: "ReadReference", sessionId: "b" }, { type: "SendSessionMessage", sessionId: "b", text: "Hi" }]) {
     expect(decodeCommand(command)).toEqual(command);
   }
 });

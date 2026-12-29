@@ -137,15 +137,15 @@ describe("话题", () => {
   it("用户命令和会话工具都不向对端 daemon 或插件开放", () => {
     for (const command of [{ type: "OpenTopic", sessionId: "lead" },
       { type: "SubmitTopic", sessionId: "topic", conclusion: "x", noEvidenceReason: "y" }]) {
-      expect(canUsePeerCommand("full", decodeCommand(command)!)).toBe(false);
+      expect(canUsePeerCommand(decodeCommand(command)!)).toBe(false);
       expect(() => decodePluginRpc({ jsonrpc: "2.0", id: 1, method: "host.request", params: { command } })).toThrow();
     }
   });
 });
 
-it("只有协作和完全档能给已派出的任务发消息，请求里不能指定其他会话", () => {
+it("对端能给已派出的任务发消息，请求里不能指定其他会话", () => {
   const command: SendRemoteMessage = { type: "SendRemoteMessage", key: { parentSessionId: "lead", delegationId: "d1" }, messageId: "m", text: "继续" };
-  expect((["read-only", "collaborate", "full"] as const).map(access => canUsePeerCommand(access, command))).toEqual([false, true, true]);
+  expect(canUsePeerCommand(command)).toBe(true);
   expect(decodeCommand({ ...command, sessionId: "other", config: { permissionMode: "full-access" } })).toStrictEqual(command);
   for (const fields of [{ text: "" }, { messageId: "" }, { steer: "yes" }, { key: { parentSessionId: "lead" } }]) {
     expect(() => decodeCommand({ ...command, ...fields })).toThrow(TypeError);

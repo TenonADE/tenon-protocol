@@ -317,7 +317,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListRemoteRuntimes / OpenRemoteRun / WatchRemoteRun | RemoteRuntimes / RemoteRun / Subscribed |
 | RemoteRunInput / ResolveRemoteCallback | Ok |
 
-`commandResultTypes` 供请求方核对成功结果。授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
+`commandResultTypes` 供请求方核对成功结果。旧版电脑的授权列表 `projectOverrides` 中遇到未知档位须跳过整条消息，防止丢失限制后扩大权限。
 
 - `ListRuntimes` 立即返回当前目录。传 `subscribe: true` 同时订阅本连接的变更，先收列表，再收 `RuntimeUpdated.runtime`，按 ID 替换整个 Runtime。同一连接重复订阅只推一次，传 `false` 取消，省略则保持订阅状态。断线后重新请求列表并订阅。此类通知无需会话，不记日志、不消耗 Credit，写入受阻时可合并同一 Runtime 的更新。
 - `ListProjects.subscribe` 和 `ListSessions.subscribe` 沿用同样的连接级订阅规则。列表变化时推送 `ListChanged { list }`，客户端收到后重新读取对应列表。它不带内容，短时间内的多次变化可合并成一条。新建会话和会话属性改变都会触发 `sessions`，轮次起止只更新 `updatedAt`，不触发。协商到 `sessionActivity` 后，轮次起止和待处理数的变化由 `ActivityUpdated { activity }` 推送，按 `sessionId` 替换，见[活动摘要](v4.md#活动摘要)。

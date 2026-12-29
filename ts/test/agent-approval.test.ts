@@ -32,9 +32,7 @@ describe("直接上级审批", () => {
         const cmd = frame.command;
         expect(decodeCommand(cmd)).toStrictEqual(cmd);
         expected.set(frame.requestId, commandResultTypes[cmd.type]);
-        expect(canUsePeerCommand("read-only", cmd)).toBe(cmd.type === "WatchRemoteDelegation");
-        expect(canUsePeerCommand("collaborate", cmd)).toBe(name === "agent-peer");
-        expect(canUsePeerCommand("full", cmd)).toBe(name === "agent-peer");
+        expect(canUsePeerCommand(cmd)).toBe(name === "agent-peer");
       }
       if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));
     }

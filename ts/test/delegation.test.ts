@@ -3,7 +3,7 @@ import { exchange, log } from "./fixtures.js";
 import messages from "../../fixtures/valid/messages.json" with { type: "json" };
 import {
   applyItemDelta, canTransitionDelegation, decodeCommand, decodeEntity, decodeEvent, decodeItem, decodeMessage,
-  delegationPathError, delegationToolsEnabled, PROTOCOL_VERSIONS, resolveDelegate, sessionConfigError,
+  delegationPathError, defaultPermission, delegationToolsEnabled, PROTOCOL_VERSIONS, resolveDelegate, sessionConfigError,
 } from "../src/index.js";
 import type {
   Delegate, DelegationItem, DelegationTree, Message, Runtime, Session, SessionEvent,
@@ -43,7 +43,7 @@ describe("从委派到多轮回执", () => {
     expect(follow).toMatchObject({ command: { type: "SendTurn", sessionId: child[0].sessionId } });
   });
 
-  it("不支持 auto 时缺省走原生默认档，显式指定仍校验，保留委派与回执的实际档位", () => {
+  it("不支持 auto 时缺省用编辑前询问，显式指定仍校验，保留委派与回执的实际档位", () => {
     const runtime = messages.find(m => m.result?.type === "ListRuntimesResult")!.result!.runtimes![0] as Runtime;
     const session = {
       type: "Session", id: "s", projectId: "p", runtimeId: "r", kind: "main", readOnly: false, canDelegate: true, config: {},
@@ -52,7 +52,10 @@ describe("从委派到多轮回执", () => {
       type: "Delegate", sessionId: "s", targetRuntimeId: runtime.id, delegationId: "d", task: "核对", canDelegate: true,
     };
     expect(resolveDelegate({ ...command, config: { modelId: "demo" } }, session, runtime).config)
-      .toEqual({ modelId: "demo" });
+      .toEqual({ modelId: "demo", permissionMode: "approval-required" });
+    expect(defaultPermission(["approval-required", "auto", "full-access"])).toBe("auto");
+    expect(defaultPermission(["full-access"])).toBe("full-access");
+    expect(defaultPermission([])).toBeUndefined();
     const resolved = resolveDelegate({ ...command, config: { modelId: "demo", permissionMode: "auto" } }, session, runtime);
     expect(resolved.config).toEqual({ modelId: "demo", permissionMode: "auto" });
     expect(sessionConfigError(runtime, resolved.config)).toEqual({

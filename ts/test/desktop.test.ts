@@ -20,7 +20,7 @@ it("桌面命令按连接协商，结果匹配，完全档的 daemon 也不能�
   for (const frame of frames) {
     if (frame.type === "Request") {
       expect(decodeCommand(frame.command)).toStrictEqual(frame.command);
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
       expected.set(frame.requestId, commandResultTypes[frame.command.type]);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));

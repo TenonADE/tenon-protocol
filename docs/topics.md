@@ -52,7 +52,7 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 2. `message { text, attachments?, references?, remoteReferences?, partners? }` 是第一条消息，各字段规则和所需能力同 `SendTurn`。省略时只创建，不开始轮次。
 3. 省略 `runtimeId` 时沿用主对话的 Runtime 和 `remote`。指定时在本机的这个 Runtime 上运行。
 4. 省略 `config` 时，同一 Runtime 沿用主对话的整份配置，换 Runtime 只带主对话的 `permissionMode`。传入时整份采用。Runtime 不支持所选配置时按 [`sessionConfigError`](events.md#配置随新一轮生效) 报错，不自动换档。
-5. 开始提议（`proposal`）时，话题的实际权限不能高于主对话，用 `higherPermission(主对话, 话题)` 判断，超出报 `PermissionDenied`。例如主对话为 `auto` 时不能用只支持 `full-access` 的 Pi。用户用其他三种方式开话题时自己选定配置，可以高于主对话。`unattended` 总是从 false 开始。
+5. 话题的权限可以高于主对话，包括开始提议（`proposal`）时。没给 `config` 时沿用主对话的配置，换了 Agent 只带对方支持的档位，不支持就用它的默认档。`unattended` 总是从 false 开始。
 6. 传了 `title` 时 `titleSource` 为 `user`。提议的标题记为 `delegation`，自动命名不会覆盖。都没有时按[自动命名](v4.md#12-自动命名和输入建议)处理。
 7. 从消息开始时截点规则同 `ForkSession`。主对话正在回复时也可以开，截点本身须已落定。不使用 Runtime 的原生分叉，无论 `capabilities.fork` 如何、是否换了 Runtime。`forkedFrom` 记录来源和截点，`method` 恒为 `replay`，`replayBudgetTokens` 为更换上下文的总量上限 16,000，`replayedTokens` 等于第一个条目的 `estimatedTokens`。`ReadHistory` 不能读到截点之后的内容。
 8. 用 `at` 或 `continueFrom` 开的话题，第一个条目是 `contextRefresh`，`trigger` 为 `manual`，列出带过来的内容。用 `continueFrom` 时，旧话题须空闲。
@@ -67,7 +67,6 @@ daemon 在同一事务里写入新会话的 `SessionCreated` 和 `RunStarted`、
 | `InvalidArguments` | `continueFrom` 不是这个 Super Agent 的话题 |
 | `InvalidForkPoint` | `at` 无效、跨会话或尚未落定 |
 | `SessionBusy` | 旧话题正在回复、有待答请求或后台子任务，等待中的[提问卡](#提问卡)不算 |
-| `PermissionDenied` | 开始提议时，权限高于主对话 |
 | `ContextRefreshFailed` | 用 `at` 或 `continueFrom` 时，打不开带整理内容的新会话 |
 
 对 Super Agent 或话题调用 `ForkSession` 一律报 `Forbidden`。客户端应改用带 `at` 的 `OpenTopic`，话题上不提供分出操作。

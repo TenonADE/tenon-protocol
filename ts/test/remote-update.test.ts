@@ -18,14 +18,12 @@ it("远程更新要求双方都支持，旧端缺少能力时连接照常", () =
   expect(negotiatePeerFeatures(current, { sessionManagement: true })).toMatchObject({ sessionManagement: true, remoteUpdate: false });
 });
 
-it("查询和开始返回同一种状态，委派来源在任何档位都不能使用", () => {
+it("查询和开始返回同一种状态，委派来源不能使用", () => {
   const expected = new Map<string, string>();
   for (const frame of exchange("remote-update")) {
     if (frame.type === "Request") {
       expect(decodeCommand(frame.command)).toStrictEqual(frame.command);
-      for (const access of ["read-only", "collaborate", "full"] as const) {
-        expect(canUsePeerCommand(access, frame.command)).toBe(false);
-      }
+      expect(canUsePeerCommand(frame.command)).toBe(false);
       expected.set(frame.requestId, commandResultTypes[frame.command.type]);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));

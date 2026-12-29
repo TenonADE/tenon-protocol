@@ -3668,6 +3668,7 @@ final class SetPeerGrant implements Command {
   final String peerId;
   final bool? enabled;
   final PeerAccess? access;
+  /// 只为旧客户端保留。调低授权会被拒绝，改用 enabled 关闭。
   final List<ProjectGrant>? projectOverrides;
 
   @override
@@ -3680,6 +3681,7 @@ final class SetPeerGrant implements Command {
   };
 }
 
+/// 授权只有开关，新版恒为 full。其余两档只会来自旧版 daemon。
 enum PeerAccess {
   readOnly('read-only'),
   collaborate('collaborate'),

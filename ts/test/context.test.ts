@@ -13,7 +13,7 @@ it("用量历史和更换上下文分别协商，不向对端开放", () => {
   for (const command of [{ type: "RefreshContext", sessionId: "s" }, { type: "ListUsageRequests" }, { type: "SummarizeUsage" },
     { type: "GetContextStatus", sessionId: "s" }, { type: "GetContextSettings" }] as const) {
     expect(decodeCommand(command)).toEqual(command);
-    expect(canUsePeerCommand("full", command)).toBe(false);
+    expect(canUsePeerCommand(command)).toBe(false);
   }
   for (const autoRefreshPercent of [49, 101, 65.5]) expect(() => decodeCommand({ type: "SetContextSettings", autoRefreshPercent })).toThrow();
   for (const limit of [0, 501]) expect(() => decodeCommand({ type: "ListUsageRequests", limit })).toThrow();

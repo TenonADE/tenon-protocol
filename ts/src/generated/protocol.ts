@@ -257,6 +257,9 @@ export type DelegationBase = Branch | Commit;
 export type CommitId = string;
 export type DelegationDecision = "allowOnce" | "allowSession" | "deny";
 export type AvatarUpdate = BuiltinIcon | AvatarUpload;
+/**
+ * 授权只有开关，新版恒为 full。其余两档只会来自旧版 daemon。
+ */
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type DelegationPermissionMode =
   "approval-required" | "auto-accept-edits" | "auto" | "full-access" | "runtime-default";
@@ -1617,6 +1620,9 @@ export interface SetPeerGrant {
   peerId: PeerId;
   enabled?: boolean;
   access?: PeerAccess;
+  /**
+   * 只为旧客户端保留。调低授权会被拒绝，改用 enabled 关闭。
+   */
   projectOverrides?: ProjectGrant[];
 }
 export interface ProjectGrant {

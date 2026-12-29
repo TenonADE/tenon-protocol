@@ -13,7 +13,7 @@ it("附件分段上传、发送和回读，结果类型与命令对应", () => {
   const feature = { attachments: true };
   expect(negotiatePeerFeatures(feature, feature).attachments).toBe(true);
   expect(negotiatePeerFeatures(feature, {}).attachments).toBe(false);
-  expect(canUsePeerCommand("full", { type: "ReadAttachment", attachmentId: id })).toBe(false);
+  expect(canUsePeerCommand({ type: "ReadAttachment", attachmentId: id })).toBe(false);
 });
 
 it("只有带附件时正文才能为空，数量和 ID 受限", () => {

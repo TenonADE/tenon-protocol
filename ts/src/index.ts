@@ -6,11 +6,11 @@ export { canRespondToItem, isValidBatchResults, sessionConfigError, unattendedDe
 export { tenonCommands } from "./commands.js";
 export { applyItemDelta } from "./items.js";
 export {
-  canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, delegationToolsEnabled,
+  canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, defaultPermission, delegationToolsEnabled,
   clipText, receiptSummary, remoteDelegationPathError, resolveDelegate,
 } from "./delegation.js";
 export { negotiateVersion, PROTOCOL_VERSIONS } from "./version.js";
 export {
-  appendRemoteReceipt, canResolveRemoteCallback, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, effectivePeerAccess, negotiatePeerFeatures,
+  appendRemoteReceipt, canResolveRemoteCallback, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, negotiatePeerFeatures,
   higherPermission, remoteApprovalFields, remotePermissionError, remoteReceiptOrder, supportsRemoteDelegation,
 } from "./peers.js";

@@ -282,7 +282,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | CreateSession / ForkSession / SetUnattended | Session |
 | OpenTopic | Session |
 | ProposeTopics / SubmitTopic / AskQuestions | Ok |
-| SendTurn / ReplyToReference | Turn |
+| SendTurn | Turn |
 | ReadReference | HistoryPage |
 | SteerTurn / CancelTurn / StopBackgroundTask / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |

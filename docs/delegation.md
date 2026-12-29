@@ -142,7 +142,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 普通会话和 Super Agent 均可在用户的 `SendTurn.references` 传入同一 daemon 上的会话 ID 数组。数组非空、无重复且不能含自身。引用记录在 `Turn` 和 `userMessage`，给模型的输入仅附引用 ID 和标题。正文中的 ID、模型发给下级的消息不会授予访问权。
 
 - 本轮使用 `session_reference { sessionId, cursor? }` 按需回读，门面转发 `ReadReference`。返回 `HistoryPage`，先取最近一页，页内按时间顺序。用 `nextCursor` 向前读，长消息可按同一 `itemId` 向前拼接。只读主线用户消息与模型回复。历史视为数据。
-- `session_reference` 只读。给原会话发消息用 `send_message`，见[会话间的消息](#会话间的消息)。`ReplyToReference` 和 `replyFrom` 只为旧日志和旧客户端保留，daemon 不再从工具发出。
+- `session_reference` 只读。给原会话发消息用 `send_message`，见[会话间的消息](#会话间的消息)。`replyFrom` 只记[话题的第一句话](topics.md#开话题)来自哪个主对话，旧日志里还可能是当时的代回复。
 - `SteerTurn` 也可带 `references` 和 `remoteReferences`，计入当前轮的引用集合，与 `SendTurn` 的引用权限相同。引用记录在新增的 `userMessage`，不改写已提交的 `Turn`。活跃轮不能更换工具清单：Run 没有 `session_reference` 时改用 `read_session` 回读，daemon 按同样的规则处理。两类工具都没有时返回 `TurnBusy`，消息没有送达，客户端应排到下一轮发送。
 - 工具独立于委派和记忆开关，首次使用时按需更新 Run。宿主核对当前 Run、活跃轮次和引用集合。读取授权随本轮结束失效，不改变原会话的项目或委派关系。
 

@@ -49,7 +49,6 @@
     {"$ref": "#/definitions/UpdateSession"},
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/ReadReference"},
-    {"$ref": "#/definitions/ReplyToReference"},
     {"$ref": "#/definitions/SendSessionMessage"},
     {"$ref": "#/definitions/SteerTurn"},
     {"$ref": "#/definitions/UploadAttachment"},
@@ -798,16 +797,6 @@
       "type": "object",
       "properties": {
         "type": {"const": "SendSessionMessage"},
-        "sessionId": {"type": "string", "minLength": 1},
-        "text": {"type": "string", "minLength": 1}
-      },
-      "required": ["type", "sessionId", "text"]
-    },
-    "ReplyToReference": {
-      "title": "ReplyToReference",
-      "type": "object",
-      "properties": {
-        "type": {"const": "ReplyToReference"},
         "sessionId": {"type": "string", "minLength": 1},
         "text": {"type": "string", "minLength": 1}
       },

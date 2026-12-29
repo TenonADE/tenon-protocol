@@ -523,7 +523,6 @@ sealed class Command {
     'UpdateSession' => UpdateSession.fromJson(json),
     'SendTurn' => SendTurn.fromJson(json),
     'ReadReference' => ReadReference.fromJson(json),
-    'ReplyToReference' => ReplyToReference.fromJson(json),
     'SendSessionMessage' => SendSessionMessage.fromJson(json),
     'SteerTurn' => SteerTurn.fromJson(json),
     'UploadAttachment' => UploadAttachment.fromJson(json),
@@ -2126,28 +2125,6 @@ final class ReadReference implements Command {
     'type': 'ReadReference',
     'sessionId': sessionId,
     'cursor': ?cursor,
-  };
-}
-
-final class ReplyToReference implements Command {
-  const ReplyToReference({required this.sessionId, required this.text});
-
-  factory ReplyToReference.fromJson(Object? json) {
-    final o = JsonObject(json, 'ReplyToReference');
-    return ReplyToReference(
-      sessionId: o.required('sessionId', asString),
-      text: o.required('text', asString),
-    );
-  }
-
-  final String sessionId;
-  final String text;
-
-  @override
-  Map<String, Object?> toJson() => {
-    'type': 'ReplyToReference',
-    'sessionId': sessionId,
-    'text': text,
   };
 }
 

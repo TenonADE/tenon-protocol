@@ -74,7 +74,6 @@ export type Command =
   | UpdateSession
   | SendTurn
   | ReadReference
-  | ReplyToReference
   | SendSessionMessage
   | SteerTurn
   | UploadAttachment
@@ -1227,11 +1226,6 @@ export interface ReadReference {
   type: "ReadReference";
   sessionId: string;
   cursor?: string;
-}
-export interface ReplyToReference {
-  type: "ReplyToReference";
-  sessionId: string;
-  text: string;
 }
 /**
  * 仅限本机 MCP。给用户 @ 过、来过信或自己派出的会话发消息，对方忙时由 daemon 插话或排队。

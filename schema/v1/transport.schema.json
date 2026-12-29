@@ -15,6 +15,7 @@
     {"$ref": "#/definitions/HostRoutes"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
+    {"$ref": "#/definitions/SessionsDeleted"},
     {"$ref": "#/definitions/ActivityUpdated"},
     {"$ref": "#/definitions/StreamData"},
     {"$ref": "#/definitions/StreamEnd"},
@@ -196,6 +197,21 @@
         "list": {"type": "string", "enum": ["projects", "sessions", "remoteRuntimes"]}
       },
       "required": ["type", "list"]
+    },
+    "SessionsDeleted": {
+      "title": "SessionsDeleted",
+      "description": "会话已被永久删除，客户端应立即清理本地缓存并退出正打开的对应会话。仅向协商 sessionDeletion 的连接推送。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SessionsDeleted"},
+        "sessionIds": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": ["type", "sessionIds"]
     },
     "ActivityUpdated": {
       "title": "ActivityUpdated",

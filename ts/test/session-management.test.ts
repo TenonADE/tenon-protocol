@@ -79,3 +79,20 @@ it("后台任务兼容旧会话，单项停止须双方支持", () => {
     expect(decodeMessage(frame)).toEqual(frame);
   }
 });
+
+it("DeleteSession 要求协商 sessionDeletion，返回 SessionDeleted 并推送 SessionsDeleted", () => {
+  const feature = { sessionDeletion: true };
+  expect(negotiatePeerFeatures(feature, feature).sessionDeletion).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).sessionDeletion).toBe(false);
+  const command = { type: "DeleteSession", sessionId: "domo-1" } as const;
+  expect(decodeCommand(command)).toEqual(command);
+  expect(commandResultTypes[command.type]).toBe("SessionDeleted");
+  expect(canUsePeerCommand("full", command)).toBe(false);
+  expect(() => decodeCommand({ type: "DeleteSession", sessionId: "" })).toThrow();
+  const response = { type: "Response", requestId: "d1", result: { type: "SessionDeleted", sessionIds: ["domo-1", "topic-1"] } };
+  expect(decodeMessage(response)).toEqual(response);
+  expect(() => decodeMessage({ type: "Response", requestId: "d1", result: { type: "SessionDeleted", sessionIds: [] } })).toThrow();
+  const notice = { type: "SessionsDeleted", sessionIds: ["domo-1", "topic-1"] };
+  expect(decodeMessage(notice)).toEqual(notice);
+  expect(() => decodeMessage({ type: "SessionsDeleted", sessionIds: [] })).toThrow();
+});

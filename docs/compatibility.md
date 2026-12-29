@@ -51,6 +51,8 @@
 
 `sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
 
+`sessionDeletion` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `DeleteSession`（永久删除 Super Agent 及其名下全部话题和本机派出的任务，返回 `SessionDeleted`），也才会收到连接级通知 `SessionsDeleted`。未协商的旧客户端仍通过 `ListChanged` 刷新会话列表。
+
 `backgroundTasks` 按连接取交集。只有协商后才能发送 `StopBackgroundTask` 或远端 Run 的 `stopBackgroundTask` 输入。读取可选的 `Session.backgroundTasks` 无需协商。旧读端忽略它，旧写端只给 `background` 时不显示停止入口。
 
 读取 `Session.background` 和 `Snapshot.lastTurnEndedSeq` 无需协商。旧客户端忽略它们，归档遇到 `BackgroundRunning` 会收到普通命令错误。只有收到这个错误并经用户确认后才发送 `UpdateSession.stopBackground`。旧 daemon 不会返回该错误，沿用原归档行为。
@@ -273,7 +275,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListPartners / SavePartner / RemovePartner | PartnerList |
 | ListProjects / ListRuntimes / ListSessions | ListProjectsResult / ListRuntimesResult / ListSessionsResult |
 | ListImportableSessions / ImportSession | ListImportableSessionsResult / Session |
-| AddProject / UpdateSession | Project / Session |
+| AddProject / UpdateSession / DeleteSession | Project / Session / SessionDeleted |
 | RemoveProject / SearchFiles | ProjectRemoved / FileMatches |
 | SearchMessages | MessageMatches |
 | UpdateGroup | Ok |

@@ -47,6 +47,7 @@
     {"$ref": "#/definitions/ListImportableSessions"},
     {"$ref": "#/definitions/ImportSession"},
     {"$ref": "#/definitions/UpdateSession"},
+    {"$ref": "#/definitions/DeleteSession"},
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/ReadReference"},
     {"$ref": "#/definitions/SendSessionMessage"},
@@ -758,6 +759,31 @@
       "if": {"required": ["stopBackground"]},
       "then": {"required": ["archived"], "properties": {"archived": {"const": true}}},
       "minProperties": 3
+    },
+    "DeleteSession": {
+      "title": "DeleteSession",
+      "description": "永久删除 Super Agent 及其名下全部话题和本机派出的任务，无法恢复。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DeleteSession"},
+        "sessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId"]
+    },
+    "SessionDeleted": {
+      "title": "SessionDeleted",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SessionDeleted"},
+        "sessionIds": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true,
+          "minItems": 1,
+          "description": "本次一并永久删除的所有本机会话 ID。"
+        }
+      },
+      "required": ["type", "sessionIds"]
     },
     "SendTurn": {
       "title": "SendTurn",
@@ -1597,6 +1623,7 @@
         {"$ref": "#/definitions/FileMatches"},
         {"$ref": "#/definitions/MessageMatches"},
         {"$ref": "#/definitions/ProjectRemoved"},
+        {"$ref": "#/definitions/SessionDeleted"},
         {"$ref": "#/definitions/UsageRequestPage"},
         {"$ref": "#/definitions/UsageSummary"},
         {"$ref": "#/definitions/ContextStatus"},

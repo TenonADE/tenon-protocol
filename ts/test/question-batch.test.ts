@@ -85,7 +85,7 @@ describe("提问卡", () => {
     expect(negotiatePeerFeatures(feature, feature).questionBatches).toBe(true);
     expect(negotiatePeerFeatures(feature, { topics: true }).questionBatches).toBe(false);
     const command = decodeCommand({ type: "AskQuestions", sessionId: "s", questions: [question] }) as AskQuestions;
-    expect(canUsePeerCommand("full", command)).toBe(false);
+    expect(canUsePeerCommand(command)).toBe(false);
     expect(() => decodePluginRpc({ jsonrpc: "2.0", id: 1, method: "host.request", params: { command } })).toThrow();
     expect(decodeMessage({ type: "Hello", versions: { min: 4, max: 4 }, features: feature })).toBeDefined();
   });

@@ -11,6 +11,7 @@
     },
     "PeerAccess": {
       "title": "PeerAccess",
+      "description": "授权只有开关，新版恒为 full。其余两档只会来自旧版 daemon。",
       "type": "string",
       "enum": ["read-only", "collaborate", "full"]
     },
@@ -253,7 +254,7 @@
         "peerId": {"$ref": "#/definitions/PeerId"},
         "enabled": {"type": "boolean"},
         "access": {"$ref": "#/definitions/PeerAccess"},
-        "projectOverrides": {"type": "array", "items": {"$ref": "#/definitions/ProjectGrant"}}
+        "projectOverrides": {"description": "只为旧客户端保留。调低授权会被拒绝，改用 enabled 关闭。", "type": "array", "items": {"$ref": "#/definitions/ProjectGrant"}}
       },
       "required": ["type", "peerId"],
       "minProperties": 3

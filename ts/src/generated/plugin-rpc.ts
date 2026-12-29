@@ -193,6 +193,9 @@ export type DelegationState =
   "queued" | "accepted" | "running" | "awaiting_input" | "reported" | "completed" | "failed" | "cancelled" | "unknown";
 export type DelegationBase = Branch | Commit;
 export type CommitId = string;
+/**
+ * 授权只有开关，新版恒为 full。其余两档只会来自旧版 daemon。
+ */
 export type PeerAccess = "read-only" | "collaborate" | "full";
 export type SessionItem =
   | UserMessageItem

@@ -4,13 +4,13 @@ import { exchange, log } from "./fixtures.js";
 
 const peerId = JSON.parse(JSON.stringify(log("exchanges/remote-projects")[3])).result.computers[0].peerId;
 
-it("其他电脑的项目和会话按能力位协商，只读授权也能查询", () => {
+it("其他电脑的项目和会话按能力位协商，对端能查询", () => {
   const frames = exchange("remote-projects");
   const feature = { remoteProjects: true };
   expect(negotiatePeerFeatures(feature, feature).remoteProjects).toBe(true);
   expect(negotiatePeerFeatures(feature, {}).remoteProjects).toBe(false);
   const commands = frames.flatMap(frame => frame.type === "Request" ? [frame.command] : []);
-  const allowed = (command: Command) => canUsePeerCommand("read-only", command);
+  const allowed = (command: Command) => canUsePeerCommand(command);
   expect(commands.filter(allowed).map(command => command.type)).toEqual(
     ["ListPeerProjects", "ListPeerSessions", "ReadPeerSession", "ResolveDelegationTarget"]);
 });

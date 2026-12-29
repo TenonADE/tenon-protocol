@@ -77,7 +77,7 @@ describe("v4 插件扩展", () => {
       for (const frame of exchange(name)) {
         if (frame.type === "Request") {
           expect(decodeCommand(frame.command)).toStrictEqual(frame.command);
-          expect(canUsePeerCommand("full", frame.command)).toBe(false);
+          expect(canUsePeerCommand(frame.command)).toBe(false);
           expected.set(frame.requestId, commandResultTypes[frame.command.type]);
         }
         if (frame.type === "Response") expect(frame.result.type).toBe(expected.get(frame.requestId));

@@ -1,7 +1,7 @@
 {"type":"Request","requestId":"get","command":{"type":"GetGlobalDelegationTools"}}
-{"type":"Response","requestId":"get","result":{"type":"GlobalDelegationTools","enabled":true}}
-{"type":"Request","requestId":"off","command":{"type":"SetGlobalDelegationTools","enabled":false}}
-{"type":"Response","requestId":"off","result":{"type":"GlobalDelegationTools","enabled":false}}
+{"type":"Response","requestId":"get","result":{"type":"GlobalDelegationTools","enabled":true,"requireApproval":false}}
+{"type":"Request","requestId":"off","command":{"type":"SetGlobalDelegationTools","enabled":false,"requireApproval":true}}
+{"type":"Response","requestId":"off","result":{"type":"GlobalDelegationTools","enabled":false,"requireApproval":true}}
 {"type":"Request","requestId":"inject","command":{"type":"GetSessionInjections","sessionId":"s-mcp"}}
 {"type":"Response","requestId":"inject","result":{"type":"SessionInjections","sessionId":"s-mcp","sessionDelegationTools":true,"globalDelegationTools":false,"delegationToolsEnabled":false,"estimated":true,"items":[],"totalEstimatedTokens":0}}
 {"type":"Request","requestId":"on","command":{"type":"SetUnattended","sessionId":"s-mcp","enabled":true}}

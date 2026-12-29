@@ -11,8 +11,8 @@ it("改名、置顶、归档和添加项目，结果类型与命令对应", () =
   const feature = { sessionManagement: true };
   expect(negotiatePeerFeatures(feature, feature).sessionManagement).toBe(true);
   expect(negotiatePeerFeatures(feature, {}).sessionManagement).toBe(false);
-  expect(canUsePeerCommand("full", { type: "UpdateSession", sessionId: "s", archived: true })).toBe(false);
-  expect(canUsePeerCommand("full", { type: "AddProject", path: "/work" })).toBe(false);
+  expect(canUsePeerCommand({ type: "UpdateSession", sessionId: "s", archived: true })).toBe(false);
+  expect(canUsePeerCommand({ type: "AddProject", path: "/work" })).toBe(false);
 });
 
 it("导入要求双方协商，列表可同时返回成功项和失败的 Runtime", () => {
@@ -22,7 +22,7 @@ it("导入要求双方协商，列表可同时返回成功项和失败的 Runtim
   for (const frame of exchange("session-import")) {
     if (frame.type === "Request") {
       expect(commandResultTypes[frame.command.type]).toBe(frame.requestId === "list" ? "ListImportableSessionsResult" : "Session");
-      expect(canUsePeerCommand("full", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(false);
     }
   }
   expect(() => decodeCommand({ type: "ImportSession", projectId: "p", runtimeId: "r" })).toThrow();
@@ -69,7 +69,7 @@ it("后台任务兼容旧会话，单项停止须双方支持", () => {
   const command = { type: "StopBackgroundTask", sessionId: "s", taskId: "a" } as const;
   expect(decodeCommand(command)).toEqual(command);
   expect(commandResultTypes[command.type]).toBe("Ok");
-  expect(canUsePeerCommand("full", command)).toBe(false);
+  expect(canUsePeerCommand(command)).toBe(false);
   expect(() => decodeCommand({ ...command, taskId: "" })).toThrow();
   const old = { type: "Session", id: "s", projectId: "p", runtimeId: "r", title: "T", kind: "main",
     readOnly: false, canDelegate: true, config: {}, background: true };

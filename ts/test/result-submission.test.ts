@@ -10,7 +10,7 @@ it("提交结果按 MCP 连接协商，长度按码点限制，不向对端开�
   expect(negotiatePeerFeatures(feature, feature).resultSubmission).toBe(true);
   expect(negotiatePeerFeatures(feature, {}).resultSubmission).toBe(false);
   expect(commandResultTypes.SubmitResult).toBe("Ok");
-  expect(canUsePeerCommand("full", command)).toBe(false);
+  expect(canUsePeerCommand(command)).toBe(false);
   const full = { ...command, summary: "🦊".repeat(1200), openIssues: Array(5).fill("长".repeat(200)), decision: "d".repeat(300) };
   expect(decodeCommand(full)).toEqual(full);
   // 未知枚举按旧端不认识的命令处理。

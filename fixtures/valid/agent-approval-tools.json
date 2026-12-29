@@ -44,5 +44,5 @@
       }
     }
   ],
-  "prompt": "Escalate data deletion, spending, pushes to main, releases, out-of-scope actions, and access to secrets or credentials."
+  "prompt": "Approve what the user already asked for explicitly. Otherwise escalate data deletion, spending, pushes to main, releases, out-of-scope actions, and access to secrets or credentials."
 }

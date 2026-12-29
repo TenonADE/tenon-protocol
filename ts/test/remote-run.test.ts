@@ -41,16 +41,15 @@ describe("远端 Run", () => {
     expect(decodeCommand(ready)).toEqual(ready);
   });
 
-  it("只有完全档可开 Run 或回传结果，开关只由本机设置", () => {
+  it("对端可开 Run 和回传结果，开关只由本机设置", () => {
     for (const frame of exchange("remote-exec")) {
       if (frame.type !== "Request" || !["OpenRemoteRun", "RemoteHostReply"].includes(frame.command.type)) continue;
-      expect(canUsePeerCommand("full", frame.command)).toBe(true);
-      expect(canUsePeerCommand("collaborate", frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(true);
     }
     const peerId = command("CreateSession").remote!.peerId;
     const set = { type: "SetRemoteExecution", peerId, runtimeId: "r", enabled: true } as const;
     expect(decodeCommand(set)).toEqual(set);
-    expect(canUsePeerCommand("full", set)).toBe(false);
+    expect(canUsePeerCommand(set)).toBe(false);
   });
 
   it("能力位按连接协商，缺省关闭，与跨机委派和本机插件独立", () => {
@@ -62,14 +61,8 @@ describe("远端 Run", () => {
     expect(negotiatePeerFeatures(on, { remoteRun: false }).remoteRun).toBe(false);
   });
 
-  it("只读和协作仅能查询目录，远端 Run 需要完全档", () => {
-    for (const frame of peer) {
-      if (frame.type !== "Request") continue;
-      const cmd = frame.command;
-      expect(canUsePeerCommand("read-only", cmd)).toBe(cmd.type === "ListRemoteRuntimes");
-      expect(canUsePeerCommand("collaborate", cmd)).toBe(cmd.type === "ListRemoteRuntimes");
-      expect(canUsePeerCommand("full", cmd)).toBe(true);
-    }
+  it("开着授权的来源可用全部远端 Run 命令", () => {
+    for (const frame of peer) if (frame.type === "Request") expect(canUsePeerCommand(frame.command)).toBe(true);
   });
 
   it("来源、工作目录和授权不能由请求指定，保留原始工具约束", () => {

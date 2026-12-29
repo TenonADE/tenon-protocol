@@ -1,6 +1,6 @@
 import type {
   ApprovalItem, AttentionRef, Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
-  PeerAccess, PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ToolItem,
+  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ToolItem,
 } from "./generated/protocol.js";
 import { appendReceiptText } from "./items.js";
 import { isValidQuestionAnswer } from "./validation.js";
@@ -54,7 +54,7 @@ export const commandResultTypes = {
   DeleteSession: "SessionDeleted",
   SendTurn: "Turn",
   ReadReference: "HistoryPage",
-  ReplyToReference: "Turn",
+  SendSessionMessage: "Ok",
   SteerTurn: "Ok",
   UploadAttachment: "AttachmentUpload",
   ReadAttachment: "AttachmentData",
@@ -245,30 +245,19 @@ export function checkProjectGrants(overrides: ProjectGrant[]) {
   }
 }
 
-export function effectivePeerAccess(machine: PeerAccess, project?: PeerAccess): PeerAccess {
-  if (machine === "read-only" || project === "read-only") return "read-only";
-  if (machine === "collaborate" || project === "collaborate") return "collaborate";
-  return "full";
-}
-
-// 只判断已认证且启用的 daemon 在当前档位可用的命令。资源归属由持久记录决定。
-export function canUsePeerCommand(access: PeerAccess, command: Command): boolean {
+// 只判断已认证且启用的 daemon 可用的命令。资源归属由持久记录决定。
+export function canUsePeerCommand(command: Command): boolean {
   switch (command.type) {
-    // 工具都回到 A 执行，只对授予完全档的电脑开放。
     case "ListRemoteCommands": case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
-      return access === "full";
     case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
-    case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree":
-      return true;
-    case "ResolveDelegationTarget":
-      return !command.fetch || access !== "read-only";
-    case "AcceptRemoteDelegation": {
-      const { permissionMode, authorizedMode, unattended } = command.parentContext;
-      // 未指定时还需等目标 Runtime 选出候选档位，再复核一次。
-      return !remotePermissionError(access, authorizedMode ?? permissionMode, command.config?.permissionMode, unattended);
-    }
+    case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree": case "ResolveDelegationTarget":
     case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval": case "SendRemoteMessage":
-      return access !== "read-only";
+      return true;
+    case "AcceptRemoteDelegation": {
+      const { permissionMode, authorizedMode } = command.parentContext;
+      // 未指定时还需等目标 Runtime 选出候选档位，再复核一次。
+      return !remotePermissionError(authorizedMode ?? permissionMode, command.config?.permissionMode);
+    }
     default:
       return false;
   }
@@ -295,18 +284,11 @@ export function higherPermission(parent: DelegationPermissionMode, target: Deleg
 
 // 对候选档位和首轮前复核到的原生实际档位分别调用。越权必须拒绝，不能改写配置。
 export function remotePermissionError(
-  access: PeerAccess, parent: DelegationPermissionMode, target: DelegationPermissionMode | undefined, unattended: boolean,
+  parent: DelegationPermissionMode, target: DelegationPermissionMode | undefined,
 ): CommandError | undefined {
   const denied = (message: string): CommandError => ({ type: "CommandError", code: "PermissionDenied", message });
-  if (access === "read-only") return denied("Read-only peers cannot run sessions");
   if (parent === "runtime-default") return denied("Unknown parent permission mode");
-  if (access === "collaborate" && unattended) return denied("Unattended delegation exceeds collaborative access");
-  if (target === undefined) return;
-  const ceiling = Math.min(modes.indexOf(parent), modes.indexOf(access === "full" ? "full-access" : "auto"));
-  const actual = target === "runtime-default" ? "full-access" : target;
-  if (modes.indexOf(actual) > ceiling) {
-    return denied(actual === "full-access" ? "Full access required" : "Delegation exceeds parent permission");
-  }
+  if (target !== undefined && higherPermission(parent, target)) return denied("Delegation exceeds parent permission");
 }
 
 export function checkBase(base: DelegationBase, resolved = false) {

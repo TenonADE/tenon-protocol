@@ -79,6 +79,7 @@ export type Command =
   | UploadAttachment
   | ReadAttachment
   | ReadSessionImage
+  | StopBackgroundTask
   | CancelTurn
   | CancelSession
   | DecideApproval
@@ -695,6 +696,7 @@ export interface PeerFeatures {
   remoteMessages?: boolean;
   questionBatches?: boolean;
   sessionImport?: boolean;
+  backgroundTasks?: boolean;
   sessionActivity?: boolean;
   snapshotPaging?: boolean;
   heartbeat?: boolean;
@@ -1257,6 +1259,11 @@ export interface ReadAttachment {
   type: "ReadAttachment";
   attachmentId: AttachmentId;
   offset?: number;
+}
+export interface StopBackgroundTask {
+  type: "StopBackgroundTask";
+  sessionId: string;
+  taskId: string;
 }
 export interface CancelTurn {
   type: "CancelTurn";
@@ -1851,7 +1858,7 @@ export interface WatchRemoteRun {
 export interface RemoteRunInput {
   type: "RemoteRunInput";
   runId: string;
-  input: RemoteSend | RemoteSteer | RemoteCancel | RemoteConfigure | RemoteClose;
+  input: RemoteSend | RemoteSteer | RemoteStopBackgroundTask | RemoteCancel | RemoteConfigure | RemoteClose;
 }
 export interface RemoteSend {
   type: "send";
@@ -1906,6 +1913,10 @@ export interface RemoteSteer {
   turnId: string;
   text: string;
   images?: RemoteImage[];
+}
+export interface RemoteStopBackgroundTask {
+  type: "stopBackgroundTask";
+  taskId: string;
 }
 export interface RemoteCancel {
   type: "cancel";
@@ -2303,6 +2314,7 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  backgroundTasks?: BackgroundTask[];
   /**
    * 原生后台工作仍在运行，缺省为否。
    */
@@ -2336,6 +2348,19 @@ export interface Session {
   workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
+}
+export interface BackgroundTask {
+  id: string;
+  kind: "command" | "subagent" | "watch" | "other";
+  name: string;
+  startedAt: number;
+  stoppable: boolean;
+  command?: string;
+  /**
+   * 仅用于远程 Run，关联 ChildStarted.id，由发起端换为 childSessionId。
+   */
+  childRoute?: string;
+  childSessionId?: string;
 }
 export interface SessionPin {
   scope: PinScope;
@@ -3991,6 +4016,7 @@ export interface RemoteBackgroundTool {
 export interface RemoteBackgroundChanged {
   type: "BackgroundChanged";
   running: boolean;
+  tasks?: BackgroundTask[];
 }
 /**
  * 该轮结束后原生端自己开始续写，等 A 用带 continues 的 send 开新一轮。

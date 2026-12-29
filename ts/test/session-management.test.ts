@@ -61,3 +61,21 @@ it("跳过陌生列表的变化通知", () => {
   expect(decodeMessage({ type: "ListChanged", list: "projects" })).toBeDefined();
   expect(decodeMessage({ type: "ListChanged", list: "labels" })).toBeUndefined();
 });
+
+it("后台任务兼容旧会话，单项停止须双方支持", () => {
+  const feature = { backgroundTasks: true };
+  expect(negotiatePeerFeatures(feature, feature).backgroundTasks).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).backgroundTasks).toBe(false);
+  const command = { type: "StopBackgroundTask", sessionId: "s", taskId: "a" } as const;
+  expect(decodeCommand(command)).toEqual(command);
+  expect(commandResultTypes[command.type]).toBe("Ok");
+  expect(canUsePeerCommand("full", command)).toBe(false);
+  expect(() => decodeCommand({ ...command, taskId: "" })).toThrow();
+  const old = { type: "Session", id: "s", projectId: "p", runtimeId: "r", title: "T", kind: "main",
+    readOnly: false, canDelegate: true, config: {}, background: true };
+  const task = { id: "a", name: "sleep", kind: "command", startedAt: 1, stoppable: true };
+  for (const result of [old, { ...old, backgroundTasks: [task] }]) {
+    const frame = { type: "Response", requestId: "q", result };
+    expect(decodeMessage(frame)).toEqual(frame);
+  }
+});

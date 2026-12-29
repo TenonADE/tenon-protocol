@@ -221,6 +221,21 @@
       "then": {"required": ["remaining"]},
       "dependencies": {"remaining": ["unit"], "unit": ["remaining"]}
     },
+    "BackgroundTask": {
+      "title": "BackgroundTask",
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "enum": ["command", "subagent", "watch", "other"]},
+        "name": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "stoppable": {"type": "boolean"},
+        "command": {"type": "string"},
+        "childRoute": {"type": "string", "minLength": 1, "description": "仅用于远程 Run，关联 ChildStarted.id，由发起端换为 childSessionId。"},
+        "childSessionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["id", "kind", "name", "startedAt", "stoppable"]
+    },
     "Session": {
       "title": "Session",
       "type": "object",
@@ -236,6 +251,7 @@
         "readOnly": {"type": "boolean"},
         "canDelegate": {"type": "boolean"},
         "unattended": {"type": "boolean", "default": false},
+        "backgroundTasks": {"type": "array", "items": {"$ref": "#/definitions/BackgroundTask"}},
         "background": {"type": "boolean", "description": "原生后台工作仍在运行，缺省为否。"},
         "archived": {"type": "boolean", "default": false},
         "pinned": {"type": "boolean", "default": false, "description": "是否全局置顶。"},

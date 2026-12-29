@@ -102,7 +102,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -144,6 +144,7 @@ final class PeerFeatures {
       remoteMessages: o.optional('remoteMessages', asBool),
       questionBatches: o.optional('questionBatches', asBool),
       sessionImport: o.optional('sessionImport', asBool),
+      backgroundTasks: o.optional('backgroundTasks', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
@@ -201,6 +202,7 @@ final class PeerFeatures {
   final bool? remoteMessages;
   final bool? questionBatches;
   final bool? sessionImport;
+  final bool? backgroundTasks;
   final bool? sessionActivity;
   final bool? snapshotPaging;
   final bool? heartbeat;
@@ -257,6 +259,7 @@ final class PeerFeatures {
     'remoteMessages': ?remoteMessages,
     'questionBatches': ?questionBatches,
     'sessionImport': ?sessionImport,
+    'backgroundTasks': ?backgroundTasks,
     'sessionActivity': ?sessionActivity,
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
@@ -525,6 +528,7 @@ sealed class Command {
     'UploadAttachment' => UploadAttachment.fromJson(json),
     'ReadAttachment' => ReadAttachment.fromJson(json),
     'ReadSessionImage' => ReadSessionImage.fromJson(json),
+    'StopBackgroundTask' => StopBackgroundTask.fromJson(json),
     'CancelTurn' => CancelTurn.fromJson(json),
     'CancelSession' => CancelSession.fromJson(json),
     'DecideApproval' => DecideApproval.fromJson(json),
@@ -2274,6 +2278,28 @@ final class ReadSessionImage implements Command {
     'contentIndex': ?contentIndex,
     'version': ?version,
     'offset': ?offset,
+  };
+}
+
+final class StopBackgroundTask implements Command {
+  const StopBackgroundTask({required this.sessionId, required this.taskId});
+
+  factory StopBackgroundTask.fromJson(Object? json) {
+    final o = JsonObject(json, 'StopBackgroundTask');
+    return StopBackgroundTask(
+      sessionId: o.required('sessionId', asString),
+      taskId: o.required('taskId', asString),
+    );
+  }
+
+  final String sessionId;
+  final String taskId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'StopBackgroundTask',
+    'sessionId': sessionId,
+    'taskId': taskId,
   };
 }
 
@@ -4576,6 +4602,7 @@ sealed class RemoteRunInputInput {
   factory RemoteRunInputInput.fromJson(Object? json) => switch (tagOf(json)) {
     'send' => RemoteSend.fromJson(json),
     'steer' => RemoteSteer.fromJson(json),
+    'stopBackgroundTask' => RemoteStopBackgroundTask.fromJson(json),
     'cancel' => RemoteCancel.fromJson(json),
     'configure' => RemoteConfigure.fromJson(json),
     'close' => RemoteClose.fromJson(json),
@@ -4781,6 +4808,25 @@ final class RemoteSteer implements RemoteRunInputInput {
     'turnId': turnId,
     'text': text,
     if (images case final v?) 'images': [for (final e in v) e.toJson()],
+  };
+}
+
+final class RemoteStopBackgroundTask implements RemoteRunInputInput {
+  const RemoteStopBackgroundTask({required this.taskId});
+
+  factory RemoteStopBackgroundTask.fromJson(Object? json) {
+    final o = JsonObject(json, 'stopBackgroundTask');
+    return RemoteStopBackgroundTask(
+      taskId: o.required('taskId', asString),
+    );
+  }
+
+  final String taskId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'stopBackgroundTask',
+    'taskId': taskId,
   };
 }
 
@@ -6441,7 +6487,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.partner, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.backgroundTasks, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.partner, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -6456,6 +6502,7 @@ final class Session implements CommandResult, Entity {
       readOnly: o.required('readOnly', asBool),
       canDelegate: o.required('canDelegate', asBool),
       unattended: o.optional('unattended', asBool),
+      backgroundTasks: o.optional('backgroundTasks', listOf(BackgroundTask.fromJson)),
       background: o.optional('background', asBool),
       archived: o.optional('archived', asBool),
       pinned: o.optional('pinned', asBool),
@@ -6492,6 +6539,7 @@ final class Session implements CommandResult, Entity {
   final bool readOnly;
   final bool canDelegate;
   final bool? unattended;
+  final List<BackgroundTask>? backgroundTasks;
   /// 原生后台工作仍在运行，缺省为否。
   final bool? background;
   final bool? archived;
@@ -6531,6 +6579,7 @@ final class Session implements CommandResult, Entity {
     'readOnly': readOnly,
     'canDelegate': canDelegate,
     'unattended': ?unattended,
+    if (backgroundTasks case final v?) 'backgroundTasks': [for (final e in v) e.toJson()],
     'background': ?background,
     'archived': ?archived,
     'pinned': ?pinned,
@@ -6573,6 +6622,57 @@ enum SessionKind {
 
   const SessionKind(this.value);
   factory SessionKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class BackgroundTask {
+  const BackgroundTask({required this.id, required this.kind, required this.name, required this.startedAt, required this.stoppable, this.command, this.childRoute, this.childSessionId});
+
+  factory BackgroundTask.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return BackgroundTask(
+      id: o.required('id', asString),
+      kind: o.required('kind', BackgroundTaskKind.fromJson),
+      name: o.required('name', asString),
+      startedAt: o.required('startedAt', asInt),
+      stoppable: o.required('stoppable', asBool),
+      command: o.optional('command', asString),
+      childRoute: o.optional('childRoute', asString),
+      childSessionId: o.optional('childSessionId', asString),
+    );
+  }
+
+  final String id;
+  final BackgroundTaskKind kind;
+  final String name;
+  final int startedAt;
+  final bool stoppable;
+  final String? command;
+  /// 仅用于远程 Run，关联 ChildStarted.id，由发起端换为 childSessionId。
+  final String? childRoute;
+  final String? childSessionId;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.value,
+    'name': name,
+    'startedAt': startedAt,
+    'stoppable': stoppable,
+    'command': ?command,
+    'childRoute': ?childRoute,
+    'childSessionId': ?childSessionId,
+  };
+}
+
+enum BackgroundTaskKind {
+  command('command'),
+  subagent('subagent'),
+  watch('watch'),
+  other('other');
+
+  const BackgroundTaskKind(this.value);
+  factory BackgroundTaskKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
 }
@@ -13449,21 +13549,24 @@ final class RemoteBackgroundTool implements RemoteRunData {
 }
 
 final class RemoteBackgroundChanged implements RemoteRunData {
-  const RemoteBackgroundChanged({required this.running});
+  const RemoteBackgroundChanged({required this.running, this.tasks});
 
   factory RemoteBackgroundChanged.fromJson(Object? json) {
     final o = JsonObject(json, 'BackgroundChanged');
     return RemoteBackgroundChanged(
       running: o.required('running', asBool),
+      tasks: o.optional('tasks', listOf(BackgroundTask.fromJson)),
     );
   }
 
   final bool running;
+  final List<BackgroundTask>? tasks;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'BackgroundChanged',
     'running': running,
+    if (tasks case final v?) 'tasks': [for (final e in v) e.toJson()],
   };
 }
 

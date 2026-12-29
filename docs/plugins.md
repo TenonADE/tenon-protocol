@@ -112,7 +112,7 @@
 轮次结束后仍在运行的命令和子任务留在 B 的原生会话里，由 B 沿原连接报告。三种事件不带 route，turnId 是命令所属或最近一轮。
 
 - `BackgroundTool { item }`：首次出现在 TurnEnded 之前，登记这条命令，A 不把它当作随本轮结束。再次出现时带实际结果，可以晚于 TurnEnded，也可以落在后续轮次中间。
-- `BackgroundChanged { running }`：B 上是否还有后台工作。A 据此写 `Session.background`。`RemoteRun.stoppableBackground` 表示归档时关闭 Run 能一并停止后台命令和子会话。
+- `BackgroundChanged { running }`：B 上是否还有后台工作。A 据此写 `Session.background`。双方协商 `backgroundTasks` 后还附全量 `tasks`，A 写入 `Session.backgroundTasks`。子任务的路由默认等于任务 ID，不同时由 B 带 `childRoute`，A 关联 ChildStarted 并换成本机子会话 ID。停止单项用 `RemoteRunInput.input = { type: "stopBackgroundTask", taskId }`，沿用本连接的 Run 授权。任一端未支持时只用 running。`RemoteRun.stoppableBackground` 表示归档时关闭 Run 能一并停止后台命令和子会话。
 - `Continued { text }`：该轮结束后原生端自己开始续写，text 是触发它的说明，可以为空。A 新开一轮，发带 `continues: true` 的 `send` 接着读，B 不向原生端发送输入，沿用已生效的配置。续写轮的审批、提问和取消与普通轮相同。A 已先开始用户的一轮时忽略这条通知，仍未读的续写由 B 在那一轮结束后再报告。
 
 还有后台工作或未读的续写时，B 报告忙碌。断线、降权或关闭 Run 时 B 停止后台工作，A 把未结束的命令记为 `cancelled`，不重放续写。

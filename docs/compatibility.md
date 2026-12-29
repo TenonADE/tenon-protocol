@@ -51,6 +51,8 @@
 
 `sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
 
+`backgroundTasks` 按连接取交集。只有协商后才能发送 `StopBackgroundTask` 或远端 Run 的 `stopBackgroundTask` 输入。读取可选的 `Session.backgroundTasks` 无需协商。旧读端忽略它，旧写端只给 `background` 时不显示停止入口。
+
 读取 `Session.background` 和 `Snapshot.lastTurnEndedSeq` 无需协商。旧客户端忽略它们，归档遇到 `BackgroundRunning` 会收到普通命令错误。只有收到这个错误并经用户确认后才发送 `UpdateSession.stopBackground`。旧 daemon 不会返回该错误，沿用原归档行为。
 
 ### v4 导入外部对话
@@ -282,7 +284,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ProposeTopics / SubmitTopic / AskQuestions | Ok |
 | SendTurn / ReplyToReference | Turn |
 | ReadReference | HistoryPage |
-| SteerTurn / CancelTurn / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
+| SteerTurn / CancelTurn / StopBackgroundTask / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |
 | ReadSessionImage | SessionImageData |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |

@@ -336,6 +336,7 @@
         "input": {"oneOf": [
           {"$ref": "#/definitions/RemoteSend"},
           {"$ref": "#/definitions/RemoteSteer"},
+          {"$ref": "#/definitions/RemoteStopBackgroundTask"},
           {"$ref": "#/definitions/RemoteCancel"},
           {"$ref": "#/definitions/RemoteConfigure"},
           {"$ref": "#/definitions/RemoteClose"}
@@ -374,6 +375,15 @@
         "images": {"type": "array", "items": {"$ref": "#/definitions/RemoteImage"}}
       },
       "required": ["type", "turnId", "text"]
+    },
+    "RemoteStopBackgroundTask": {
+      "title": "RemoteStopBackgroundTask",
+      "type": "object",
+      "properties": {
+        "type": {"const": "stopBackgroundTask"},
+        "taskId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "taskId"]
     },
     "RemoteCancel": {
       "title": "RemoteCancel",
@@ -562,7 +572,11 @@
     "RemoteBackgroundChanged": {
       "title": "RemoteBackgroundChanged",
       "type": "object",
-      "properties": {"type": {"const": "BackgroundChanged"}, "running": {"type": "boolean"}},
+      "properties": {
+        "type": {"const": "BackgroundChanged"},
+        "running": {"type": "boolean"},
+        "tasks": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/BackgroundTask"}}
+      },
       "required": ["type", "running"]
     },
     "RemoteContinued": {

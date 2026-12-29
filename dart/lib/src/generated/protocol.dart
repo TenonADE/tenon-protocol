@@ -524,6 +524,7 @@ sealed class Command {
     'SendTurn' => SendTurn.fromJson(json),
     'ReadReference' => ReadReference.fromJson(json),
     'ReplyToReference' => ReplyToReference.fromJson(json),
+    'SendSessionMessage' => SendSessionMessage.fromJson(json),
     'SteerTurn' => SteerTurn.fromJson(json),
     'UploadAttachment' => UploadAttachment.fromJson(json),
     'ReadAttachment' => ReadAttachment.fromJson(json),
@@ -2150,6 +2151,29 @@ final class ReplyToReference implements Command {
   };
 }
 
+/// 仅限本机 MCP。给用户 @ 过、来过信或自己派出的会话发消息，对方忙时由 daemon 插话或排队。
+final class SendSessionMessage implements Command {
+  const SendSessionMessage({required this.sessionId, required this.text});
+
+  factory SendSessionMessage.fromJson(Object? json) {
+    final o = JsonObject(json, 'SendSessionMessage');
+    return SendSessionMessage(
+      sessionId: o.required('sessionId', asString),
+      text: o.required('text', asString),
+    );
+  }
+
+  final String sessionId;
+  final String text;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SendSessionMessage',
+    'sessionId': sessionId,
+    'text': text,
+  };
+}
+
 final class SteerTurn implements Command {
   const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
 
@@ -2924,21 +2948,25 @@ final class GetGlobalDelegationTools implements Command {
 }
 
 final class SetGlobalDelegationTools implements Command {
-  const SetGlobalDelegationTools({required this.enabled});
+  const SetGlobalDelegationTools({required this.enabled, this.requireApproval});
 
   factory SetGlobalDelegationTools.fromJson(Object? json) {
     final o = JsonObject(json, 'SetGlobalDelegationTools');
     return SetGlobalDelegationTools(
       enabled: o.required('enabled', asBool),
+      requireApproval: o.optional('requireApproval', asBool),
     );
   }
 
   final bool enabled;
+  /// 协作需要审批。省略时保持不变。
+  final bool? requireApproval;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'SetGlobalDelegationTools',
     'enabled': enabled,
+    'requireApproval': ?requireApproval,
   };
 }
 
@@ -4516,7 +4544,7 @@ final class OpenRemoteRun implements Command {
   /// A 保存用户附件的目录，读取时不另行审批。
   final String? attachments;
   final List<PluginTool> tools;
-  /// tools 中由发起端内置插件提供的工具名。缺省时不为插件声明免审批。
+  /// tools 中由发起端内置插件提供的工具名，以及协作不需要审批时的协作工具名。缺省时不声明免审批。
   final List<String>? builtinPluginTools;
 
   @override
@@ -9728,21 +9756,25 @@ final class Injection {
 }
 
 final class GlobalDelegationTools implements CommandResult {
-  const GlobalDelegationTools({required this.enabled});
+  const GlobalDelegationTools({required this.enabled, this.requireApproval});
 
   factory GlobalDelegationTools.fromJson(Object? json) {
     final o = JsonObject(json, 'GlobalDelegationTools');
     return GlobalDelegationTools(
       enabled: o.required('enabled', asBool),
+      requireApproval: o.optional('requireApproval', asBool),
     );
   }
 
   final bool enabled;
+  /// 协作需要审批。旧 daemon 不返回，客户端据此隐藏开关。
+  final bool? requireApproval;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'GlobalDelegationTools',
     'enabled': enabled,
+    'requireApproval': ?requireApproval,
   };
 }
 

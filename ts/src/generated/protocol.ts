@@ -75,6 +75,7 @@ export type Command =
   | SendTurn
   | ReadReference
   | ReplyToReference
+  | SendSessionMessage
   | SteerTurn
   | UploadAttachment
   | ReadAttachment
@@ -1232,6 +1233,14 @@ export interface ReplyToReference {
   sessionId: string;
   text: string;
 }
+/**
+ * 仅限本机 MCP。给用户 @ 过、来过信或自己派出的会话发消息，对方忙时由 daemon 插话或排队。
+ */
+export interface SendSessionMessage {
+  type: "SendSessionMessage";
+  sessionId: string;
+  text: string;
+}
 export interface SteerTurn {
   type: "SteerTurn";
   references?: SessionReferences;
@@ -1424,6 +1433,10 @@ export interface GetGlobalDelegationTools {
 export interface SetGlobalDelegationTools {
   type: "SetGlobalDelegationTools";
   enabled: boolean;
+  /**
+   * 协作需要审批。省略时保持不变。
+   */
+  requireApproval?: boolean;
 }
 export interface GetAgentApproval {
   type: "GetAgentApproval";
@@ -1839,7 +1852,7 @@ export interface OpenRemoteRun {
   attachments?: string;
   tools: PluginTool[];
   /**
-   * tools 中由发起端内置插件提供的工具名。缺省时不为插件声明免审批。
+   * tools 中由发起端内置插件提供的工具名，以及协作不需要审批时的协作工具名。缺省时不声明免审批。
    */
   builtinPluginTools?: string[];
 }
@@ -3116,6 +3129,10 @@ export interface Injection {
 export interface GlobalDelegationTools {
   type: "GlobalDelegationTools";
   enabled: boolean;
+  /**
+   * 协作需要审批。旧 daemon 不返回，客户端据此隐藏开关。
+   */
+  requireApproval?: boolean;
 }
 export interface AgentApproval {
   type: "AgentApproval";

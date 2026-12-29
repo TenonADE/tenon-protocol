@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import invalid from "../../fixtures/invalid/agent-approval.json" with { type: "json" };
 import injection from "../../fixtures/valid/agent-approval-tools.json" with { type: "json" };
 import {
-  agentApprovalEnabled, canRespondToItem, canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeItem,
+  canRespondToItem, canUsePeerCommand, commandResultTypes, decodeCommand, decodeEntity, decodeItem,
   decodeMessage, negotiatePeerFeatures, remoteApprovalFields, supportsRemoteDelegation, type ApprovalItem, type Message, type ToolItem,
 } from "../src/index.js";
 import { exchange, log } from "./fixtures.js";
@@ -50,7 +50,7 @@ describe("直接上级审批", () => {
     extra.push({ source: "tenon", name: "agentApproval", kind: "prompt", estimatedTokens: estimate(injection.prompt) });
     const [before, after] = frames.flatMap(f => f.type === "Response" && f.result.type === "SessionInjections" ? [f.result] : []);
     expect(after.items).toStrictEqual([...before.items, ...extra]);
-    expect(after.totalEstimatedTokens - before.totalEstimatedTokens).toBe(159);
+    expect(after.totalEstimatedTokens - before.totalEstimatedTokens).toBe(175);
   });
 
   it.each(["DecideAgentApproval", "DecideRemoteApproval"])("%s 只允许一次或交人，身份不能由参数指定", type => {
@@ -103,16 +103,6 @@ describe("Super Agent 会话设置", () => {
     expect(catalog.items.at(-1)).toStrictEqual({
       source: "plugin:lead", kind: "prompt", name: "roleInstructions", estimatedTokens: Math.ceil([...roleInstructions].length / 4),
     });
-  });
-
-  it.each([true, false])("全局 superAgent 为 %s 时单独设置优先，停用后按普通会话判断", superAgent => {
-    const global = { type: "AgentApproval", sessions: false, superAgent } as const;
-    const session = { superAgentSettings: { agentApproval: !superAgent } };
-    expect(agentApprovalEnabled({}, true, global)).toBe(superAgent);
-    expect(agentApprovalEnabled({ superAgentSettings: { roleInstructions: "核对范围" } }, true, global)).toBe(superAgent);
-    expect(agentApprovalEnabled(session, true, global)).toBe(!superAgent);
-    expect(agentApprovalEnabled(session, true, { ...global, superAgent: !superAgent })).toBe(!superAgent);
-    expect(agentApprovalEnabled(session, false, global)).toBe(global.sessions);
   });
 
   it("只允许专用命令修改，说明最多 4000 码点，null 只用于清除", () => {

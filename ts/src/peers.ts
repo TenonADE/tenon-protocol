@@ -54,6 +54,7 @@ export const commandResultTypes = {
   SendTurn: "Turn",
   ReadReference: "HistoryPage",
   ReplyToReference: "Turn",
+  SendSessionMessage: "Ok",
   SteerTurn: "Ok",
   UploadAttachment: "AttachmentUpload",
   ReadAttachment: "AttachmentData",

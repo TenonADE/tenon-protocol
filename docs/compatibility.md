@@ -35,7 +35,7 @@
 
 ### v4 会话协作
 
-`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读和回复分别用 `ReadReference`、`ReplyToReference`。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。`SteerTurn` 带 `references` 或 `remoteReferences` 前还须确认 `steerReferences`，后者同时要求 `remoteProjects`。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
+`sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读用 `ReadReference`，给认识的会话发消息用 `SendSessionMessage`，两者只在本机 socket 上使用。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。`SteerTurn` 带 `references` 或 `remoteReferences` 前还须确认 `steerReferences`，后者同时要求 `remoteProjects`。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
 
 ### v4 附件
 
@@ -220,7 +220,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 
 ### v4 agent 审批
 
-`agentApproval` 按连接取交集，独立于插件和跨机委派。客户端和 CLI 用它确认 daemon 支持[全局设置](delegation.md#agent-审批)，MCP 门面用它确认支持作答。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
+`agentApproval` 按连接取交集，独立于插件和跨机委派。MCP 门面用它确认支持作答，旧客户端用它确认支持 `GetAgentApproval`。新客户端改看 `GlobalDelegationTools.requireApproval` 是否存在，见[开关](delegation.md#委派工具开关与注入量)。跨机作答还要求 A 和 B 已协商下列四项委派能力及 `agentApproval`。缺少后者仍推普通待办引用，审批由人处理。此位仅表示实现支持，不能代替用户开关或机器授权。
 
 `superAgentSettings` 由用户客户端或 CLI 与会话所在 daemon 独立协商。双方都显式开启后才能发 [`SetSuperAgentSettings`](v4.md#super-agent-设置)。未协商到时禁止试发，已有的 `agentApproval`、`sessionManagement` 或 `plugins` 都不能替代。读取可选的 `Session.superAgentSettings` 无需协商。MCP 和 daemon 间的连接不开放该能力。
 
@@ -290,7 +290,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |
-| CancelDelegation / CancelSession | Ok |
+| CancelDelegation / CancelSession / SendSessionMessage | Ok |
 | Handoff / PreviewHandoff | Session / HandoffPreview |
 | ReadHistory | HistoryPage |
 | SetDelegationTools / GetSessionInjections | SessionInjections |

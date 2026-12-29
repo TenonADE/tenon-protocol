@@ -1,5 +1,5 @@
 import type {
-  AgentApproval, CommandError, Delegate, Delegation, DelegationReceipt, DelegationState, DelegationTree, ItemStatus, RemoteDelegationKey,
+  CommandError, Delegate, Delegation, DelegationReceipt, DelegationState, DelegationTree, ItemStatus, RemoteDelegationKey,
   RemoteDelegationSubtree, ResultSummary, Runtime, Session, SessionRef,
 } from "./generated/protocol.js";
 import { checkBase } from "./peers.js";
@@ -64,11 +64,6 @@ export function delegationToolsEnabled(
   session: Pick<Session, "canDelegate" | "readOnly">, globalEnabled = true, sessionEnabled = true,
 ): boolean {
   return !session.readOnly && session.canDelegate && globalEnabled && sessionEnabled;
-}
-
-// 只选直接上级的审批开关。coordinator 由宿主按当前启用的绑定判断，不能从保留的设置推断。
-export function agentApprovalEnabled(session: Pick<Session, "superAgentSettings">, coordinator: boolean, global: AgentApproval) {
-  return coordinator ? session.superAgentSettings?.agentApproval ?? global.superAgent : global.sessions;
 }
 
 // path 来自 daemon 保存的链接，从根到发起会话（含）。长度就是下一层的深度。

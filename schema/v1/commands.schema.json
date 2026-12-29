@@ -50,6 +50,7 @@
     {"$ref": "#/definitions/SendTurn"},
     {"$ref": "#/definitions/ReadReference"},
     {"$ref": "#/definitions/ReplyToReference"},
+    {"$ref": "#/definitions/SendSessionMessage"},
     {"$ref": "#/definitions/SteerTurn"},
     {"$ref": "#/definitions/UploadAttachment"},
     {"$ref": "#/definitions/ReadAttachment"},
@@ -791,6 +792,17 @@
       },
       "required": ["type", "sessionId"]
     },
+    "SendSessionMessage": {
+      "title": "SendSessionMessage",
+      "description": "仅限本机 MCP。给用户 @ 过、来过信或自己派出的会话发消息，对方忙时由 daemon 插话或排队。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SendSessionMessage"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "text": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "text"]
+    },
     "ReplyToReference": {
       "title": "ReplyToReference",
       "type": "object",
@@ -1082,7 +1094,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "SetGlobalDelegationTools"},
-        "enabled": {"type": "boolean"}
+        "enabled": {"type": "boolean"},
+        "requireApproval": {"type": "boolean", "description": "协作需要审批。省略时保持不变。"}
       },
       "required": ["type", "enabled"]
     },
@@ -1999,7 +2012,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "GlobalDelegationTools"},
-        "enabled": {"type": "boolean"}
+        "enabled": {"type": "boolean"},
+        "requireApproval": {"type": "boolean", "description": "协作需要审批。旧 daemon 不返回，客户端据此隐藏开关。"}
       },
       "required": ["type", "enabled"]
     },

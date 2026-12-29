@@ -39,7 +39,7 @@ it("引用是用户输入的结构化字段，来源只能由宿主写入", () =
   }
   const item = { type: "userMessage", id: "i", turnId: "t", status: "completed", text: "answer", replyFrom: "a" };
   expect(decodeItem(item)).toEqual(item);
-  for (const command of [{ type: "ReadReference", sessionId: "b" }, { type: "ReplyToReference", sessionId: "b", text: "Hi" }]) {
+  for (const command of [{ type: "ReadReference", sessionId: "b" }, { type: "SendSessionMessage", sessionId: "b", text: "Hi" }]) {
     expect(decodeCommand(command)).toEqual(command);
   }
 });

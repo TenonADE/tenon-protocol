@@ -6,7 +6,7 @@ export { canRespondToItem, isValidBatchResults, sessionConfigError, unattendedDe
 export { tenonCommands } from "./commands.js";
 export { applyItemDelta } from "./items.js";
 export {
-  agentApprovalEnabled, canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, delegationToolsEnabled,
+  canTransitionDelegation, checkDelegationTree, delegationItemStatus, delegationPathError, delegationToolsEnabled,
   clipText, receiptSummary, remoteDelegationPathError, resolveDelegate,
 } from "./delegation.js";
 export { negotiateVersion, PROTOCOL_VERSIONS } from "./version.js";

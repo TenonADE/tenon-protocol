@@ -205,11 +205,11 @@ A: 管理员，加上财务两个人
 
 ## 会话工具
 
-主对话可用现有[委派工具](delegation.md#建议的-mcp-工具清单)管理自己的话题和话题派出的任务。项目范围、权限档位、审批、5 层委派上限和只读限制不变。话题对主对话仍只有读取权限。
+主对话可用现有[委派工具](delegation.md#建议的-mcp-工具清单)管理自己的话题和话题派出的任务。项目范围、权限档位、审批、5 层委派上限和只读限制不变。话题对主对话只有读取权限，主对话来过信后可以用 `send_message` 回信。
 
 - `list_sessions` 省略 `projectId` 时列出可见的话题和任务。归档后隐藏。用目标的 `sessionId` 调用 `read_session`、`send_message` 或 `cancel`。话题派出的任务仍由话题持有 `delegationId`。
-- `send_message` 在空闲时用 `SendTurn` 开新一轮，已归档的会话随之恢复。正在回复时用 `SteerTurn` 插话，Runtime 不支持时返回 `UnsupportedCapability`，消息未送达。
-- `userMessage.origin` 记为 `{ kind: "session", sessionId: 主对话 ID }`。交给模型时，`<tenon-event kind="message">` 包住正文，标明来源并说明这条消息不代表用户同意。消息不算用户发言，不授予 `@搭档` 权限，不改变等待中的提问卡。
+- `send_message` 按[会话间的消息](delegation.md#会话间的消息)送达，已归档的会话随之恢复。
+- `userMessage.origin` 记为 `{ kind: "session", sessionId: 主对话 ID }`。交给模型时用[消息标签](delegation.md#消息标签)包住正文，`from` 为 `main`。消息不算用户发言，不授予 `@搭档` 权限，不改变等待中的提问卡。
 - `cancel` 沿用 `CancelSession`，停止目标当前轮次及其下级工作，不影响主对话和其他话题，不归档。
 
 以下工具独立于委派工具开关，`tools/list` 和 `tools/call` 都核对绑定的会话和 Run。

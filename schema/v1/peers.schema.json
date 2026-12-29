@@ -55,6 +55,7 @@
         "remoteMessages": {"type": "boolean"},
         "questionBatches": {"type": "boolean"},
         "sessionImport": {"type": "boolean"},
+        "backgroundTasks": {"type": "boolean"},
         "sessionActivity": {"type": "boolean"},
         "snapshotPaging": {"type": "boolean"},
         "heartbeat": {"type": "boolean"},

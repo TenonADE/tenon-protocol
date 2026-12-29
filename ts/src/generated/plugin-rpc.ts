@@ -863,6 +863,7 @@ export interface Session {
   readOnly: boolean;
   canDelegate: boolean;
   unattended?: boolean;
+  backgroundTasks?: BackgroundTask[];
   /**
    * 原生后台工作仍在运行，缺省为否。
    */
@@ -896,6 +897,19 @@ export interface Session {
   workspace?: SessionWorkspace;
   createdAt?: number;
   updatedAt?: number;
+}
+export interface BackgroundTask {
+  id: string;
+  kind: "command" | "subagent" | "watch" | "other";
+  name: string;
+  startedAt: number;
+  stoppable: boolean;
+  command?: string;
+  /**
+   * 仅用于远程 Run，关联 ChildStarted.id，由发起端换为 childSessionId。
+   */
+  childRoute?: string;
+  childSessionId?: string;
 }
 export interface SessionPin {
   scope: PinScope;

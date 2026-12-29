@@ -48,6 +48,16 @@
     "text": "Summarize"
   },
   {
+    "type": "StopBackgroundTask",
+    "sessionId": "s1",
+    "taskId": "build"
+  },
+  {
+    "type": "RemoteRunInput",
+    "runId": "r1",
+    "input": { "type": "stopBackgroundTask", "taskId": "build" }
+  },
+  {
     "type": "CancelTurn",
     "sessionId": "s1",
     "turnId": "t1"

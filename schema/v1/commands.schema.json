@@ -54,6 +54,7 @@
     {"$ref": "#/definitions/UploadAttachment"},
     {"$ref": "#/definitions/ReadAttachment"},
     {"$ref": "#/definitions/ReadSessionImage"},
+    {"$ref": "#/definitions/StopBackgroundTask"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
     {"$ref": "#/definitions/DecideApproval"},
@@ -821,6 +822,16 @@
       "required": ["type", "sessionId", "turnId", "text"],
       "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"required": ["answers"]}]}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
+    },
+    "StopBackgroundTask": {
+      "title": "StopBackgroundTask",
+      "type": "object",
+      "properties": {
+        "type": {"const": "StopBackgroundTask"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "taskId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "taskId"]
     },
     "CancelTurn": {
       "title": "CancelTurn",

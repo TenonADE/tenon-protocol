@@ -198,5 +198,24 @@
     "type": "SnapshotRequired",
     "sessionId": "s1",
     "seq": 16
+  },
+  {
+    "type": "SessionUpdated",
+    "sessionId": "s1",
+    "seq": 50,
+    "session": {
+      "type": "Session",
+      "id": "s1",
+      "projectId": "p1",
+      "runtimeId": "r1",
+      "kind": "main",
+      "readOnly": false,
+      "canDelegate": true,
+      "config": {},
+      "background": true,
+      "backgroundTasks": [
+        { "id": "build", "kind": "command", "name": "Build", "command": "pnpm build", "startedAt": 1800000000000, "stoppable": true }
+      ]
+    }
   }
 ]

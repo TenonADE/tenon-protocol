@@ -62,6 +62,7 @@ export type Command =
   | RefreshQuota
   | CheckRuntimeUpdate
   | UpdateRuntime
+  | ListWorktreeBranches
   | CreateSession
   | ForkSession
   | OpenTopic
@@ -297,6 +298,7 @@ export type CommandResult =
   | Runtime
   | RuntimeUpdateInfo
   | ListSessionsResult
+  | ListWorktreeBranchesResult
   | ListImportableSessionsResult
   | Subscribed
   | Snapshot
@@ -724,6 +726,7 @@ export interface PeerFeatures {
   favoriteModels?: boolean;
   projectPlugins?: boolean;
   proxySettings?: boolean;
+  sessionWorktree?: boolean;
   sessionDeletion?: boolean;
 }
 export interface Welcome {
@@ -963,9 +966,14 @@ export interface UpdateRuntime {
   type: "UpdateRuntime";
   runtimeId: string;
 }
+export interface ListWorktreeBranches {
+  type: "ListWorktreeBranches";
+  projectId: string;
+}
 export interface CreateSession {
   type: "CreateSession";
   projectId?: string;
+  worktree?: SessionWorktreeOptions;
   runtimeId: string;
   canDelegate?: boolean;
   delegationTools?: boolean;
@@ -974,6 +982,13 @@ export interface CreateSession {
   plugins?: SessionPlugin[];
   title?: string;
   config?: SessionConfig;
+}
+/**
+ * 新建独立工作树。省略 baseBranch 从当前提交开始，省略 branchName 不绑定分支。
+ */
+export interface SessionWorktreeOptions {
+  baseBranch?: string;
+  branchName?: string;
 }
 export interface RemoteTarget {
   peerId: PeerId;
@@ -2515,6 +2530,11 @@ export interface ActivitySummary {
    * Super Agent 等用户决定的事，没有时是正在做什么、最近一条回复的开头或出错原因。单行纯文本。
    */
   text?: string;
+}
+export interface ListWorktreeBranchesResult {
+  type: "ListWorktreeBranchesResult";
+  branches: string[];
+  current?: string;
 }
 export interface ListImportableSessionsResult {
   type: "ListImportableSessionsResult";

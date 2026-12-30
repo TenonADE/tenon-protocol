@@ -1,0 +1,6 @@
+{"type":"Request","requestId":"list","command":{"type":"ListWorktreeBranches","projectId":"app"}}
+{"type":"Response","requestId":"list","result":{"type":"ListWorktreeBranchesResult","branches":["main","dev"],"current":"main"}}
+{"type":"Request","requestId":"detached","command":{"type":"CreateSession","projectId":"app","runtimeId":"codex","worktree":{}}}
+{"type":"Response","requestId":"detached","result":{"type":"Session","id":"s1","projectId":"app","runtimeId":"codex","kind":"main","readOnly":false,"canDelegate":true,"config":{},"workspace":{"path":"/workspaces/a","worktree":true}}}
+{"type":"Request","requestId":"feature","command":{"type":"CreateSession","projectId":"app","runtimeId":"codex","worktree":{"baseBranch":"dev","branchName":"feat/login"}}}
+{"type":"Response","requestId":"feature","result":{"type":"Session","id":"s2","projectId":"app","runtimeId":"codex","kind":"main","readOnly":false,"canDelegate":true,"config":{},"workspace":{"path":"/workspaces/b","worktree":true,"branch":"feat/login"}}}

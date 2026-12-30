@@ -202,6 +202,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     remoteUpdate: local?.remoteUpdate === true && remote?.remoteUpdate === true,
     peerRelay: local?.peerRelay === true && remote?.peerRelay === true,
     sessionOrganization: local?.sessionOrganization === true && remote?.sessionOrganization === true,
+    readSync: local?.readSync === true && remote?.readSync === true,
     delegationGroups: local?.delegationGroups === true && remote?.delegationGroups === true,
     projectAvatars: local?.projectAvatars === true && remote?.projectAvatars === true,
     partners: local?.partners === true && remote?.partners === true,

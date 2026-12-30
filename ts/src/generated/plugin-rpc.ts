@@ -1467,6 +1467,8 @@ export interface TopicResultItem {
   evidence?: [string, ...string[]];
   noEvidenceReason?: string;
   /**
+   * 旧版本交回的遗留问题，新的交回改用 tasks。
+   *
    * @maxItems 5
    */
   openIssues?:
@@ -1476,6 +1478,21 @@ export interface TopicResultItem {
     | [string, string, string]
     | [string, string, string, string]
     | [string, string, string, string, string];
+  /**
+   * @maxItems 10
+   */
+  tasks?:
+    | []
+    | [TopicTask]
+    | [TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask]
+    | [TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask, TopicTask];
   /**
    * @maxItems 50
    */
@@ -1488,6 +1505,17 @@ export interface TopicResultItem {
    * 只用于主对话的条目，收到这次交回的主对话轮次。
    */
   deliveredToTurnId?: string;
+}
+/**
+ * 话题交回的一件后续任务。
+ */
+export interface TopicTask {
+  title: string;
+  request: string;
+  /**
+   * 还要用户决定的事。
+   */
+  decision?: string;
 }
 export interface ArtifactItem {
   type: "artifact";

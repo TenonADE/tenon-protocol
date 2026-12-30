@@ -181,6 +181,8 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 
 `relayControl` 按连接取交集，只在本机 Unix socket 上开放。协商后才能发送 `GetRelayStatus` 和 `SetRelay`。规则见 [relay](v4.md#relay)，样例见[交互样例](../fixtures/events/exchanges/relay.ndjson)。
 
+仅本机用户连接协商 `relayControl` 及 `relayEnrollment` 后可指定 `SetRelay.autoIssue`、`claimCode` 或发送 `ExportRelayKey`。未协商时保留旧的基础和手填密钥流程。见[交互样例](../fixtures/events/exchanges/relay-enrollment.ndjson)。
+
 ### v4 多电脑和自动命名
 
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。

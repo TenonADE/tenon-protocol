@@ -1,6 +1,25 @@
 import { expect, it } from "vitest";
 import { decodeCommand, decodeEvent, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
+import { parseRelayCredential, relayBackup } from "../src/connection/index.js";
+
+it("仅协商本机登记能力后可申请和备份，区分一次性领取码与长期密钥", () => {
+  const features = { relayEnrollment: true, relayControl: true, relayService: true };
+  expect(negotiatePeerFeatures(features, features).relayEnrollment).toBe(true);
+  expect(negotiatePeerFeatures(features, { relayEnrollment: true }).relayEnrollment).toBe(false);
+  const last = exchange("relay-enrollment").at(-1);
+  if (last?.type !== "Response" || last.result.type !== "RelayKeyBackup") throw new Error("missing backup");
+  const { url, accessToken } = last.result;
+  expect(parseRelayCredential(relayBackup(last.result))).toEqual({ type: "SetRelay", enabled: true, url, full: true, accessToken });
+  const claim = parseRelayCredential("tenon-relay:claim:" + url + "#" + accessToken);
+  expect(claim).toEqual({ type: "SetRelay", enabled: true, url, claimCode: accessToken });
+  expect(() => decodeCommand({ ...claim, claimCode: "short" })).toThrow();
+  expect(decodeCommand({ type: "CreatePairingOffer", crossNetwork: true })).toMatchObject({ crossNetwork: true });
+  expect(() => decodeCommand({ type: "CreatePairingOffer", crossNetwork: "other" })).toThrow();
+  for (const invalid of ["ws://example.com", "wss://user@relay.example.com", url + "/admin", url + "?bad"]) {
+    expect(() => parseRelayCredential("tenon-relay:claim:" + invalid + "#" + accessToken)).toThrow();
+  }
+});
 
 it("relay 管理要求双方都支持，状态不含令牌", () => {
   const feature = { relayControl: true };

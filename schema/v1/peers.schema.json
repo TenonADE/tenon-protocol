@@ -67,6 +67,7 @@
         "heartbeat": {"type": "boolean"},
         "relayControl": {"type": "boolean"},
         "relayService": {"type": "boolean"},
+        "relayEnrollment": {"type": "boolean"},
         "hostRoutes": {"type": "boolean"},
         "directChannel": {"type": "boolean"},
         "directAssist": {"type": "boolean"},

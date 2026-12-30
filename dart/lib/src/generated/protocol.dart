@@ -104,7 +104,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.artifacts, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.artifacts, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.relayEnrollment, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -157,6 +157,7 @@ final class PeerFeatures {
       heartbeat: o.optional('heartbeat', asBool),
       relayControl: o.optional('relayControl', asBool),
       relayService: o.optional('relayService', asBool),
+      relayEnrollment: o.optional('relayEnrollment', asBool),
       hostRoutes: o.optional('hostRoutes', asBool),
       directChannel: o.optional('directChannel', asBool),
       directAssist: o.optional('directAssist', asBool),
@@ -223,6 +224,7 @@ final class PeerFeatures {
   final bool? heartbeat;
   final bool? relayControl;
   final bool? relayService;
+  final bool? relayEnrollment;
   final bool? hostRoutes;
   final bool? directChannel;
   final bool? directAssist;
@@ -288,6 +290,7 @@ final class PeerFeatures {
     'heartbeat': ?heartbeat,
     'relayControl': ?relayControl,
     'relayService': ?relayService,
+    'relayEnrollment': ?relayEnrollment,
     'hostRoutes': ?hostRoutes,
     'directChannel': ?directChannel,
     'directAssist': ?directAssist,
@@ -516,6 +519,7 @@ sealed class Command {
     'SetDirectAssist' => SetDirectAssist.fromJson(json),
     'GetRelayStatus' => GetRelayStatus.fromJson(json),
     'SetRelay' => SetRelay.fromJson(json),
+    'ExportRelayKey' => ExportRelayKey.fromJson(json),
     'OpenDirectChannel' => OpenDirectChannel.fromJson(json),
     'GetUpdateStatus' => GetUpdateStatus.fromJson(json),
     'StartUpdate' => StartUpdate.fromJson(json),
@@ -859,14 +863,16 @@ final class GetRelayStatus implements Command {
   };
 }
 
-/// 协商 relayService 后可用 full 指定完整中继。false 不提交密钥，true 时更换地址须重新填写。未提供时沿用原设置。
+/// full=false 仅基础，full=true 使用密钥。协商 relayEnrollment 后可选自动领取或提交一次性领取码。未指定时沿用原设置。
 final class SetRelay implements Command {
-  const SetRelay({this.full, required this.enabled, this.url, this.accessToken});
+  const SetRelay({this.full, this.autoIssue, this.claimCode, required this.enabled, this.url, this.accessToken});
 
   factory SetRelay.fromJson(Object? json) {
     final o = JsonObject(json, 'SetRelay');
     return SetRelay(
       full: o.optional('full', asBool),
+      autoIssue: o.optional('autoIssue', asBool),
+      claimCode: o.optional('claimCode', asString),
       enabled: o.required('enabled', asBool),
       url: o.optional('url', asString),
       accessToken: o.optional('accessToken', asString),
@@ -874,6 +880,8 @@ final class SetRelay implements Command {
   }
 
   final bool? full;
+  final bool? autoIssue;
+  final String? claimCode;
   final bool enabled;
   final String? url;
   final String? accessToken;
@@ -882,9 +890,26 @@ final class SetRelay implements Command {
   Map<String, Object?> toJson() => {
     'type': 'SetRelay',
     'full': ?full,
+    'autoIssue': ?autoIssue,
+    'claimCode': ?claimCode,
     'enabled': enabled,
     'url': ?url,
     'accessToken': ?accessToken,
+  };
+}
+
+/// 仅允许用户在本机显式备份当前中继的使用密钥。
+final class ExportRelayKey implements Command {
+  const ExportRelayKey();
+
+  factory ExportRelayKey.fromJson(Object? json) {
+    JsonObject(json, 'ExportRelayKey');
+    return const ExportRelayKey();
+  }
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ExportRelayKey',
   };
 }
 
@@ -968,16 +993,21 @@ enum UpdateComponent {
 }
 
 final class CreatePairingOffer implements Command {
-  const CreatePairingOffer();
+  const CreatePairingOffer({this.crossNetwork});
 
   factory CreatePairingOffer.fromJson(Object? json) {
-    JsonObject(json, 'CreatePairingOffer');
-    return const CreatePairingOffer();
+    final o = JsonObject(json, 'CreatePairingOffer');
+    return CreatePairingOffer(
+      crossNetwork: o.optional('crossNetwork', asBool),
+    );
   }
+
+  final bool? crossNetwork;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'CreatePairingOffer',
+    'crossNetwork': ?crossNetwork,
   };
 }
 
@@ -2022,7 +2052,7 @@ final class TopicDraft {
 
 /// 仅限 MCP。话题在当前活跃轮次交回结论，可以多次交回。
 final class SubmitTopic implements Command {
-  const SubmitTopic({required this.sessionId, required this.conclusion, this.evidence, this.noEvidenceReason, this.openIssues, this.files});
+  const SubmitTopic({required this.sessionId, required this.conclusion, this.evidence, this.noEvidenceReason, this.tasks, this.files});
 
   factory SubmitTopic.fromJson(Object? json) {
     final o = JsonObject(json, 'SubmitTopic');
@@ -2031,7 +2061,7 @@ final class SubmitTopic implements Command {
       conclusion: o.required('conclusion', asString),
       evidence: o.optional('evidence', listOf(asString)),
       noEvidenceReason: o.optional('noEvidenceReason', asString),
-      openIssues: o.optional('openIssues', listOf(asString)),
+      tasks: o.optional('tasks', listOf(TopicTask.fromJson)),
       files: o.optional('files', listOf(asString)),
     );
   }
@@ -2040,7 +2070,8 @@ final class SubmitTopic implements Command {
   final String conclusion;
   final List<String>? evidence;
   final String? noEvidenceReason;
-  final List<String>? openIssues;
+  /// 聊清楚后还要做的事，没有时为空数组。工具要求必填。
+  final List<TopicTask>? tasks;
   final List<String>? files;
 
   @override
@@ -2050,8 +2081,33 @@ final class SubmitTopic implements Command {
     'conclusion': conclusion,
     'evidence': ?evidence,
     'noEvidenceReason': ?noEvidenceReason,
-    'openIssues': ?openIssues,
+    if (tasks case final v?) 'tasks': [for (final e in v) e.toJson()],
     'files': ?files,
+  };
+}
+
+/// 话题交回的一件后续任务。
+final class TopicTask {
+  const TopicTask({required this.title, required this.request, this.decision});
+
+  factory TopicTask.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return TopicTask(
+      title: o.required('title', asString),
+      request: o.required('request', asString),
+      decision: o.optional('decision', asString),
+    );
+  }
+
+  final String title;
+  final String request;
+  /// 还要用户决定的事。
+  final String? decision;
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'request': request,
+    'decision': ?decision,
   };
 }
 
@@ -5812,6 +5868,7 @@ sealed class CommandResult {
     'LanStatus' => LanStatus.fromJson(json),
     'DirectAssistStatus' => DirectAssistStatus.fromJson(json),
     'RelayStatus' => RelayStatus.fromJson(json),
+    'RelayKeyBackup' => RelayKeyBackup.fromJson(json),
     'DirectChannelAnswer' => DirectChannelAnswer.fromJson(json),
     'UpdateStatus' => UpdateStatus.fromJson(json),
     'PairingOfferResult' => PairingOfferResult.fromJson(json),
@@ -6020,11 +6077,12 @@ enum DirectAssistStatusState {
 
 /// state 只在开启时出现，reason 只在 state 为 stopped 时出现。
 final class RelayStatus implements CommandResult {
-  const RelayStatus({this.full, this.tier, this.keyStatus, this.remainingBytes, this.renewsAt, required this.enabled, this.url, this.state, this.reason});
+  const RelayStatus({this.autoIssue, this.full, this.tier, this.keyStatus, this.remainingBytes, this.renewsAt, required this.enabled, this.url, this.state, this.reason});
 
   factory RelayStatus.fromJson(Object? json) {
     final o = JsonObject(json, 'RelayStatus');
     return RelayStatus(
+      autoIssue: o.optional('autoIssue', asBool),
       full: o.optional('full', asBool),
       tier: o.optional('tier', RelayTier.fromJson),
       keyStatus: o.optional('keyStatus', RelayStatusKeyStatus.fromJson),
@@ -6037,6 +6095,7 @@ final class RelayStatus implements CommandResult {
     );
   }
 
+  final bool? autoIssue;
   final bool? full;
   final RelayTier? tier;
   final RelayStatusKeyStatus? keyStatus;
@@ -6050,6 +6109,7 @@ final class RelayStatus implements CommandResult {
   @override
   Map<String, Object?> toJson() => {
     'type': 'RelayStatus',
+    'autoIssue': ?autoIssue,
     'full': ?full,
     if (tier case final v?) 'tier': v.value,
     if (keyStatus case final v?) 'keyStatus': v.value,
@@ -6095,6 +6155,28 @@ enum RelayStatusReason {
   factory RelayStatusReason.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class RelayKeyBackup implements CommandResult {
+  const RelayKeyBackup({required this.url, required this.accessToken});
+
+  factory RelayKeyBackup.fromJson(Object? json) {
+    final o = JsonObject(json, 'RelayKeyBackup');
+    return RelayKeyBackup(
+      url: o.required('url', asString),
+      accessToken: o.required('accessToken', asString),
+    );
+  }
+
+  final String url;
+  final String accessToken;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'RelayKeyBackup',
+    'url': url,
+    'accessToken': accessToken,
+  };
 }
 
 /// answer 是候选地址已收集齐的完整 SDP。
@@ -9156,7 +9238,7 @@ enum ProposedTopicFirstMessageStatus {
 
 /// 话题的一次交回，在话题和主对话里各写一条。
 final class TopicResultItem implements SessionItem {
-  const TopicResultItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.topicSessionId, required this.mainSessionId, required this.revision, required this.conclusion, this.evidence, this.noEvidenceReason, this.openIssues, this.files, required this.recordPath, this.deliveredToTurnId});
+  const TopicResultItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.topicSessionId, required this.mainSessionId, required this.revision, required this.conclusion, this.evidence, this.noEvidenceReason, this.openIssues, this.tasks, this.files, required this.recordPath, this.deliveredToTurnId});
 
   factory TopicResultItem.fromJson(Object? json) {
     final o = JsonObject(json, 'topicResult');
@@ -9174,6 +9256,7 @@ final class TopicResultItem implements SessionItem {
       evidence: o.optional('evidence', listOf(asString)),
       noEvidenceReason: o.optional('noEvidenceReason', asString),
       openIssues: o.optional('openIssues', listOf(asString)),
+      tasks: o.optional('tasks', listOf(TopicTask.fromJson)),
       files: o.optional('files', listOf(asString)),
       recordPath: o.required('recordPath', asString),
       deliveredToTurnId: o.optional('deliveredToTurnId', asString),
@@ -9198,7 +9281,9 @@ final class TopicResultItem implements SessionItem {
   final String conclusion;
   final List<String>? evidence;
   final String? noEvidenceReason;
+  /// 旧版本交回的遗留问题，新的交回改用 tasks。
   final List<String>? openIssues;
+  final List<TopicTask>? tasks;
   final List<String>? files;
   /// 话题记录目录的绝对路径。
   final String recordPath;
@@ -9221,6 +9306,7 @@ final class TopicResultItem implements SessionItem {
     'evidence': ?evidence,
     'noEvidenceReason': ?noEvidenceReason,
     'openIssues': ?openIssues,
+    if (tasks case final v?) 'tasks': [for (final e in v) e.toJson()],
     'files': ?files,
     'recordPath': recordPath,
     'deliveredToTurnId': ?deliveredToTurnId,

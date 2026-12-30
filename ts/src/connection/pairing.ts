@@ -14,6 +14,7 @@ export function normalizeRelayUrl(input: string) {
 
 export const MDNS_SERVICE_TYPE = "_tenon._tcp";
 const LINK_PREFIX = "tenon://pair?";
+const WEB_PREFIX = "https://app.tenon.fans/pair#";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -99,11 +100,21 @@ export function encodePairingLink(link: PairingLink): string {
   return LINK_PREFIX + query;
 }
 
+/** 浏览器不向站点发送片段。纯局域网邀请仍交给原生客户端。 */
+export function sharePairingLink(link: string) {
+  if (link.startsWith(WEB_PREFIX)) return link;
+  return parsePairingLink(link).relay ? WEB_PREFIX + link.slice(LINK_PREFIX.length) : link;
+}
+
 export function parsePairingLink(link: string): PairingLink {
-  if (!link.startsWith(LINK_PREFIX) || /[#\s]/u.test(link)) throw new TypeError("invalid pairing link");
-  const query = new URLSearchParams(link.slice(LINK_PREFIX.length));
+  const web = link.startsWith(WEB_PREFIX);
+  if (!web && !link.startsWith(LINK_PREFIX)) throw new TypeError("invalid pairing link");
+  const payload = link.slice(web ? WEB_PREFIX.length : LINK_PREFIX.length);
+  if (/[#\s]/u.test(payload)) throw new TypeError("invalid pairing link");
+  const query = new URLSearchParams(payload);
   const addresses = query.getAll("addr");
   const relay = query.has("relay") ? { url: query.get("relay")!, routeId: query.get("route") ?? "" } : undefined;
+  if (web && !relay) throw new TypeError("web pairing requires a relay");
   // 除 addr 外每个参数恰好出现一次，relay 和 route 一起出现或一起省略。
   if (query.size !== 4 + addresses.length + (relay ? 2 : 0) || !(addresses.length || relay) || query.get("v") !== "1") {
     throw new TypeError("invalid pairing parameters");

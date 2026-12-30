@@ -704,6 +704,7 @@ export interface PeerFeatures {
   sessionImport?: boolean;
   backgroundTasks?: boolean;
   sessionActivity?: boolean;
+  sessionOverview?: boolean;
   snapshotPaging?: boolean;
   heartbeat?: boolean;
   relayControl?: boolean;
@@ -2459,6 +2460,13 @@ export interface ActivitySummary {
    */
   endedSeq?: number;
   /**
+   * 本对话派出的任务仍在后台工作。
+   */
+  delegating?: boolean;
+  lastRequestAt?: number;
+  cacheTtlSeconds?: number;
+  requestModel?: string;
+  /**
    * 这个会话里等用户处理的条目数，不含下级会话。
    */
   waitingCount: number;
@@ -3772,6 +3780,14 @@ export interface SessionsDeleted {
 export interface ActivityUpdated {
   type: "ActivityUpdated";
   activity: ActivitySummary;
+  notices?: ActivityNotice[];
+}
+/**
+ * 本次连接中新到的待办或轮次结果。itemId 只在有新待办时给出。
+ */
+export interface ActivityNotice {
+  seq: number;
+  itemId?: string;
 }
 export interface StreamData {
   type: "StreamData";

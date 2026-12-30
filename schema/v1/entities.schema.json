@@ -473,6 +473,10 @@
         "sessionId": {"type": "string", "minLength": 1},
         "status": {"$ref": "#/definitions/ExecutionStatus"},
         "endedSeq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。"},
+        "delegating": {"type": "boolean", "description": "本对话派出的任务仍在后台工作。"},
+        "lastRequestAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "cacheTtlSeconds": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "requestModel": {"type": "string"},
         "waitingCount": {
           "type": "integer",
           "minimum": 0,

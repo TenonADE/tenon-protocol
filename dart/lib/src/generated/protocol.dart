@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -145,9 +145,11 @@ final class PeerFeatures {
       topics: o.optional('topics', asBool),
       remoteMessages: o.optional('remoteMessages', asBool),
       questionBatches: o.optional('questionBatches', asBool),
+      questionSkipping: o.optional('questionSkipping', asBool),
       sessionImport: o.optional('sessionImport', asBool),
       backgroundTasks: o.optional('backgroundTasks', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
+      sessionOverview: o.optional('sessionOverview', asBool),
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
       relayControl: o.optional('relayControl', asBool),
@@ -206,9 +208,11 @@ final class PeerFeatures {
   final bool? topics;
   final bool? remoteMessages;
   final bool? questionBatches;
+  final bool? questionSkipping;
   final bool? sessionImport;
   final bool? backgroundTasks;
   final bool? sessionActivity;
+  final bool? sessionOverview;
   final bool? snapshotPaging;
   final bool? heartbeat;
   final bool? relayControl;
@@ -266,9 +270,11 @@ final class PeerFeatures {
     'topics': ?topics,
     'remoteMessages': ?remoteMessages,
     'questionBatches': ?questionBatches,
+    'questionSkipping': ?questionSkipping,
     'sessionImport': ?sessionImport,
     'backgroundTasks': ?backgroundTasks,
     'sessionActivity': ?sessionActivity,
+    'sessionOverview': ?sessionOverview,
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
     'relayControl': ?relayControl,
@@ -548,6 +554,7 @@ sealed class Command {
     'DecideAgentApproval' => DecideAgentApproval.fromJson(json),
     'SubmitResult' => SubmitResult.fromJson(json),
     'AnswerQuestion' => AnswerQuestion.fromJson(json),
+    'SkipQuestion' => SkipQuestion.fromJson(json),
     'Handoff' => Handoff.fromJson(json),
     'PreviewHandoff' => PreviewHandoff.fromJson(json),
     'ReadDelegation' => ReadDelegation.fromJson(json),
@@ -2176,7 +2183,7 @@ final class DeleteSession implements Command {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
+  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, this.skipQuestions, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
@@ -2187,6 +2194,7 @@ final class SendTurn implements Command {
       sessionId: o.required('sessionId', asString),
       attachments: o.optional('attachments', listOf(asString)),
       answers: o.optional('answers', QuestionBatchAnswers.fromJson),
+      skipQuestions: o.optional('skipQuestions', listOf(asString)),
       text: o.required('text', asString),
       config: o.optional('config', SessionConfig.fromJson),
     );
@@ -2198,6 +2206,8 @@ final class SendTurn implements Command {
   final String sessionId;
   final List<String>? attachments;
   final QuestionBatchAnswers? answers;
+  /// 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+  final List<String>? skipQuestions;
   final String text;
   final SessionConfig? config;
 
@@ -2210,6 +2220,7 @@ final class SendTurn implements Command {
     'sessionId': sessionId,
     'attachments': ?attachments,
     if (answers case final v?) 'answers': v.toJson(),
+    'skipQuestions': ?skipQuestions,
     'text': text,
     if (config case final v?) 'config': v.toJson(),
   };
@@ -2305,7 +2316,7 @@ final class SendSessionMessage implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
+  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, this.skipQuestions, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
@@ -2317,6 +2328,7 @@ final class SteerTurn implements Command {
       turnId: o.required('turnId', asString),
       attachments: o.optional('attachments', listOf(asString)),
       answers: o.optional('answers', QuestionBatchAnswers.fromJson),
+      skipQuestions: o.optional('skipQuestions', listOf(asString)),
       text: o.required('text', asString),
     );
   }
@@ -2328,6 +2340,8 @@ final class SteerTurn implements Command {
   final String turnId;
   final List<String>? attachments;
   final QuestionBatchAnswers? answers;
+  /// 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+  final List<String>? skipQuestions;
   final String text;
 
   @override
@@ -2340,6 +2354,7 @@ final class SteerTurn implements Command {
     'turnId': turnId,
     'attachments': ?attachments,
     if (answers case final v?) 'answers': v.toJson(),
+    'skipQuestions': ?skipQuestions,
     'text': text,
   };
 }
@@ -2659,6 +2674,29 @@ final class QuestionAnswer {
     'selected': selected,
     'text': text,
     'mcpContent': ?mcpContent,
+  };
+}
+
+/// 用户跳过一张普通问题或提问卡，不选择任何选项。
+final class SkipQuestion implements Command {
+  const SkipQuestion({required this.sessionId, required this.questionId});
+
+  factory SkipQuestion.fromJson(Object? json) {
+    final o = JsonObject(json, 'SkipQuestion');
+    return SkipQuestion(
+      sessionId: o.required('sessionId', asString),
+      questionId: o.required('questionId', asString),
+    );
+  }
+
+  final String sessionId;
+  final String questionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SkipQuestion',
+    'sessionId': sessionId,
+    'questionId': questionId,
   };
 }
 
@@ -3286,11 +3324,12 @@ enum AssistModelMode {
 
 /// 从新到旧列出模型请求。since 含本刻，until 不含。
 final class ListUsageRequests implements Command {
-  const ListUsageRequests({this.sessionId, this.since, this.until, this.cursor, this.limit});
+  const ListUsageRequests({this.overview, this.sessionId, this.since, this.until, this.cursor, this.limit});
 
   factory ListUsageRequests.fromJson(Object? json) {
     final o = JsonObject(json, 'ListUsageRequests');
     return ListUsageRequests(
+      overview: o.optional('overview', asBool),
       sessionId: o.optional('sessionId', asString),
       since: o.optional('since', asInt),
       until: o.optional('until', asInt),
@@ -3299,6 +3338,8 @@ final class ListUsageRequests implements Command {
     );
   }
 
+  /// 单会话汇总及最近最多 12 次主线测速。需 sessionId，不带时间范围和游标。
+  final bool? overview;
   final String? sessionId;
   final int? since;
   final int? until;
@@ -3308,6 +3349,7 @@ final class ListUsageRequests implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ListUsageRequests',
+    'overview': ?overview,
     'sessionId': ?sessionId,
     'since': ?since,
     'until': ?until,
@@ -3635,20 +3677,24 @@ final class ListCommands implements Command {
 }
 
 final class GetSessionInjections implements Command {
-  const GetSessionInjections({required this.sessionId});
+  const GetSessionInjections({this.includeContext, required this.sessionId});
 
   factory GetSessionInjections.fromJson(Object? json) {
     final o = JsonObject(json, 'GetSessionInjections');
     return GetSessionInjections(
+      includeContext: o.optional('includeContext', asBool),
       sessionId: o.required('sessionId', asString),
     );
   }
 
+  /// 桌面展开时按需附带当前 Agent 的分类明细或可加载的定义。
+  final bool? includeContext;
   final String sessionId;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'GetSessionInjections',
+    'includeContext': ?includeContext,
     'sessionId': sessionId,
   };
 }
@@ -4947,17 +4993,20 @@ final class RemoteImage {
 }
 
 final class RemoteSteer implements RemoteRunInputInput {
-  const RemoteSteer({required this.turnId, required this.text, this.images});
+  const RemoteSteer({this.steerId, required this.turnId, required this.text, this.images});
 
   factory RemoteSteer.fromJson(Object? json) {
     final o = JsonObject(json, 'steer');
     return RemoteSteer(
+      steerId: o.optional('steerId', asString),
       turnId: o.required('turnId', asString),
       text: o.required('text', asString),
       images: o.optional('images', listOf(RemoteImage.fromJson)),
     );
   }
 
+  /// 需要在原生端入队时通知调用端的插话标识。
+  final String? steerId;
   final String turnId;
   final String text;
   final List<RemoteImage>? images;
@@ -4965,6 +5014,7 @@ final class RemoteSteer implements RemoteRunInputInput {
   @override
   Map<String, Object?> toJson() => {
     'type': 'steer',
+    'steerId': ?steerId,
     'turnId': turnId,
     'text': text,
     if (images case final v?) 'images': [for (final e in v) e.toJson()],
@@ -5074,6 +5124,7 @@ sealed class ResolveRemoteCallbackResult {
   factory ResolveRemoteCallbackResult.fromJson(Object? json) => switch (tagOf(json)) {
     'approval' => RemoteApprovalResult.fromJson(json),
     'question' => RemoteQuestionResult.fromJson(json),
+    'questionSkipped' => RemoteQuestionSkip.fromJson(json),
     'toolCall' => RemoteToolResult.fromJson(json),
     _ => throw const UnknownVariant(),
   };
@@ -5116,6 +5167,26 @@ final class RemoteQuestionResult implements ResolveRemoteCallbackResult {
   Map<String, Object?> toJson() => {
     'type': 'question',
     'answer': answer.toJson(),
+  };
+}
+
+/// 仅响应明确带 canSkip 的普通提问。用户自行发出消息时不再重复发送跳过通知。
+final class RemoteQuestionSkip implements ResolveRemoteCallbackResult {
+  const RemoteQuestionSkip({this.byMessage});
+
+  factory RemoteQuestionSkip.fromJson(Object? json) {
+    final o = JsonObject(json, 'questionSkipped');
+    return RemoteQuestionSkip(
+      byMessage: o.optional('byMessage', asBool),
+    );
+  }
+
+  final bool? byMessage;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'questionSkipped',
+    'byMessage': ?byMessage,
   };
 }
 
@@ -7177,7 +7248,7 @@ final class SessionWorkspace {
 
 /// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
 final class ActivitySummary {
-  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, required this.waitingCount, this.updatedAt, this.text});
+  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, this.delegating, this.lastRequestAt, this.cacheTtlSeconds, this.requestModel, required this.waitingCount, this.updatedAt, this.text});
 
   factory ActivitySummary.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -7185,6 +7256,10 @@ final class ActivitySummary {
       sessionId: o.required('sessionId', asString),
       status: o.optional('status', ExecutionStatus.fromJson),
       endedSeq: o.optional('endedSeq', asInt),
+      delegating: o.optional('delegating', asBool),
+      lastRequestAt: o.optional('lastRequestAt', asInt),
+      cacheTtlSeconds: o.optional('cacheTtlSeconds', asInt),
+      requestModel: o.optional('requestModel', asString),
       waitingCount: o.required('waitingCount', asInt),
       updatedAt: o.optional('updatedAt', asInt),
       text: o.optional('text', asString),
@@ -7195,6 +7270,11 @@ final class ActivitySummary {
   final ExecutionStatus? status;
   /// 最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。
   final int? endedSeq;
+  /// 本对话派出的任务仍在后台工作。
+  final bool? delegating;
+  final int? lastRequestAt;
+  final int? cacheTtlSeconds;
+  final String? requestModel;
   /// 这个会话里等用户处理的条目数，不含下级会话。
   final int waitingCount;
   /// 与 Session.updatedAt 相同，旧数据没有。
@@ -7206,6 +7286,10 @@ final class ActivitySummary {
     'sessionId': sessionId,
     if (status case final v?) 'status': v.value,
     'endedSeq': ?endedSeq,
+    'delegating': ?delegating,
+    'lastRequestAt': ?lastRequestAt,
+    'cacheTtlSeconds': ?cacheTtlSeconds,
+    'requestModel': ?requestModel,
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
     'text': ?text,
@@ -9282,7 +9366,7 @@ final class AnswerDevice {
 }
 
 final class QuestionItem implements SessionItem, RemoteCallbackRequest {
-  const QuestionItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, required this.multiSelect, required this.allowFreeText, required this.secret, this.elicitation, this.submission, this.answer, this.answeredOn});
+  const QuestionItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, required this.multiSelect, required this.allowFreeText, required this.secret, this.elicitation, this.canSkip, this.skipped, this.submission, this.answer, this.answeredOn});
 
   factory QuestionItem.fromJson(Object? json) {
     final o = JsonObject(json, 'question');
@@ -9299,6 +9383,8 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
       allowFreeText: o.required('allowFreeText', asBool),
       secret: o.required('secret', asBool),
       elicitation: o.optional('elicitation', McpElicitation.fromJson),
+      canSkip: o.optional('canSkip', asBool),
+      skipped: o.optional('skipped', asBool),
       submission: o.optional('submission', QuestionItemSubmission.fromJson),
       answer: o.optional('answer', QuestionAnswer.fromJson),
       answeredOn: o.optional('answeredOn', AnswerDevice.fromJson),
@@ -9322,6 +9408,10 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
   final bool allowFreeText;
   final bool secret;
   final McpElicitation? elicitation;
+  /// 普通问题可以由用户跳过。缺省时不提供跳过。
+  final bool? canSkip;
+  /// 用户已跳过。沿用 expired 状态让旧端也能移除待办。
+  final bool? skipped;
   /// 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
   final QuestionItemSubmission? submission;
   final QuestionAnswer? answer;
@@ -9342,6 +9432,8 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
     'allowFreeText': allowFreeText,
     'secret': secret,
     if (elicitation case final v?) 'elicitation': v.toJson(),
+    'canSkip': ?canSkip,
+    'skipped': ?skipped,
     if (submission case final v?) 'submission': v.toJson(),
     if (answer case final v?) 'answer': v.toJson(),
     if (answeredOn case final v?) 'answeredOn': v.toJson(),
@@ -9508,7 +9600,7 @@ final class QuestionItemSubmission {
 }
 
 final class UsageUpdated implements SessionEvent {
-  const UsageUpdated({required this.sessionId, required this.seq, required this.runId, required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds, this.lastRequestAt});
+  const UsageUpdated({required this.sessionId, required this.seq, required this.runId, required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.contextReserveTokens, this.contextAutoCompactTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds, this.lastRequestAt});
 
   factory UsageUpdated.fromJson(Object? json) {
     final o = JsonObject(json, 'UsageUpdated');
@@ -9520,6 +9612,8 @@ final class UsageUpdated implements SessionEvent {
       outputTokens: o.required('outputTokens', asInt),
       contextUsedTokens: o.optional('contextUsedTokens', asInt),
       contextLimitTokens: o.optional('contextLimitTokens', asInt),
+      contextReserveTokens: o.optional('contextReserveTokens', asInt),
+      contextAutoCompactTokens: o.optional('contextAutoCompactTokens', asInt),
       request: o.optional('request', UsageRequest.fromJson),
       context: o.optional('context', listOf(ContextCategory.fromJson)),
       costUsd: o.optional('costUsd', asNum),
@@ -9537,6 +9631,8 @@ final class UsageUpdated implements SessionEvent {
   final int outputTokens;
   final int? contextUsedTokens;
   final int? contextLimitTokens;
+  final int? contextReserveTokens;
+  final int? contextAutoCompactTokens;
   final UsageRequest? request;
   final List<ContextCategory>? context;
   final num? costUsd;
@@ -9553,6 +9649,8 @@ final class UsageUpdated implements SessionEvent {
     'outputTokens': outputTokens,
     'contextUsedTokens': ?contextUsedTokens,
     'contextLimitTokens': ?contextLimitTokens,
+    'contextReserveTokens': ?contextReserveTokens,
+    'contextAutoCompactTokens': ?contextAutoCompactTokens,
     if (request case final v?) 'request': v.toJson(),
     if (context case final v?) 'context': [for (final e in v) e.toJson()],
     'costUsd': ?costUsd,
@@ -9894,11 +9992,12 @@ enum SessionImageDataMimeType {
 }
 
 final class SessionInjections implements CommandResult {
-  const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
+  const SessionInjections({this.contextDetails, required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
   factory SessionInjections.fromJson(Object? json) {
     final o = JsonObject(json, 'SessionInjections');
     return SessionInjections(
+      contextDetails: o.optional('contextDetails', ContextDetails.fromJson),
       sessionId: o.required('sessionId', asString),
       delegationToolsEnabled: o.required('delegationToolsEnabled', asBool),
       partnerToolsEnabled: o.optional('partnerToolsEnabled', asBool),
@@ -9910,6 +10009,7 @@ final class SessionInjections implements CommandResult {
     );
   }
 
+  final ContextDetails? contextDetails;
   final String sessionId;
   final bool delegationToolsEnabled;
   /// 委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。
@@ -9923,6 +10023,7 @@ final class SessionInjections implements CommandResult {
   @override
   Map<String, Object?> toJson() => {
     'type': 'SessionInjections',
+    if (contextDetails case final v?) 'contextDetails': v.toJson(),
     'sessionId': sessionId,
     'delegationToolsEnabled': delegationToolsEnabled,
     'partnerToolsEnabled': ?partnerToolsEnabled,
@@ -9931,6 +10032,53 @@ final class SessionInjections implements CommandResult {
     'estimated': estimated,
     'items': [for (final e in items) e.toJson()],
     'totalEstimatedTokens': totalEstimatedTokens,
+  };
+}
+
+final class ContextDetails {
+  const ContextDetails({this.usedTokens, this.categories, this.definitions});
+
+  factory ContextDetails.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ContextDetails(
+      usedTokens: o.optional('usedTokens', asInt),
+      categories: o.optional('categories', listOf(ContextGroup.fromJson)),
+      definitions: o.optional('definitions', listOf(ContextGroup.fromJson)),
+    );
+  }
+
+  final int? usedTokens;
+  final List<ContextGroup>? categories;
+  /// 可加载的定义估算，不能和实际占用相加。
+  final List<ContextGroup>? definitions;
+
+  Map<String, Object?> toJson() => {
+    'usedTokens': ?usedTokens,
+    if (categories case final v?) 'categories': [for (final e in v) e.toJson()],
+    if (definitions case final v?) 'definitions': [for (final e in v) e.toJson()],
+  };
+}
+
+final class ContextGroup {
+  const ContextGroup({required this.name, required this.items, this.partial});
+
+  factory ContextGroup.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ContextGroup(
+      name: o.required('name', asString),
+      items: o.required('items', listOf(ContextCategory.fromJson)),
+      partial: o.optional('partial', asBool),
+    );
+  }
+
+  final String name;
+  final List<ContextCategory> items;
+  final bool? partial;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'items': [for (final e in items) e.toJson()],
+    'partial': ?partial,
   };
 }
 
@@ -10259,35 +10407,116 @@ final class SessionDeleted implements CommandResult {
 }
 
 final class UsageRequestPage implements CommandResult {
-  const UsageRequestPage({required this.requests, this.nextCursor});
+  const UsageRequestPage({this.overview, required this.requests, this.nextCursor});
 
   factory UsageRequestPage.fromJson(Object? json) {
     final o = JsonObject(json, 'UsageRequestPage');
     return UsageRequestPage(
+      overview: o.optional('overview', SessionUsageOverview.fromJson),
       requests: o.required('requests', listOf(UsageRecord.fromJson)),
       nextCursor: o.optional('nextCursor', asString),
     );
   }
 
+  final SessionUsageOverview? overview;
   final List<UsageRecord> requests;
   final String? nextCursor;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'UsageRequestPage',
+    if (overview case final v?) 'overview': v.toJson(),
     'requests': [for (final e in requests) e.toJson()],
     'nextCursor': ?nextCursor,
   };
 }
 
+final class SessionUsageOverview {
+  const SessionUsageOverview({this.total, this.turn, this.turnId, required this.limited});
+
+  factory SessionUsageOverview.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SessionUsageOverview(
+      total: o.optional('total', UsageMetrics.fromJson),
+      turn: o.optional('turn', UsageMetrics.fromJson),
+      turnId: o.optional('turnId', asString),
+      limited: o.required('limited', asBool),
+    );
+  }
+
+  final UsageMetrics? total;
+  final UsageMetrics? turn;
+  final String? turnId;
+  final bool limited;
+
+  Map<String, Object?> toJson() => {
+    if (total case final v?) 'total': v.toJson(),
+    if (turn case final v?) 'turn': v.toJson(),
+    'turnId': ?turnId,
+    'limited': limited,
+  };
+}
+
+/// 输入含缓存读写，子 Agent 计入用量。首字取主线可测样本的中位数，速度按主线有效生成时间加权。
+final class UsageMetrics {
+  const UsageMetrics({required this.requests, this.subagentRequests, required this.input, required this.fresh, this.cached, this.output, this.hitRate, this.speed, this.firstTokenMs, this.timedRequests, this.waitRequests, required this.partialOutput});
+
+  factory UsageMetrics.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return UsageMetrics(
+      requests: o.required('requests', asInt),
+      subagentRequests: o.optional('subagentRequests', asInt),
+      input: o.required('input', asInt),
+      fresh: o.required('fresh', asInt),
+      cached: o.optional('cached', asInt),
+      output: o.optional('output', asInt),
+      hitRate: o.optional('hitRate', asNum),
+      speed: o.optional('speed', asNum),
+      firstTokenMs: o.optional('firstTokenMs', asNum),
+      timedRequests: o.optional('timedRequests', asInt),
+      waitRequests: o.optional('waitRequests', asInt),
+      partialOutput: o.required('partialOutput', asBool),
+    );
+  }
+
+  final int requests;
+  final int? subagentRequests;
+  final int input;
+  final int fresh;
+  final int? cached;
+  final int? output;
+  final num? hitRate;
+  final num? speed;
+  final num? firstTokenMs;
+  final int? timedRequests;
+  final int? waitRequests;
+  final bool partialOutput;
+
+  Map<String, Object?> toJson() => {
+    'requests': requests,
+    'subagentRequests': ?subagentRequests,
+    'input': input,
+    'fresh': fresh,
+    'cached': ?cached,
+    'output': ?output,
+    'hitRate': ?hitRate,
+    'speed': ?speed,
+    'firstTokenMs': ?firstTokenMs,
+    'timedRequests': ?timedRequests,
+    'waitRequests': ?waitRequests,
+    'partialOutput': partialOutput,
+  };
+}
+
 final class UsageRecord {
-  const UsageRecord({required this.sessionId, this.childSessionId, required this.runtimeId, required this.runId, this.turnId, this.nativeSessionId, this.projectPath, required this.request});
+  const UsageRecord({required this.sessionId, this.childSessionId, this.parentTurnId, required this.runtimeId, required this.runId, this.turnId, this.nativeSessionId, this.projectPath, required this.request});
 
   factory UsageRecord.fromJson(Object? json) {
     final o = JsonObject(json);
     return UsageRecord(
       sessionId: o.required('sessionId', asString),
       childSessionId: o.optional('childSessionId', asString),
+      parentTurnId: o.optional('parentTurnId', asString),
       runtimeId: o.required('runtimeId', asString),
       runId: o.required('runId', asString),
       turnId: o.optional('turnId', asString),
@@ -10299,6 +10528,8 @@ final class UsageRecord {
 
   final String sessionId;
   final String? childSessionId;
+  /// 原生子 Agent 在主对话中所属的轮次。turnId 仍为它自己的轮次。
+  final String? parentTurnId;
   final String runtimeId;
   final String runId;
   final String? turnId;
@@ -10311,6 +10542,7 @@ final class UsageRecord {
   Map<String, Object?> toJson() => {
     'sessionId': sessionId,
     'childSessionId': ?childSessionId,
+    'parentTurnId': ?parentTurnId,
     'runtimeId': runtimeId,
     'runId': runId,
     'turnId': ?turnId,
@@ -12509,21 +12741,45 @@ final class SessionsDeleted implements Message {
 }
 
 final class ActivityUpdated implements Message {
-  const ActivityUpdated({required this.activity});
+  const ActivityUpdated({required this.activity, this.notices});
 
   factory ActivityUpdated.fromJson(Object? json) {
     final o = JsonObject(json, 'ActivityUpdated');
     return ActivityUpdated(
       activity: o.required('activity', ActivitySummary.fromJson),
+      notices: o.optional('notices', listOf(ActivityNotice.fromJson)),
     );
   }
 
   final ActivitySummary activity;
+  final List<ActivityNotice>? notices;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'ActivityUpdated',
     'activity': activity.toJson(),
+    if (notices case final v?) 'notices': [for (final e in v) e.toJson()],
+  };
+}
+
+/// 本次连接中新到的待办或轮次结果。itemId 只在有新待办时给出。
+final class ActivityNotice {
+  const ActivityNotice({required this.seq, this.itemId});
+
+  factory ActivityNotice.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ActivityNotice(
+      seq: o.required('seq', asInt),
+      itemId: o.optional('itemId', asString),
+    );
+  }
+
+  final int seq;
+  final String? itemId;
+
+  Map<String, Object?> toJson() => {
+    'seq': seq,
+    'itemId': ?itemId,
   };
 }
 
@@ -13633,7 +13889,7 @@ final class RemoteOutputChunk implements RemoteRunData {
 }
 
 final class RemoteUsageUpdated implements RemoteRunData {
-  const RemoteUsageUpdated({required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds});
+  const RemoteUsageUpdated({required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.contextReserveTokens, this.contextAutoCompactTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds});
 
   factory RemoteUsageUpdated.fromJson(Object? json) {
     final o = JsonObject(json, 'UsageUpdated');
@@ -13642,6 +13898,8 @@ final class RemoteUsageUpdated implements RemoteRunData {
       outputTokens: o.required('outputTokens', asInt),
       contextUsedTokens: o.optional('contextUsedTokens', asInt),
       contextLimitTokens: o.optional('contextLimitTokens', asInt),
+      contextReserveTokens: o.optional('contextReserveTokens', asInt),
+      contextAutoCompactTokens: o.optional('contextAutoCompactTokens', asInt),
       request: o.optional('request', UsageRequest.fromJson),
       context: o.optional('context', listOf(ContextCategory.fromJson)),
       costUsd: o.optional('costUsd', asNum),
@@ -13653,6 +13911,8 @@ final class RemoteUsageUpdated implements RemoteRunData {
   final int outputTokens;
   final int? contextUsedTokens;
   final int? contextLimitTokens;
+  final int? contextReserveTokens;
+  final int? contextAutoCompactTokens;
   final UsageRequest? request;
   final List<ContextCategory>? context;
   final num? costUsd;
@@ -13665,6 +13925,8 @@ final class RemoteUsageUpdated implements RemoteRunData {
     'outputTokens': outputTokens,
     'contextUsedTokens': ?contextUsedTokens,
     'contextLimitTokens': ?contextLimitTokens,
+    'contextReserveTokens': ?contextReserveTokens,
+    'contextAutoCompactTokens': ?contextAutoCompactTokens,
     if (request case final v?) 'request': v.toJson(),
     if (context case final v?) 'context': [for (final e in v) e.toJson()],
     'costUsd': ?costUsd,
@@ -13769,21 +14031,25 @@ final class RemoteChildEnded implements RemoteRunData {
 }
 
 final class RemoteInputAccepted implements RemoteRunData {
-  const RemoteInputAccepted({required this.accepted});
+  const RemoteInputAccepted({required this.accepted, this.steerId});
 
   factory RemoteInputAccepted.fromJson(Object? json) {
     final o = JsonObject(json, 'InputAccepted');
     return RemoteInputAccepted(
       accepted: o.required('accepted', asBool),
+      steerId: o.optional('steerId', asString),
     );
   }
 
   final bool accepted;
+  /// 有值时只确认对应插话入队，缺省时确认首条输入。
+  final String? steerId;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'InputAccepted',
     'accepted': accepted,
+    'steerId': ?steerId,
   };
 }
 

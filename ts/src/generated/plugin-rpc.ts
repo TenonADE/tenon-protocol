@@ -517,6 +517,10 @@ export interface GetDelegationTree {
  */
 export interface ListUsageRequests {
   type: "ListUsageRequests";
+  /**
+   * 单会话汇总及最近最多 12 次主线测速。需 sessionId，不带时间范围和游标。
+   */
+  overview?: boolean;
   sessionId?: string;
   since?: number;
   until?: number;
@@ -1575,6 +1579,14 @@ export interface QuestionItem {
   secret: boolean;
   elicitation?: McpElicitation;
   /**
+   * 普通问题可以由用户跳过。缺省时不提供跳过。
+   */
+  canSkip?: boolean;
+  /**
+   * 用户已跳过。沿用 expired 状态让旧端也能移除待办。
+   */
+  skipped?: boolean;
+  /**
    * 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
    */
   submission?: {
@@ -1632,6 +1644,8 @@ export interface UsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  contextReserveTokens?: number;
+  contextAutoCompactTokens?: number;
   request?: UsageRequest;
   context?: ContextCategory[];
   costUsd?: number;
@@ -1673,12 +1687,40 @@ export interface DelegationTree {
 }
 export interface UsageRequestPage {
   type: "UsageRequestPage";
+  overview?: SessionUsageOverview;
   requests: UsageRecord[];
   nextCursor?: string;
+}
+export interface SessionUsageOverview {
+  total?: UsageMetrics;
+  turn?: UsageMetrics;
+  turnId?: string;
+  limited: boolean;
+}
+/**
+ * 输入含缓存读写，子 Agent 计入用量。首字取主线可测样本的中位数，速度按主线有效生成时间加权。
+ */
+export interface UsageMetrics {
+  requests: number;
+  subagentRequests?: number;
+  input: number;
+  fresh: number;
+  cached?: number;
+  output?: number;
+  hitRate?: number;
+  speed?: number;
+  firstTokenMs?: number;
+  timedRequests?: number;
+  waitRequests?: number;
+  partialOutput: boolean;
 }
 export interface UsageRecord {
   sessionId: string;
   childSessionId?: string;
+  /**
+   * 原生子 Agent 在主对话中所属的轮次。turnId 仍为它自己的轮次。
+   */
+  parentTurnId?: string;
   runtimeId: string;
   runId: string;
   turnId?: string;

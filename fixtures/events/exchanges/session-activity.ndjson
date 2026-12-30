@@ -1,10 +1,10 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionManagement":true,"sessionActivity":true,"readSync":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionManagement":true,"sessionActivity":true,"readSync":true}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionManagement":true,"sessionActivity":true,"sessionOverview":true,"readSync":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionManagement":true,"sessionActivity":true,"sessionOverview":true,"readSync":true}}
 {"type":"Request","requestId":"list","command":{"type":"ListSessions","subscribe":true}}
 {"type":"Response","requestId":"list","result":{"type":"ListSessionsResult","sessions":[{"type":"Session","id":"login","projectId":"p","runtimeId":"r","title":"login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"createdAt":1800000000000,"updatedAt":1800000060000},{"type":"Session","id":"draft","projectId":"p","runtimeId":"r","title":"draft","kind":"main","readOnly":false,"canDelegate":true,"config":{},"createdAt":1800000000000,"updatedAt":1800000000000}],"activities":[{"sessionId":"login","status":"running","waitingCount":0,"updatedAt":1800000060000},{"sessionId":"draft","waitingCount":0,"updatedAt":1800000000000}]}}
-{"type":"ActivityUpdated","activity":{"sessionId":"login","status":"running","waitingCount":2,"updatedAt":1800000060000}}
+{"type":"ActivityUpdated","activity":{"sessionId":"login","status":"running","waitingCount":2,"updatedAt":1800000060000,"delegating":true},"notices":[{"seq":7,"itemId":"ask1"},{"seq":8,"itemId":"ask2"}]}
 {"type":"ActivityUpdated","activity":{"sessionId":"login","status":"running","waitingCount":0,"updatedAt":1800000060000}}
-{"type":"ActivityUpdated","activity":{"sessionId":"login","status":"completed","waitingCount":0,"updatedAt":1800000090000,"endedSeq":12}}
+{"type":"ActivityUpdated","activity":{"sessionId":"login","status":"completed","waitingCount":0,"updatedAt":1800000090000,"endedSeq":12,"lastRequestAt":1800000080000,"cacheTtlSeconds":300,"requestModel":"model"},"notices":[{"seq":12}]}
 {"type":"Request","requestId":"read","command":{"type":"UpdateSession","sessionId":"login","readSeq":12}}
 {"type":"Response","requestId":"read","result":{"type":"Session","id":"login","projectId":"p","runtimeId":"r","title":"login","kind":"main","readOnly":false,"canDelegate":true,"config":{},"createdAt":1800000000000,"updatedAt":1800000090000,"readSeq":12}}
 {"type":"ListChanged","list":"sessions"}

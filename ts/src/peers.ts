@@ -68,6 +68,7 @@ export const commandResultTypes = {
   DecideAgentApproval: "Ok",
   SubmitResult: "Ok",
   AnswerQuestion: "Ok",
+  SkipQuestion: "Ok",
   Handoff: "Session",
   PreviewHandoff: "HandoffPreview",
   ReadDelegation: "DelegationPage",
@@ -192,9 +193,11 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     topics: local?.topics === true && remote?.topics === true,
     remoteMessages: local?.remoteMessages === true && remote?.remoteMessages === true,
     questionBatches: local?.questionBatches === true && remote?.questionBatches === true,
+    questionSkipping: local?.questionSkipping === true && remote?.questionSkipping === true,
     sessionImport: local?.sessionImport === true && remote?.sessionImport === true,
     backgroundTasks: local?.backgroundTasks === true && remote?.backgroundTasks === true,
     sessionActivity: local?.sessionActivity === true && remote?.sessionActivity === true,
+    sessionOverview: local?.sessionOverview === true && remote?.sessionOverview === true,
     snapshotPaging: local?.snapshotPaging === true && remote?.snapshotPaging === true,
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
     relayService: local?.relayService === true && remote?.relayService === true,
@@ -274,7 +277,9 @@ export function canResolveRemoteCallback({ runId, data }: RemoteRunEvent, comman
   const { result } = command;
   switch (request.type) {
     case "approval": return result.type === "approval" && request.options.includes(result.decision);
-    case "question": return result.type === "question" && isValidQuestionAnswer(request, result.answer);
+    case "question": return result.type === "questionSkipped"
+      ? request.canSkip === true && !request.secret && !request.elicitation
+      : result.type === "question" && isValidQuestionAnswer(request, result.answer);
     case "toolCall": return result.type === "toolCall";
   }
 }

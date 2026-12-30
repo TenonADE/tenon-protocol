@@ -145,6 +145,8 @@
 - `approval.diffs` 是批准后将要做的改动，格式与工具的 `diff` 块相同，每个文件一块，无法得到时省略。新文件的 `oldText` 为空串，修改和覆盖已有文件时省略整文件字段。Codex、agy、Grok 沿用审批所带工具的 `diff`；Claude 由 Write、Edit、MultiEdit 的输入和会话工作目录里的现有文件算出，只读取该目录内的普通文件。条目超过单帧上限时与工具条目一样去掉正文，保留路径和增删行数，标 `truncated: true`。
 - `approval.grant` 说明选 `decision` 后 harness 会记住什么：`rules[]` 是不再询问的操作，`directories[]` 是新增的可访问文件夹，`acceptEdits` 表示不再询问文件修改。`scope` 取 `session`（本会话）、`project`（本项目）或 `user`（该用户的全部项目），原生端没说明保存位置时省略，客户端不要猜。没有结构化规则时省略整个 `grant`，授权说明仍在 `prompt` 中。
 - `answeredOn { deviceId?, name }` 记录用户在哪台设备上回答了审批或提问，由 daemon 按连接身份填写。本机 socket 记 daemon 所在电脑，局域网客户端记配对名称，绑定过所在电脑时附 `deviceId`。无人值守和上级 agent 的决定不带此字段，由谁决定仍看 `decidedBy`。
+- 协商了 `questionSkipping` 的用户客户端可以用 `SkipQuestion { sessionId, questionId }` 跳过带 `canSkip: true` 的普通提问。处理后为 `status: "expired", skipped: true`，不生成选项或回答。审批、密文、MCP 表单和网址不允许跳过。
+- 用户发消息时，`skipQuestions` 只列这次发送时已看到的本对话问题 ID。空数组表示不跳过，已处理的 ID 不影响消息发送。异步问题等消息送达，阻塞式提问需在原生输入入队后释放等待。其他会话和系统发来的消息不处理这些问题。
 - `AnswerQuestion.questionId` 就是问题条目 ID。每个选项有唯一 `id`、`label`、`description?`。回答形如 `{"selected":["summary","links"],"text":"再附上测试命令。"}`。选项用 ID，不依赖翻译或顺序。无选项时传 `[]`，无自由文本时传 `""`，两者不可同时为空。`multiSelect: false` 最多选一项，`allowFreeText: false` 时只能选择提供的选项。允许自填时可同时选择选项和填写文字。一次原生调用问多题时逐题建条目，按原生问题键汇总后一次回传。MCP 表单整体提交，按字段名传 `mcpContent`。
 - `secret: true` 时输入框遮蔽。答案只随命令交给活跃回调，日志和快照只记录 `answered`，Schema 禁止携带 `answer`。daemon 也要避免把原始命令写入幂等回执、调试日志或工具回显，尤其是 `commands.command` 和工具结果。
 

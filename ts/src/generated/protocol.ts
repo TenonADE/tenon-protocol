@@ -90,6 +90,7 @@ export type Command =
   | DecideAgentApproval
   | SubmitResult
   | AnswerQuestion
+  | SkipQuestion
   | Handoff
   | PreviewHandoff
   | ReadDelegation
@@ -713,9 +714,11 @@ export interface PeerFeatures {
   topics?: boolean;
   remoteMessages?: boolean;
   questionBatches?: boolean;
+  questionSkipping?: boolean;
   sessionImport?: boolean;
   backgroundTasks?: boolean;
   sessionActivity?: boolean;
+  sessionOverview?: boolean;
   snapshotPaging?: boolean;
   heartbeat?: boolean;
   relayControl?: boolean;
@@ -1252,6 +1255,10 @@ export interface SendTurn {
    */
   attachments?: [AttachmentId, ...AttachmentId[]];
   answers?: QuestionBatchAnswers;
+  /**
+   * 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+   */
+  skipQuestions?: string[];
   text: string;
   config?: SessionConfig;
 }
@@ -1301,6 +1308,10 @@ export interface SteerTurn {
    */
   attachments?: [AttachmentId, ...AttachmentId[]];
   answers?: QuestionBatchAnswers;
+  /**
+   * 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+   */
+  skipQuestions?: string[];
   text: string;
 }
 export interface UploadAttachment {
@@ -1374,6 +1385,14 @@ export interface QuestionAnswer {
   mcpContent?: {
     [k: string]: McpFormValue;
   };
+}
+/**
+ * 用户跳过一张普通问题或提问卡，不选择任何选项。
+ */
+export interface SkipQuestion {
+  type: "SkipQuestion";
+  sessionId: string;
+  questionId: string;
 }
 export interface Handoff {
   type: "Handoff";
@@ -1532,6 +1551,10 @@ export interface AssistModel {
  */
 export interface ListUsageRequests {
   type: "ListUsageRequests";
+  /**
+   * 单会话汇总及最近最多 12 次主线测速。需 sessionId，不带时间范围和游标。
+   */
+  overview?: boolean;
   sessionId?: string;
   since?: number;
   until?: number;
@@ -1623,6 +1646,10 @@ export interface ListCommands {
 }
 export interface GetSessionInjections {
   type: "GetSessionInjections";
+  /**
+   * 桌面展开时按需附带当前 Agent 的分类明细或可加载的定义。
+   */
+  includeContext?: boolean;
   sessionId: string;
 }
 export interface GetPeerIdentity {
@@ -1973,6 +2000,10 @@ export interface RemoteImage {
 }
 export interface RemoteSteer {
   type: "steer";
+  /**
+   * 需要在原生端入队时通知调用端的插话标识。
+   */
+  steerId?: string;
   turnId: string;
   text: string;
   images?: RemoteImage[];
@@ -1997,7 +2028,7 @@ export interface ResolveRemoteCallback {
   type: "ResolveRemoteCallback";
   runId: string;
   callbackId: string;
-  result: RemoteApprovalResult | RemoteQuestionResult | RemoteToolResult;
+  result: RemoteApprovalResult | RemoteQuestionResult | RemoteQuestionSkip | RemoteToolResult;
 }
 export interface RemoteApprovalResult {
   type: "approval";
@@ -2006,6 +2037,13 @@ export interface RemoteApprovalResult {
 export interface RemoteQuestionResult {
   type: "question";
   answer: QuestionAnswer;
+}
+/**
+ * 仅响应明确带 canSkip 的普通提问。用户自行发出消息时不再重复发送跳过通知。
+ */
+export interface RemoteQuestionSkip {
+  type: "questionSkipped";
+  byMessage?: boolean;
 }
 export interface RemoteToolResult {
   type: "toolCall";
@@ -2520,6 +2558,13 @@ export interface ActivitySummary {
    * 最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。
    */
   endedSeq?: number;
+  /**
+   * 本对话派出的任务仍在后台工作。
+   */
+  delegating?: boolean;
+  lastRequestAt?: number;
+  cacheTtlSeconds?: number;
+  requestModel?: string;
   /**
    * 这个会话里等用户处理的条目数，不含下级会话。
    */
@@ -3043,6 +3088,14 @@ export interface QuestionItem {
   secret: boolean;
   elicitation?: McpElicitation;
   /**
+   * 普通问题可以由用户跳过。缺省时不提供跳过。
+   */
+  canSkip?: boolean;
+  /**
+   * 用户已跳过。沿用 expired 状态让旧端也能移除待办。
+   */
+  skipped?: boolean;
+  /**
    * 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
    */
   submission?: {
@@ -3093,6 +3146,8 @@ export interface UsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  contextReserveTokens?: number;
+  contextAutoCompactTokens?: number;
   request?: UsageRequest;
   context?: ContextCategory[];
   costUsd?: number;
@@ -3185,6 +3240,7 @@ export interface SessionImageData {
 }
 export interface SessionInjections {
   type: "SessionInjections";
+  contextDetails?: ContextDetails;
   sessionId: string;
   delegationToolsEnabled: boolean;
   /**
@@ -3196,6 +3252,19 @@ export interface SessionInjections {
   estimated: true;
   items: Injection[];
   totalEstimatedTokens: number;
+}
+export interface ContextDetails {
+  usedTokens?: number;
+  categories?: ContextGroup[];
+  /**
+   * 可加载的定义估算，不能和实际占用相加。
+   */
+  definitions?: ContextGroup[];
+}
+export interface ContextGroup {
+  name: string;
+  items: ContextCategory[];
+  partial?: boolean;
 }
 export interface Injection {
   kind: string;
@@ -3302,12 +3371,40 @@ export interface SessionDeleted {
 }
 export interface UsageRequestPage {
   type: "UsageRequestPage";
+  overview?: SessionUsageOverview;
   requests: UsageRecord[];
   nextCursor?: string;
+}
+export interface SessionUsageOverview {
+  total?: UsageMetrics;
+  turn?: UsageMetrics;
+  turnId?: string;
+  limited: boolean;
+}
+/**
+ * 输入含缓存读写，子 Agent 计入用量。首字取主线可测样本的中位数，速度按主线有效生成时间加权。
+ */
+export interface UsageMetrics {
+  requests: number;
+  subagentRequests?: number;
+  input: number;
+  fresh: number;
+  cached?: number;
+  output?: number;
+  hitRate?: number;
+  speed?: number;
+  firstTokenMs?: number;
+  timedRequests?: number;
+  waitRequests?: number;
+  partialOutput: boolean;
 }
 export interface UsageRecord {
   sessionId: string;
   childSessionId?: string;
+  /**
+   * 原生子 Agent 在主对话中所属的轮次。turnId 仍为它自己的轮次。
+   */
+  parentTurnId?: string;
   runtimeId: string;
   runId: string;
   turnId?: string;
@@ -3828,6 +3925,14 @@ export interface SessionsDeleted {
 export interface ActivityUpdated {
   type: "ActivityUpdated";
   activity: ActivitySummary;
+  notices?: ActivityNotice[];
+}
+/**
+ * 本次连接中新到的待办或轮次结果。itemId 只在有新待办时给出。
+ */
+export interface ActivityNotice {
+  seq: number;
+  itemId?: string;
 }
 export interface StreamData {
   type: "StreamData";
@@ -4084,6 +4189,8 @@ export interface RemoteUsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  contextReserveTokens?: number;
+  contextAutoCompactTokens?: number;
   request?: UsageRequest;
   context?: ContextCategory[];
   costUsd?: number;
@@ -4117,6 +4224,10 @@ export interface RemoteChildEnded {
 export interface RemoteInputAccepted {
   type: "InputAccepted";
   accepted: boolean;
+  /**
+   * 有值时只确认对应插话入队，缺省时确认首条输入。
+   */
+  steerId?: string;
 }
 export interface RemotePlanModeExited {
   type: "PlanModeExited";

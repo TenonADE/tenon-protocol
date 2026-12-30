@@ -145,9 +145,9 @@ A 上的插件面板和视图照常拿到 A 的项目目录和会话的实际工
 
 ### 事件和回调
 
-`WatchRemoteRun { runId }` 建立实时流。A 收到 `Subscribed` 后给 Credit，再发 `RemoteRunInput { runId, input }`。input.type 分别为 `configure`（config、unattended）、`send`（同一 Run 的 running Turn）、`steer`（turnId、text）、`cancel`（turnId）、`close`。引导等原生确认再回 Ok。每条 `PeerStreamData` 消耗一份 Credit，复用 Unsubscribe、StreamEnd。
+`WatchRemoteRun { runId }` 建立实时流。A 收到 `Subscribed` 后给 Credit，再发 `RemoteRunInput { runId, input }`。input.type 分别为 `configure`（config、unattended）、`send`（同一 Run 的 running Turn）、`steer`（turnId、text）、`cancel`（turnId）、`close`。插话等原生确认再回 Ok。若要先解除阻塞式提问，A 给插话带上唯一的 `steerId`，B 在原生端实际入队后立即回传带相同 `steerId` 的 InputAccepted。每条 `PeerStreamData` 消耗一份 Credit，复用 Unsubscribe、StreamEnd。
 
-- `RemoteRunEvent { runId, turnId, route?, data }` 只在对应 Run 的流内有效。A 按流、Run 和轮次核对，映射驱动内 ID 并分配本机日志序号。data 传 ItemAdded、ItemUpdated、ItemDelta、UsageUpdated、InputAccepted、PlanModeExited 和 TurnEnded。InputAccepted 只用于主轮首条输入，执行端明确接收或拒收时才发，accepted 为布尔值。断线、超时或执行失败都不能推断拒收。条目限驱动输出，退出计划模式仅恢复先前权限。
+- `RemoteRunEvent { runId, turnId, route?, data }` 只在对应 Run 的流内有效。A 按流、Run 和轮次核对，映射驱动内 ID 并分配本机日志序号。data 传 ItemAdded、ItemUpdated、ItemDelta、UsageUpdated、InputAccepted、PlanModeExited 和 TurnEnded。无 `steerId` 的 InputAccepted 只用于主轮首条输入，执行端明确接收或拒收时才发，accepted 为布尔值。带 `steerId` 时 accepted 只能为 true，只确认对应插话入队。断线、超时或执行失败都不能推断拒收。条目限驱动输出，退出计划模式仅恢复先前权限。
 - ItemAdded、ItemUpdated、ItemDelta、BackgroundTool、ChildStarted、ChildEnded 和 TurnEnded 放不进一帧时，B 将原 data 的 JSON 按码点切成多条 `OutputChunk { text, last }`。同一流内连续发送，turnId 和 route 不变，每段消耗一份 Credit。A 收到 last 为 true 的末段后拼接 text，按原事件校验，再交给本机处理。断线丢弃未收齐的内容。
 - ChildStarted 和 ChildEnded 按 id 配对。原生子 agent 明细用 route 指向该 id，A 写入只读子会话。`watch: true` 表示驱动另有持续观察流，父轮结束后仍可传回明细和结果。父轮以驱动报告的 TurnEnded 为准，不另开轮。A 在发送前等待 turn.starting，在记录结束和交付回执前等待 turn.ending。
 - `data.type = Callback` 时，`request.id` 是 Run 内唯一的 callbackId。approval 和 question 只传 pending 条目，附同轮的父工具 tool，审批可附 plan。A 沿用本机审批和问答规则，密文答案不落日志。toolCall 只传名称和参数。A 必须核对 OpenRemoteRun 时提供的工具清单、当前会话和 Run 的 MCP 权限与参数。项目根由 A 填入，命令在 A 的授权范围执行。

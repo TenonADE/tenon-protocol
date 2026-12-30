@@ -39,7 +39,7 @@
 
 ### v4 附件
 
-`sessionImages` 只供本机或配对的用户客户端协商。取交集后可用 `ReadSessionImage` 按需读取[对话图片](events.md#对话图片)。MCP 和 daemon 间连接不开放。旧端保留文件链接。
+`sessionImages` 只供本机或配对的用户客户端协商。取交集后可用 `ReadSessionImage` 按需读取[对话图片](events.md#对话图片)。MCP 和 daemon 间连接不开放。旧端保留文件链接。`ReadSessionImage.replyId` 是可选的查找提示，省略时沿用原来按路径读取工作目录内图片的规则。旧 daemon 忽略该字段，仍会拒绝目录外的路径。
 
 `attachments` 按连接取交集，独立于 Runtime 的 `imageInput`。客户端确认此位后才能使用 `UploadAttachment`、`ReadAttachment`，或在 `SendTurn`、`SteerTurn` 中携带 `attachments`。MCP 和 daemon 间的连接不开放这些操作。规则见[附件](events.md#附件)。
 

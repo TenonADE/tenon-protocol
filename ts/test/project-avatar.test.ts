@@ -61,7 +61,7 @@ it("首次登记与编辑都能设置和清除背景，只接受约定的颜色"
 it("项目形状可在添加时指定或单独修改，支持恢复圆形并拒绝未知形状", () => {
   const add = (avatarShape: string) => ({ type: "AddProject", path: "/p", settings: { avatarShape } });
   const edit = (avatarShape: string) => ({ type: "UpdateProject", projectId: "p", avatarShape });
-  for (const avatarShape of ["circle", "roundedSquare", "hexagon"]) {
+  for (const avatarShape of ["circle", "roundedSquare", "octagon"]) {
     expect(decodeEntity({ ...project, avatarShape })).toEqual({ ...project, avatarShape });
     for (const command of [add, edit]) expect(decodeCommand(command(avatarShape))).toEqual(command(avatarShape));
   }

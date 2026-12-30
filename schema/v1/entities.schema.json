@@ -112,7 +112,7 @@
       "title": "ProjectAvatarShape",
       "description": "项目图标和文字的背景形状，默认圆形。图片不使用。",
       "type": "string",
-      "enum": ["circle", "roundedSquare", "hexagon"]
+      "enum": ["circle", "roundedSquare", "octagon"]
     },
     "ProjectLetterColor": {
       "title": "ProjectLetterColor",

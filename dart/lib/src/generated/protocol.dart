@@ -1196,7 +1196,7 @@ final class AvatarUpload implements ProjectAvatarUpdate, AvatarUpdate {
 enum ProjectAvatarShape {
   circle('circle'),
   roundedSquare('roundedSquare'),
-  hexagon('hexagon');
+  octagon('octagon');
 
   const ProjectAvatarShape(this.value);
   factory ProjectAvatarShape.fromJson(Object? json) => enumOf(values, json, (e) => e.value);

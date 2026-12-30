@@ -106,7 +106,7 @@ export type ProjectAvatar = TextAvatar | AvatarImage;
 /**
  * 项目图标和文字的背景形状，默认圆形。图片不使用。
  */
-export type ProjectAvatarShape = "circle" | "roundedSquare" | "hexagon";
+export type ProjectAvatarShape = "circle" | "roundedSquare" | "octagon";
 /**
  * 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
  */

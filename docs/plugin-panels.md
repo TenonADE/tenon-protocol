@@ -209,7 +209,12 @@ type Item = { id: string; title: Text; detail?: Text; icon?: Icon; tone?: "waiti
   group?: string; status?: Text; place?: Place; updatedAt?: number };
 type Group = { id: string; title: Text; empty?: Text; collapsed?: boolean };
 type Place = { peerId?: string; sessionId?: string; projectId?: string; runtimeId?: string };
-type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: string } | { type: "file"; path: string; line?: number } | { type: "diff"; path: string } | { type: "url"; url: string };
+type Link =
+  | { type: "session"; sessionId: string; peerId?: string; itemId?: string }
+  | { type: "file"; path: string; line?: number }
+  | { type: "artifactFile"; path: string; projectId?: string }
+  | { type: "diff"; path: string }
+  | { type: "url"; url: string };
 ```
 
 `actions` 和 `actionId` 填清单里的动作 ID。`link` 让整行可点：任务直接打开，文件和改动交给能打开它们的面板，网址用浏览器或面板打开。任务在另一台电脑上时填 `peerId`，取自 `Delegation.targetPeerId`。可用 `itemId` 指向会话里待处理的审批、提问或委派授权，委派授权也可以填委派 ID。打开时选中该项，若已失效，回车不能代为处理其他项。
@@ -261,11 +266,17 @@ type Link = { type: "session"; sessionId: string; peerId?: string; itemId?: stri
 | `onEnvironment(fn)` | 语言、深浅色或主题变化 |
 | `onOpen(fn)` | 接收交给本面板打开的目标，参数是 `PluginLink` |
 | `update({ title, badge, confirmClose, state })` | 改标签标题、角标，关闭前是否确认，以及要保存的状态。只传要改的 |
-| `open(link)` | 打开任务、文件、改动、网址或模型请求。网址须由用户在本面板里点击触发，点击别处不算 |
+| `open(link)` | 打开任务、文件、HTML 运行视图、改动、网址或模型请求。网址须由用户在本面板里点击触发，点击别处不算 |
 
 三个 `on…` 各只保留最后一次设置的函数。设置之前到达的消息和打开目标不会丢失。
 
 `state` 序列化后最多 16 KiB，保存在客户端，重新打开时通过 `panel.open` 和 `ready` 送回。只放恢复现场所需的标识和少量草稿，不要随每次输出更新。它来自网页，插件进程使用前要核对，不能当作授权依据。
+
+### 运行 HTML
+
+用户在文件面板点击“运行”时，面板调用 `window.tenonPanel.open({ type: "artifactFile", path: "web/index.html" })`，通知桌面或手机宿主打开独立的 HTML 运行视图。宿主从当前面板上下文取得会话，按 [`ReadArtifactFile`](v4.md#按需读取-html-和资源文件) 的规则解释相对路径和可选的 `projectId`。未协商 `artifactFiles` 时只保留静态预览。
+
+`PluginArtifactFileLink` 由宿主直接处理，不加入插件清单的 `contributes.openers[].accepts`。文件面板保持静态只读。
 
 ### 定位模型请求
 

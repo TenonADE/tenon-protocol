@@ -96,7 +96,8 @@ export type PluginIcon =
   | "user"
   | "waypoints";
 export type PeerId = string;
-export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink | PluginRequestLink;
+export type PluginLink =
+  PluginSessionLink | PluginFileLink | PluginArtifactFileLink | PluginDiffLink | PluginUrlLink | PluginRequestLink;
 export type Entity = Device | Project | Runtime | Session | Run | Turn | Delegation;
 export type DisplayIcon = EmojiIcon | BuiltinIcon;
 /**
@@ -657,6 +658,11 @@ export interface PluginFileLink {
   type: "file";
   path: string;
   line?: number;
+}
+export interface PluginArtifactFileLink {
+  type: "artifactFile";
+  path: string;
+  projectId?: string;
 }
 export interface PluginDiffLink {
   type: "diff";

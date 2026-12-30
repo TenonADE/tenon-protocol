@@ -47,6 +47,10 @@
 
 `attachments` 按连接取交集，独立于 Runtime 的 `imageInput`。客户端确认此位后才能使用 `UploadAttachment`、`ReadAttachment`，或在 `SendTurn`、`SteerTurn` 中携带 `attachments`。MCP 和 daemon 间的连接不开放这些操作。规则见[附件](events.md#附件)。
 
+### v4 运行 HTML
+
+`artifactFiles` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方都显式开启后，客户端才能发送 [`ReadArtifactFile`](v4.md#按需读取-html-和资源文件)。旧端缺省关闭，保留静态文件预览，不发送 [`artifactFile` 链接](plugin-panels.md#运行-html)。
+
 ### v4 读取日志
 
 `logExport` 按连接取交集，独立于 `logManagement`。仅本机和已配对的用户客户端可用，MCP 和 daemon 间的连接不开放。日志已脱敏且有大小上限，普通中继（`ordinary`）也允许。协商后才能发送无参数的 `ReadLogs`，未协商时跳过该机日志。返回单帧 `LogData`，详见[日志](v4.md#日志)和[交互样例](../fixtures/events/exchanges/desktop.ndjson)。
@@ -308,6 +312,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | SteerTurn / CancelTurn / StopBackgroundTask / DecideApproval / AnswerQuestion / SkipQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |
 | ReadSessionImage | SessionImageData |
+| ReadArtifactFile | ArtifactFileData |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |

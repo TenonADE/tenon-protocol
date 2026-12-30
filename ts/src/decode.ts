@@ -319,6 +319,15 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "StreamData") checkEvent(message.event);
   if (message?.type === "Response") {
     const { result } = message;
+    if (result.type === "ArtifactFileData") {
+      // 512 KiB 与多一个字节的分片编码后等长，按填充计算实际字节数。
+      const { data, offset, size } = result;
+      const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+      const bytes = data.length / 4 * 3 - padding;
+      if (data.length % 4 || bytes > 512 * 1024 || offset + bytes > size || (!bytes && offset < size)) {
+        throw new TypeError("Invalid artifact file chunk");
+      }
+    }
     if (result.type === "PluginList") checkIds(result.plugins.map(plugin => plugin.manifest));
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
     if (result.type === "RemoteRuntimes") result.runtimes.forEach(entry => checkEntity(entry.runtime));

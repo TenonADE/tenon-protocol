@@ -58,6 +58,7 @@
     {"$ref": "#/definitions/UploadAttachment"},
     {"$ref": "#/definitions/ReadAttachment"},
     {"$ref": "#/definitions/ReadSessionImage"},
+    {"$ref": "#/definitions/ReadArtifactFile"},
     {"$ref": "#/definitions/StopBackgroundTask"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
@@ -1691,6 +1692,36 @@
       },
       "required": ["type", "version", "mimeType", "size", "offset", "data"]
     },
+    "ReadArtifactFile": {
+      "title": "ReadArtifactFile",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ReadArtifactFile"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "enum": ["file"]},
+        "projectId": {"description": "Domo 或话题负责的项目。省略时使用会话工作目录。", "type": "string", "minLength": 1},
+        "path": {"description": "相对根目录的文件路径。", "type": "string", "minLength": 1, "maxLength": 4096},
+        "version": {"type": "string", "minLength": 1, "maxLength": 128},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520}
+      },
+      "required": ["type", "sessionId", "source", "path"],
+      "allOf": [
+        {"if": {"required": ["offset"]}, "then": {"required": ["version"]}}
+      ]
+    },
+    "ArtifactFileData": {
+      "title": "ArtifactFileData",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ArtifactFileData"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 128},
+        "mimeType": {"type": "string", "minLength": 1, "maxLength": 256},
+        "size": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "data": {"type": "string", "minLength": 0, "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "version", "mimeType", "size", "offset", "data"]
+    },
     "ReadAttachment": {
       "title": "ReadAttachment",
       "type": "object",
@@ -1756,6 +1787,7 @@
         {"$ref": "#/definitions/AttachmentUpload"},
         {"$ref": "#/definitions/AttachmentData"},
         {"$ref": "#/definitions/SessionImageData"},
+        {"$ref": "#/definitions/ArtifactFileData"},
         {"$ref": "#/definitions/AvatarData"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},

@@ -1,0 +1,8 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"artifactFiles":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"artifactFiles":true}}
+{"type":"Request","requestId":"html","command":{"type":"ReadArtifactFile","sessionId":"s1","source":"file","path":"web/index.html"}}
+{"type":"Response","requestId":"html","result":{"type":"ArtifactFileData","version":"v1","mimeType":"text/html","size":8,"offset":0,"data":"PHA+"}}
+{"type":"Request","requestId":"rest","command":{"type":"ReadArtifactFile","sessionId":"s1","source":"file","path":"web/index.html","version":"v1","offset":3}}
+{"type":"Response","requestId":"rest","result":{"type":"ArtifactFileData","version":"v1","mimeType":"text/html","size":8,"offset":3,"data":"eDwvcD4="}}
+{"type":"Request","requestId":"empty","command":{"type":"ReadArtifactFile","sessionId":"domo","source":"file","projectId":"p1","path":"web/empty.css"}}
+{"type":"Response","requestId":"empty","result":{"type":"ArtifactFileData","version":"v2","mimeType":"text/css","size":0,"offset":0,"data":""}}

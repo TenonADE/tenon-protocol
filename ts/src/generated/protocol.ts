@@ -84,6 +84,7 @@ export type Command =
   | UploadAttachment
   | ReadAttachment
   | ReadSessionImage
+  | ReadArtifactFile
   | StopBackgroundTask
   | CancelTurn
   | CancelSession
@@ -271,6 +272,21 @@ export type ReadSessionImage = {
   version?: string;
   offset?: number;
 };
+export type ReadArtifactFile = {
+  type: "ReadArtifactFile";
+  sessionId: string;
+  source: "file";
+  /**
+   * Domo 或话题负责的项目。省略时使用会话工作目录。
+   */
+  projectId?: string;
+  /**
+   * 相对根目录的文件路径。
+   */
+  path: string;
+  version?: string;
+  offset?: number;
+};
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -329,6 +345,7 @@ export type CommandResult =
   | AttachmentUpload
   | AttachmentData
   | SessionImageData
+  | ArtifactFileData
   | AvatarData
   | SessionInjections
   | GlobalDelegationTools
@@ -593,7 +610,8 @@ export type PluginIcon =
  */
 export type PluginWebEntry = string;
 export type PluginViewContent = PluginListView | PluginDetailView | PluginFormView;
-export type PluginLink = PluginSessionLink | PluginFileLink | PluginDiffLink | PluginUrlLink | PluginRequestLink;
+export type PluginLink =
+  PluginSessionLink | PluginFileLink | PluginArtifactFileLink | PluginDiffLink | PluginUrlLink | PluginRequestLink;
 export type ProtocolError = UnsupportedCapability | CommandError;
 export type Capability =
   | "resume"
@@ -698,6 +716,7 @@ export interface PeerFeatures {
   remoteRun?: boolean;
   attachments?: boolean;
   sessionImages?: boolean;
+  artifactFiles?: boolean;
   sessionManagement?: boolean;
   lanControl?: boolean;
   projectDirectories?: boolean;
@@ -3273,6 +3292,14 @@ export interface SessionImageData {
   offset: number;
   data: string;
 }
+export interface ArtifactFileData {
+  type: "ArtifactFileData";
+  version: string;
+  mimeType: string;
+  size: number;
+  offset: number;
+  data: string;
+}
 export interface SessionInjections {
   type: "SessionInjections";
   contextDetails?: ContextDetails;
@@ -3794,6 +3821,11 @@ export interface PluginFileLink {
   type: "file";
   path: string;
   line?: number;
+}
+export interface PluginArtifactFileLink {
+  type: "artifactFile";
+  path: string;
+  projectId?: string;
 }
 export interface PluginDiffLink {
   type: "diff";

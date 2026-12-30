@@ -39,6 +39,20 @@ it("UpdateSession 至少改一项，标题不能空白或过长", () => {
   }
 });
 
+it("已读同步按连接取交集，写入只接受正安全整数或 null", () => {
+  const feature = { readSync: true };
+  expect(negotiatePeerFeatures(feature, feature).readSync).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).readSync).toBe(false);
+  expect(negotiatePeerFeatures({}, feature).readSync).toBe(false);
+  const base = { type: "UpdateSession", sessionId: "s" };
+  for (const readSeq of [1, Number.MAX_SAFE_INTEGER, null]) {
+    expect(decodeCommand({ ...base, readSeq })).toEqual({ ...base, readSeq });
+  }
+  for (const readSeq of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "1"]) {
+    expect(() => decodeCommand({ ...base, readSeq })).toThrow();
+  }
+});
+
 it("活动摘要随列表和推送给出，要求双方都支持，读不懂的状态只跳过这一条", () => {
   const frames = exchange("session-activity");
   const [list] = frames.flatMap(frame => frame.type === "Response" && frame.result.type === "ListSessionsResult" ? [frame] : []);

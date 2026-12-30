@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -157,6 +157,7 @@ final class PeerFeatures {
       remoteUpdate: o.optional('remoteUpdate', asBool),
       peerRelay: o.optional('peerRelay', asBool),
       sessionOrganization: o.optional('sessionOrganization', asBool),
+      readSync: o.optional('readSync', asBool),
       delegationGroups: o.optional('delegationGroups', asBool),
       projectAvatars: o.optional('projectAvatars', asBool),
       partners: o.optional('partners', asBool),
@@ -216,6 +217,7 @@ final class PeerFeatures {
   final bool? remoteUpdate;
   final bool? peerRelay;
   final bool? sessionOrganization;
+  final bool? readSync;
   final bool? delegationGroups;
   final bool? projectAvatars;
   final bool? partners;
@@ -274,6 +276,7 @@ final class PeerFeatures {
     'remoteUpdate': ?remoteUpdate,
     'peerRelay': ?peerRelay,
     'sessionOrganization': ?sessionOrganization,
+    'readSync': ?readSync,
     'delegationGroups': ?delegationGroups,
     'projectAvatars': ?projectAvatars,
     'partners': ?partners,
@@ -1976,7 +1979,7 @@ final class ImportSession implements Command {
 }
 
 final class UpdateSession implements Command {
-  const UpdateSession({required this.sessionId, this.title, this.archived, this.stopBackground, this.pinned, this.pin, this.snoozedUntil, this.group});
+  const UpdateSession({required this.sessionId, this.title, this.archived, this.stopBackground, this.pinned, this.pin, this.snoozedUntil, this.readSeq, this.group});
 
   factory UpdateSession.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateSession');
@@ -1988,6 +1991,7 @@ final class UpdateSession implements Command {
       pinned: o.optional('pinned', asBool),
       pin: o.optional('pin', nullable(PinScope.fromJson)),
       snoozedUntil: o.optional('snoozedUntil', nullable(asInt)),
+      readSeq: o.optional('readSeq', nullable(asInt)),
       group: o.optional('group', nullable(Group.fromJson)),
     );
   }
@@ -2000,6 +2004,8 @@ final class UpdateSession implements Command {
   final bool? pinned;
   final Nullable<PinScope>? pin;
   final Nullable<int>? snoozedUntil;
+  /// 设置已读位置，允许回退，传 null 清除。
+  final Nullable<int>? readSeq;
   final Nullable<Group>? group;
 
   @override
@@ -2012,6 +2018,7 @@ final class UpdateSession implements Command {
     'pinned': ?pinned,
     if (pin case final v?) 'pin': switch (v.value) { final v? => v.value, _ => null },
     if (snoozedUntil case final v?) 'snoozedUntil': v.value,
+    if (readSeq case final v?) 'readSeq': v.value,
     if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
   };
 }
@@ -6520,7 +6527,7 @@ final class ListSessionsResult implements CommandResult {
 }
 
 final class Session implements CommandResult, Entity {
-  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.backgroundTasks, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.partner, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
+  const Session({required this.id, required this.projectId, required this.runtimeId, this.title, this.importedRunId, this.titleSource, required this.kind, required this.readOnly, required this.canDelegate, this.unattended, this.backgroundTasks, this.background, this.archived, this.pinned, this.pin, this.snoozedUntil, this.readSeq, this.group, this.remote, this.plugins, this.superAgentSettings, this.topicOf, this.parentSessionId, this.parentItemId, this.delegatedFrom, this.partner, this.forkedFrom, required this.config, this.workspaceNotices, this.workspaceId, this.workspace, this.createdAt, this.updatedAt});
 
   factory Session.fromJson(Object? json) {
     final o = JsonObject(json, 'Session');
@@ -6541,6 +6548,7 @@ final class Session implements CommandResult, Entity {
       pinned: o.optional('pinned', asBool),
       pin: o.optional('pin', SessionPin.fromJson),
       snoozedUntil: o.optional('snoozedUntil', asInt),
+      readSeq: o.optional('readSeq', asInt),
       group: o.optional('group', SavedGroup.fromJson),
       remote: o.optional('remote', RemoteTarget.fromJson),
       plugins: o.optional('plugins', listOf(SessionPlugin.fromJson)),
@@ -6581,6 +6589,8 @@ final class Session implements CommandResult, Entity {
   final SessionPin? pin;
   /// 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
   final int? snoozedUntil;
+  /// 用户已读到的 TurnEnded 会话事件序号，缺省时沿用客户端本机记录。
+  final int? readSeq;
   final SavedGroup? group;
   final RemoteTarget? remote;
   final List<SessionPlugin>? plugins;
@@ -6618,6 +6628,7 @@ final class Session implements CommandResult, Entity {
     'pinned': ?pinned,
     if (pin case final v?) 'pin': v.toJson(),
     'snoozedUntil': ?snoozedUntil,
+    'readSeq': ?readSeq,
     if (group case final v?) 'group': v.toJson(),
     if (remote case final v?) 'remote': v.toJson(),
     if (plugins case final v?) 'plugins': [for (final e in v) e.toJson()],
@@ -6944,13 +6955,14 @@ final class SessionWorkspace {
 
 /// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
 final class ActivitySummary {
-  const ActivitySummary({required this.sessionId, this.status, required this.waitingCount, this.updatedAt, this.text});
+  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, required this.waitingCount, this.updatedAt, this.text});
 
   factory ActivitySummary.fromJson(Object? json) {
     final o = JsonObject(json);
     return ActivitySummary(
       sessionId: o.required('sessionId', asString),
       status: o.optional('status', ExecutionStatus.fromJson),
+      endedSeq: o.optional('endedSeq', asInt),
       waitingCount: o.required('waitingCount', asInt),
       updatedAt: o.optional('updatedAt', asInt),
       text: o.optional('text', asString),
@@ -6959,6 +6971,8 @@ final class ActivitySummary {
 
   final String sessionId;
   final ExecutionStatus? status;
+  /// 最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。
+  final int? endedSeq;
   /// 这个会话里等用户处理的条目数，不含下级会话。
   final int waitingCount;
   /// 与 Session.updatedAt 相同，旧数据没有。
@@ -6969,6 +6983,7 @@ final class ActivitySummary {
   Map<String, Object?> toJson() => {
     'sessionId': sessionId,
     if (status case final v?) 'status': v.value,
+    'endedSeq': ?endedSeq,
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
     'text': ?text,

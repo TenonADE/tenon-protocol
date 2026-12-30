@@ -881,6 +881,10 @@ export interface Session {
    * 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
    */
   snoozedUntil?: number;
+  /**
+   * 用户已读到的 TurnEnded 会话事件序号，缺省时沿用客户端本机记录。
+   */
+  readSeq?: number;
   group?: SavedGroup;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];

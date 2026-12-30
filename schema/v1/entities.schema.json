@@ -257,6 +257,7 @@
         "pinned": {"type": "boolean", "default": false, "description": "是否全局置顶。"},
         "pin": {"$ref": "#/definitions/SessionPin"},
         "snoozedUntil": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。"},
+        "readSeq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "用户已读到的 TurnEnded 会话事件序号，缺省时沿用客户端本机记录。"},
         "group": {"$ref": "#/definitions/SavedGroup"},
         "remote": {"$ref": "remote-run.schema.json#/definitions/RemoteTarget"},
         "plugins": {"type": "array", "items": {"$ref": "plugins.schema.json#/definitions/SessionPlugin"}},
@@ -456,6 +457,7 @@
       "properties": {
         "sessionId": {"type": "string", "minLength": 1},
         "status": {"$ref": "#/definitions/ExecutionStatus"},
+        "endedSeq": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。"},
         "waitingCount": {
           "type": "integer",
           "minimum": 0,

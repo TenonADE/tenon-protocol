@@ -714,6 +714,7 @@ export interface PeerFeatures {
   remoteUpdate?: boolean;
   peerRelay?: boolean;
   sessionOrganization?: boolean;
+  readSync?: boolean;
   delegationGroups?: boolean;
   projectAvatars?: boolean;
   partners?: boolean;
@@ -1192,6 +1193,10 @@ export interface UpdateSession {
   pinned?: boolean;
   pin?: PinScope | null;
   snoozedUntil?: number | null;
+  /**
+   * 设置已读位置，允许回退，传 null 清除。
+   */
+  readSeq?: number | null;
   group?: GroupUpdate;
 }
 /**
@@ -2353,6 +2358,10 @@ export interface Session {
    * 稍后提醒的时间，Unix 毫秒。到时间后仍保留，直到取消。
    */
   snoozedUntil?: number;
+  /**
+   * 用户已读到的 TurnEnded 会话事件序号，缺省时沿用客户端本机记录。
+   */
+  readSeq?: number;
   group?: SavedGroup;
   remote?: RemoteTarget;
   plugins?: SessionPlugin[];
@@ -2445,6 +2454,10 @@ export interface SessionWorkspace {
 export interface ActivitySummary {
   sessionId: string;
   status?: ExecutionStatus;
+  /**
+   * 最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。
+   */
+  endedSeq?: number;
   /**
    * 这个会话里等用户处理的条目数，不含下级会话。
    */

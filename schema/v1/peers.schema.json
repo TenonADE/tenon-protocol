@@ -68,6 +68,7 @@
         "remoteUpdate": {"type": "boolean"},
         "peerRelay": {"type": "boolean"},
         "sessionOrganization": {"type": "boolean"},
+        "readSync": {"type": "boolean"},
         "delegationGroups": {"type": "boolean"},
         "projectAvatars": {"type": "boolean"},
         "partners": {"type": "boolean"},

@@ -67,6 +67,12 @@
 
 `sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。
 
+### v4 已读同步
+
+`readSync` 按连接取交集，本机和已配对的用户客户端均可用，包括普通中继。MCP 和 daemon 间的连接不开放。`UpdateSession` 带 `readSeq`（包括 `null`）须同时协商 `sessionManagement` 和 `readSync`，否则返回 `PeerUnsupported`。
+
+读取 `Session.readSeq` 和 `ActivitySummary.endedSeq` 无需协商 `readSync`，旧客户端忽略这两个字段。活动摘要仍要求 `sessionActivity`。没有共享记录时沿用客户端本机记录，见[已读同步](v4.md#已读同步)。
+
 ### v4 置顶、稍后提醒和分组
 
 `sessionOrganization` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `UpdateGroup`，或在 `UpdateSession` 中带 `pin`、`snoozedUntil`、`group`，在 `UpdateProject` 中带 `group`，在 `SetSuperAgentSettings` 中带 `avatar`，以及发送 `ReadAvatar`。同时协商 `sessionActivity` 时，`ActivitySummary` 才带 `text`，也才会因 `text` 变化而推送。`UpdateSession`、`UpdateProject` 和 `SetSuperAgentSettings` 原有的 `sessionManagement`、`displaySettings`、`superAgentSettings` 要求不变。规则见[置顶、稍后提醒和分组](v4.md#置顶稍后提醒和分组)、[Super Agent 头像](v4.md#super-agent-头像)和[活动摘要](v4.md#活动摘要)，样例见[交互样例](../fixtures/events/exchanges/session-organization.ndjson)。

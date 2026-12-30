@@ -33,6 +33,7 @@
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},
+        "projectSetup": {"type": "boolean"},
         "assistSettings": {"type": "boolean"},
         "inputSuggestions": {"type": "boolean"},
         "builtinPlugins": {"type": "boolean"},
@@ -518,7 +519,7 @@
         "type": {"const": "PeerGroups"},
         "projects": {"type": "array", "items": {"$ref": "#/definitions/GroupedProject"}, "description": "各项目所属的项目分组，没有分组的不列。"},
         "sessions": {"type": "array", "items": {"$ref": "#/definitions/GroupedProject"}, "description": "未归档的会话所属的对话分组，每个项目和分组的组合只列一次。"},
-        "repositories": {"type": "array", "items": {"$ref": "#/definitions/RepositoryProjects"}, "description": "登记了不止一个项目的仓库，例如几个工作树。同一仓库的算一个项目。"}
+        "repositories": {"type": "array", "items": {"$ref": "#/definitions/RepositoryProjects"}, "description": "同一仓库各工作树内，相对目录相同的项目算一个，只登记一个的不列。"}
       },
       "required": ["type", "projects", "sessions"]
     },

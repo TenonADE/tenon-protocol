@@ -103,6 +103,18 @@ export type DisplayIcon = EmojiIcon | BuiltinIcon;
  * 文字或图片头像，与 icon 不会同时存在。
  */
 export type ProjectAvatar = TextAvatar | AvatarImage;
+/**
+ * 项目图标和文字的背景形状，默认圆形。图片不使用。
+ */
+export type ProjectAvatarShape = "circle" | "roundedSquare" | "octagon";
+/**
+ * 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
+ */
+export type ProjectLetterColor = "blue" | "indigo" | "pink" | "violet" | "teal" | "green" | "olive" | "slate";
+/**
+ * 手动上传图片的衬底。省略时保留透明。
+ */
+export type ProjectImageBackground = "light" | "dark";
 export type Runtime = {
   type: "Runtime";
   id: string;
@@ -751,7 +763,14 @@ export interface Project {
   icon?: DisplayIcon;
   avatar?: ProjectAvatar;
   /**
-   * 头像的背景色名。省略时由客户端自动分配。
+   * auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
+   */
+  avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
+  letterColor?: ProjectLetterColor;
+  imageBackground?: ProjectImageBackground;
+  /**
+   * 旧版颜色数据，保留但不显示。
    */
   color?: string;
   path: string;

@@ -50,6 +50,8 @@ export type Command =
   | RevokeTrustedClient
   | ListProjects
   | ListDirectory
+  | CreateDirectory
+  | PreviewProject
   | AddProject
   | UpdateProject
   | RemoveProject
@@ -181,6 +183,18 @@ export type UpdateComponent = "daemon" | "app";
  */
 export type ReleaseVersion = string;
 export type ProjectAvatarUpdate = TextAvatar | AvatarUpload;
+/**
+ * 项目图标和文字的背景形状，默认圆形。图片不使用。
+ */
+export type ProjectAvatarShape = "circle" | "roundedSquare" | "octagon";
+/**
+ * 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
+ */
+export type ProjectLetterColor = "blue" | "indigo" | "pink" | "violet" | "teal" | "green" | "olive" | "slate";
+/**
+ * 手动上传图片的衬底。省略时保留透明。
+ */
+export type ProjectImageBackground = "light" | "dark";
 export type GroupUpdate = Group | null;
 export type PeerId = string;
 export type PluginId = string;
@@ -297,6 +311,7 @@ export type CommandResult =
   | ListTrustedClientsResult
   | ListProjectsResult
   | ListDirectoryResult
+  | ProjectPreview
   | Project
   | ListRuntimesResult
   | Runtime
@@ -686,6 +701,7 @@ export interface PeerFeatures {
   sessionManagement?: boolean;
   lanControl?: boolean;
   projectDirectories?: boolean;
+  projectSetup?: boolean;
   assistSettings?: boolean;
   inputSuggestions?: boolean;
   builtinPlugins?: boolean;
@@ -869,21 +885,28 @@ export interface ListDirectory {
   type: "ListDirectory";
   path?: string;
 }
-export interface AddProject {
-  type: "AddProject";
+export interface CreateDirectory {
+  type: "CreateDirectory";
+  parent: string;
+  name: string;
+}
+export interface PreviewProject {
+  type: "PreviewProject";
   path: string;
 }
-export interface UpdateProject {
-  type: "UpdateProject";
-  projectId: string;
+export interface AddProject {
+  type: "AddProject";
+  settings?: ProjectSettings;
+  path: string;
+}
+export interface ProjectSettings {
   name?: DisplayNameUpdate;
   icon?: DisplayIconUpdate;
   avatar?: ProjectAvatarUpdate | null;
-  color?: string | null;
-  group?: GroupUpdate;
-  /**
-   * 整体替换，空列表清除。
-   */
+  avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
+  letterColor?: ProjectLetterColor | null;
+  imageBackground?: ProjectImageBackground | null;
   pluginIds?: string[];
 }
 export interface TextAvatar {
@@ -899,6 +922,27 @@ export interface TextAvatar {
 export interface AvatarUpload {
   type: "image";
   data: string;
+}
+export interface UpdateProject {
+  type: "UpdateProject";
+  /**
+   * 对已上传图片重新裁剪或换衬底时，核对原图仍是这一张。
+   */
+  expectedAvatarId?: string;
+  avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
+  letterColor?: ProjectLetterColor | null;
+  imageBackground?: ProjectImageBackground | null;
+  projectId: string;
+  name?: DisplayNameUpdate;
+  icon?: DisplayIconUpdate;
+  avatar?: ProjectAvatarUpdate | null;
+  color?: string | null;
+  group?: GroupUpdate;
+  /**
+   * 整体替换，空列表清除。
+   */
+  pluginIds?: string[];
 }
 export interface Group {
   /**
@@ -2252,7 +2296,14 @@ export interface Project {
   icon?: DisplayIcon;
   avatar?: ProjectAvatar;
   /**
-   * 头像的背景色名。省略时由客户端自动分配。
+   * auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
+   */
+  avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
+  letterColor?: ProjectLetterColor;
+  imageBackground?: ProjectImageBackground;
+  /**
+   * 旧版颜色数据，保留但不显示。
    */
   color?: string;
   path: string;
@@ -2291,12 +2342,34 @@ export interface ListDirectoryResult {
   type: "ListDirectoryResult";
   path: string;
   parent?: string;
+  home?: string;
+  volumes?: string[];
   directories: DirectoryEntry[];
 }
 export interface DirectoryEntry {
   name: string;
   path: string;
   isGitRepository: boolean;
+}
+export interface ProjectPreview {
+  type: "ProjectPreview";
+  project: Project;
+  existing: boolean;
+  /**
+   * @maxItems 16
+   */
+  candidates: ProjectAvatarCandidate[];
+}
+export interface ProjectAvatarCandidate {
+  source: string;
+  icon?: BuiltinIcon;
+  image?: AvatarData;
+}
+export interface AvatarData {
+  type: "AvatarData";
+  id: string;
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  data: string;
 }
 export interface ListRuntimesResult {
   type: "ListRuntimesResult";
@@ -3200,12 +3273,6 @@ export interface SessionImageData {
   offset: number;
   data: string;
 }
-export interface AvatarData {
-  type: "AvatarData";
-  id: string;
-  mimeType: "image/png" | "image/jpeg" | "image/webp";
-  data: string;
-}
 export interface SessionInjections {
   type: "SessionInjections";
   contextDetails?: ContextDetails;
@@ -3521,7 +3588,7 @@ export interface PeerGroups {
    */
   sessions: GroupedProject[];
   /**
-   * 登记了不止一个项目的仓库，例如几个工作树。同一仓库的算一个项目。
+   * 同一仓库各工作树内，相对目录相同的项目算一个，只登记一个的不列。
    */
   repositories?: RepositoryProjects[];
 }

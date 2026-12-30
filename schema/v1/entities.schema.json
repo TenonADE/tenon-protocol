@@ -96,13 +96,35 @@
         "name": {"type": "string", "minLength": 1},
         "icon": {"$ref": "#/definitions/DisplayIcon"},
         "avatar": {"$ref": "#/definitions/ProjectAvatar"},
-        "color": {"$ref": "#/definitions/ColorName", "description": "头像的背景色名。省略时由客户端自动分配。"},
+        "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024, "description": "auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。"},
+        "avatarShape": {"$ref": "#/definitions/ProjectAvatarShape"},
+        "letterColor": {"$ref": "#/definitions/ProjectLetterColor"},
+        "imageBackground": {"$ref": "#/definitions/ProjectImageBackground"},
+        "color": {"$ref": "#/definitions/ColorName", "description": "旧版颜色数据，保留但不显示。"},
         "path": {"type": "string", "minLength": 1},
         "group": {"$ref": "#/definitions/SavedGroup"},
         "pluginIds": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "对这个项目的所有会话生效的插件。省略时没有。"},
         "repository": {"$ref": "#/definitions/ProjectRepository"}
       },
       "required": ["type", "id", "deviceId", "name", "path"]
+    },
+    "ProjectAvatarShape": {
+      "title": "ProjectAvatarShape",
+      "description": "项目图标和文字的背景形状，默认圆形。图片不使用。",
+      "type": "string",
+      "enum": ["circle", "roundedSquare", "octagon"]
+    },
+    "ProjectLetterColor": {
+      "title": "ProjectLetterColor",
+      "description": "首字母和自定义文字共用的渐变。省略时按文件夹名分配。",
+      "type": "string",
+      "enum": ["blue", "indigo", "pink", "violet", "teal", "green", "olive", "slate"]
+    },
+    "ProjectImageBackground": {
+      "title": "ProjectImageBackground",
+      "description": "手动上传图片的衬底。省略时保留透明。",
+      "type": "string",
+      "enum": ["light", "dark"]
     },
     "ProjectAvatar": {
       "title": "ProjectAvatar",

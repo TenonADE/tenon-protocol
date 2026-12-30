@@ -636,6 +636,7 @@
         "result": {"oneOf": [
           {"$ref": "#/definitions/RemoteApprovalResult"},
           {"$ref": "#/definitions/RemoteQuestionResult"},
+          {"$ref": "#/definitions/RemoteQuestionSkip"},
           {"$ref": "#/definitions/RemoteToolResult"}
         ]}
       },
@@ -646,6 +647,13 @@
       "type": "object",
       "properties": {"type": {"const": "approval"}, "decision": {"$ref": "items.schema.json#/definitions/ApprovalDecision"}},
       "required": ["type", "decision"]
+    },
+    "RemoteQuestionSkip": {
+      "title": "RemoteQuestionSkip",
+      "description": "仅响应明确带 canSkip 的普通提问。用户自行发出消息时不再重复发送跳过通知。",
+      "type": "object",
+      "properties": {"type": {"const": "questionSkipped"}, "byMessage": {"type": "boolean"}},
+      "required": ["type"]
     },
     "RemoteQuestionResult": {
       "title": "RemoteQuestionResult",

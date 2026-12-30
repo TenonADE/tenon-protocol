@@ -127,7 +127,9 @@ Agent 一次提一批互不依赖的决策问题，合成一张卡写进对话�
 
 ### 回答和跳过
 
-回答随用户的下一条消息提交，不另设命令。`SendTurn` 和 `SteerTurn` 可带 `answers { itemId, results }`，此时 `text` 可以为空串。`results` 至少答一题，一题没答时不带 `answers`，按普通消息发送。附件、引用、配置、排队、插话和按请求 ID 重发都沿用原有规则。客户端可用 `isValidBatchResults(questions, results)` 核对。
+用户可以直接点“跳过”。`SkipQuestion` 按条目 ID 结束整张卡，向 Agent 说明用户没有选择，原问题保留在消息流。已处理或已被占用的卡返回 `NotPending`。随普通消息发送的 `skipQuestions` 只处理其中点名的卡，缺省时沿用原有行为。
+
+回答随用户的下一条消息提交。`SendTurn` 和 `SteerTurn` 可带 `answers { itemId, results }`，此时 `text` 可以为空串。`results` 至少答一题，一题没答时不带 `answers`，按普通消息发送。附件、引用、配置、排队、插话和按请求 ID 重发都沿用原有规则。客户端可用 `isValidBatchResults(questions, results)` 核对。
 
 1. `answers` 只接受用户客户端和 CLI 发来的，从 MCP 发来时报 `PermissionDenied`。
 2. 用户亲自发的消息不带 `answers` 时，等待中的卡变为 `skipped`。发给模型的仍是原话，不附说明。Super Agent 或其他会话发来的消息、插件唤醒和 daemon 的自动消息都不改变卡片。

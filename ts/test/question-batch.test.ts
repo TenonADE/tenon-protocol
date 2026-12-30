@@ -80,6 +80,27 @@ describe("提问卡", () => {
     expect(() => decodeCommand(send(2001))).toThrow(TypeError);
   });
 
+  it("跳过由两端协商，兼容原有的已失效状态，密文和表单不可跳过", () => {
+    const feature = { questionSkipping: true };
+    expect(negotiatePeerFeatures(feature, feature).questionSkipping).toBe(true);
+    expect(negotiatePeerFeatures(feature, { questionBatches: true }).questionSkipping).toBe(false);
+    const frames = exchange("question-skip");
+    const request = frames.find(f => f.type === "Request" && f.command.type === "SkipQuestion");
+    if (request?.type !== "Request") throw new Error("Missing SkipQuestion");
+    expect(commandResultTypes[request.command.type]).toBe("Ok");
+    expect(canUsePeerCommand(request.command)).toBe(false);
+    const q = { type: "question", id: "q", turnId: "t", parentItemId: "p", prompt: "去哪？",
+      status: "pending", options: [], allowFreeText: true, multiSelect: false, secret: false, canSkip: true };
+    expect(decodeItem(q)).toStrictEqual(q);
+    const skipped = { ...q, status: "expired", skipped: true };
+    expect(decodeItem(skipped)).toStrictEqual(skipped);
+    for (const change of [{ secret: true }, { status: "pending" }, { submission: { answer: { selected: [], text: "a" } } },
+      { allowFreeText: false, options: [{ id: "accept", label: "同意" }], elicitation: { type: "url", serverName: "x", url: "https://example.org" } }]) {
+      expect(() => decodeItem({ ...skipped, ...change })).toThrow();
+    }
+    expect(() => decodeCommand({ type: "SendTurn", sessionId: "s", text: "go", skipQuestions: ["q", "q"] })).toThrow();
+  });
+
   it("独立协商，不向对端 daemon 或插件开放", () => {
     const feature = { questionBatches: true };
     expect(negotiatePeerFeatures(feature, feature).questionBatches).toBe(true);

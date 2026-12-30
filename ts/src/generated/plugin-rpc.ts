@@ -1561,6 +1561,14 @@ export interface QuestionItem {
   secret: boolean;
   elicitation?: McpElicitation;
   /**
+   * 普通问题可以由用户跳过。缺省时不提供跳过。
+   */
+  canSkip?: boolean;
+  /**
+   * 用户已跳过。沿用 expired 状态让旧端也能移除待办。
+   */
+  skipped?: boolean;
+  /**
    * 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
    */
   submission?: {

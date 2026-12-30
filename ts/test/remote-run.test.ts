@@ -116,6 +116,12 @@ describe("远端 Run", () => {
       expect(canResolveRemoteCallback(event, { ...cmd, callbackId: "other" })).toBe(false);
       expect(canResolveRemoteCallback(event, { ...cmd, result: { type: "approval", decision: "allowAlways" } })).toBe(false);
       expect(canResolveRemoteCallback(event, { ...cmd, result: { type: "question", answer: { selected: ["unknown"], text: "" } } })).toBe(false);
+      const skip = { ...cmd, result: { type: "questionSkipped" } as const };
+      expect(canResolveRemoteCallback(event, skip)).toBe(false);
+      if (event.data.type === "Callback" && event.data.request.type === "question") {
+        const request = { ...event.data.request, secret: false, elicitation: undefined, canSkip: true };
+        expect(canResolveRemoteCallback({ ...event, data: { ...event.data, request } }, skip)).toBe(true);
+      }
       pending.delete(cmd.callbackId);
     }
     expect(pending.size).toBe(0);

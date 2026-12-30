@@ -55,6 +55,7 @@
         "topics": {"type": "boolean"},
         "remoteMessages": {"type": "boolean"},
         "questionBatches": {"type": "boolean"},
+        "questionSkipping": {"type": "boolean"},
         "sessionImport": {"type": "boolean"},
         "backgroundTasks": {"type": "boolean"},
         "sessionActivity": {"type": "boolean"},

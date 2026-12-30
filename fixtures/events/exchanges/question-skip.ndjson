@@ -1,0 +1,6 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"questionSkipping":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"questionSkipping":true}}
+{"type":"Request","requestId":"steer","command":{"type":"SteerTurn","sessionId":"s","turnId":"t","text":"按刚才的图继续","skipQuestions":["q1"]}}
+{"type":"Response","requestId":"steer","result":{"type":"Ok"}}
+{"type":"Request","requestId":"skip","command":{"type":"SkipQuestion","sessionId":"s","questionId":"q2"}}
+{"type":"Response","requestId":"skip","result":{"type":"Ok"}}

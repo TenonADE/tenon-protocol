@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -144,6 +144,7 @@ final class PeerFeatures {
       topics: o.optional('topics', asBool),
       remoteMessages: o.optional('remoteMessages', asBool),
       questionBatches: o.optional('questionBatches', asBool),
+      questionSkipping: o.optional('questionSkipping', asBool),
       sessionImport: o.optional('sessionImport', asBool),
       backgroundTasks: o.optional('backgroundTasks', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
@@ -204,6 +205,7 @@ final class PeerFeatures {
   final bool? topics;
   final bool? remoteMessages;
   final bool? questionBatches;
+  final bool? questionSkipping;
   final bool? sessionImport;
   final bool? backgroundTasks;
   final bool? sessionActivity;
@@ -263,6 +265,7 @@ final class PeerFeatures {
     'topics': ?topics,
     'remoteMessages': ?remoteMessages,
     'questionBatches': ?questionBatches,
+    'questionSkipping': ?questionSkipping,
     'sessionImport': ?sessionImport,
     'backgroundTasks': ?backgroundTasks,
     'sessionActivity': ?sessionActivity,
@@ -543,6 +546,7 @@ sealed class Command {
     'DecideAgentApproval' => DecideAgentApproval.fromJson(json),
     'SubmitResult' => SubmitResult.fromJson(json),
     'AnswerQuestion' => AnswerQuestion.fromJson(json),
+    'SkipQuestion' => SkipQuestion.fromJson(json),
     'Handoff' => Handoff.fromJson(json),
     'PreviewHandoff' => PreviewHandoff.fromJson(json),
     'ReadDelegation' => ReadDelegation.fromJson(json),
@@ -2055,7 +2059,7 @@ final class DeleteSession implements Command {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, required this.text, this.config});
+  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, this.skipQuestions, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
@@ -2066,6 +2070,7 @@ final class SendTurn implements Command {
       sessionId: o.required('sessionId', asString),
       attachments: o.optional('attachments', listOf(asString)),
       answers: o.optional('answers', QuestionBatchAnswers.fromJson),
+      skipQuestions: o.optional('skipQuestions', listOf(asString)),
       text: o.required('text', asString),
       config: o.optional('config', SessionConfig.fromJson),
     );
@@ -2077,6 +2082,8 @@ final class SendTurn implements Command {
   final String sessionId;
   final List<String>? attachments;
   final QuestionBatchAnswers? answers;
+  /// 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+  final List<String>? skipQuestions;
   final String text;
   final SessionConfig? config;
 
@@ -2089,6 +2096,7 @@ final class SendTurn implements Command {
     'sessionId': sessionId,
     'attachments': ?attachments,
     if (answers case final v?) 'answers': v.toJson(),
+    'skipQuestions': ?skipQuestions,
     'text': text,
     if (config case final v?) 'config': v.toJson(),
   };
@@ -2184,7 +2192,7 @@ final class SendSessionMessage implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, required this.text});
+  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, this.skipQuestions, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
@@ -2196,6 +2204,7 @@ final class SteerTurn implements Command {
       turnId: o.required('turnId', asString),
       attachments: o.optional('attachments', listOf(asString)),
       answers: o.optional('answers', QuestionBatchAnswers.fromJson),
+      skipQuestions: o.optional('skipQuestions', listOf(asString)),
       text: o.required('text', asString),
     );
   }
@@ -2207,6 +2216,8 @@ final class SteerTurn implements Command {
   final String turnId;
   final List<String>? attachments;
   final QuestionBatchAnswers? answers;
+  /// 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+  final List<String>? skipQuestions;
   final String text;
 
   @override
@@ -2219,6 +2230,7 @@ final class SteerTurn implements Command {
     'turnId': turnId,
     'attachments': ?attachments,
     if (answers case final v?) 'answers': v.toJson(),
+    'skipQuestions': ?skipQuestions,
     'text': text,
   };
 }
@@ -2538,6 +2550,29 @@ final class QuestionAnswer {
     'selected': selected,
     'text': text,
     'mcpContent': ?mcpContent,
+  };
+}
+
+/// 用户跳过一张普通问题或提问卡，不选择任何选项。
+final class SkipQuestion implements Command {
+  const SkipQuestion({required this.sessionId, required this.questionId});
+
+  factory SkipQuestion.fromJson(Object? json) {
+    final o = JsonObject(json, 'SkipQuestion');
+    return SkipQuestion(
+      sessionId: o.required('sessionId', asString),
+      questionId: o.required('questionId', asString),
+    );
+  }
+
+  final String sessionId;
+  final String questionId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SkipQuestion',
+    'sessionId': sessionId,
+    'questionId': questionId,
   };
 }
 
@@ -4953,6 +4988,7 @@ sealed class ResolveRemoteCallbackResult {
   factory ResolveRemoteCallbackResult.fromJson(Object? json) => switch (tagOf(json)) {
     'approval' => RemoteApprovalResult.fromJson(json),
     'question' => RemoteQuestionResult.fromJson(json),
+    'questionSkipped' => RemoteQuestionSkip.fromJson(json),
     'toolCall' => RemoteToolResult.fromJson(json),
     _ => throw const UnknownVariant(),
   };
@@ -4995,6 +5031,26 @@ final class RemoteQuestionResult implements ResolveRemoteCallbackResult {
   Map<String, Object?> toJson() => {
     'type': 'question',
     'answer': answer.toJson(),
+  };
+}
+
+/// 仅响应明确带 canSkip 的普通提问。用户自行发出消息时不再重复发送跳过通知。
+final class RemoteQuestionSkip implements ResolveRemoteCallbackResult {
+  const RemoteQuestionSkip({this.byMessage});
+
+  factory RemoteQuestionSkip.fromJson(Object? json) {
+    final o = JsonObject(json, 'questionSkipped');
+    return RemoteQuestionSkip(
+      byMessage: o.optional('byMessage', asBool),
+    );
+  }
+
+  final bool? byMessage;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'questionSkipped',
+    'byMessage': ?byMessage,
   };
 }
 
@@ -9060,7 +9116,7 @@ final class AnswerDevice {
 }
 
 final class QuestionItem implements SessionItem, RemoteCallbackRequest {
-  const QuestionItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, required this.multiSelect, required this.allowFreeText, required this.secret, this.elicitation, this.submission, this.answer, this.answeredOn});
+  const QuestionItem({required this.id, required this.turnId, required this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.prompt, required this.options, required this.multiSelect, required this.allowFreeText, required this.secret, this.elicitation, this.canSkip, this.skipped, this.submission, this.answer, this.answeredOn});
 
   factory QuestionItem.fromJson(Object? json) {
     final o = JsonObject(json, 'question');
@@ -9077,6 +9133,8 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
       allowFreeText: o.required('allowFreeText', asBool),
       secret: o.required('secret', asBool),
       elicitation: o.optional('elicitation', McpElicitation.fromJson),
+      canSkip: o.optional('canSkip', asBool),
+      skipped: o.optional('skipped', asBool),
       submission: o.optional('submission', QuestionItemSubmission.fromJson),
       answer: o.optional('answer', QuestionAnswer.fromJson),
       answeredOn: o.optional('answeredOn', AnswerDevice.fromJson),
@@ -9100,6 +9158,10 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
   final bool allowFreeText;
   final bool secret;
   final McpElicitation? elicitation;
+  /// 普通问题可以由用户跳过。缺省时不提供跳过。
+  final bool? canSkip;
+  /// 用户已跳过。沿用 expired 状态让旧端也能移除待办。
+  final bool? skipped;
   /// 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
   final QuestionItemSubmission? submission;
   final QuestionAnswer? answer;
@@ -9120,6 +9182,8 @@ final class QuestionItem implements SessionItem, RemoteCallbackRequest {
     'allowFreeText': allowFreeText,
     'secret': secret,
     if (elicitation case final v?) 'elicitation': v.toJson(),
+    'canSkip': ?canSkip,
+    'skipped': ?skipped,
     if (submission case final v?) 'submission': v.toJson(),
     if (answer case final v?) 'answer': v.toJson(),
     if (answeredOn case final v?) 'answeredOn': v.toJson(),

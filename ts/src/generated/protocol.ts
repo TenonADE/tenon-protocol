@@ -88,6 +88,7 @@ export type Command =
   | DecideAgentApproval
   | SubmitResult
   | AnswerQuestion
+  | SkipQuestion
   | Handoff
   | PreviewHandoff
   | ReadDelegation
@@ -701,6 +702,7 @@ export interface PeerFeatures {
   topics?: boolean;
   remoteMessages?: boolean;
   questionBatches?: boolean;
+  questionSkipping?: boolean;
   sessionImport?: boolean;
   backgroundTasks?: boolean;
   sessionActivity?: boolean;
@@ -1218,6 +1220,10 @@ export interface SendTurn {
    */
   attachments?: [AttachmentId, ...AttachmentId[]];
   answers?: QuestionBatchAnswers;
+  /**
+   * 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+   */
+  skipQuestions?: string[];
   text: string;
   config?: SessionConfig;
 }
@@ -1267,6 +1273,10 @@ export interface SteerTurn {
    */
   attachments?: [AttachmentId, ...AttachmentId[]];
   answers?: QuestionBatchAnswers;
+  /**
+   * 发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。
+   */
+  skipQuestions?: string[];
   text: string;
 }
 export interface UploadAttachment {
@@ -1340,6 +1350,14 @@ export interface QuestionAnswer {
   mcpContent?: {
     [k: string]: McpFormValue;
   };
+}
+/**
+ * 用户跳过一张普通问题或提问卡，不选择任何选项。
+ */
+export interface SkipQuestion {
+  type: "SkipQuestion";
+  sessionId: string;
+  questionId: string;
 }
 export interface Handoff {
   type: "Handoff";
@@ -1963,7 +1981,7 @@ export interface ResolveRemoteCallback {
   type: "ResolveRemoteCallback";
   runId: string;
   callbackId: string;
-  result: RemoteApprovalResult | RemoteQuestionResult | RemoteToolResult;
+  result: RemoteApprovalResult | RemoteQuestionResult | RemoteQuestionSkip | RemoteToolResult;
 }
 export interface RemoteApprovalResult {
   type: "approval";
@@ -1972,6 +1990,13 @@ export interface RemoteApprovalResult {
 export interface RemoteQuestionResult {
   type: "question";
   answer: QuestionAnswer;
+}
+/**
+ * 仅响应明确带 canSkip 的普通提问。用户自行发出消息时不再重复发送跳过通知。
+ */
+export interface RemoteQuestionSkip {
+  type: "questionSkipped";
+  byMessage?: boolean;
 }
 export interface RemoteToolResult {
   type: "toolCall";
@@ -2980,6 +3005,14 @@ export interface QuestionItem {
   allowFreeText: boolean;
   secret: boolean;
   elicitation?: McpElicitation;
+  /**
+   * 普通问题可以由用户跳过。缺省时不提供跳过。
+   */
+  canSkip?: boolean;
+  /**
+   * 用户已跳过。沿用 expired 状态让旧端也能移除待办。
+   */
+  skipped?: boolean;
   /**
    * 异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。
    */

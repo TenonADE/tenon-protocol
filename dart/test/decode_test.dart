@@ -48,7 +48,45 @@ void main() {
       expect(PluginLink.fromJson({...link, 'sessionId': 'other'}).toJson(), link);
       final command = {'type': 'ReadArtifactFile', 'sessionId': 's', 'source': 'file', 'path': 'web/index.html'};
       expect(decodeCommand({...command, 'extra': true})!.toJson(), command);
-      expect(decodeCommand({...command, 'source': 'artifact'}), isNull);
+      expect(decodeCommand({...command, 'source': 'future'}), isNull);
+    });
+
+    test('产物快照不依赖会话，版本号和分段指纹分别保留', () {
+      final json = {
+        'type': 'ReadArtifactFile', 'source': 'artifact', 'artifactId': 'a', 'artifactVersion': 2,
+        'path': 'index.html', 'offset': 0, 'version': 'fp',
+      };
+      final read = decodeCommand(json) as ReadArtifactFile;
+      expect(read.sessionId, isNull);
+      expect(read.source, ReadArtifactFileSource.artifact);
+      expect(read.toJson(), json);
+      expect(() => decodeCommand({...json, 'artifactVersion': '2'}), throwsFormatException);
+    });
+
+    test('产物删除推送省略摘要，未知画布种类保留事件序号', () {
+      final deleted = decodeMessage({'type': 'ArtifactUpdated', 'artifactId': 'a'}) as ArtifactUpdated;
+      expect(deleted.artifact, isNull);
+      final item = {
+        'type': 'artifact', 'id': 'i', 'status': 'completed', 'artifactId': 'a', 'version': 1,
+        'action': 'created', 'title': '画布', 'kind': 'canvas', 'entry': 'canvas.json', 'fileCount': 2, 'totalBytes': 200,
+      };
+      final card = SessionItem.fromJson(item) as ArtifactItem;
+      expect(card.kind, ArtifactKind.canvas);
+      expect(card.action, ArtifactItemAction.created);
+      final event = decodeEvent({
+        'type': 'ItemAdded', 'sessionId': 's', 'seq': 3, 'item': {...item, 'kind': 'future'},
+      });
+      expect(event, isA<UnknownEvent>());
+      expect(event.seq, 3);
+    });
+
+    test('资源引用支持其他插件，旧消息可省略引用', () {
+      final send = {'type': 'SendTurn', 'sessionId': 's', 'text': '@需求'};
+      expect((decodeCommand(send) as SendTurn).resourceReferences, isNull);
+      final ref = {'pluginId': 'notes', 'kind': 'note', 'id': 'n', 'title': '需求'};
+      final message = decodeCommand({...send, 'resourceReferences': [{...ref, 'extra': true}]}) as SendTurn;
+      expect(message.resourceReferences!.single.toJson(), ref);
+      expect(() => decodeCommand({...send, 'resourceReferences': [{'id': 'n'}]}), throwsFormatException);
     });
 
     test('忽略未知字段', () {

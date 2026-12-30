@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
+import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeItem, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
 const command = { type: "ReadArtifactFile", sessionId: "s", source: "file", path: "web/index.html" } as const;
@@ -16,7 +16,7 @@ it("双方开启 artifactFiles 后按版本分段读取，支持空文件，不�
 
 it("读取文件忽略未知字段，跳过未知来源，显式偏移必须带版本", () => {
   expect(decodeCommand({ ...command, extra: true })).toStrictEqual(command);
-  expect(decodeCommand({ ...command, source: "artifact" })).toBeUndefined();
+  expect(decodeCommand({ ...command, source: "future" })).toBeUndefined();
   expect(decodeCommand({ ...command, offset: 0, version: "v" })).toMatchObject({ offset: 0 });
   for (const fields of [
     { sessionId: "" }, { source: "" }, { projectId: "" }, { path: "" }, { path: "a".repeat(4097) },
@@ -49,4 +49,71 @@ it("插件运行链接只保留相对路径和可选项目编号", () => {
   });
   expect(decodeMessage(view({ ...link, sessionId: "other" }))).toStrictEqual(view(link));
   expect(() => decodeMessage(view({ ...link, path: "a".repeat(4097) }))).toThrow(TypeError);
+});
+
+it("按来源检查会话和产物版本，产物版本不能代替文件指纹", () => {
+  const read = { type: "ReadArtifactFile", source: "artifact", path: "index.html" };
+  const snapshot = { ...read, artifactId: "a", artifactVersion: 1 };
+  expect(decodeCommand(snapshot)).toStrictEqual(snapshot);
+  expect(decodeCommand({ ...snapshot, offset: 0, version: "fp" })).toMatchObject({ offset: 0, version: "fp" });
+  for (const invalid of [
+    { ...snapshot, source: "file" }, { ...read, artifactId: "a" }, { ...read, artifactVersion: 1 },
+    { ...snapshot, artifactId: "" }, { ...snapshot, artifactId: "a".repeat(129) },
+    { ...snapshot, artifactVersion: 0 }, { ...snapshot, artifactVersion: 1.5 }, { ...snapshot, offset: 0 },
+  ]) {
+    expect(() => decodeCommand(invalid)).toThrow(TypeError);
+  }
+});
+
+it("全局产物独立协商，管理命令与响应配对，daemon 间不开放", () => {
+  const feature = { artifacts: true };
+  expect(negotiatePeerFeatures(feature, feature)).toMatchObject({ artifacts: true, artifactFiles: false });
+  expect(negotiatePeerFeatures(feature, { artifactFiles: true }).artifacts).toBe(false);
+  expect(negotiatePeerFeatures({ artifacts: false }, feature).artifacts).toBe(false);
+  const results = new Map<string, string>();
+  for (const frame of exchange("artifacts")) {
+    if (frame.type === "Request") {
+      expect(canUsePeerCommand(frame.command)).toBe(false);
+      results.set(frame.requestId, commandResultTypes[frame.command.type]);
+    }
+    if (frame.type === "Response") expect(frame.result.type).toBe(results.get(frame.requestId));
+    if (frame.type === "ArtifactUpdated" && frame.artifact) {
+      expect(() => decodeMessage({ ...frame, artifactId: "other" })).toThrow("Artifact ID mismatch");
+    }
+  }
+  expect(decodeCommand({ type: "ListArtifacts" })).toStrictEqual({ type: "ListArtifacts" });
+  for (const invalid of [{ type: "ListArtifacts", limit: 0 }, { type: "GetArtifact" }, { type: "DeleteArtifact", artifactId: "" }]) {
+    expect(() => decodeCommand(invalid)).toThrow(TypeError);
+  }
+});
+
+it("画布卡片记录创建时的版本，未知种类按兼容规则跳过", () => {
+  const card = {
+    type: "artifact", id: "i", status: "completed", artifactId: "a", version: 1, action: "created",
+    title: "画布", kind: "canvas", entry: "canvas.json", fileCount: 2, totalBytes: 200,
+  };
+  expect(decodeItem(card)).toStrictEqual(card);
+  expect(decodeItem({ ...card, kind: "future" })).toBeUndefined();
+  for (const fields of [{ version: 0 }, { status: "running" }, { entry: "" }, { fileCount: 0 }, { totalBytes: -1 }]) {
+    expect(() => decodeItem({ ...card, ...fields })).toThrow(TypeError);
+  }
+});
+
+it("发送、引导和话题首句支持通用资源引用，保留旧消息并限制数量和字段长度", () => {
+  const ref = { pluginId: "notes", kind: "note", id: "n", title: "需求" };
+  const message = { text: "@需求", resourceReferences: [ref] };
+  const send = { type: "SendTurn", sessionId: "s", text: message.text };
+  for (const value of [
+    send, { ...send, ...message }, { ...send, type: "SteerTurn", turnId: "t", ...message },
+    { type: "OpenTopic", sessionId: "s", message },
+  ]) expect(decodeCommand(value)).toStrictEqual(value);
+  const read = (resourceReferences: object[]) => decodeCommand({ ...send, resourceReferences });
+  const refs = Array.from({ length: 20 }, (_, i) => ({ ...ref, id: String(i) }));
+  expect(read(refs)).toMatchObject({ resourceReferences: refs });
+  expect(() => read([])).toThrow(TypeError);
+  expect(() => read([...refs, ref])).toThrow(TypeError);
+  for (const [key, max] of Object.entries({ pluginId: 64, kind: 32, id: 128, title: 200 })) {
+    expect(read([{ ...ref, [key]: "x".repeat(max) }])).toBeDefined();
+    for (const value of ["", "x".repeat(max + 1)]) expect(() => read([{ ...ref, [key]: value }])).toThrow(TypeError);
+  }
 });

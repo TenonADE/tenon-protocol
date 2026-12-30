@@ -59,6 +59,9 @@
     {"$ref": "#/definitions/ReadAttachment"},
     {"$ref": "#/definitions/ReadSessionImage"},
     {"$ref": "#/definitions/ReadArtifactFile"},
+    {"$ref": "#/definitions/ListArtifacts"},
+    {"$ref": "#/definitions/GetArtifact"},
+    {"$ref": "#/definitions/DeleteArtifact"},
     {"$ref": "#/definitions/StopBackgroundTask"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
@@ -706,6 +709,7 @@
         },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"}
       },
       "required": ["text"],
@@ -878,6 +882,7 @@
         "type": {"const": "SendTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
         "sessionId": {"type": "string", "minLength": 1},
         "attachments": {
@@ -925,6 +930,7 @@
         "type": {"const": "SteerTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
         "sessionId": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
@@ -1698,14 +1704,18 @@
       "properties": {
         "type": {"const": "ReadArtifactFile"},
         "sessionId": {"type": "string", "minLength": 1},
-        "source": {"type": "string", "enum": ["file"]},
+        "source": {"type": "string", "enum": ["file", "artifact"]},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "artifactVersion": {"type": "integer", "minimum": 1},
         "projectId": {"description": "Domo 或话题负责的项目。省略时使用会话工作目录。", "type": "string", "minLength": 1},
         "path": {"description": "相对根目录的文件路径。", "type": "string", "minLength": 1, "maxLength": 4096},
         "version": {"type": "string", "minLength": 1, "maxLength": 128},
         "offset": {"type": "integer", "minimum": 0, "maximum": 20971520}
       },
-      "required": ["type", "sessionId", "source", "path"],
+      "required": ["type", "source", "path"],
       "allOf": [
+        {"if": {"properties": {"source": {"const": "file"}}}, "then": {"required": ["sessionId"]}},
+        {"if": {"properties": {"source": {"const": "artifact"}}}, "then": {"required": ["artifactId", "artifactVersion"]}},
         {"if": {"required": ["offset"]}, "then": {"required": ["version"]}}
       ]
     },
@@ -1721,6 +1731,54 @@
         "data": {"type": "string", "minLength": 0, "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
       },
       "required": ["type", "version", "mimeType", "size", "offset", "data"]
+    },
+    "ListArtifacts": {
+      "title": "ListArtifacts",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListArtifacts"},
+        "projectId": {"type": "string", "minLength": 1},
+        "sessionId": {"type": "string", "minLength": 1},
+        "query": {"type": "string"},
+        "limit": {"type": "integer", "minimum": 1}
+      },
+      "required": ["type"]
+    },
+    "ArtifactList": {
+      "title": "ArtifactList",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ArtifactList"},
+        "artifacts": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/ArtifactSummary"}}
+      },
+      "required": ["type", "artifacts"]
+    },
+    "GetArtifact": {
+      "title": "GetArtifact",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetArtifact"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"}
+      },
+      "required": ["type", "artifactId"]
+    },
+    "ArtifactDetailResult": {
+      "title": "ArtifactDetailResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ArtifactDetailResult"},
+        "artifact": {"$ref": "entities.schema.json#/definitions/ArtifactDetail"}
+      },
+      "required": ["type", "artifact"]
+    },
+    "DeleteArtifact": {
+      "title": "DeleteArtifact",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DeleteArtifact"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"}
+      },
+      "required": ["type", "artifactId"]
     },
     "ReadAttachment": {
       "title": "ReadAttachment",
@@ -1788,6 +1846,8 @@
         {"$ref": "#/definitions/AttachmentData"},
         {"$ref": "#/definitions/SessionImageData"},
         {"$ref": "#/definitions/ArtifactFileData"},
+        {"$ref": "#/definitions/ArtifactList"},
+        {"$ref": "#/definitions/ArtifactDetailResult"},
         {"$ref": "#/definitions/AvatarData"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},

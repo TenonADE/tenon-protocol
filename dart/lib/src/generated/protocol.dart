@@ -15,6 +15,7 @@ sealed class Message {
     'Cancel' => Cancel.fromJson(json),
     'DeviceUpdated' => DeviceUpdated.fromJson(json),
     'PartnersUpdated' => PartnersUpdated.fromJson(json),
+    'ArtifactUpdated' => ArtifactUpdated.fromJson(json),
     'HostRoutes' => HostRoutes.fromJson(json),
     'RuntimeUpdated' => RuntimeUpdated.fromJson(json),
     'ListChanged' => ListChanged.fromJson(json),
@@ -103,7 +104,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.artifacts, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -120,6 +121,7 @@ final class PeerFeatures {
       attachments: o.optional('attachments', asBool),
       sessionImages: o.optional('sessionImages', asBool),
       artifactFiles: o.optional('artifactFiles', asBool),
+      artifacts: o.optional('artifacts', asBool),
       sessionManagement: o.optional('sessionManagement', asBool),
       lanControl: o.optional('lanControl', asBool),
       projectDirectories: o.optional('projectDirectories', asBool),
@@ -185,6 +187,7 @@ final class PeerFeatures {
   final bool? attachments;
   final bool? sessionImages;
   final bool? artifactFiles;
+  final bool? artifacts;
   final bool? sessionManagement;
   final bool? lanControl;
   final bool? projectDirectories;
@@ -249,6 +252,7 @@ final class PeerFeatures {
     'attachments': ?attachments,
     'sessionImages': ?sessionImages,
     'artifactFiles': ?artifactFiles,
+    'artifacts': ?artifacts,
     'sessionManagement': ?sessionManagement,
     'lanControl': ?lanControl,
     'projectDirectories': ?projectDirectories,
@@ -555,6 +559,9 @@ sealed class Command {
     'ReadAttachment' => ReadAttachment.fromJson(json),
     'ReadSessionImage' => ReadSessionImage.fromJson(json),
     'ReadArtifactFile' => ReadArtifactFile.fromJson(json),
+    'ListArtifacts' => ListArtifacts.fromJson(json),
+    'GetArtifact' => GetArtifact.fromJson(json),
+    'DeleteArtifact' => DeleteArtifact.fromJson(json),
     'StopBackgroundTask' => StopBackgroundTask.fromJson(json),
     'CancelTurn' => CancelTurn.fromJson(json),
     'CancelSession' => CancelSession.fromJson(json),
@@ -1864,7 +1871,7 @@ final class TopicProposalRef {
 
 /// 话题的第一条消息，各字段含义同 SendTurn。
 final class TopicMessage {
-  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences, this.partners});
+  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences, this.resourceReferences, this.partners});
 
   factory TopicMessage.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1873,6 +1880,7 @@ final class TopicMessage {
       attachments: o.optional('attachments', listOf(asString)),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
     );
   }
@@ -1881,6 +1889,7 @@ final class TopicMessage {
   final List<String>? attachments;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
 
   Map<String, Object?> toJson() => {
@@ -1888,6 +1897,7 @@ final class TopicMessage {
     'attachments': ?attachments,
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
   };
 }
@@ -1912,6 +1922,32 @@ final class RemoteSessionReferencesItem {
     'peerId': peerId,
     'sessionId': sessionId,
     'title': ?title,
+  };
+}
+
+final class ResourceReference {
+  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title});
+
+  factory ResourceReference.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ResourceReference(
+      pluginId: o.required('pluginId', asString),
+      kind: o.required('kind', asString),
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+    );
+  }
+
+  final String pluginId;
+  final String kind;
+  final String id;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'pluginId': pluginId,
+    'kind': kind,
+    'id': id,
+    'title': title,
   };
 }
 
@@ -2256,13 +2292,14 @@ final class DeleteSession implements Command {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, this.attachments, this.answers, this.skipQuestions, required this.text, this.config});
+  const SendTurn({this.references, this.remoteReferences, this.resourceReferences, this.partners, required this.sessionId, this.attachments, this.answers, this.skipQuestions, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
     return SendTurn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       sessionId: o.required('sessionId', asString),
       attachments: o.optional('attachments', listOf(asString)),
@@ -2275,6 +2312,7 @@ final class SendTurn implements Command {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
   final String sessionId;
   final List<String>? attachments;
@@ -2289,6 +2327,7 @@ final class SendTurn implements Command {
     'type': 'SendTurn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'attachments': ?attachments,
@@ -2389,13 +2428,14 @@ final class SendSessionMessage implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, this.skipQuestions, required this.text});
+  const SteerTurn({this.references, this.remoteReferences, this.resourceReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, this.skipQuestions, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
     return SteerTurn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       sessionId: o.required('sessionId', asString),
       turnId: o.required('turnId', asString),
@@ -2408,6 +2448,7 @@ final class SteerTurn implements Command {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
   final String sessionId;
   final String turnId;
@@ -2422,6 +2463,7 @@ final class SteerTurn implements Command {
     'type': 'SteerTurn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'sessionId': sessionId,
     'turnId': turnId,
@@ -2528,13 +2570,15 @@ final class ReadSessionImage implements Command {
 }
 
 final class ReadArtifactFile implements Command {
-  const ReadArtifactFile({required this.sessionId, required this.source, this.projectId, required this.path, this.version, this.offset});
+  const ReadArtifactFile({this.sessionId, required this.source, this.artifactId, this.artifactVersion, this.projectId, required this.path, this.version, this.offset});
 
   factory ReadArtifactFile.fromJson(Object? json) {
     final o = JsonObject(json, 'ReadArtifactFile');
     return ReadArtifactFile(
-      sessionId: o.required('sessionId', asString),
+      sessionId: o.optional('sessionId', asString),
       source: o.required('source', ReadArtifactFileSource.fromJson),
+      artifactId: o.optional('artifactId', asString),
+      artifactVersion: o.optional('artifactVersion', asInt),
       projectId: o.optional('projectId', asString),
       path: o.required('path', asString),
       version: o.optional('version', asString),
@@ -2542,8 +2586,10 @@ final class ReadArtifactFile implements Command {
     );
   }
 
-  final String sessionId;
+  final String? sessionId;
   final ReadArtifactFileSource source;
+  final String? artifactId;
+  final int? artifactVersion;
   /// Domo 或话题负责的项目。省略时使用会话工作目录。
   final String? projectId;
   /// 相对根目录的文件路径。
@@ -2554,8 +2600,10 @@ final class ReadArtifactFile implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ReadArtifactFile',
-    'sessionId': sessionId,
+    'sessionId': ?sessionId,
     'source': source.value,
+    'artifactId': ?artifactId,
+    'artifactVersion': ?artifactVersion,
     'projectId': ?projectId,
     'path': path,
     'version': ?version,
@@ -2564,12 +2612,79 @@ final class ReadArtifactFile implements Command {
 }
 
 enum ReadArtifactFileSource {
-  file('file');
+  file('file'),
+  artifact('artifact');
 
   const ReadArtifactFileSource(this.value);
   factory ReadArtifactFileSource.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class ListArtifacts implements Command {
+  const ListArtifacts({this.projectId, this.sessionId, this.query, this.limit});
+
+  factory ListArtifacts.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListArtifacts');
+    return ListArtifacts(
+      projectId: o.optional('projectId', asString),
+      sessionId: o.optional('sessionId', asString),
+      query: o.optional('query', asString),
+      limit: o.optional('limit', asInt),
+    );
+  }
+
+  final String? projectId;
+  final String? sessionId;
+  final String? query;
+  final int? limit;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListArtifacts',
+    'projectId': ?projectId,
+    'sessionId': ?sessionId,
+    'query': ?query,
+    'limit': ?limit,
+  };
+}
+
+final class GetArtifact implements Command {
+  const GetArtifact({required this.artifactId});
+
+  factory GetArtifact.fromJson(Object? json) {
+    final o = JsonObject(json, 'GetArtifact');
+    return GetArtifact(
+      artifactId: o.required('artifactId', asString),
+    );
+  }
+
+  final String artifactId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetArtifact',
+    'artifactId': artifactId,
+  };
+}
+
+final class DeleteArtifact implements Command {
+  const DeleteArtifact({required this.artifactId});
+
+  factory DeleteArtifact.fromJson(Object? json) {
+    final o = JsonObject(json, 'DeleteArtifact');
+    return DeleteArtifact(
+      artifactId: o.required('artifactId', asString),
+    );
+  }
+
+  final String artifactId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DeleteArtifact',
+    'artifactId': artifactId,
+  };
 }
 
 final class StopBackgroundTask implements Command {
@@ -4967,13 +5082,14 @@ final class RemoteSend implements RemoteRunInputInput {
 }
 
 final class Turn implements CommandResult, Entity {
-  const Turn({this.references, this.remoteReferences, this.partners, this.replyFrom, this.origin, required this.id, required this.runId, required this.text, required this.config, required this.status, this.error, this.reason, this.startedAt, this.endedAt});
+  const Turn({this.references, this.remoteReferences, this.resourceReferences, this.partners, this.replyFrom, this.origin, required this.id, required this.runId, required this.text, required this.config, required this.status, this.error, this.reason, this.startedAt, this.endedAt});
 
   factory Turn.fromJson(Object? json) {
     final o = JsonObject(json, 'Turn');
     return Turn(
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
       origin: o.optional('origin', TurnOrigin.fromJson),
@@ -4991,6 +5107,7 @@ final class Turn implements CommandResult, Entity {
 
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
   final String? replyFrom;
   final TurnOrigin? origin;
@@ -5010,6 +5127,7 @@ final class Turn implements CommandResult, Entity {
     'type': 'Turn',
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
     if (origin case final v?) 'origin': v.toJson(),
@@ -5719,6 +5837,8 @@ sealed class CommandResult {
     'AttachmentData' => AttachmentData.fromJson(json),
     'SessionImageData' => SessionImageData.fromJson(json),
     'ArtifactFileData' => ArtifactFileData.fromJson(json),
+    'ArtifactList' => ArtifactList.fromJson(json),
+    'ArtifactDetailResult' => ArtifactDetailResult.fromJson(json),
     'AvatarData' => AvatarData.fromJson(json),
     'SessionInjections' => SessionInjections.fromJson(json),
     'GlobalDelegationTools' => GlobalDelegationTools.fromJson(json),
@@ -7797,6 +7917,7 @@ sealed class SessionItem {
     'contextRefresh' => ContextRefreshItem.fromJson(json),
     'topicProposal' => TopicProposalItem.fromJson(json),
     'topicResult' => TopicResultItem.fromJson(json),
+    'artifact' => ArtifactItem.fromJson(json),
     'questionBatch' => QuestionBatchItem.fromJson(json),
     'compaction' => CompactionItem.fromJson(json),
     'error' => ErrorItem.fromJson(json),
@@ -7815,7 +7936,7 @@ sealed class SessionItem {
 }
 
 final class UserMessageItem implements SessionItem {
-  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.partners, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
+  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.resourceReferences, this.partners, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
 
   factory UserMessageItem.fromJson(Object? json) {
     final o = JsonObject(json, 'userMessage');
@@ -7823,6 +7944,7 @@ final class UserMessageItem implements SessionItem {
       origin: o.optional('origin', UserMessageItemOrigin.fromJson),
       references: o.optional('references', listOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
+      resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
       replyFrom: o.optional('replyFrom', asString),
       id: o.required('id', asString),
@@ -7841,6 +7963,7 @@ final class UserMessageItem implements SessionItem {
   final UserMessageItemOrigin? origin;
   final List<String>? references;
   final List<RemoteSessionReferencesItem>? remoteReferences;
+  final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
   final String? replyFrom;
   @override
@@ -7864,6 +7987,7 @@ final class UserMessageItem implements SessionItem {
     if (origin case final v?) 'origin': v.toJson(),
     'references': ?references,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
+    if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
     'replyFrom': ?replyFrom,
     'id': id,
@@ -9103,6 +9227,89 @@ final class TopicResultItem implements SessionItem {
   };
 }
 
+final class ArtifactItem implements SessionItem {
+  const ArtifactItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.artifactId, required this.version, required this.action, required this.title, required this.kind, required this.entry, required this.fileCount, required this.totalBytes});
+
+  factory ArtifactItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'artifact');
+    return ArtifactItem(
+      id: o.required('id', asString),
+      turnId: o.optional('turnId', asString),
+      parentItemId: o.optional('parentItemId', asString),
+      startedAt: o.optional('startedAt', asInt),
+      endedAt: o.optional('endedAt', asInt),
+      status: o.required('status', asString),
+      artifactId: o.required('artifactId', asString),
+      version: o.required('version', asInt),
+      action: o.required('action', ArtifactItemAction.fromJson),
+      title: o.required('title', asString),
+      kind: o.required('kind', ArtifactKind.fromJson),
+      entry: o.required('entry', asString),
+      fileCount: o.required('fileCount', asInt),
+      totalBytes: o.required('totalBytes', asInt),
+    );
+  }
+
+  @override
+  final String id;
+  @override
+  final String? turnId;
+  @override
+  final String? parentItemId;
+  @override
+  final int? startedAt;
+  @override
+  final int? endedAt;
+  final String status;
+  final String artifactId;
+  final int version;
+  final ArtifactItemAction action;
+  final String title;
+  final ArtifactKind kind;
+  final String entry;
+  final int fileCount;
+  final int totalBytes;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'artifact',
+    'id': id,
+    'turnId': ?turnId,
+    'parentItemId': ?parentItemId,
+    'startedAt': ?startedAt,
+    'endedAt': ?endedAt,
+    'status': status,
+    'artifactId': artifactId,
+    'version': version,
+    'action': action.value,
+    'title': title,
+    'kind': kind.value,
+    'entry': entry,
+    'fileCount': fileCount,
+    'totalBytes': totalBytes,
+  };
+}
+
+enum ArtifactItemAction {
+  created('created'),
+  updated('updated');
+
+  const ArtifactItemAction(this.value);
+  factory ArtifactItemAction.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+enum ArtifactKind {
+  html('html'),
+  canvas('canvas');
+
+  const ArtifactKind(this.value);
+  factory ArtifactKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
 /// 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
 final class QuestionBatchItem implements SessionItem {
   const QuestionBatchItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.questions, this.results});
@@ -10168,6 +10375,170 @@ final class ArtifactFileData implements CommandResult {
     'size': size,
     'offset': offset,
     'data': data,
+  };
+}
+
+final class ArtifactList implements CommandResult {
+  const ArtifactList({required this.artifacts});
+
+  factory ArtifactList.fromJson(Object? json) {
+    final o = JsonObject(json, 'ArtifactList');
+    return ArtifactList(
+      artifacts: o.required('artifacts', listOf(ArtifactSummary.fromJson)),
+    );
+  }
+
+  final List<ArtifactSummary> artifacts;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ArtifactList',
+    'artifacts': [for (final e in artifacts) e.toJson()],
+  };
+}
+
+final class ArtifactSummary {
+  const ArtifactSummary({required this.id, required this.title, required this.kind, required this.latestVersion, required this.entry, required this.fileCount, required this.totalBytes, this.sourceSessionId, this.projectId, required this.createdAt, required this.updatedAt});
+
+  factory ArtifactSummary.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ArtifactSummary(
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+      kind: o.required('kind', ArtifactKind.fromJson),
+      latestVersion: o.required('latestVersion', asInt),
+      entry: o.required('entry', asString),
+      fileCount: o.required('fileCount', asInt),
+      totalBytes: o.required('totalBytes', asInt),
+      sourceSessionId: o.optional('sourceSessionId', asString),
+      projectId: o.optional('projectId', asString),
+      createdAt: o.required('createdAt', asInt),
+      updatedAt: o.required('updatedAt', asInt),
+    );
+  }
+
+  final String id;
+  final String title;
+  final ArtifactKind kind;
+  final int latestVersion;
+  final String entry;
+  final int fileCount;
+  final int totalBytes;
+  final String? sourceSessionId;
+  final String? projectId;
+  final int createdAt;
+  final int updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'kind': kind.value,
+    'latestVersion': latestVersion,
+    'entry': entry,
+    'fileCount': fileCount,
+    'totalBytes': totalBytes,
+    'sourceSessionId': ?sourceSessionId,
+    'projectId': ?projectId,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
+}
+
+final class ArtifactDetailResult implements CommandResult {
+  const ArtifactDetailResult({required this.artifact});
+
+  factory ArtifactDetailResult.fromJson(Object? json) {
+    final o = JsonObject(json, 'ArtifactDetailResult');
+    return ArtifactDetailResult(
+      artifact: o.required('artifact', ArtifactDetail.fromJson),
+    );
+  }
+
+  final ArtifactDetail artifact;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ArtifactDetailResult',
+    'artifact': artifact.toJson(),
+  };
+}
+
+final class ArtifactDetail {
+  const ArtifactDetail({required this.id, required this.title, required this.kind, required this.latestVersion, required this.entry, required this.fileCount, required this.totalBytes, this.sourceSessionId, this.projectId, required this.createdAt, required this.updatedAt, required this.versions});
+
+  factory ArtifactDetail.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ArtifactDetail(
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+      kind: o.required('kind', ArtifactKind.fromJson),
+      latestVersion: o.required('latestVersion', asInt),
+      entry: o.required('entry', asString),
+      fileCount: o.required('fileCount', asInt),
+      totalBytes: o.required('totalBytes', asInt),
+      sourceSessionId: o.optional('sourceSessionId', asString),
+      projectId: o.optional('projectId', asString),
+      createdAt: o.required('createdAt', asInt),
+      updatedAt: o.required('updatedAt', asInt),
+      versions: o.required('versions', listOf(ArtifactVersionInfo.fromJson)),
+    );
+  }
+
+  final String id;
+  final String title;
+  final ArtifactKind kind;
+  final int latestVersion;
+  final String entry;
+  final int fileCount;
+  final int totalBytes;
+  final String? sourceSessionId;
+  final String? projectId;
+  final int createdAt;
+  final int updatedAt;
+  final List<ArtifactVersionInfo> versions;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'kind': kind.value,
+    'latestVersion': latestVersion,
+    'entry': entry,
+    'fileCount': fileCount,
+    'totalBytes': totalBytes,
+    'sourceSessionId': ?sourceSessionId,
+    'projectId': ?projectId,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'versions': [for (final e in versions) e.toJson()],
+  };
+}
+
+final class ArtifactVersionInfo {
+  const ArtifactVersionInfo({required this.version, required this.entry, required this.fileCount, required this.totalBytes, required this.createdAt});
+
+  factory ArtifactVersionInfo.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ArtifactVersionInfo(
+      version: o.required('version', asInt),
+      entry: o.required('entry', asString),
+      fileCount: o.required('fileCount', asInt),
+      totalBytes: o.required('totalBytes', asInt),
+      createdAt: o.required('createdAt', asInt),
+    );
+  }
+
+  final int version;
+  final String entry;
+  final int fileCount;
+  final int totalBytes;
+  final int createdAt;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'entry': entry,
+    'fileCount': fileCount,
+    'totalBytes': totalBytes,
+    'createdAt': createdAt,
   };
 }
 
@@ -12820,6 +13191,28 @@ final class PartnersUpdated implements Message {
   Map<String, Object?> toJson() => {
     'type': 'PartnersUpdated',
     'partners': [for (final e in partners) e.toJson()],
+  };
+}
+
+final class ArtifactUpdated implements Message {
+  const ArtifactUpdated({required this.artifactId, this.artifact});
+
+  factory ArtifactUpdated.fromJson(Object? json) {
+    final o = JsonObject(json, 'ArtifactUpdated');
+    return ArtifactUpdated(
+      artifactId: o.required('artifactId', asString),
+      artifact: o.optional('artifact', ArtifactSummary.fromJson),
+    );
+  }
+
+  final String artifactId;
+  final ArtifactSummary? artifact;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ArtifactUpdated',
+    'artifactId': artifactId,
+    if (artifact case final v?) 'artifact': v.toJson(),
   };
 }
 

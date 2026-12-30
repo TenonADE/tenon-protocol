@@ -167,6 +167,11 @@ export type RemoteSessionReferences = [
   }[]
 ];
 /**
+ * @minItems 1
+ * @maxItems 20
+ */
+export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
+/**
  * 用户在这条消息里 @ 的本机搭档。
  *
  * @minItems 1
@@ -224,6 +229,7 @@ export type SessionItem =
   | ContextRefreshItem
   | TopicProposalItem
   | TopicResultItem
+  | ArtifactItem
   | QuestionBatchItem
   | CompactionItem
   | ErrorItem
@@ -267,6 +273,8 @@ export type SubagentItem = {
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+export type ArtifactId = string;
+export type ArtifactKind = "html" | "canvas";
 /**
  * @minItems 1
  * @maxItems 4
@@ -1054,6 +1062,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
@@ -1069,6 +1078,12 @@ export interface Turn {
   reason?: string;
   startedAt?: number;
   endedAt?: number;
+}
+export interface ResourceReference {
+  pluginId: string;
+  kind: string;
+  id: string;
+  title: string;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。
@@ -1134,6 +1149,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
@@ -1472,6 +1488,23 @@ export interface TopicResultItem {
    * 只用于主对话的条目，收到这次交回的主对话轮次。
    */
   deliveredToTurnId?: string;
+}
+export interface ArtifactItem {
+  type: "artifact";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  artifactId: ArtifactId;
+  version: number;
+  action: "created" | "updated";
+  title: string;
+  kind: ArtifactKind;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
 }
 /**
  * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。

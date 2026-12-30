@@ -12,6 +12,7 @@
     {"$ref": "#/definitions/Cancel"},
     {"$ref": "#/definitions/DeviceUpdated"},
     {"$ref": "#/definitions/PartnersUpdated"},
+    {"$ref": "#/definitions/ArtifactUpdated"},
     {"$ref": "#/definitions/HostRoutes"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
@@ -135,6 +136,16 @@
         "device": {"$ref": "entities.schema.json#/definitions/Device"}
       },
       "required": ["type", "device"]
+    },
+    "ArtifactUpdated": {
+      "title": "ArtifactUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ArtifactUpdated"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "artifact": {"$ref": "entities.schema.json#/definitions/ArtifactSummary"}
+      },
+      "required": ["type", "artifactId"]
     },
     "PartnersUpdated": {
       "title": "PartnersUpdated",

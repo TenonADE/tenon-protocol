@@ -16,6 +16,7 @@
     {"$ref": "#/definitions/ContextRefreshItem"},
     {"$ref": "#/definitions/TopicProposalItem"},
     {"$ref": "#/definitions/TopicResultItem"},
+    {"$ref": "#/definitions/ArtifactItem"},
     {"$ref": "#/definitions/QuestionBatchItem"},
     {"$ref": "#/definitions/CompactionItem"},
     {"$ref": "#/definitions/ErrorItem"},
@@ -56,6 +57,7 @@
         },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
+        "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
         "replyFrom": {"type": "string", "minLength": 1},
         "id": {"type": "string", "minLength": 1},
@@ -504,6 +506,28 @@
         "text": {"type": "string", "pattern": "\\S", "maxLength": 2000}
       },
       "not": {"required": ["option", "text"]}
+    },
+    "ArtifactItem": {
+      "title": "ArtifactItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "artifact"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "version": {"type": "integer", "minimum": 1},
+        "action": {"type": "string", "enum": ["created", "updated"]},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "kind": {"$ref": "entities.schema.json#/definitions/ArtifactKind"},
+        "entry": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "fileCount": {"type": "integer", "minimum": 1},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["type", "id", "status", "artifactId", "version", "action", "title", "kind", "entry", "fileCount", "totalBytes"]
     },
     "TopicResultItem": {
       "title": "TopicResultItem",

@@ -10,6 +10,7 @@ export type Message =
   | Cancel
   | DeviceUpdated
   | PartnersUpdated
+  | ArtifactUpdated
   | HostRoutes
   | RuntimeUpdated
   | ListChanged
@@ -85,6 +86,9 @@ export type Command =
   | ReadAttachment
   | ReadSessionImage
   | ReadArtifactFile
+  | ListArtifacts
+  | GetArtifact
+  | DeleteArtifact
   | StopBackgroundTask
   | CancelTurn
   | CancelSession
@@ -221,6 +225,11 @@ export type RemoteSessionReferences = [
   }[]
 ];
 /**
+ * @minItems 1
+ * @maxItems 20
+ */
+export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
+/**
  * 用户在这条消息里 @ 的本机搭档。
  *
  * @minItems 1
@@ -274,8 +283,10 @@ export type ReadSessionImage = {
 };
 export type ReadArtifactFile = {
   type: "ReadArtifactFile";
-  sessionId: string;
-  source: "file";
+  sessionId?: string;
+  source: "file" | "artifact";
+  artifactId?: ArtifactId;
+  artifactVersion?: number;
   /**
    * Domo 或话题负责的项目。省略时使用会话工作目录。
    */
@@ -287,6 +298,7 @@ export type ReadArtifactFile = {
   version?: string;
   offset?: number;
 };
+export type ArtifactId = string;
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -346,6 +358,8 @@ export type CommandResult =
   | AttachmentData
   | SessionImageData
   | ArtifactFileData
+  | ArtifactList
+  | ArtifactDetailResult
   | AvatarData
   | SessionInjections
   | GlobalDelegationTools
@@ -465,6 +479,7 @@ export type SessionItem =
   | ContextRefreshItem
   | TopicProposalItem
   | TopicResultItem
+  | ArtifactItem
   | QuestionBatchItem
   | CompactionItem
   | ErrorItem
@@ -505,6 +520,7 @@ export type SubagentItem = {
   result?: string;
 };
 export type EndStatus = "completed" | "cancelled" | "failed";
+export type ArtifactKind = "html" | "canvas";
 export type ApprovalItem = {
   type: "approval";
   detailsOmitted?: boolean;
@@ -717,6 +733,7 @@ export interface PeerFeatures {
   attachments?: boolean;
   sessionImages?: boolean;
   artifactFiles?: boolean;
+  artifacts?: boolean;
   sessionManagement?: boolean;
   lanControl?: boolean;
   projectDirectories?: boolean;
@@ -1151,7 +1168,14 @@ export interface TopicMessage {
   attachments?: [AttachmentId, ...AttachmentId[]];
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
+}
+export interface ResourceReference {
+  pluginId: string;
+  kind: string;
+  id: string;
+  title: string;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。
@@ -1295,6 +1319,7 @@ export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   sessionId: string;
   /**
@@ -1347,6 +1372,7 @@ export interface SteerTurn {
   type: "SteerTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   sessionId: string;
   turnId: string;
@@ -1374,6 +1400,21 @@ export interface ReadAttachment {
   type: "ReadAttachment";
   attachmentId: AttachmentId;
   offset?: number;
+}
+export interface ListArtifacts {
+  type: "ListArtifacts";
+  projectId?: string;
+  sessionId?: string;
+  query?: string;
+  limit?: number;
+}
+export interface GetArtifact {
+  type: "GetArtifact";
+  artifactId: ArtifactId;
+}
+export interface DeleteArtifact {
+  type: "DeleteArtifact";
+  artifactId: ArtifactId;
 }
 export interface StopBackgroundTask {
   type: "StopBackgroundTask";
@@ -2011,6 +2052,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
@@ -2717,6 +2759,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
@@ -3056,6 +3099,23 @@ export interface TopicResultItem {
    */
   deliveredToTurnId?: string;
 }
+export interface ArtifactItem {
+  type: "artifact";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  artifactId: ArtifactId;
+  version: number;
+  action: "created" | "updated";
+  title: string;
+  kind: ArtifactKind;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+}
 /**
  * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
  */
@@ -3299,6 +3359,48 @@ export interface ArtifactFileData {
   size: number;
   offset: number;
   data: string;
+}
+export interface ArtifactList {
+  type: "ArtifactList";
+  artifacts: ArtifactSummary[];
+}
+export interface ArtifactSummary {
+  id: ArtifactId;
+  title: string;
+  kind: ArtifactKind;
+  latestVersion: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  sourceSessionId?: string;
+  projectId?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface ArtifactDetailResult {
+  type: "ArtifactDetailResult";
+  artifact: ArtifactDetail;
+}
+export interface ArtifactDetail {
+  id: ArtifactId;
+  title: string;
+  kind: ArtifactKind;
+  latestVersion: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  sourceSessionId?: string;
+  projectId?: string;
+  createdAt: number;
+  updatedAt: number;
+  versions: ArtifactVersionInfo[];
+}
+export interface ArtifactVersionInfo {
+  version: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  createdAt: number;
 }
 export interface SessionInjections {
   type: "SessionInjections";
@@ -3942,6 +4044,11 @@ export interface PartnersUpdated {
    * @maxItems 30
    */
   partners: Partner[];
+}
+export interface ArtifactUpdated {
+  type: "ArtifactUpdated";
+  artifactId: ArtifactId;
+  artifact?: ArtifactSummary;
 }
 /**
  * 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。

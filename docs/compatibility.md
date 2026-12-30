@@ -49,7 +49,11 @@
 
 ### v4 运行 HTML
 
-`artifactFiles` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方都显式开启后，客户端才能发送 [`ReadArtifactFile`](v4.md#按需读取-html-和资源文件)。旧端缺省关闭，保留静态文件预览，不发送 [`artifactFile` 链接](plugin-panels.md#运行-html)。
+`artifactFiles` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方都显式开启后，客户端才能发送 [`ReadArtifactFile`](v4.md#按需读取-html-和资源文件) 读取 `source: "file"`。旧端缺省关闭，保留静态文件预览，不发送 [`artifactFile` 链接](plugin-panels.md#运行-html)。
+
+### v4 全局产物
+
+`artifacts` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用 [全局产物](v4.md#全局产物) 的 `ListArtifacts`、`GetArtifact`、`DeleteArtifact`、`ArtifactUpdated` 和产物资源引用。读取 `source: "artifact"` 的文件还需协商 `artifactFiles`。只有 `artifactFiles` 的旧端继续按会话读取实时文件。旧端遇到陌生的 `artifact` 条目时沿用未知条目的处理规则。
 
 ### v4 读取日志
 
@@ -313,6 +317,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |
 | ReadSessionImage | SessionImageData |
 | ReadArtifactFile | ArtifactFileData |
+| ListArtifacts / GetArtifact / DeleteArtifact | ArtifactList / ArtifactDetailResult / Ok |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |

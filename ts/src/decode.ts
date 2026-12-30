@@ -315,6 +315,9 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "PluginUpdated" && message.plugin && message.plugin.manifest.id !== message.pluginId) {
     throw new TypeError("Plugin ID mismatch");
   }
+  if (message?.type === "ArtifactUpdated" && message.artifact && message.artifact.id !== message.artifactId) {
+    throw new TypeError("Artifact ID mismatch");
+  }
   if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);
   if (message?.type === "Response") {

@@ -747,6 +747,10 @@ export interface Project {
   icon?: DisplayIcon;
   avatar?: ProjectAvatar;
   /**
+   * auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
+   */
+  avatarSource?: string;
+  /**
    * 头像的背景色名。省略时由客户端自动分配。
    */
   color?: string;

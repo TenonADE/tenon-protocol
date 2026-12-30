@@ -59,7 +59,7 @@
 
 ### v4 导入外部对话
 
-`sessionImport` 仅供本机和已配对的用户客户端按连接取交集。缺省时隐藏入口。客户端传已登记的非 scratch 项目 ID，daemon 按最近活动时间降序列出项目根目录与同仓现有工作树根目录中的对话。子目录项目只匹配自身。时间为 Unix 毫秒，分支取当前值，分离 HEAD 时省略。读取失败的 Runtime 只列在 `failedRuntimeIds`，不影响其他结果。
+`sessionImport` 仅供本机和已配对的用户客户端按连接取交集。缺省时隐藏入口。客户端传已登记的非 scratch 项目 ID，daemon 按最近活动时间降序列出项目目录与同仓其他工作树内相同相对目录的对话，不包含下级目录。时间为 Unix 毫秒，分支取当前值，分离 HEAD 时省略。读取失败的 Runtime 只列在 `failedRuntimeIds`，不影响其他结果。
 
 导入传原项目 ID、Runtime ID 和原生会话 ID，daemon 重新核对范围，按原目录登记项目，保留历史并接续原会话。已归档的导入会话再次导入会恢复。可选字段 `Session.importedRunId` 标识历史 Run。客户端在快照和回放中把该 Run 的轮次视为已读，不发通知，后续 Run 照常处理。见[交互样例](../fixtures/events/exchanges/session-import.ndjson)。
 
@@ -168,6 +168,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
 
 - `lanControl` 允许在本机 Unix socket 使用 `SetLanEnabled`，其余 LAN 管理命令维持原调用条件。
+- `projectSetup` 按连接取交集，仅本机和已配对用户连接可协商，基础中继、MCP 和委派连接禁用。创建目录和预览还要求 `projectDirectories`。首次登记携带设置和更新头像来源分别沿用显示、头像、项目插件的授权要求。未协商时不得发送新增命令或设置，仍可按旧方式添加单个目录和读取头像。
 - `projectDirectories` 支持用户客户端用 `ListDirectory` 选择文件夹。远端 `AddProject` 同时要求此位及 `sessionManagement`，本机添加仍只要求后者。
 - `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
 - `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
@@ -269,6 +270,8 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | GetUpdateStatus / StartUpdate | UpdateStatus |
 | CreatePairingOffer / ListTrustedClients | PairingOfferResult / ListTrustedClientsResult |
 | ListDirectory | ListDirectoryResult |
+| CreateDirectory | ListDirectoryResult |
+| PreviewProject | ProjectPreview |
 | GetAssistSettings / SetAssistSettings | AssistSettings |
 | SuggestInput | InputSuggestion |
 | ListCommands / ListRemoteCommands | CommandList |

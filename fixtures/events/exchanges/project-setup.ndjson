@@ -1,0 +1,10 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"sessionManagement":true,"projectSetup":true,"projectDirectories":true,"displaySettings":true,"projectAvatars":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"sessionManagement":true,"projectSetup":true,"projectDirectories":true,"displaySettings":true,"projectAvatars":true}}
+{"type":"Request","requestId":"mkdir","command":{"type":"CreateDirectory","parent":"/work","name":"app"}}
+{"type":"Response","requestId":"mkdir","result":{"type":"ListDirectoryResult","path":"/work/app","parent":"/work","home":"/work","volumes":[],"directories":[]}}
+{"type":"Request","requestId":"preview","command":{"type":"PreviewProject","path":"/work/app"}}
+{"type":"Response","requestId":"preview","result":{"type":"ProjectPreview","project":{"type":"Project","id":"app","deviceId":"mac","path":"/work/app","name":"app"},"existing":false,"candidates":[{"source":"stack-go","icon":{"type":"builtin","name":"stack-go"}}]}}
+{"type":"Request","requestId":"add","command":{"type":"AddProject","path":"/work/app","settings":{"name":"Go app","avatarSource":"initials"}}}
+{"type":"Response","requestId":"add","result":{"type":"Project","id":"app","deviceId":"mac","name":"Go app","avatarSource":"initials","path":"/work/app"}}
+{"type":"Request","requestId":"change","command":{"type":"UpdateProject","projectId":"app","avatarSource":"auto"}}
+{"type":"Response","requestId":"change","result":{"type":"Project","id":"app","deviceId":"mac","name":"Go app","path":"/work/app","avatarSource":"auto","icon":{"type":"builtin","name":"stack-go"}}}

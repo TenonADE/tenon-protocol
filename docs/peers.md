@@ -40,7 +40,7 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 三条命令都只读，B 开启授权即可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
 
-双方协商 `delegationGroups` 后，A 用 `ListPeerGroups` 查询 B 的分组，返回 `PeerGroups { projects[], sessions[], repositories[]? }`。前两个列表的每项都是 `{ projectId, group }`：`projects` 是各项目所属的项目分组，`sessions` 是未归档的会话所属的对话分组，每个项目和分组的组合只列一次。`repositories` 的每项是 `{ projectIds[] }`，列出 B 上属于同一仓库的几个项目，只登记了一个项目的仓库不列。A 按[同一个项目的范围](delegation.md#指定对话分组)使用。已移除的项目和其中的会话不列。权限同上面三条命令。
+双方协商 `delegationGroups` 后，A 用 `ListPeerGroups` 查询 B 的分组，返回 `PeerGroups { projects[], sessions[], repositories[]? }`。前两个列表的每项都是 `{ projectId, group }`：`projects` 是各项目所属的项目分组，`sessions` 是未归档的会话所属的对话分组，每个项目和分组的组合只列一次。`repositories` 的每项是 `{ projectIds[] }`，列出 B 上同一仓库各工作树内相对目录相同的项目，只登记一个的不列。A 按[同一个项目的范围](delegation.md#指定对话分组)使用。已移除的项目和其中的会话不列。权限同上面三条命令。
 
 ## 给已派出的任务发消息
 

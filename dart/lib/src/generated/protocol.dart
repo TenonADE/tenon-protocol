@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -122,6 +122,7 @@ final class PeerFeatures {
       sessionManagement: o.optional('sessionManagement', asBool),
       lanControl: o.optional('lanControl', asBool),
       projectDirectories: o.optional('projectDirectories', asBool),
+      projectSetup: o.optional('projectSetup', asBool),
       assistSettings: o.optional('assistSettings', asBool),
       inputSuggestions: o.optional('inputSuggestions', asBool),
       builtinPlugins: o.optional('builtinPlugins', asBool),
@@ -182,6 +183,7 @@ final class PeerFeatures {
   final bool? sessionManagement;
   final bool? lanControl;
   final bool? projectDirectories;
+  final bool? projectSetup;
   final bool? assistSettings;
   final bool? inputSuggestions;
   final bool? builtinPlugins;
@@ -241,6 +243,7 @@ final class PeerFeatures {
     'sessionManagement': ?sessionManagement,
     'lanControl': ?lanControl,
     'projectDirectories': ?projectDirectories,
+    'projectSetup': ?projectSetup,
     'assistSettings': ?assistSettings,
     'inputSuggestions': ?inputSuggestions,
     'builtinPlugins': ?builtinPlugins,
@@ -505,6 +508,8 @@ sealed class Command {
     'RevokeTrustedClient' => RevokeTrustedClient.fromJson(json),
     'ListProjects' => ListProjects.fromJson(json),
     'ListDirectory' => ListDirectory.fromJson(json),
+    'CreateDirectory' => CreateDirectory.fromJson(json),
+    'PreviewProject' => PreviewProject.fromJson(json),
     'AddProject' => AddProject.fromJson(json),
     'UpdateProject' => UpdateProject.fromJson(json),
     'RemoveProject' => RemoveProject.fromJson(json),
@@ -1025,12 +1030,34 @@ final class ListDirectory implements Command {
   };
 }
 
-final class AddProject implements Command {
-  const AddProject({required this.path});
+final class CreateDirectory implements Command {
+  const CreateDirectory({required this.parent, required this.name});
 
-  factory AddProject.fromJson(Object? json) {
-    final o = JsonObject(json, 'AddProject');
-    return AddProject(
+  factory CreateDirectory.fromJson(Object? json) {
+    final o = JsonObject(json, 'CreateDirectory');
+    return CreateDirectory(
+      parent: o.required('parent', asString),
+      name: o.required('name', asString),
+    );
+  }
+
+  final String parent;
+  final String name;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'CreateDirectory',
+    'parent': parent,
+    'name': name,
+  };
+}
+
+final class PreviewProject implements Command {
+  const PreviewProject({required this.path});
+
+  factory PreviewProject.fromJson(Object? json) {
+    final o = JsonObject(json, 'PreviewProject');
+    return PreviewProject(
       path: o.required('path', asString),
     );
   }
@@ -1039,45 +1066,58 @@ final class AddProject implements Command {
 
   @override
   Map<String, Object?> toJson() => {
-    'type': 'AddProject',
+    'type': 'PreviewProject',
     'path': path,
   };
 }
 
-final class UpdateProject implements Command {
-  const UpdateProject({required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
+final class AddProject implements Command {
+  const AddProject({this.settings, required this.path});
 
-  factory UpdateProject.fromJson(Object? json) {
-    final o = JsonObject(json, 'UpdateProject');
-    return UpdateProject(
-      projectId: o.required('projectId', asString),
+  factory AddProject.fromJson(Object? json) {
+    final o = JsonObject(json, 'AddProject');
+    return AddProject(
+      settings: o.optional('settings', ProjectSettings.fromJson),
+      path: o.required('path', asString),
+    );
+  }
+
+  final ProjectSettings? settings;
+  final String path;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'AddProject',
+    if (settings case final v?) 'settings': v.toJson(),
+    'path': path,
+  };
+}
+
+final class ProjectSettings {
+  const ProjectSettings({this.name, this.icon, this.avatar, this.avatarSource, this.pluginIds});
+
+  factory ProjectSettings.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ProjectSettings(
       name: o.optional('name', nullable(asString)),
       icon: o.optional('icon', nullable(DisplayIcon.fromJson)),
       avatar: o.optional('avatar', nullable(ProjectAvatarUpdate.fromJson)),
-      color: o.optional('color', nullable(asString)),
-      group: o.optional('group', nullable(Group.fromJson)),
+      avatarSource: o.optional('avatarSource', asString),
       pluginIds: o.optional('pluginIds', listOf(asString)),
     );
   }
 
-  final String projectId;
   final Nullable<String>? name;
   final Nullable<DisplayIcon>? icon;
   final Nullable<ProjectAvatarUpdate>? avatar;
-  final Nullable<String>? color;
-  final Nullable<Group>? group;
-  /// 整体替换，空列表清除。
+  final String? avatarSource;
   final List<String>? pluginIds;
 
-  @override
   Map<String, Object?> toJson() => {
-    'type': 'UpdateProject',
-    'projectId': projectId,
     if (name case final v?) 'name': v.value,
     if (icon case final v?) 'icon': switch (v.value) { final v? => v.toJson(), _ => null },
     if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
-    if (color case final v?) 'color': v.value,
-    if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
+    'avatarSource': ?avatarSource,
     'pluginIds': ?pluginIds,
   };
 }
@@ -1129,6 +1169,47 @@ final class AvatarUpload implements ProjectAvatarUpdate, AvatarUpdate {
   Map<String, Object?> toJson() => {
     'type': 'image',
     'data': data,
+  };
+}
+
+final class UpdateProject implements Command {
+  const UpdateProject({this.avatarSource, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
+
+  factory UpdateProject.fromJson(Object? json) {
+    final o = JsonObject(json, 'UpdateProject');
+    return UpdateProject(
+      avatarSource: o.optional('avatarSource', asString),
+      projectId: o.required('projectId', asString),
+      name: o.optional('name', nullable(asString)),
+      icon: o.optional('icon', nullable(DisplayIcon.fromJson)),
+      avatar: o.optional('avatar', nullable(ProjectAvatarUpdate.fromJson)),
+      color: o.optional('color', nullable(asString)),
+      group: o.optional('group', nullable(Group.fromJson)),
+      pluginIds: o.optional('pluginIds', listOf(asString)),
+    );
+  }
+
+  final String? avatarSource;
+  final String projectId;
+  final Nullable<String>? name;
+  final Nullable<DisplayIcon>? icon;
+  final Nullable<ProjectAvatarUpdate>? avatar;
+  final Nullable<String>? color;
+  final Nullable<Group>? group;
+  /// 整体替换，空列表清除。
+  final List<String>? pluginIds;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'UpdateProject',
+    'avatarSource': ?avatarSource,
+    'projectId': projectId,
+    if (name case final v?) 'name': v.value,
+    if (icon case final v?) 'icon': switch (v.value) { final v? => v.toJson(), _ => null },
+    if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
+    if (color case final v?) 'color': v.value,
+    if (group case final v?) 'group': switch (v.value) { final v? => v.toJson(), _ => null },
+    'pluginIds': ?pluginIds,
   };
 }
 
@@ -5386,6 +5467,7 @@ sealed class CommandResult {
     'ListTrustedClientsResult' => ListTrustedClientsResult.fromJson(json),
     'ListProjectsResult' => ListProjectsResult.fromJson(json),
     'ListDirectoryResult' => ListDirectoryResult.fromJson(json),
+    'ProjectPreview' => ProjectPreview.fromJson(json),
     'Project' => Project.fromJson(json),
     'ListRuntimesResult' => ListRuntimesResult.fromJson(json),
     'Runtime' => Runtime.fromJson(json),
@@ -5920,7 +6002,7 @@ final class ListProjectsResult implements CommandResult {
 }
 
 final class Project implements CommandResult, Entity {
-  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.color, required this.path, this.group, this.pluginIds, this.repository});
+  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.avatarSource, this.color, required this.path, this.group, this.pluginIds, this.repository});
 
   factory Project.fromJson(Object? json) {
     final o = JsonObject(json, 'Project');
@@ -5931,6 +6013,7 @@ final class Project implements CommandResult, Entity {
       name: o.required('name', asString),
       icon: o.optional('icon', DisplayIcon.fromJson),
       avatar: o.optional('avatar', ProjectAvatar.fromJson),
+      avatarSource: o.optional('avatarSource', asString),
       color: o.optional('color', asString),
       path: o.required('path', asString),
       group: o.optional('group', SavedGroup.fromJson),
@@ -5946,6 +6029,8 @@ final class Project implements CommandResult, Entity {
   final String name;
   final DisplayIcon? icon;
   final ProjectAvatar? avatar;
+  /// auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
+  final String? avatarSource;
   /// 头像的背景色名。省略时由客户端自动分配。
   final String? color;
   final String path;
@@ -5963,6 +6048,7 @@ final class Project implements CommandResult, Entity {
     'name': name,
     if (icon case final v?) 'icon': v.toJson(),
     if (avatar case final v?) 'avatar': v.toJson(),
+    'avatarSource': ?avatarSource,
     'color': ?color,
     'path': path,
     if (group case final v?) 'group': v.toJson(),
@@ -6064,19 +6150,23 @@ final class ProjectRepository {
 }
 
 final class ListDirectoryResult implements CommandResult {
-  const ListDirectoryResult({required this.path, this.parent, required this.directories});
+  const ListDirectoryResult({required this.path, this.parent, this.home, this.volumes, required this.directories});
 
   factory ListDirectoryResult.fromJson(Object? json) {
     final o = JsonObject(json, 'ListDirectoryResult');
     return ListDirectoryResult(
       path: o.required('path', asString),
       parent: o.optional('parent', asString),
+      home: o.optional('home', asString),
+      volumes: o.optional('volumes', listOf(asString)),
       directories: o.required('directories', listOf(DirectoryEntry.fromJson)),
     );
   }
 
   final String path;
   final String? parent;
+  final String? home;
+  final List<String>? volumes;
   final List<DirectoryEntry> directories;
 
   @override
@@ -6084,6 +6174,8 @@ final class ListDirectoryResult implements CommandResult {
     'type': 'ListDirectoryResult',
     'path': path,
     'parent': ?parent,
+    'home': ?home,
+    'volumes': ?volumes,
     'directories': [for (final e in directories) e.toJson()],
   };
 }
@@ -6109,6 +6201,90 @@ final class DirectoryEntry {
     'path': path,
     'isGitRepository': isGitRepository,
   };
+}
+
+final class ProjectPreview implements CommandResult {
+  const ProjectPreview({required this.project, required this.existing, required this.candidates});
+
+  factory ProjectPreview.fromJson(Object? json) {
+    final o = JsonObject(json, 'ProjectPreview');
+    return ProjectPreview(
+      project: o.required('project', Project.fromJson),
+      existing: o.required('existing', asBool),
+      candidates: o.required('candidates', listOf(ProjectAvatarCandidate.fromJson)),
+    );
+  }
+
+  final Project project;
+  final bool existing;
+  final List<ProjectAvatarCandidate> candidates;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ProjectPreview',
+    'project': project.toJson(),
+    'existing': existing,
+    'candidates': [for (final e in candidates) e.toJson()],
+  };
+}
+
+final class ProjectAvatarCandidate {
+  const ProjectAvatarCandidate({required this.source, this.icon, this.image});
+
+  factory ProjectAvatarCandidate.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ProjectAvatarCandidate(
+      source: o.required('source', asString),
+      icon: o.optional('icon', BuiltinIcon.fromJson),
+      image: o.optional('image', AvatarData.fromJson),
+    );
+  }
+
+  final String source;
+  final BuiltinIcon? icon;
+  final AvatarData? image;
+
+  Map<String, Object?> toJson() => {
+    'source': source,
+    if (icon case final v?) 'icon': v.toJson(),
+    if (image case final v?) 'image': v.toJson(),
+  };
+}
+
+final class AvatarData implements CommandResult {
+  const AvatarData({required this.id, required this.mimeType, required this.data});
+
+  factory AvatarData.fromJson(Object? json) {
+    final o = JsonObject(json, 'AvatarData');
+    return AvatarData(
+      id: o.required('id', asString),
+      mimeType: o.required('mimeType', AvatarDataMimeType.fromJson),
+      data: o.required('data', asString),
+    );
+  }
+
+  final String id;
+  final AvatarDataMimeType mimeType;
+  final String data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'AvatarData',
+    'id': id,
+    'mimeType': mimeType.value,
+    'data': data,
+  };
+}
+
+enum AvatarDataMimeType {
+  imagePng('image/png'),
+  imageJpeg('image/jpeg'),
+  imageWebp('image/webp');
+
+  const AvatarDataMimeType(this.value);
+  factory AvatarDataMimeType.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class ListRuntimesResult implements CommandResult {
@@ -9671,42 +9847,6 @@ enum SessionImageDataMimeType {
   final String value;
 }
 
-final class AvatarData implements CommandResult {
-  const AvatarData({required this.id, required this.mimeType, required this.data});
-
-  factory AvatarData.fromJson(Object? json) {
-    final o = JsonObject(json, 'AvatarData');
-    return AvatarData(
-      id: o.required('id', asString),
-      mimeType: o.required('mimeType', AvatarDataMimeType.fromJson),
-      data: o.required('data', asString),
-    );
-  }
-
-  final String id;
-  final AvatarDataMimeType mimeType;
-  final String data;
-
-  @override
-  Map<String, Object?> toJson() => {
-    'type': 'AvatarData',
-    'id': id,
-    'mimeType': mimeType.value,
-    'data': data,
-  };
-}
-
-enum AvatarDataMimeType {
-  imagePng('image/png'),
-  imageJpeg('image/jpeg'),
-  imageWebp('image/webp');
-
-  const AvatarDataMimeType(this.value);
-  factory AvatarDataMimeType.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
-
-  final String value;
-}
-
 final class SessionInjections implements CommandResult {
   const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
@@ -10691,7 +10831,7 @@ final class PeerGroups implements CommandResult {
   final List<GroupedProject> projects;
   /// 未归档的会话所属的对话分组，每个项目和分组的组合只列一次。
   final List<GroupedProject> sessions;
-  /// 登记了不止一个项目的仓库，例如几个工作树。同一仓库的算一个项目。
+  /// 同一仓库各工作树内，相对目录相同的项目算一个，只登记一个的不列。
   final List<RepositoryProjects>? repositories;
 
   @override

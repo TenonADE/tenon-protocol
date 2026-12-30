@@ -24,6 +24,8 @@
     {"$ref": "#/definitions/RevokeTrustedClient"},
     {"$ref": "#/definitions/ListProjects"},
     {"$ref": "#/definitions/ListDirectory"},
+    {"$ref": "#/definitions/CreateDirectory"},
+    {"$ref": "#/definitions/PreviewProject"},
     {"$ref": "#/definitions/AddProject"},
     {"$ref": "#/definitions/UpdateProject"},
     {"$ref": "#/definitions/RemoveProject"},
@@ -347,11 +349,63 @@
       },
       "required": ["type"]
     },
+    "CreateDirectory": {
+      "title": "CreateDirectory",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CreateDirectory"},
+        "parent": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1, "maxLength": 255}
+      },
+      "required": ["type", "parent", "name"]
+    },
+    "PreviewProject": {
+      "title": "PreviewProject",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PreviewProject"},
+        "path": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "path"]
+    },
+    "ProjectPreview": {
+      "title": "ProjectPreview",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ProjectPreview"},
+        "project": {"$ref": "entities.schema.json#/definitions/Project"},
+        "existing": {"type": "boolean"},
+        "candidates": {"type": "array", "maxItems": 16, "items": {"$ref": "#/definitions/ProjectAvatarCandidate"}}
+      },
+      "required": ["type", "project", "existing", "candidates"]
+    },
+    "ProjectAvatarCandidate": {
+      "title": "ProjectAvatarCandidate",
+      "type": "object",
+      "properties": {
+        "source": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "icon": {"$ref": "entities.schema.json#/definitions/BuiltinIcon"},
+        "image": {"$ref": "#/definitions/AvatarData"}
+      },
+      "required": ["source"]
+    },
+    "ProjectSettings": {
+      "title": "ProjectSettings",
+      "type": "object",
+      "properties": {
+        "name": {"$ref": "#/definitions/DisplayNameUpdate"},
+        "icon": {"$ref": "#/definitions/DisplayIconUpdate"},
+        "avatar": {"anyOf": [{"$ref": "#/definitions/ProjectAvatarUpdate"}, {"type": "null"}]},
+        "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "pluginIds": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
     "AddProject": {
       "title": "AddProject",
       "type": "object",
       "properties": {
         "type": {"const": "AddProject"},
+        "settings": {"$ref": "#/definitions/ProjectSettings"},
         "path": {"type": "string", "minLength": 1}
       },
       "required": ["type", "path"]
@@ -361,6 +415,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "UpdateProject"},
+        "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024},
         "projectId": {"type": "string", "minLength": 1},
         "name": {"$ref": "#/definitions/DisplayNameUpdate"},
         "icon": {"$ref": "#/definitions/DisplayIconUpdate"},
@@ -1598,6 +1653,7 @@
         {"$ref": "#/definitions/ListTrustedClientsResult"},
         {"$ref": "#/definitions/ListProjectsResult"},
         {"$ref": "#/definitions/ListDirectoryResult"},
+        {"$ref": "#/definitions/ProjectPreview"},
         {"$ref": "entities.schema.json#/definitions/Project"},
         {"$ref": "#/definitions/ListRuntimesResult"},
         {"$ref": "entities.schema.json#/definitions/Runtime"},
@@ -1856,6 +1912,8 @@
         "type": {"const": "ListDirectoryResult"},
         "path": {"type": "string", "minLength": 1},
         "parent": {"type": "string", "minLength": 1},
+        "home": {"type": "string", "minLength": 1},
+        "volumes": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "directories": {"type": "array", "items": {"$ref": "#/definitions/DirectoryEntry"}}
       },
       "required": ["type", "path", "directories"]

@@ -6,7 +6,7 @@ const project = { type: "Project", id: "p", deviceId: "d", name: "p", path: "/p"
 
 it("项目头像的结果类型与命令对应，图标和头像不同时出现，委派来源不能使用", () => {
   const types = new Map<string, string>();
-  for (const frame of exchange("project-avatar")) {
+  for (const frame of [...exchange("project-avatar"), ...exchange("project-setup")]) {
     if (frame.type === "Request") {
       types.set(frame.requestId, commandResultTypes[frame.command.type]);
       expect(canUsePeerCommand(frame.command)).toBe(false);
@@ -34,4 +34,13 @@ it("头像和颜色可以单独设置和清除，格式不对时拒绝", () => {
 it("没有新字段的旧数据照常读取，图片只认内容标识", () => {
   expect(decodeEntity(project)).toStrictEqual(project);
   expect(() => decodeEntity({ ...project, avatar: { type: "image", id: "x" } })).toThrow();
+});
+
+it("双方都支持项目设置才能用新命令，拒绝空目录和空来源", () => {
+  const feature = { projectSetup: true };
+  expect(negotiatePeerFeatures(feature, feature).projectSetup).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).projectSetup).toBe(false);
+  expect(() => decodeCommand({ type: "CreateDirectory", parent: "/", name: "" })).toThrow();
+  expect(() => decodeCommand({ type: "PreviewProject", path: "" })).toThrow();
+  expect(() => decodeCommand({ type: "AddProject", path: "/p", settings: { avatarSource: "" } })).toThrow();
 });

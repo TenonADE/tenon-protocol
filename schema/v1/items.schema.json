@@ -716,6 +716,8 @@
         "allowFreeText": {"type": "boolean"},
         "secret": {"type": "boolean"},
         "elicitation": {"$ref": "#/definitions/McpElicitation"},
+        "canSkip": {"type": "boolean", "description": "普通问题可以由用户跳过。缺省时不提供跳过。"},
+        "skipped": {"type": "boolean", "description": "用户已跳过。沿用 expired 状态让旧端也能移除待办。"},
         "submission": {
           "type": "object",
           "description": "异步回答尚未确认。pending 等待回执，expired 表示送达不明，密文不留答案。",
@@ -730,6 +732,12 @@
       "else": {"properties": {"answer": false}},
       "not": {"properties": {"allowFreeText": {"const": false}, "options": {"type": "array", "maxItems": 0}}},
       "dependencies": {
+        "canSkip": {
+          "properties": {"canSkip": {"const": true}, "secret": {"const": false}, "elicitation": false}
+        },
+        "skipped": {
+          "properties": {"skipped": {"const": true}, "status": {"const": "expired"}, "secret": {"const": false}, "elicitation": false, "submission": false}
+        },
         "submission": {
           "properties": {"status": {"enum": ["pending", "expired"]}},
           "if": {"properties": {"secret": {"const": true}}},

@@ -37,6 +37,10 @@
 
 `sessionCollaboration` 按连接取交集。客户端发送 `SendTurn.references`、`DecideDelegation`、项目集合 `SessionPlugin.projectIds` 和跨机来源项目 `sourceProjectId` 前须确认此能力。绑定插件仍要求 `plugins`。MCP 回读用 `ReadReference`，给认识的会话发消息用 `SendSessionMessage`，两者只在本机 socket 上使用。跨机委派携带 `parentContext.authorizedMode` 时，A、B 也要协商此位。缺少支持时拒绝该操作，以免旧端忽略引用或授权。`SteerTurn` 带 `references` 或 `remoteReferences` 前还须确认 `steerReferences`，后者同时要求 `remoteProjects`。见[会话协作样例](../fixtures/events/exchanges/session-collaboration.ndjson)。
 
+### v4 跳过提问
+
+仅本机或配对的用户客户端协商 `questionSkipping`，双方都支持才可发送 `SkipQuestion`，或在 `SendTurn`、`SteerTurn` 中带 `skipQuestions`。统一提问卡仍要求 `questionBatches`。原生问题还要看条目的 `canSkip`。旧端忽略可选字段，跳过的原生问题按已失效处理，仍能清掉待办。远端 Run 只有原回调声明 `canSkip` 时才接受 `questionSkipped` 结果。见[交互样例](../fixtures/events/exchanges/question-skip.ndjson)。
+
 ### v4 附件
 
 `sessionImages` 只供本机或配对的用户客户端协商。取交集后可用 `ReadSessionImage` 按需读取[对话图片](events.md#对话图片)。MCP 和 daemon 间连接不开放。旧端保留文件链接。
@@ -296,7 +300,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ProposeTopics / SubmitTopic / AskQuestions | Ok |
 | SendTurn | Turn |
 | ReadReference | HistoryPage |
-| SteerTurn / CancelTurn / StopBackgroundTask / DecideApproval / AnswerQuestion / Unsubscribe / RevokeTrustedClient | Ok |
+| SteerTurn / CancelTurn / StopBackgroundTask / DecideApproval / AnswerQuestion / SkipQuestion / Unsubscribe / RevokeTrustedClient | Ok |
 | UploadAttachment / ReadAttachment | AttachmentUpload / AttachmentData |
 | ReadSessionImage | SessionImageData |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |

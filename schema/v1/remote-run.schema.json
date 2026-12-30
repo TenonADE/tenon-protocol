@@ -370,6 +370,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "steer"},
+        "steerId": {"description": "需要在原生端入队时通知调用端的插话标识。", "type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
         "text": {"type": "string", "minLength": 1},
         "images": {"type": "array", "items": {"$ref": "#/definitions/RemoteImage"}}
@@ -553,8 +554,13 @@
     "RemoteInputAccepted": {
       "title": "RemoteInputAccepted",
       "type": "object",
-      "properties": {"type": {"const": "InputAccepted"}, "accepted": {"type": "boolean"}},
-      "required": ["type", "accepted"]
+      "properties": {
+        "type": {"const": "InputAccepted"},
+        "accepted": {"type": "boolean"},
+        "steerId": {"description": "有值时只确认对应插话入队，缺省时确认首条输入。", "type": "string", "minLength": 1}
+      },
+      "required": ["type", "accepted"],
+      "dependencies": {"steerId": {"properties": {"accepted": {"const": true}}}}
     },
     "RemotePlanModeExited": {
       "title": "RemotePlanModeExited",
@@ -636,6 +642,7 @@
         "result": {"oneOf": [
           {"$ref": "#/definitions/RemoteApprovalResult"},
           {"$ref": "#/definitions/RemoteQuestionResult"},
+          {"$ref": "#/definitions/RemoteQuestionSkip"},
           {"$ref": "#/definitions/RemoteToolResult"}
         ]}
       },
@@ -646,6 +653,13 @@
       "type": "object",
       "properties": {"type": {"const": "approval"}, "decision": {"$ref": "items.schema.json#/definitions/ApprovalDecision"}},
       "required": ["type", "decision"]
+    },
+    "RemoteQuestionSkip": {
+      "title": "RemoteQuestionSkip",
+      "description": "仅响应明确带 canSkip 的普通提问。用户自行发出消息时不再重复发送跳过通知。",
+      "type": "object",
+      "properties": {"type": {"const": "questionSkipped"}, "byMessage": {"type": "boolean"}},
+      "required": ["type"]
     },
     "RemoteQuestionResult": {
       "title": "RemoteQuestionResult",

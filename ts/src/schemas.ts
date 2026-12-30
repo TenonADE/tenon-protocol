@@ -23,8 +23,13 @@ export type Schema = {
 };
 export type Document = Schema & { $id: string; title: string; definitions: Record<string, Schema> };
 
-// 单个 Unicode 推荐表情序列，也接受省略表情样式选择符的单个图形（如 ❤）。
 export const formats = {
+  date: (value: string) => {
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  },
+  // 单个 Unicode 推荐表情序列，也接受省略表情样式选择符的单个图形（如 ❤）。
   emoji: new RegExp("^(?:\\p{RGI_Emoji}|[\\p{Extended_Pictographic}&&\\p{Emoji}])$", "v"),
 };
 

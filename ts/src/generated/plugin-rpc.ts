@@ -167,6 +167,12 @@ export type RemoteSessionReferences = [
   }[]
 ];
 /**
+ * @minItems 1
+ * @maxItems 20
+ */
+export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
+export type WorkbenchId = string;
+/**
  * 用户在这条消息里 @ 的本机搭档。
  *
  * @minItems 1
@@ -224,6 +230,10 @@ export type SessionItem =
   | ContextRefreshItem
   | TopicProposalItem
   | TopicResultItem
+  | ArtifactItem
+  | TodosCreatedItem
+  | TodoCompletedItem
+  | NoteSavedItem
   | QuestionBatchItem
   | CompactionItem
   | ErrorItem
@@ -267,6 +277,14 @@ export type SubagentItem = {
 export type DelegationNotification = "after_turn" | "steer" | "none";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
+export type ArtifactId = string;
+export type ArtifactKind = "html" | "canvas";
+export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
+export type TodoStatus = "pending" | "inProgress" | "completed";
+/**
+ * @maxItems 64
+ */
+export type NoteProjects = WorkbenchProject[];
 /**
  * @minItems 1
  * @maxItems 4
@@ -814,6 +832,7 @@ export interface SavedGroup {
 }
 export interface ProjectRepository {
   id: string;
+  repositoryKey?: string;
   root: string;
   branch?: string;
   worktree: boolean;
@@ -1054,6 +1073,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
@@ -1069,6 +1089,21 @@ export interface Turn {
   reason?: string;
   startedAt?: number;
   endedAt?: number;
+}
+export interface ResourceReference {
+  pluginId: string;
+  kind: string;
+  id: string;
+  title: string;
+  source?: ResourceSource;
+  /**
+   * 仅工作台待办可传 true，表示开始做。
+   */
+  start?: boolean;
+}
+export interface ResourceSource {
+  deviceId: WorkbenchId;
+  name: string;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。
@@ -1134,6 +1169,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
@@ -1500,6 +1536,73 @@ export interface TopicTask {
    * 还要用户决定的事。
    */
   decision?: string;
+}
+export interface ArtifactItem {
+  type: "artifact";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  deviceId?: WorkbenchId;
+  artifactId: ArtifactId;
+  version: number;
+  action: "created" | "updated";
+  title: string;
+  kind: ArtifactKind;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+}
+export interface TodosCreatedItem {
+  type: "todosCreated";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  todos: [TodoCard, ...TodoCard[]];
+}
+export interface TodoCard {
+  deviceId?: WorkbenchId;
+  todoId: WorkbenchId;
+  title: string;
+  project?: WorkbenchProject;
+  quadrant?: TodoQuadrant;
+}
+export interface WorkbenchProject {
+  deviceId: string;
+  projectId: string;
+  name: string;
+}
+export interface TodoCompletedItem {
+  type: "todoCompleted";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  todo: TodoCard;
+  previousStatus: TodoStatus;
+}
+export interface NoteSavedItem {
+  type: "noteSaved";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  noteId: WorkbenchId;
+  title: string;
+  projects: NoteProjects;
 }
 /**
  * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。

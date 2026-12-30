@@ -12,6 +12,9 @@
     {"$ref": "#/definitions/Cancel"},
     {"$ref": "#/definitions/DeviceUpdated"},
     {"$ref": "#/definitions/PartnersUpdated"},
+    {"$ref": "#/definitions/ArtifactUpdated"},
+    {"$ref": "#/definitions/TodoUpdated"},
+    {"$ref": "#/definitions/NoteUpdated"},
     {"$ref": "#/definitions/HostRoutes"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
@@ -23,6 +26,7 @@
     {"$ref": "#/definitions/Ping"},
     {"$ref": "#/definitions/Pong"},
     {"$ref": "remote-run.schema.json#/definitions/RemoteHostCall"},
+    {"$ref": "#/definitions/PeerCall"},
     {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
     {"$ref": "peers.schema.json#/definitions/PeerStreamData"},
     {"$ref": "plugins.schema.json#/definitions/PluginUpdated"},
@@ -30,6 +34,16 @@
     {"$ref": "plugins.schema.json#/definitions/PluginPanelData"}
   ],
   "definitions": {
+    "PeerCall": {
+      "title": "PeerCall",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PeerCall"},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "command": {"$ref": "commands.schema.json#/definitions/SharedCommand"}
+      },
+      "required": ["type", "callId", "command"]
+    },
     "Hello": {
       "title": "Hello",
       "type": "object",
@@ -135,6 +149,36 @@
         "device": {"$ref": "entities.schema.json#/definitions/Device"}
       },
       "required": ["type", "device"]
+    },
+    "TodoUpdated": {
+      "title": "TodoUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "TodoUpdated"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "todo": {"$ref": "entities.schema.json#/definitions/TodoSummary"}
+      },
+      "required": ["type", "todoId"]
+    },
+    "NoteUpdated": {
+      "title": "NoteUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "NoteUpdated"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "note": {"$ref": "entities.schema.json#/definitions/NoteSummary"}
+      },
+      "required": ["type", "noteId"]
+    },
+    "ArtifactUpdated": {
+      "title": "ArtifactUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ArtifactUpdated"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "artifact": {"$ref": "entities.schema.json#/definitions/ArtifactSummary"}
+      },
+      "required": ["type", "artifactId"]
     },
     "PartnersUpdated": {
       "title": "PartnersUpdated",

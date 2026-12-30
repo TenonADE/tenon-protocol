@@ -1,7 +1,8 @@
 import type {
   ApprovalItem, AttentionRef, Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
-  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ToolItem,
+  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, SharedCommand, ToolItem,
 } from "./generated/protocol.js";
+import { commands } from "./schemas.js";
 import { appendReceiptText } from "./items.js";
 import { isValidQuestionAnswer } from "./validation.js";
 
@@ -64,6 +65,27 @@ export const commandResultTypes = {
   ReadAttachment: "AttachmentData",
   ReadSessionImage: "SessionImageData",
   ReadArtifactFile: "ArtifactFileData",
+  ListArtifacts: "ArtifactList",
+  GetArtifact: "ArtifactDetailResult",
+  DeleteArtifact: "Ok",
+  ReadPeerWorkbench: "PluginToolResult",
+  StartTodo: "TodoResult",
+  UseNote: "Ok",
+  UploadArtifactFile: "Ok",
+  PublishArtifactVersion: "ArtifactPublished",
+  PeerReply: "Ok",
+  ListTodos: "TodoList",
+  GetTodo: "TodoResult",
+  ImportTodo: "TodoResult",
+  CreateTodo: "TodoResult",
+  UpdateTodo: "TodoResult",
+  DeleteTodo: "Ok",
+  ListNotes: "NoteList",
+  GetNote: "NoteDetailResult",
+  FetchNote: "NotePreview",
+  SaveNote: "NoteResult",
+  UpdateNote: "NoteResult",
+  DeleteNote: "Ok",
   StopBackgroundTask: "Ok",
   CancelTurn: "Ok",
   CancelSession: "Ok",
@@ -171,6 +193,9 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     attachments: local?.attachments === true && remote?.attachments === true,
     sessionImages: local?.sessionImages === true && remote?.sessionImages === true,
     artifactFiles: local?.artifactFiles === true && remote?.artifactFiles === true,
+    artifacts: local?.artifacts === true && remote?.artifacts === true,
+    workbench: local?.workbench === true && remote?.workbench === true,
+    resourceAccess: local?.resourceAccess === true && remote?.resourceAccess === true,
     sessionManagement: local?.sessionManagement === true && remote?.sessionManagement === true,
     lanControl: local?.lanControl === true && remote?.lanControl === true,
     projectSetup: local?.projectSetup === true && remote?.projectSetup === true,
@@ -259,11 +284,20 @@ export function checkProjectGrants(overrides: ProjectGrant[]) {
   }
 }
 
+// 命令定义名与 type 相同，正反向共用 schema 中的清单。
+const sharedCommands = new Set(commands.definitions.SharedCommand.oneOf.map(({ $ref }) => $ref.split("/").at(-1)));
+
+export function isSharedCommand(command: Command): command is SharedCommand {
+  return sharedCommands.has(command.type);
+}
+
 // 只判断已认证且启用的 daemon 可用的命令。资源归属由持久记录决定。
 export function canUsePeerCommand(command: Command): boolean {
+  if (isSharedCommand(command)) return true;
   switch (command.type) {
+    case "PeerReply":
     case "ListRemoteCommands": case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
-    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
+    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ListPeerGroups":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree": case "ResolveDelegationTarget":
     case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval": case "SendRemoteMessage":
       return true;

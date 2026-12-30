@@ -1,6 +1,9 @@
 import { Ajv } from "ajv";
 import { commands, entities, events, formats, items, manifest, schemas, transport, type Document, type Schema } from "./schemas.js";
-import type { AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent, SessionItem, SessionPlugin } from "./generated/protocol.js";
+import type {
+  ArtifactFileData, AttentionRef, Command, DelegationTarget, Entity, Message, RemoteRunEvent, SessionEvent,
+  SessionItem, SessionPlugin, UploadArtifactFile,
+} from "./generated/protocol.js";
 import { checkDelegation, checkDelegationTree, checkRemoteLink, delegationItemStatus } from "./delegation.js";
 import { isValidBatchResults, isValidQuestionAnswer, unattendedDecision } from "./validation.js";
 import { checkAddress, checkRelay, parsePairingLink } from "./connection/pairing.js";
@@ -224,7 +227,18 @@ function checkEvent(event: SessionEvent) {
   if (event.type === "TurnStarted" && event.turn.status !== "running") throw new TypeError("Invalid turn start");
 }
 
+function checkArtifactChunk({ data, offset, size, type }: ArtifactFileData | UploadArtifactFile) {
+  // 512 KiB 与多一个字节的分片编码后等长，按填充计算实际字节数。
+  const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+  const bytes = data.length / 4 * 3 - padding;
+  if (data.length % 4 || bytes > 512 * 1024 || offset + bytes > size ||
+      (!bytes && (offset < size || (type === "UploadArtifactFile" && size > 0)))) {
+    throw new TypeError("Invalid artifact file chunk");
+  }
+}
+
 function checkCommand(command: Command) {
+  if (command.type === "UploadArtifactFile") checkArtifactChunk(command);
   if (command.type === "CreateSession" && command.worktree && !command.projectId) {
     throw new TypeError("A worktree requires a project");
   }
@@ -233,6 +247,10 @@ function checkCommand(command: Command) {
   }
   const message = command.type === "OpenTopic" ? command.message : command.type === "SendTurn" || command.type === "SteerTurn" ? command : undefined;
   if (message?.partners) checkIds(message.partners);
+  const starts = message?.resourceReferences?.filter(ref => ref.start);
+  if (starts?.length && (starts.length > 1 || command.type === "SteerTurn")) {
+    throw new TypeError("Expected a single todo start on a new turn");
+  }
   if (command.type === "AskQuestions") {
     for (const { options } of command.questions) {
       if (new Set(options.map(option => option.label.trim())).size !== options.length) throw new TypeError("Duplicate option label");
@@ -303,7 +321,7 @@ const readMessage = decoder<Message>(transport);
 
 export function decodeMessage(input: unknown): Message | undefined {
   const message = readMessage(input);
-  if (message?.type === "Request") checkCommand(message.command);
+  if (message?.type === "Request" || message?.type === "PeerCall") checkCommand(message.command);
   if (message?.type === "PeerStreamData") {
     const { event } = message;
     if (event.type === "RemoteRunEvent") checkRemoteRunEvent(event);
@@ -315,19 +333,20 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "PluginUpdated" && message.plugin && message.plugin.manifest.id !== message.pluginId) {
     throw new TypeError("Plugin ID mismatch");
   }
+  if (message?.type === "ArtifactUpdated" && message.artifact && message.artifact.id !== message.artifactId) {
+    throw new TypeError("Artifact ID mismatch");
+  }
+  if (message?.type === "TodoUpdated" && message.todo && message.todo.id !== message.todoId) {
+    throw new TypeError("Todo ID mismatch");
+  }
+  if (message?.type === "NoteUpdated" && message.note && message.note.id !== message.noteId) {
+    throw new TypeError("Note ID mismatch");
+  }
   if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);
   if (message?.type === "Response") {
     const { result } = message;
-    if (result.type === "ArtifactFileData") {
-      // 512 KiB 与多一个字节的分片编码后等长，按填充计算实际字节数。
-      const { data, offset, size } = result;
-      const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
-      const bytes = data.length / 4 * 3 - padding;
-      if (data.length % 4 || bytes > 512 * 1024 || offset + bytes > size || (!bytes && offset < size)) {
-        throw new TypeError("Invalid artifact file chunk");
-      }
-    }
+    if (result.type === "ArtifactFileData") checkArtifactChunk(result);
     if (result.type === "PluginList") checkIds(result.plugins.map(plugin => plugin.manifest));
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
     if (result.type === "RemoteRuntimes") result.runtimes.forEach(entry => checkEntity(entry.runtime));

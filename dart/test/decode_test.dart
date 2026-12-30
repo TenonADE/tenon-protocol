@@ -48,7 +48,78 @@ void main() {
       expect(PluginLink.fromJson({...link, 'sessionId': 'other'}).toJson(), link);
       final command = {'type': 'ReadArtifactFile', 'sessionId': 's', 'source': 'file', 'path': 'web/index.html'};
       expect(decodeCommand({...command, 'extra': true})!.toJson(), command);
-      expect(decodeCommand({...command, 'source': 'artifact'}), isNull);
+      expect(decodeCommand({...command, 'source': 'future'}), isNull);
+    });
+
+    test('产物快照不依赖会话，版本号和分段指纹分别保留', () {
+      final json = {
+        'type': 'ReadArtifactFile', 'source': 'artifact', 'artifactId': 'a', 'artifactVersion': 2,
+        'path': 'index.html', 'offset': 0, 'version': 'fp',
+      };
+      final read = decodeCommand(json) as ReadArtifactFile;
+      expect(read.sessionId, isNull);
+      expect(read.source, ReadArtifactFileSource.artifact);
+      expect(read.toJson(), json);
+      expect(() => decodeCommand({...json, 'artifactVersion': '2'}), throwsFormatException);
+    });
+
+    test('产物删除推送省略摘要，未知画布种类保留事件序号', () {
+      final deleted = decodeMessage({'type': 'ArtifactUpdated', 'artifactId': 'a'}) as ArtifactUpdated;
+      expect(deleted.artifact, isNull);
+      final item = {
+        'type': 'artifact', 'id': 'i', 'status': 'completed', 'artifactId': 'a', 'version': 1,
+        'action': 'created', 'title': '画布', 'kind': 'canvas', 'entry': 'canvas.json', 'fileCount': 2, 'totalBytes': 200,
+      };
+      final card = SessionItem.fromJson(item) as ArtifactItem;
+      expect(card.kind, ArtifactKind.canvas);
+      expect(card.action, ArtifactItemAction.created);
+      final event = decodeEvent({
+        'type': 'ItemAdded', 'sessionId': 's', 'seq': 3, 'item': {...item, 'kind': 'future'},
+      });
+      expect(event, isA<UnknownEvent>());
+      expect(event.seq, 3);
+    });
+
+    test('工作台区分省略与清空，缺少客户端 ID 拒绝解码', () {
+      final json = {'type': 'UpdateTodo', 'todoId': 't', 'dueDate': null, 'quadrant': null};
+      final update = decodeCommand(json) as UpdateTodo;
+      expect(update.projectId, isNull);
+      expect(update.quadrant!.value, isNull);
+      expect(update.toJson(), json);
+      expect(() => decodeCommand({'type': 'CreateTodo', 'title': '测试'}), throwsFormatException);
+      expect(() => decodeCommand({'type': 'SaveNote', 'markdown': '摘录'}), throwsFormatException);
+    });
+
+    test('工作台保留开始做和撤销所需的状态，未知状态保留事件序号', () {
+      final ref = {'pluginId': 'workbench', 'kind': 'todo', 'id': 't', 'title': '测试', 'start': true};
+      final send = decodeCommand({'type': 'SendTurn', 'sessionId': 's', 'text': '', 'resourceReferences': [ref]}) as SendTurn;
+      expect(send.resourceReferences!.single.start, isTrue);
+      final item = {
+        'type': 'todoCompleted', 'id': 'c', 'status': 'completed',
+        'todo': {'todoId': 't', 'title': '测试'}, 'previousStatus': 'inProgress',
+      };
+      expect((SessionItem.fromJson(item) as TodoCompletedItem).previousStatus, TodoStatus.inProgress);
+      final event = decodeEvent({
+        'type': 'ItemAdded', 'sessionId': 's', 'seq': 7, 'item': {...item, 'previousStatus': 'future'},
+      });
+      expect(event, isA<UnknownEvent>());
+      expect(event.seq, 7);
+    });
+
+    test('反向调用只接受共享命令', () {
+      final call = {'type': 'PeerCall', 'callId': 'c'};
+      final update = {'type': 'UpdateTodo', 'todoId': 't', 'projectId': 'p', 'noteId': 'n'};
+      expect((decodeMessage({...call, 'command': update}) as PeerCall).command.toJson(), update);
+      expect(decodeMessage({...call, 'command': {'type': 'DeleteTodo', 'todoId': 't'}}), isNull);
+    });
+
+    test('资源引用支持其他插件，旧消息可省略引用', () {
+      final send = {'type': 'SendTurn', 'sessionId': 's', 'text': '@需求'};
+      expect((decodeCommand(send) as SendTurn).resourceReferences, isNull);
+      final ref = {'pluginId': 'notes', 'kind': 'note', 'id': 'n', 'title': '需求'};
+      final message = decodeCommand({...send, 'resourceReferences': [{...ref, 'extra': true}]}) as SendTurn;
+      expect(message.resourceReferences!.single.toJson(), ref);
+      expect(() => decodeCommand({...send, 'resourceReferences': [{'id': 'n'}]}), throwsFormatException);
     });
 
     test('忽略未知字段', () {

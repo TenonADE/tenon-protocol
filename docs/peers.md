@@ -8,13 +8,14 @@
 
 `ListPeers` 和 `PeerUpdated` 合并出站目标与入站来源。`PeerTarget.outboundRegistered` 表示本机有该目标的出站登记，关闭出站时仍为 `true`。纯入站来源为 `false`。旧端省略此字段时，只有 `outboundEnabled: true` 能确认出站登记存在。自动刷新地址前必须确认已有登记，避免创建新的出站目标。
 
-1. B 发出邀请，A 接受并完成身份关联后，A 到 B 的出站和 B 对 A 的授权默认开启。授权单向，B 不因此获得对 A 的访问权。仅本机用户能管理配对、目标和授权。A 用 `SetPeerEnabled` 控制出站，B 用 `SetPeerGrant { peerId, enabled }` 按来源开关，普通重连不重置用户选择。`ForgetPeer` 移除本地登记。关闭出站停止新派发，已有任务按剩余授权核对。授权、配对和工具注入各自独立。
+1. B 发出邀请，A 接受并完成身份关联后，A 到 B 的出站和 B 对 A 的授权默认开启。只有主动连接的 A 能向 B 派任务、运行命令。工作台和只读会话两边互通。仅本机用户能管理配对、目标和授权。A 用 `SetPeerEnabled` 控制出站，B 用 `SetPeerGrant { peerId, enabled }` 按来源开关，普通重连不重置用户选择。`ForgetPeer` 移除本地登记。任一端关闭开关，这条连接就断开，停止派发和互通。已有任务按剩余授权核对。授权、配对和工具注入各自独立。
 2. 授权只有开和关，不分档位，也不按项目区分。每次变更递增 `policyRevision`。`access` 恒为 `full`，`projectOverrides` 恒为空，与 `PeerAccess` 的 `read-only`、`collaborate` 一起只为兼容旧版电脑保留。旧客户端仍想调低时返回 `InvalidArguments`，授权不变。升级前调低过机器或任一项目的来源改为关闭，由用户重新打开。
-3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下列命令。来源只可访问 B 登记的项目、[已登记项目的会话主线](#读取会话)及自己派出的记录。不能管理 B 的设备、授权、服务、密钥或转派其他机器。
+3. 仅已配对的用户客户端能绑定 daemon。B 仅允许已认证、已授权的来源 daemon 使用下列命令。派发范围限 B 登记的项目，只能管理自己派出的任务。不能管理 B 的设备、授权、服务、密钥或转派其他机器。
 
 授权开启时可用：
 
-- 查询：ResolveDelegationTarget、ListPeerProjects、ListPeerSessions、ReadPeerSession、ListPeerGroups、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree
+- 双向共用 [`SharedCommand`](v4.md#跨电脑使用工作台)，只含工作台操作和[会话回看](#读取会话)。`PeerReply` 只答复原连接待答的 `PeerCall`。
+- 查询：ResolveDelegationTarget、ListPeerProjects、ListPeerSessions、ListPeerGroups、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree
 - 写入：显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval、SendRemoteMessage，以及[远端 Run](plugins.md#远端-run) 的命令
 
 用 `canUsePeerCommand(command)` 校验命令范围，`remotePermissionError(parent, target)` 复核执行档位。能否超出发起会话的档位由[创建前授权](delegation.md#创建前授权)决定，B 只核对结果没有超过受理时记录的上限。顺序为 `approval-required < auto-accept-edits < auto < full-access`。显式请求和实际档位越权均报 PermissionDenied，不自动降档。目标不支持显式请求用 `sessionConfigError` 报 UnsupportedCapability。未指定时由 `defaultPermission` 定为 auto，不支持就用 approval-required，只有 full-access 的（如 Pi）用 full-access。发起权限无法确认时禁止派发，目标 runtime-default 无法判定时只允许上限为 full-access。继承受理时的 unattended。
@@ -36,11 +37,11 @@ A 预检目标后，如需用户授权，只在本机登记待答卡。批准后
 
 ## 读取会话
 
-双方协商 `remoteProjects` 后，A 的 daemon 可以查询 B。`ListPeerProjects` 返回已登记的项目，不含无项目会话。`ListPeerSessions { projectId }` 返回该项目最近 50 个未归档的主会话，还有更多时带 `truncated: true`。`ReadPeerSession { sessionId, projectIds?, cursor? }` 返回 `HistoryPage`，从最近一页向前翻，只含用户消息和模型回复。会话不在 `projectIds` 内，或所属项目已移除时，返回 `NotFound`。
+A 主动连接 B 并协商 `remoteProjects` 后，可用 `ListPeerProjects` 查询 B 登记的项目，不含无项目会话。`ListPeerSessions { projectId }` 返回该项目最近 50 个未归档的主会话，还有更多时带 `truncated: true`。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
 
-三条命令都只读，B 开启授权即可用。B 每次请求都核对授权，关闭或撤销后立即拒绝。A 负责限制会话工具的范围，只允许用户在当前轮 `@` 过的会话，以及 Super Agent 负责的项目里的会话。`ListPeerSessions.peerId` 只在会话工具请求本机 daemon 时使用，由 A 转发。
+双方都能用 `ReadPeerSession { sessionId, projectIds?, cursor? }` 回看对方的会话。正向协商 `remoteProjects`，反向协商 `resourceAccess`。返回 `HistoryPage`，从最近一页向前翻，只含用户消息和模型回复。会话工具回看用户 `@` 的会话时省略 `projectIds`，包括未移除的无项目会话。Super Agent 按负责范围回看时带 `projectIds`。会话不在指定项目内或所属项目已移除时返回 `NotFound`。引用不能用来给对方发消息。
 
-双方协商 `delegationGroups` 后，A 用 `ListPeerGroups` 查询 B 的分组，返回 `PeerGroups { projects[], sessions[], repositories[]? }`。前两个列表的每项都是 `{ projectId, group }`：`projects` 是各项目所属的项目分组，`sessions` 是未归档的会话所属的对话分组，每个项目和分组的组合只列一次。`repositories` 的每项是 `{ projectIds[] }`，列出 B 上同一仓库各工作树内相对目录相同的项目，只登记一个的不列。A 按[同一个项目的范围](delegation.md#指定对话分组)使用。已移除的项目和其中的会话不列。权限同上面三条命令。
+双方协商 `delegationGroups` 后，A 用 `ListPeerGroups` 查询 B 的分组，返回 `PeerGroups { projects[], sessions[], repositories[]? }`。前两个列表的每项都是 `{ projectId, group }`：`projects` 是各项目所属的项目分组，`sessions` 是未归档的会话所属的对话分组，每个项目和分组的组合只列一次。`repositories` 的每项是 `{ projectIds[] }`，列出 B 上同一仓库各工作树内相对目录相同的项目，只登记一个的不列。A 按[同一个项目的范围](delegation.md#指定对话分组)使用。已移除的项目和其中的会话不列。查询方向同 `ListPeerProjects`。
 
 ## 给已派出的任务发消息
 

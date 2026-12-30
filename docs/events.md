@@ -89,11 +89,11 @@
 
 ## 条目字段
 
-`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。压缩、错误、提示、委派、交接、更换上下文和收到话题交回可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
+`SessionItem` 由 `type` 判别。共有非空 `id`、`status`、同会话的可选 `parentItemId` 和关联的 `turnId`。压缩、错误、提示、委派、交接、更换上下文、工作台卡片和收到话题交回可发生在轮次外，允许省略 `turnId`。审批和提问必须带 `parentItemId`，指向同一轮的工具。表中 `?` 表示字段可以缺省。一般状态是 `pending / running / completed / failed / cancelled`。
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
-| `userMessage` | `text`、`attachments?`、`answersTo?` | `completed`。初始输入和确认送达的引导各写一次。有附件时 `text` 可为空。`answersTo` 表示带着[提问卡的回答](topics.md#用户消息)，气泡只显示其中的 `text` |
+| `userMessage` | `text`、`attachments?`、`answersTo?`、[`resourceReferences?`](v4.md#跨项目资源引用) | `completed`。初始输入和确认送达的引导各写一次。有附件或从待办开始做时 `text` 可为空。`answersTo` 表示带着[提问卡的回答](topics.md#用户消息)，气泡只显示其中的 `text` |
 | `agentMessage` | `text` | 一般状态，支持流式回复 |
 | `reasoning` | `text` | 一般状态，只记录 harness 提供的可展示思考 |
 | `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
@@ -104,6 +104,10 @@
 | `handoffTo` | `toSessionId` | `completed`。原会话每交接一次追加一条 |
 | `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。也是用 `at` 或 `continueFrom` [开的话题](topics.md#开话题)的第一个条目。失败时必带 `reason`，旧的原生会话继续使用 |
 | `topicProposal` | `topics[]`，每项 `id`、`title`、`message`、`toDecide`、`topicSessionId?` | `completed`。每项以有无 `topicSessionId` 区分是否已开始，见[提议话题](topics.md#提议话题) |
+| `artifact` | `deviceId?`、`artifactId`、`version`、`action`、`title`、`kind`、`entry`、`fileCount`、`totalBytes` | `completed`。创建（`created`）或更新（`updated`）[全局产物](v4.md#全局产物)时记录该版本的卡片。打开时用 `version` 作为 `artifactVersion`，`kind` 为 `html` 或 `canvas` |
+| `todosCreated` | `todos[]`，每项为 `TodoCard { todoId, title, deviceId?, project?, quadrant? }` | `completed`。Agent 一次新建 1 到 50 条待办，项目为 [`WorkbenchProject`](v4.md#工作台)。撤销用 `DeleteTodo` |
+| `todoCompleted` | `todo: TodoCard`、`previousStatus` | `completed`。Agent 勾完成时记录原状态 `pending` 或 `inProgress`。撤销用 `UpdateTodo` 恢复原状态 |
+| `noteSaved` | `noteId`、`title`、`projects: WorkbenchProject[]` | `completed`。Agent 保存笔记，撤销用 `DeleteNote` |
 | `topicResult` | `topicSessionId`、`mainSessionId`、`revision`、`conclusion`、`evidence[]?`、`noEvidenceReason?`、`tasks[]?`、`openIssues[]?`（仅旧记录）、`files[]?`、`recordPath`、`deliveredToTurnId?` | `completed`。话题和主对话各一条，见[交回结论](topics.md#交回结论) |
 | `questionBatch` | `questions[]`，每项 `question`、`title`、`options[]`，`results[]?` | `pending / answered / skipped`。独立于发起轮次，仅已回答时带 `results`，见[提问卡](topics.md#提问卡) |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
@@ -112,6 +116,8 @@
 | `pluginActivity` | `pluginId`、`phase`、`message?` | `running / completed / failed / cancelled`。`phase` 为 `turnStarting` 或 `turnEnding`。按[插件进度](plugins.md#插件活动与唤醒)更新 |
 | `approval` | `prompt`、`options[]`、`decision?`、`decidedBy?`、`decidedByAgent?`、`reviewingSession?`、`mcpServerName?`、`diffs[]?`、`grant?`、`answeredOn?` | `pending / answered / expired`，仅已回答时必带决策 |
 | `question` | `prompt`、`options[]`、`multiSelect`、`allowFreeText`、`secret`、`answer?`、`elicitation?`、`answeredOn?` | `pending / answered / expired`，仅已回答的非密文问题带答案。MCP 表单和 URL 见 [v4](v4.md) |
+
+[跨电脑](v4.md#跨电脑使用工作台)的 `TodoCard.deviceId` 和 `ArtifactItem.deviceId` 指向存放原件的电脑。打开和撤销都找该电脑，省略才找对话所在电脑。
 
 ### 工具与内容块
 

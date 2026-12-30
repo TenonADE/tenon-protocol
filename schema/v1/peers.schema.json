@@ -31,6 +31,9 @@
         "attachments": {"type": "boolean"},
         "sessionImages": {"type": "boolean"},
         "artifactFiles": {"type": "boolean"},
+        "artifacts": {"type": "boolean"},
+        "workbench": {"type": "boolean"},
+        "resourceAccess": {"type": "boolean"},
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},
@@ -290,6 +293,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "ListRemoteProjects"},
+        "linked": {"type": "boolean", "description": "为 true 时只列当前连接的电脑，包括入站连接，不查询项目。"},
         "sessionId": {"type": "string", "minLength": 1, "description": "同时列出这个 Super Agent 已选但当前不可用的项目。"}
       },
       "required": ["type"]
@@ -318,7 +322,7 @@
         "sessionId": {"type": "string", "minLength": 1},
         "projectIds": {
           "type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true,
-          "description": "会话须属于其中一个项目。用户明确引用的会话省略此项。"
+          "description": "会话须属于其中一个项目。用户明确引用时省略，也可读未移除的无项目会话。"
         },
         "cursor": {"type": "string", "minLength": 1}
       },

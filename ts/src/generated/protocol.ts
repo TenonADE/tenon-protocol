@@ -10,6 +10,9 @@ export type Message =
   | Cancel
   | DeviceUpdated
   | PartnersUpdated
+  | ArtifactUpdated
+  | TodoUpdated
+  | NoteUpdated
   | HostRoutes
   | RuntimeUpdated
   | ListChanged
@@ -21,6 +24,7 @@ export type Message =
   | Ping
   | Pong
   | RemoteHostCall
+  | PeerCall
   | PeerUpdated
   | PeerStreamData
   | PluginUpdated
@@ -86,6 +90,27 @@ export type Command =
   | ReadAttachment
   | ReadSessionImage
   | ReadArtifactFile
+  | ListArtifacts
+  | GetArtifact
+  | DeleteArtifact
+  | ReadPeerWorkbench
+  | StartTodo
+  | UseNote
+  | UploadArtifactFile
+  | PublishArtifactVersion
+  | PeerReply
+  | ListTodos
+  | GetTodo
+  | ImportTodo
+  | CreateTodo
+  | UpdateTodo
+  | DeleteTodo
+  | ListNotes
+  | GetNote
+  | FetchNote
+  | SaveNote
+  | UpdateNote
+  | DeleteNote
   | StopBackgroundTask
   | CancelTurn
   | CancelSession
@@ -222,6 +247,12 @@ export type RemoteSessionReferences = [
   }[]
 ];
 /**
+ * @minItems 1
+ * @maxItems 20
+ */
+export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
+export type WorkbenchId = string;
+/**
  * 用户在这条消息里 @ 的本机搭档。
  *
  * @minItems 1
@@ -275,8 +306,12 @@ export type ReadSessionImage = {
 };
 export type ReadArtifactFile = {
   type: "ReadArtifactFile";
-  sessionId: string;
-  source: "file";
+  sessionId?: string;
+  source: "file" | "artifact" | "note";
+  noteId?: WorkbenchId;
+  draftId?: WorkbenchId;
+  artifactId?: ArtifactId;
+  artifactVersion?: number;
   /**
    * Domo 或话题负责的项目。省略时使用会话工作目录。
    */
@@ -288,6 +323,29 @@ export type ReadArtifactFile = {
   version?: string;
   offset?: number;
 };
+export type ArtifactId = string;
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | {
+      [k: string]: JsonValue;
+    };
+export type TodoStatus = "pending" | "inProgress" | "completed";
+export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
+/**
+ * @maxItems 128
+ */
+export type WorkbenchSessions = WorkbenchSession[];
+export type ArtifactKind = "html" | "canvas";
+export type NoteUrl = string;
+export type NoteFetchMethod = "local" | "firecrawl";
+/**
+ * @maxItems 64
+ */
+export type NoteProjects = WorkbenchProject[];
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -305,15 +363,6 @@ export type DelegationPermissionMode =
 export type RemoteHostData = HostChunk | HostReady | HostExit | HostDone | HostError;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type PluginViewId = string;
-export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | {
-      [k: string]: JsonValue;
-    };
 export type CommandResult =
   | DaemonStatus
   | LogStatus
@@ -348,6 +397,15 @@ export type CommandResult =
   | AttachmentData
   | SessionImageData
   | ArtifactFileData
+  | ArtifactList
+  | ArtifactDetailResult
+  | TodoList
+  | ArtifactPublished
+  | TodoResult
+  | NoteList
+  | NoteDetailResult
+  | NotePreview
+  | NoteResult
   | AvatarData
   | SessionInjections
   | GlobalDelegationTools
@@ -467,6 +525,10 @@ export type SessionItem =
   | ContextRefreshItem
   | TopicProposalItem
   | TopicResultItem
+  | ArtifactItem
+  | TodosCreatedItem
+  | TodoCompletedItem
+  | NoteSavedItem
   | QuestionBatchItem
   | CompactionItem
   | ErrorItem
@@ -535,6 +597,7 @@ export type ApprovalItem = {
 };
 export type RequestStatus = "pending" | "answered" | "expired";
 export type McpElicitation = McpForm | McpUrl;
+export type NoteKind = "article" | "markdown" | "url";
 export type LocalizedText =
   | string
   | {
@@ -614,7 +677,7 @@ export type PluginWebEntry = string;
 export type PluginViewContent = PluginListView | PluginDetailView | PluginFormView;
 export type PluginLink =
   PluginSessionLink | PluginFileLink | PluginArtifactFileLink | PluginDiffLink | PluginUrlLink | PluginRequestLink;
-export type ProtocolError = UnsupportedCapability | CommandError;
+export type ProtocolError = UnsupportedCapability | CommandError1;
 export type Capability =
   | "resume"
   | "steer"
@@ -661,6 +724,8 @@ export type RemoteHostInput =
   | HostStdin
   | HostCancel
   | HostProject;
+export type SharedCommand =
+  ReadPeerWorkbench | UpdateTodo | StartTodo | UseNote | UploadArtifactFile | PublishArtifactVersion | ReadPeerSession;
 export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
@@ -719,6 +784,9 @@ export interface PeerFeatures {
   attachments?: boolean;
   sessionImages?: boolean;
   artifactFiles?: boolean;
+  artifacts?: boolean;
+  workbench?: boolean;
+  resourceAccess?: boolean;
   sessionManagement?: boolean;
   lanControl?: boolean;
   projectDirectories?: boolean;
@@ -1163,7 +1231,23 @@ export interface TopicMessage {
   attachments?: [AttachmentId, ...AttachmentId[]];
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
+}
+export interface ResourceReference {
+  pluginId: string;
+  kind: string;
+  id: string;
+  title: string;
+  source?: ResourceSource;
+  /**
+   * 仅工作台待办可传 true，表示开始做。
+   */
+  start?: boolean;
+}
+export interface ResourceSource {
+  deviceId: WorkbenchId;
+  name: string;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。
@@ -1325,6 +1409,7 @@ export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   sessionId: string;
   /**
@@ -1377,6 +1462,7 @@ export interface SteerTurn {
   type: "SteerTurn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   sessionId: string;
   turnId: string;
@@ -1404,6 +1490,214 @@ export interface ReadAttachment {
   type: "ReadAttachment";
   attachmentId: AttachmentId;
   offset?: number;
+}
+export interface ListArtifacts {
+  type: "ListArtifacts";
+  projectId?: string;
+  sessionId?: string;
+  query?: string;
+  limit?: number;
+}
+export interface GetArtifact {
+  type: "GetArtifact";
+  artifactId: ArtifactId;
+  version?: number;
+}
+export interface DeleteArtifact {
+  type: "DeleteArtifact";
+  artifactId: ArtifactId;
+}
+export interface ReadPeerWorkbench {
+  type: "ReadPeerWorkbench";
+  tool: "list_todos" | "list_notes" | "read_note" | "list_artifacts" | "read_artifact";
+  arguments: PluginToolArguments;
+}
+export interface PluginToolArguments {
+  [k: string]: JsonValue;
+}
+export interface StartTodo {
+  type: "StartTodo";
+  todoId: WorkbenchId;
+  session: WorkbenchSession;
+}
+export interface WorkbenchSession {
+  deviceId: string;
+  sessionId: string;
+  title: string;
+  usedAt: number;
+}
+export interface UseNote {
+  type: "UseNote";
+  noteId: WorkbenchId;
+  session: WorkbenchSession;
+  project?: WorkbenchProject;
+}
+export interface WorkbenchProject {
+  deviceId: string;
+  projectId: string;
+  name: string;
+}
+export interface UploadArtifactFile {
+  type: "UploadArtifactFile";
+  artifactId: ArtifactId;
+  uploadId: WorkbenchId;
+  path: string;
+  size: number;
+  offset: number;
+  data: string;
+}
+export interface PublishArtifactVersion {
+  type: "PublishArtifactVersion";
+  artifactId: ArtifactId;
+  uploadId: WorkbenchId;
+  entry: string;
+  title?: string;
+}
+export interface PeerReply {
+  type: "PeerReply";
+  callId: string;
+  result: PluginToolResult | TodoResult | Ok | ArtifactPublished | HistoryPage | CommandError;
+}
+export interface PluginToolResult {
+  type: "PluginToolResult";
+  text: string;
+}
+/**
+ * UpdateTodo 必返修改前的状态 previousStatus。
+ */
+export interface TodoResult {
+  type: "TodoResult";
+  previousStatus?: TodoStatus;
+  todo: TodoSummary;
+}
+export interface TodoSummary {
+  id: WorkbenchId;
+  title: string;
+  description?: string;
+  projectId?: string;
+  quadrant?: TodoQuadrant;
+  dueDate?: string;
+  status: TodoStatus;
+  note?: TodoNote;
+  sessions: WorkbenchSessions;
+  createdAt: number;
+  updatedAt: number;
+  completedAt?: number;
+}
+export interface TodoNote {
+  deviceId?: WorkbenchId;
+  id: WorkbenchId;
+  title: string;
+}
+export interface Ok {
+  type: "Ok";
+}
+export interface ArtifactPublished {
+  type: "ArtifactPublished";
+  artifact: ArtifactSummary;
+}
+export interface ArtifactSummary {
+  id: ArtifactId;
+  title: string;
+  kind: ArtifactKind;
+  latestVersion: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  sourceSessionId?: string;
+  projectId?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface HistoryPage {
+  type: "HistoryPage";
+  sessionId: string;
+  messages: HistoryMessage[];
+  nextCursor?: string;
+}
+export interface HistoryMessage {
+  itemId: string;
+  role: "user" | "assistant";
+  text: string;
+}
+export interface CommandError {
+  type: "CommandError";
+  code: string;
+  message: string;
+  /**
+   * 造成这次拒绝的会话。
+   */
+  sessionId?: string;
+}
+export interface ListTodos {
+  type: "ListTodos";
+  cursor?: string;
+}
+export interface GetTodo {
+  type: "GetTodo";
+  todoId: WorkbenchId;
+}
+export interface ImportTodo {
+  type: "ImportTodo";
+  todo: TodoSummary;
+}
+export interface CreateTodo {
+  type: "CreateTodo";
+  todoId: WorkbenchId;
+  title: string;
+  description?: string;
+  projectId?: string;
+  quadrant?: TodoQuadrant;
+  dueDate?: string;
+  noteId?: WorkbenchId;
+}
+export interface UpdateTodo {
+  type: "UpdateTodo";
+  todoId: WorkbenchId;
+  title?: string;
+  description?: string | null;
+  projectId?: string | null;
+  quadrant?: TodoQuadrant | null;
+  dueDate?: string | null;
+  noteId?: WorkbenchId | null;
+  status?: TodoStatus;
+}
+export interface DeleteTodo {
+  type: "DeleteTodo";
+  todoId: WorkbenchId;
+}
+export interface ListNotes {
+  type: "ListNotes";
+  cursor?: string;
+}
+export interface GetNote {
+  type: "GetNote";
+  noteId: WorkbenchId;
+}
+export interface FetchNote {
+  type: "FetchNote";
+  url: NoteUrl;
+  method?: NoteFetchMethod;
+}
+export interface SaveNote {
+  type: "SaveNote";
+  noteId: WorkbenchId;
+  draftId?: WorkbenchId;
+  markdown?: string;
+  url?: NoteUrl;
+  title?: string;
+  projects?: NoteProjects;
+}
+export interface UpdateNote {
+  type: "UpdateNote";
+  noteId: WorkbenchId;
+  title?: string;
+  markdown?: string;
+  projects?: NoteProjects;
+}
+export interface DeleteNote {
+  type: "DeleteNote";
+  noteId: WorkbenchId;
 }
 export interface StopBackgroundTask {
   type: "StopBackgroundTask";
@@ -1801,6 +2095,10 @@ export interface ListDelegationTargets {
 export interface ListRemoteProjects {
   type: "ListRemoteProjects";
   /**
+   * 为 true 时只列当前连接的电脑，包括入站连接，不查询项目。
+   */
+  linked?: boolean;
+  /**
    * 同时列出这个 Super Agent 已选但当前不可用的项目。
    */
   sessionId?: string;
@@ -1817,7 +2115,7 @@ export interface ReadPeerSession {
   type: "ReadPeerSession";
   sessionId: string;
   /**
-   * 会话须属于其中一个项目。用户明确引用的会话省略此项。
+   * 会话须属于其中一个项目。用户明确引用时省略，也可读未移除的无项目会话。
    *
    * @minItems 1
    */
@@ -2041,6 +2339,7 @@ export interface Turn {
   type: "Turn";
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   origin?: {
@@ -2206,9 +2505,6 @@ export interface CallPluginTool {
   type: "CallPluginTool";
   name: string;
   arguments: PluginToolArguments;
-}
-export interface PluginToolArguments {
-  [k: string]: JsonValue;
 }
 export interface Response {
   type: "Response";
@@ -2389,6 +2685,7 @@ export interface SavedGroup {
 }
 export interface ProjectRepository {
   id: string;
+  repositoryKey?: string;
   root: string;
   branch?: string;
   worktree: boolean;
@@ -2753,6 +3050,7 @@ export interface UserMessageItem {
   };
   references?: SessionReferences;
   remoteReferences?: RemoteSessionReferences;
+  resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
   replyFrom?: string;
   id: string;
@@ -3109,6 +3407,68 @@ export interface TopicResultItem {
    */
   deliveredToTurnId?: string;
 }
+export interface ArtifactItem {
+  type: "artifact";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  deviceId?: WorkbenchId;
+  artifactId: ArtifactId;
+  version: number;
+  action: "created" | "updated";
+  title: string;
+  kind: ArtifactKind;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+}
+export interface TodosCreatedItem {
+  type: "todosCreated";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  todos: [TodoCard, ...TodoCard[]];
+}
+export interface TodoCard {
+  deviceId?: WorkbenchId;
+  todoId: WorkbenchId;
+  title: string;
+  project?: WorkbenchProject;
+  quadrant?: TodoQuadrant;
+}
+export interface TodoCompletedItem {
+  type: "todoCompleted";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  todo: TodoCard;
+  previousStatus: TodoStatus;
+}
+export interface NoteSavedItem {
+  type: "noteSaved";
+  id: string;
+  turnId?: string;
+  parentItemId?: string;
+  startedAt?: number;
+  endedAt?: number;
+  status: "completed";
+  noteId: WorkbenchId;
+  title: string;
+  projects: NoteProjects;
+}
 /**
  * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
  */
@@ -3309,17 +3669,6 @@ export interface DelegationPage {
   nextCursor?: string;
   note?: string;
 }
-export interface HistoryPage {
-  type: "HistoryPage";
-  sessionId: string;
-  messages: HistoryMessage[];
-  nextCursor?: string;
-}
-export interface HistoryMessage {
-  itemId: string;
-  role: "user" | "assistant";
-  text: string;
-}
 export interface HandoffPreview {
   type: "HandoffPreview";
   fromSessionId: string;
@@ -3352,6 +3701,116 @@ export interface ArtifactFileData {
   size: number;
   offset: number;
   data: string;
+}
+export interface ArtifactList {
+  type: "ArtifactList";
+  artifacts: ArtifactSummary[];
+}
+export interface ArtifactDetailResult {
+  type: "ArtifactDetailResult";
+  artifact: ArtifactDetail;
+}
+export interface ArtifactDetail {
+  id: ArtifactId;
+  title: string;
+  kind: ArtifactKind;
+  latestVersion: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  sourceSessionId?: string;
+  projectId?: string;
+  createdAt: number;
+  updatedAt: number;
+  versions: ArtifactVersionInfo[];
+  /**
+   * @minItems 1
+   * @maxItems 256
+   */
+  files?: [ArtifactFileInfo, ...ArtifactFileInfo[]];
+}
+export interface ArtifactVersionInfo {
+  version: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  createdAt: number;
+}
+export interface ArtifactFileInfo {
+  path: string;
+  mimeType: string;
+  size: number;
+}
+export interface TodoList {
+  type: "TodoList";
+  /**
+   * @maxItems 200
+   */
+  todos: TodoSummary[];
+  nextCursor?: string;
+}
+export interface NoteList {
+  type: "NoteList";
+  /**
+   * @maxItems 200
+   */
+  notes: NoteSummary[];
+  nextCursor?: string;
+}
+export interface NoteSummary {
+  id: WorkbenchId;
+  title: string;
+  kind: NoteKind;
+  url?: NoteUrl;
+  site?: string;
+  author?: string;
+  publishedDate?: string;
+  summary?: string;
+  coverPath?: string;
+  imageCount: number;
+  totalBytes: number;
+  projects: NoteProjects;
+  sessions: WorkbenchSessions;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface NoteDetailResult {
+  type: "NoteDetailResult";
+  note: NoteDetail;
+}
+export interface NoteDetail {
+  id: WorkbenchId;
+  title: string;
+  kind: NoteKind;
+  url?: NoteUrl;
+  site?: string;
+  author?: string;
+  publishedDate?: string;
+  summary?: string;
+  coverPath?: string;
+  imageCount: number;
+  totalBytes: number;
+  projects: NoteProjects;
+  sessions: WorkbenchSessions;
+  createdAt: number;
+  updatedAt: number;
+  markdown: string;
+}
+export interface NotePreview {
+  type: "NotePreview";
+  draftId: WorkbenchId;
+  title: string;
+  site?: string;
+  author?: string;
+  publishedDate?: string;
+  summary?: string;
+  coverPath?: string;
+  imageCount: number;
+  method: NoteFetchMethod;
+}
+export interface NoteResult {
+  type: "NoteResult";
+  note: NoteSummary;
 }
 export interface SessionInjections {
   type: "SessionInjections";
@@ -3584,9 +4043,6 @@ export interface PartnerList {
    * @maxItems 30
    */
   partners: Partner[];
-}
-export interface Ok {
-  type: "Ok";
 }
 export interface PeerIdentity {
   type: "PeerIdentity";
@@ -3953,10 +4409,6 @@ export interface PluginActionResult {
   type: "PluginActionResult";
   text: string;
 }
-export interface PluginToolResult {
-  type: "PluginToolResult";
-  text: string;
-}
 export interface Error {
   type: "Error";
   requestId: string;
@@ -3969,7 +4421,7 @@ export interface UnsupportedCapability {
   permissionMode?: PermissionMode;
   message?: string;
 }
-export interface CommandError {
+export interface CommandError1 {
   type: "CommandError";
   code: string;
   message: string;
@@ -3995,6 +4447,21 @@ export interface PartnersUpdated {
    * @maxItems 30
    */
   partners: Partner[];
+}
+export interface ArtifactUpdated {
+  type: "ArtifactUpdated";
+  artifactId: ArtifactId;
+  artifact?: ArtifactSummary;
+}
+export interface TodoUpdated {
+  type: "TodoUpdated";
+  todoId: WorkbenchId;
+  todo?: TodoSummary;
+}
+export interface NoteUpdated {
+  type: "NoteUpdated";
+  noteId: WorkbenchId;
+  note?: NoteSummary;
 }
 /**
  * 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。
@@ -4248,6 +4715,11 @@ export interface HostProject {
    * @maxItems 128
    */
   skillDirs: string[];
+}
+export interface PeerCall {
+  type: "PeerCall";
+  callId: string;
+  command: SharedCommand;
 }
 export interface PeerUpdated {
   type: "PeerUpdated";

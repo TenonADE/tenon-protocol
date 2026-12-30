@@ -4861,17 +4861,20 @@ final class RemoteImage {
 }
 
 final class RemoteSteer implements RemoteRunInputInput {
-  const RemoteSteer({required this.turnId, required this.text, this.images});
+  const RemoteSteer({this.steerId, required this.turnId, required this.text, this.images});
 
   factory RemoteSteer.fromJson(Object? json) {
     final o = JsonObject(json, 'steer');
     return RemoteSteer(
+      steerId: o.optional('steerId', asString),
       turnId: o.required('turnId', asString),
       text: o.required('text', asString),
       images: o.optional('images', listOf(RemoteImage.fromJson)),
     );
   }
 
+  /// 需要在原生端入队时通知调用端的插话标识。
+  final String? steerId;
   final String turnId;
   final String text;
   final List<RemoteImage>? images;
@@ -4879,6 +4882,7 @@ final class RemoteSteer implements RemoteRunInputInput {
   @override
   Map<String, Object?> toJson() => {
     'type': 'steer',
+    'steerId': ?steerId,
     'turnId': turnId,
     'text': text,
     if (images case final v?) 'images': [for (final e in v) e.toJson()],
@@ -13647,21 +13651,25 @@ final class RemoteChildEnded implements RemoteRunData {
 }
 
 final class RemoteInputAccepted implements RemoteRunData {
-  const RemoteInputAccepted({required this.accepted});
+  const RemoteInputAccepted({required this.accepted, this.steerId});
 
   factory RemoteInputAccepted.fromJson(Object? json) {
     final o = JsonObject(json, 'InputAccepted');
     return RemoteInputAccepted(
       accepted: o.required('accepted', asBool),
+      steerId: o.optional('steerId', asString),
     );
   }
 
   final bool accepted;
+  /// 有值时只确认对应插话入队，缺省时确认首条输入。
+  final String? steerId;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'InputAccepted',
     'accepted': accepted,
+    'steerId': ?steerId,
   };
 }
 

@@ -370,6 +370,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "steer"},
+        "steerId": {"description": "需要在原生端入队时通知调用端的插话标识。", "type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
         "text": {"type": "string", "minLength": 1},
         "images": {"type": "array", "items": {"$ref": "#/definitions/RemoteImage"}}
@@ -553,8 +554,13 @@
     "RemoteInputAccepted": {
       "title": "RemoteInputAccepted",
       "type": "object",
-      "properties": {"type": {"const": "InputAccepted"}, "accepted": {"type": "boolean"}},
-      "required": ["type", "accepted"]
+      "properties": {
+        "type": {"const": "InputAccepted"},
+        "accepted": {"type": "boolean"},
+        "steerId": {"description": "有值时只确认对应插话入队，缺省时确认首条输入。", "type": "string", "minLength": 1}
+      },
+      "required": ["type", "accepted"],
+      "dependencies": {"steerId": {"properties": {"accepted": {"const": true}}}}
     },
     "RemotePlanModeExited": {
       "title": "RemotePlanModeExited",

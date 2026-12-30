@@ -1957,6 +1957,10 @@ export interface RemoteImage {
 }
 export interface RemoteSteer {
   type: "steer";
+  /**
+   * 需要在原生端入队时通知调用端的插话标识。
+   */
+  steerId?: string;
   turnId: string;
   text: string;
   images?: RemoteImage[];
@@ -4094,6 +4098,10 @@ export interface RemoteChildEnded {
 export interface RemoteInputAccepted {
   type: "InputAccepted";
   accepted: boolean;
+  /**
+   * 有值时只确认对应插话入队，缺省时确认首条输入。
+   */
+  steerId?: string;
 }
 export interface RemotePlanModeExited {
   type: "PlanModeExited";

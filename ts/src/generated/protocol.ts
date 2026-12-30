@@ -256,7 +256,7 @@ export type ReadSessionImage = {
    */
   path?: string;
   /**
-   * 包含图片的 Agent 回复条目 ID，限定读图记录所在的轮次与位置。
+   * 包含图片的 Agent 回复条目 ID。只匹配同一对话中这条回复之前的读图记录，目录外的原图可跨轮复用。
    */
   replyId?: string;
   /**

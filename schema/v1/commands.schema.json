@@ -2138,7 +2138,8 @@
       "type": "object",
       "properties": {
         "type": {"const": "GetArtifact"},
-        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"}
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "version": {"type": "integer", "minimum": 1}
       },
       "required": ["type", "artifactId"]
     },

@@ -1513,6 +1513,7 @@ export interface ListArtifacts {
 export interface GetArtifact {
   type: "GetArtifact";
   artifactId: ArtifactId;
+  version?: number;
 }
 export interface DeleteArtifact {
   type: "DeleteArtifact";
@@ -1658,6 +1659,11 @@ export interface ArtifactDetail {
   createdAt: number;
   updatedAt: number;
   versions: ArtifactVersionInfo[];
+  /**
+   * @minItems 1
+   * @maxItems 256
+   */
+  files?: [ArtifactFileInfo, ...ArtifactFileInfo[]];
 }
 export interface ArtifactVersionInfo {
   version: number;
@@ -1665,6 +1671,11 @@ export interface ArtifactVersionInfo {
   fileCount: number;
   totalBytes: number;
   createdAt: number;
+}
+export interface ArtifactFileInfo {
+  path: string;
+  mimeType: string;
+  size: number;
 }
 export interface ArtifactFileData {
   type: "ArtifactFileData";

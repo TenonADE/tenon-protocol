@@ -696,6 +696,16 @@
       },
       "required": ["id", "title", "kind", "latestVersion", "entry", "fileCount", "totalBytes", "createdAt", "updatedAt"]
     },
+    "ArtifactFileInfo": {
+      "title": "ArtifactFileInfo",
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "mimeType": {"type": "string", "minLength": 1, "maxLength": 256},
+        "size": {"type": "integer", "minimum": 0, "maximum": 20971520}
+      },
+      "required": ["path", "mimeType", "size"]
+    },
     "ArtifactVersionInfo": {
       "title": "ArtifactVersionInfo",
       "type": "object",
@@ -723,7 +733,8 @@
         "projectId": {"type": "string", "minLength": 1},
         "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "versions": {"type": "array", "items": {"$ref": "#/definitions/ArtifactVersionInfo"}}
+        "versions": {"type": "array", "items": {"$ref": "#/definitions/ArtifactVersionInfo"}},
+        "files": {"type": "array", "items": {"$ref": "#/definitions/ArtifactFileInfo"}, "minItems": 1, "maxItems": 256}
       },
       "required": ["id", "title", "kind", "latestVersion", "entry", "fileCount", "totalBytes", "createdAt", "updatedAt", "versions"]
     },

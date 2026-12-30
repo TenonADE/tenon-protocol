@@ -2767,21 +2767,24 @@ final class ListArtifacts implements Command {
 }
 
 final class GetArtifact implements Command, ResourceCommand {
-  const GetArtifact({required this.artifactId});
+  const GetArtifact({required this.artifactId, this.version});
 
   factory GetArtifact.fromJson(Object? json) {
     final o = JsonObject(json, 'GetArtifact');
     return GetArtifact(
       artifactId: o.required('artifactId', asString),
+      version: o.optional('version', asInt),
     );
   }
 
   final String artifactId;
+  final int? version;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'GetArtifact',
     'artifactId': artifactId,
+    'version': ?version,
   };
 }
 
@@ -3410,7 +3413,7 @@ final class ArtifactDetailResult implements ResourceCommandResult, CommandResult
 }
 
 final class ArtifactDetail {
-  const ArtifactDetail({required this.id, required this.title, required this.kind, required this.latestVersion, required this.entry, required this.fileCount, required this.totalBytes, this.sourceSessionId, this.projectId, required this.createdAt, required this.updatedAt, required this.versions});
+  const ArtifactDetail({required this.id, required this.title, required this.kind, required this.latestVersion, required this.entry, required this.fileCount, required this.totalBytes, this.sourceSessionId, this.projectId, required this.createdAt, required this.updatedAt, required this.versions, this.files});
 
   factory ArtifactDetail.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -3427,6 +3430,7 @@ final class ArtifactDetail {
       createdAt: o.required('createdAt', asInt),
       updatedAt: o.required('updatedAt', asInt),
       versions: o.required('versions', listOf(ArtifactVersionInfo.fromJson)),
+      files: o.optional('files', listOf(ArtifactFileInfo.fromJson)),
     );
   }
 
@@ -3442,6 +3446,7 @@ final class ArtifactDetail {
   final int createdAt;
   final int updatedAt;
   final List<ArtifactVersionInfo> versions;
+  final List<ArtifactFileInfo>? files;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -3456,6 +3461,7 @@ final class ArtifactDetail {
     'createdAt': createdAt,
     'updatedAt': updatedAt,
     'versions': [for (final e in versions) e.toJson()],
+    if (files case final v?) 'files': [for (final e in v) e.toJson()],
   };
 }
 
@@ -3495,6 +3501,29 @@ final class ArtifactVersionInfo {
     'fileCount': fileCount,
     'totalBytes': totalBytes,
     'createdAt': createdAt,
+  };
+}
+
+final class ArtifactFileInfo {
+  const ArtifactFileInfo({required this.path, required this.mimeType, required this.size});
+
+  factory ArtifactFileInfo.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ArtifactFileInfo(
+      path: o.required('path', asString),
+      mimeType: o.required('mimeType', asString),
+      size: o.required('size', asInt),
+    );
+  }
+
+  final String path;
+  final String mimeType;
+  final int size;
+
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'mimeType': mimeType,
+    'size': size,
   };
 }
 

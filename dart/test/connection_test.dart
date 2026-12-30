@@ -167,6 +167,10 @@ void main() {
       expect(both.addresses, vector['addresses']);
       expect((both.relay?.url, both.relay?.routeId), (url, routeId));
       final only = PairingLink.parse(relay['relayOnlyLink']! as String);
+      final web = (relay['relayOnlyLink']! as String).replaceFirst('tenon://pair?', 'https://app.tenon.fans/pair#');
+      expect(PairingLink.parse(web).secret, only.secret);
+      expect(() => PairingLink.parse(web.replaceFirst('.fans/', '.fans.invalid/')), throwsFormatException);
+      expect(() => PairingLink.parse(link.replaceFirst('tenon://pair?', 'https://app.tenon.fans/pair#')), throwsFormatException);
       expect(only.addresses, isEmpty);
       expect((only.relay?.url, only.relay?.routeId), (url, routeId));
       expect(PairingLink.parse(link).relay, isNull);

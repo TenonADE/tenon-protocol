@@ -42,6 +42,7 @@ export type Command =
   | SetDirectAssist
   | GetRelayStatus
   | SetRelay
+  | ExportRelayKey
   | OpenDirectChannel
   | GetUpdateStatus
   | StartUpdate
@@ -321,6 +322,7 @@ export type CommandResult =
   | LanStatus
   | DirectAssistStatus
   | RelayStatus
+  | RelayKeyBackup
   | DirectChannelAnswer
   | UpdateStatus
   | PairingOfferResult
@@ -752,6 +754,7 @@ export interface PeerFeatures {
   heartbeat?: boolean;
   relayControl?: boolean;
   relayService?: boolean;
+  relayEnrollment?: boolean;
   hostRoutes?: boolean;
   directChannel?: boolean;
   directAssist?: boolean;
@@ -853,14 +856,22 @@ export interface GetRelayStatus {
   type: "GetRelayStatus";
 }
 /**
- * 协商 relayService 后可用 full 指定完整中继。false 不提交密钥，true 时更换地址须重新填写。未提供时沿用原设置。
+ * full=false 仅基础，full=true 使用密钥。协商 relayEnrollment 后可选自动领取或提交一次性领取码。未指定时沿用原设置。
  */
 export interface SetRelay {
   type: "SetRelay";
   full?: boolean;
+  autoIssue?: boolean;
+  claimCode?: string;
   enabled: boolean;
   url?: string;
   accessToken?: string;
+}
+/**
+ * 仅允许用户在本机显式备份当前中继的使用密钥。
+ */
+export interface ExportRelayKey {
+  type: "ExportRelayKey";
 }
 /**
  * offer 是候选地址已收集齐的完整 SDP。
@@ -888,6 +899,7 @@ export interface StartUpdate {
 }
 export interface CreatePairingOffer {
   type: "CreatePairingOffer";
+  crossNetwork?: boolean;
 }
 export interface ListTrustedClients {
   type: "ListTrustedClients";
@@ -2223,6 +2235,7 @@ export interface DirectAssistStatus {
  */
 export interface RelayStatus {
   type: "RelayStatus";
+  autoIssue?: boolean;
   full?: boolean;
   tier?: RelayTier1;
   keyStatus?: "valid" | "disabled" | "exhausted" | "invalid";
@@ -2232,6 +2245,11 @@ export interface RelayStatus {
   url?: string;
   state?: "connecting" | "online" | "stopped";
   reason?: "unauthorized" | "routeDenied" | "unsupportedVersion" | "replaced";
+}
+export interface RelayKeyBackup {
+  type: "RelayKeyBackup";
+  url: string;
+  accessToken: string;
 }
 /**
  * answer 是候选地址已收集齐的完整 SDP。

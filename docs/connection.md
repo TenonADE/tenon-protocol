@@ -10,6 +10,8 @@ mDNS 服务类型为 `_tenon._tcp`。TXT 必含 UTF-8 的 `v=1`、`id`（设备 
 
 ## 主动配对
 
+跨网分享支持把 `tenon://pair?` 前缀替换为 `https://app.tenon.fans/pair#`，后面的参数原样保留，必须含中继。两种形式使用同一份一次性邀请。只接受这个确切的 HTTPS 来源和路径。网页启动时立即读取并清除片段，用户确认后才握手，链接预览不消耗邀请。LAN 专用邀请继续使用原格式。
+
 主机用户发起一次 `new PairingOffer({ deviceId, publicKey, addresses })`，把 `offer.link` 通过可信途径传给客户端或展示为二维码。格式如下。
 
 ```text

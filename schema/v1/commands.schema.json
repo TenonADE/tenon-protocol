@@ -16,6 +16,7 @@
     {"$ref": "#/definitions/SetDirectAssist"},
     {"$ref": "#/definitions/GetRelayStatus"},
     {"$ref": "#/definitions/SetRelay"},
+    {"$ref": "#/definitions/ExportRelayKey"},
     {"$ref": "#/definitions/OpenDirectChannel"},
     {"$ref": "#/definitions/GetUpdateStatus"},
     {"$ref": "#/definitions/StartUpdate"},
@@ -257,16 +258,25 @@
     },
     "SetRelay": {
       "title": "SetRelay",
-      "description": "协商 relayService 后可用 full 指定完整中继。false 不提交密钥，true 时更换地址须重新填写。未提供时沿用原设置。",
+      "description": "full=false 仅基础，full=true 使用密钥。协商 relayEnrollment 后可选自动领取或提交一次性领取码。未指定时沿用原设置。",
       "type": "object",
       "properties": {
         "type": {"const": "SetRelay"},
         "full": {"type": "boolean"},
+        "autoIssue": {"type": "boolean"},
+        "claimCode": {"type": "string", "pattern": "^[A-Za-z0-9_-]{32}$"},
         "enabled": {"type": "boolean"},
         "url": {"type": "string", "minLength": 1},
         "accessToken": {"type": "string", "minLength": 1}
       },
       "required": ["type", "enabled"]
+    },
+    "ExportRelayKey": {
+      "title": "ExportRelayKey",
+      "description": "仅允许用户在本机显式备份当前中继的使用密钥。",
+      "type": "object",
+      "properties": { "type": {"const": "ExportRelayKey"} },
+      "required": ["type"]
     },
     "OpenDirectChannel": {
       "title": "OpenDirectChannel",
@@ -316,7 +326,10 @@
     "CreatePairingOffer": {
       "title": "CreatePairingOffer",
       "type": "object",
-      "properties": { "type": {"const": "CreatePairingOffer"} },
+      "properties": {
+        "type": {"const": "CreatePairingOffer"},
+        "crossNetwork": {"type": "boolean"}
+      },
       "required": ["type"]
     },
     "ListTrustedClients": {
@@ -1763,6 +1776,7 @@
         {"$ref": "#/definitions/LanStatus"},
         {"$ref": "#/definitions/DirectAssistStatus"},
         {"$ref": "#/definitions/RelayStatus"},
+        {"$ref": "#/definitions/RelayKeyBackup"},
         {"$ref": "#/definitions/DirectChannelAnswer"},
         {"$ref": "#/definitions/UpdateStatus"},
         {"$ref": "#/definitions/PairingOfferResult"},
@@ -1902,6 +1916,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "RelayStatus"},
+        "autoIssue": {"type": "boolean"},
         "full": {"type": "boolean"},
         "tier": {"$ref": "transport.schema.json#/definitions/RelayTier"},
         "keyStatus": {"type": "string", "enum": ["valid", "disabled", "exhausted", "invalid"]},
@@ -1913,6 +1928,16 @@
         "reason": {"type": "string", "enum": ["unauthorized", "routeDenied", "unsupportedVersion", "replaced"]}
       },
       "required": ["type", "enabled"]
+    },
+    "RelayKeyBackup": {
+      "title": "RelayKeyBackup",
+      "type": "object",
+      "properties": {
+        "type": {"const": "RelayKeyBackup"},
+        "url": {"type": "string", "minLength": 1},
+        "accessToken": {"type": "string", "pattern": "^[A-Za-z0-9_-]{32}$"}
+      },
+      "required": ["type", "url", "accessToken"]
     },
     "DirectChannelAnswer": {
       "title": "DirectChannelAnswer",

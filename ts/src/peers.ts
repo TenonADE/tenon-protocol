@@ -20,6 +20,7 @@ export const commandResultTypes = {
   SetDirectAssist: "DirectAssistStatus",
   GetRelayStatus: "RelayStatus",
   SetRelay: "RelayStatus",
+  ExportRelayKey: "RelayKeyBackup",
   OpenDirectChannel: "DirectChannelAnswer",
   GetUpdateStatus: "UpdateStatus",
   StartUpdate: "UpdateStatus",
@@ -204,6 +205,8 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     snapshotPaging: local?.snapshotPaging === true && remote?.snapshotPaging === true,
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
     relayService: local?.relayService === true && remote?.relayService === true,
+    relayEnrollment: local?.relayControl === true && remote?.relayControl === true &&
+      local?.relayEnrollment === true && remote?.relayEnrollment === true,
     relayControl: local?.relayControl === true && remote?.relayControl === true,
     hostRoutes: local?.hostRoutes === true && remote?.hostRoutes === true,
     directAssist: local?.directAssist === true && remote?.directAssist === true,

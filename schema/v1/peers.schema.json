@@ -78,6 +78,7 @@
         "favoriteModels": {"type": "boolean"},
         "projectPlugins": {"type": "boolean"},
         "proxySettings": {"type": "boolean"},
+        "sessionWorktree": {"type": "boolean"},
         "sessionDeletion": {"type": "boolean"}
       },
       "required": []

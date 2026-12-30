@@ -2,6 +2,21 @@ import { expect, it } from "vitest";
 import { canUsePeerCommand, commandResultTypes, decodeCommand, decodeMessage, negotiatePeerFeatures } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
+it("新建工作树需要协商和明确的项目，分支可省略", () => {
+  const feature = { sessionWorktree: true };
+  expect(negotiatePeerFeatures(feature, feature).sessionWorktree).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).sessionWorktree).toBe(false);
+  expect(negotiatePeerFeatures({}, feature).sessionWorktree).toBe(false);
+  for (const frame of exchange("session-worktree")) {
+    if (frame.type !== "Request") continue;
+    expect(canUsePeerCommand(frame.command)).toBe(false);
+    expect(commandResultTypes[frame.command.type]).toBe(frame.requestId === "list" ? "ListWorktreeBranchesResult" : "Session");
+  }
+  const create = { type: "CreateSession", runtimeId: "r", worktree: {} };
+  expect(() => decodeCommand(create)).toThrow();
+  expect(() => decodeCommand({ ...create, projectId: "p", worktree: { branchName: "" } })).toThrow();
+});
+
 it("改名、置顶、归档和添加项目，结果类型与命令对应", () => {
   const expected = new Map<string, string>();
   for (const frame of exchange("session-management")) {

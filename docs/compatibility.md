@@ -53,6 +53,8 @@
 
 ### v4 任务管理
 
+`sessionWorktree` 仅供本机和已配对的用户客户端协商。双方支持后才能发送 `ListWorktreeBranches` 或在 `CreateSession` 中附带 `worktree`。开启工作树的请求不能降级到原目录，即使重连也要复核能力。见[工作树样例](../fixtures/events/exchanges/session-worktree.ndjson)。
+
 `sessionManagement` 按连接取交集。客户端确认此位后才能使用 `UpdateSession`、`AddProject`、`ListSessions.includeArchived`，或在 `ListSessions`、`ListProjects` 中传 `subscribe`。MCP 和 daemon 间的连接不开放这些操作。规则见[任务管理](v4.md#10-任务管理)。
 
 `sessionDeletion` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后才能发送 `DeleteSession`（永久删除 Super Agent 及其名下全部话题和本机派出的任务，返回 `SessionDeleted`），也才会收到连接级通知 `SessionsDeleted`。未协商的旧客户端仍通过 `ListChanged` 刷新会话列表。

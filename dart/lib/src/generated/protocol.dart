@@ -1101,7 +1101,7 @@ final class AddProject implements Command {
 }
 
 final class ProjectSettings {
-  const ProjectSettings({this.name, this.icon, this.avatar, this.avatarSource, this.letterColor, this.imageBackground, this.pluginIds});
+  const ProjectSettings({this.name, this.icon, this.avatar, this.avatarSource, this.avatarShape, this.letterColor, this.imageBackground, this.pluginIds});
 
   factory ProjectSettings.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1110,6 +1110,7 @@ final class ProjectSettings {
       icon: o.optional('icon', nullable(DisplayIcon.fromJson)),
       avatar: o.optional('avatar', nullable(ProjectAvatarUpdate.fromJson)),
       avatarSource: o.optional('avatarSource', asString),
+      avatarShape: o.optional('avatarShape', ProjectAvatarShape.fromJson),
       letterColor: o.optional('letterColor', nullable(ProjectLetterColor.fromJson)),
       imageBackground: o.optional('imageBackground', nullable(ProjectImageBackground.fromJson)),
       pluginIds: o.optional('pluginIds', listOf(asString)),
@@ -1120,6 +1121,7 @@ final class ProjectSettings {
   final Nullable<DisplayIcon>? icon;
   final Nullable<ProjectAvatarUpdate>? avatar;
   final String? avatarSource;
+  final ProjectAvatarShape? avatarShape;
   final Nullable<ProjectLetterColor>? letterColor;
   final Nullable<ProjectImageBackground>? imageBackground;
   final List<String>? pluginIds;
@@ -1129,6 +1131,7 @@ final class ProjectSettings {
     if (icon case final v?) 'icon': switch (v.value) { final v? => v.toJson(), _ => null },
     if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
     'avatarSource': ?avatarSource,
+    if (avatarShape case final v?) 'avatarShape': v.value,
     if (letterColor case final v?) 'letterColor': switch (v.value) { final v? => v.value, _ => null },
     if (imageBackground case final v?) 'imageBackground': switch (v.value) { final v? => v.value, _ => null },
     'pluginIds': ?pluginIds,
@@ -1185,6 +1188,18 @@ final class AvatarUpload implements ProjectAvatarUpdate, AvatarUpdate {
   };
 }
 
+/// 项目图标和文字的背景形状，默认圆形。图片不使用。
+enum ProjectAvatarShape {
+  circle('circle'),
+  roundedSquare('roundedSquare'),
+  hexagon('hexagon');
+
+  const ProjectAvatarShape(this.value);
+  factory ProjectAvatarShape.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
 /// 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
 enum ProjectLetterColor {
   blue('blue'),
@@ -1214,13 +1229,14 @@ enum ProjectImageBackground {
 }
 
 final class UpdateProject implements Command {
-  const UpdateProject({this.expectedAvatarId, this.avatarSource, this.letterColor, this.imageBackground, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
+  const UpdateProject({this.expectedAvatarId, this.avatarSource, this.avatarShape, this.letterColor, this.imageBackground, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
 
   factory UpdateProject.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateProject');
     return UpdateProject(
       expectedAvatarId: o.optional('expectedAvatarId', asString),
       avatarSource: o.optional('avatarSource', asString),
+      avatarShape: o.optional('avatarShape', ProjectAvatarShape.fromJson),
       letterColor: o.optional('letterColor', nullable(ProjectLetterColor.fromJson)),
       imageBackground: o.optional('imageBackground', nullable(ProjectImageBackground.fromJson)),
       projectId: o.required('projectId', asString),
@@ -1236,6 +1252,7 @@ final class UpdateProject implements Command {
   /// 对已上传图片重新裁剪或换衬底时，核对原图仍是这一张。
   final String? expectedAvatarId;
   final String? avatarSource;
+  final ProjectAvatarShape? avatarShape;
   final Nullable<ProjectLetterColor>? letterColor;
   final Nullable<ProjectImageBackground>? imageBackground;
   final String projectId;
@@ -1252,6 +1269,7 @@ final class UpdateProject implements Command {
     'type': 'UpdateProject',
     'expectedAvatarId': ?expectedAvatarId,
     'avatarSource': ?avatarSource,
+    if (avatarShape case final v?) 'avatarShape': v.value,
     if (letterColor case final v?) 'letterColor': switch (v.value) { final v? => v.value, _ => null },
     if (imageBackground case final v?) 'imageBackground': switch (v.value) { final v? => v.value, _ => null },
     'projectId': projectId,
@@ -6121,7 +6139,7 @@ final class ListProjectsResult implements CommandResult {
 }
 
 final class Project implements CommandResult, Entity {
-  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.avatarSource, this.letterColor, this.imageBackground, this.color, required this.path, this.group, this.pluginIds, this.repository});
+  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.avatarSource, this.avatarShape, this.letterColor, this.imageBackground, this.color, required this.path, this.group, this.pluginIds, this.repository});
 
   factory Project.fromJson(Object? json) {
     final o = JsonObject(json, 'Project');
@@ -6133,6 +6151,7 @@ final class Project implements CommandResult, Entity {
       icon: o.optional('icon', DisplayIcon.fromJson),
       avatar: o.optional('avatar', ProjectAvatar.fromJson),
       avatarSource: o.optional('avatarSource', asString),
+      avatarShape: o.optional('avatarShape', ProjectAvatarShape.fromJson),
       letterColor: o.optional('letterColor', ProjectLetterColor.fromJson),
       imageBackground: o.optional('imageBackground', ProjectImageBackground.fromJson),
       color: o.optional('color', asString),
@@ -6152,6 +6171,7 @@ final class Project implements CommandResult, Entity {
   final ProjectAvatar? avatar;
   /// auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
   final String? avatarSource;
+  final ProjectAvatarShape? avatarShape;
   final ProjectLetterColor? letterColor;
   final ProjectImageBackground? imageBackground;
   /// 旧版颜色数据，保留但不显示。
@@ -6172,6 +6192,7 @@ final class Project implements CommandResult, Entity {
     if (icon case final v?) 'icon': v.toJson(),
     if (avatar case final v?) 'avatar': v.toJson(),
     'avatarSource': ?avatarSource,
+    if (avatarShape case final v?) 'avatarShape': v.value,
     if (letterColor case final v?) 'letterColor': v.value,
     if (imageBackground case final v?) 'imageBackground': v.value,
     'color': ?color,

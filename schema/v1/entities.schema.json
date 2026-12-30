@@ -97,6 +97,7 @@
         "icon": {"$ref": "#/definitions/DisplayIcon"},
         "avatar": {"$ref": "#/definitions/ProjectAvatar"},
         "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024, "description": "auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。"},
+        "avatarShape": {"$ref": "#/definitions/ProjectAvatarShape"},
         "letterColor": {"$ref": "#/definitions/ProjectLetterColor"},
         "imageBackground": {"$ref": "#/definitions/ProjectImageBackground"},
         "color": {"$ref": "#/definitions/ColorName", "description": "旧版颜色数据，保留但不显示。"},
@@ -106,6 +107,12 @@
         "repository": {"$ref": "#/definitions/ProjectRepository"}
       },
       "required": ["type", "id", "deviceId", "name", "path"]
+    },
+    "ProjectAvatarShape": {
+      "title": "ProjectAvatarShape",
+      "description": "项目图标和文字的背景形状，默认圆形。图片不使用。",
+      "type": "string",
+      "enum": ["circle", "roundedSquare", "hexagon"]
     },
     "ProjectLetterColor": {
       "title": "ProjectLetterColor",

@@ -183,6 +183,10 @@ export type UpdateComponent = "daemon" | "app";
 export type ReleaseVersion = string;
 export type ProjectAvatarUpdate = TextAvatar | AvatarUpload;
 /**
+ * 项目图标和文字的背景形状，默认圆形。图片不使用。
+ */
+export type ProjectAvatarShape = "circle" | "roundedSquare" | "hexagon";
+/**
  * 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
  */
 export type ProjectLetterColor = "blue" | "indigo" | "pink" | "violet" | "teal" | "green" | "olive" | "slate";
@@ -897,6 +901,7 @@ export interface ProjectSettings {
   icon?: DisplayIconUpdate;
   avatar?: ProjectAvatarUpdate | null;
   avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
   letterColor?: ProjectLetterColor | null;
   imageBackground?: ProjectImageBackground | null;
   pluginIds?: string[];
@@ -922,6 +927,7 @@ export interface UpdateProject {
    */
   expectedAvatarId?: string;
   avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
   letterColor?: ProjectLetterColor | null;
   imageBackground?: ProjectImageBackground | null;
   projectId: string;
@@ -2278,6 +2284,7 @@ export interface Project {
    * auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
    */
   avatarSource?: string;
+  avatarShape?: ProjectAvatarShape;
   letterColor?: ProjectLetterColor;
   imageBackground?: ProjectImageBackground;
   /**

@@ -43,6 +43,14 @@ void main() {
   });
 
   group('向前兼容', () {
+    test('运行链接保留项目和路径，读取文件跳过未知来源', () {
+      final link = {'type': 'artifactFile', 'path': 'web/index.html', 'projectId': 'p'};
+      expect(PluginLink.fromJson({...link, 'sessionId': 'other'}).toJson(), link);
+      final command = {'type': 'ReadArtifactFile', 'sessionId': 's', 'source': 'file', 'path': 'web/index.html'};
+      expect(decodeCommand({...command, 'extra': true})!.toJson(), command);
+      expect(decodeCommand({...command, 'source': 'artifact'}), isNull);
+    });
+
     test('忽略未知字段', () {
       final request = decodeMessage({
         'type': 'Request',

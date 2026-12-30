@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -119,6 +119,7 @@ final class PeerFeatures {
       remoteRun: o.optional('remoteRun', asBool),
       attachments: o.optional('attachments', asBool),
       sessionImages: o.optional('sessionImages', asBool),
+      artifactFiles: o.optional('artifactFiles', asBool),
       sessionManagement: o.optional('sessionManagement', asBool),
       lanControl: o.optional('lanControl', asBool),
       projectDirectories: o.optional('projectDirectories', asBool),
@@ -183,6 +184,7 @@ final class PeerFeatures {
   final bool? remoteRun;
   final bool? attachments;
   final bool? sessionImages;
+  final bool? artifactFiles;
   final bool? sessionManagement;
   final bool? lanControl;
   final bool? projectDirectories;
@@ -246,6 +248,7 @@ final class PeerFeatures {
     'remoteRun': ?remoteRun,
     'attachments': ?attachments,
     'sessionImages': ?sessionImages,
+    'artifactFiles': ?artifactFiles,
     'sessionManagement': ?sessionManagement,
     'lanControl': ?lanControl,
     'projectDirectories': ?projectDirectories,
@@ -551,6 +554,7 @@ sealed class Command {
     'UploadAttachment' => UploadAttachment.fromJson(json),
     'ReadAttachment' => ReadAttachment.fromJson(json),
     'ReadSessionImage' => ReadSessionImage.fromJson(json),
+    'ReadArtifactFile' => ReadArtifactFile.fromJson(json),
     'StopBackgroundTask' => StopBackgroundTask.fromJson(json),
     'CancelTurn' => CancelTurn.fromJson(json),
     'CancelSession' => CancelSession.fromJson(json),
@@ -2521,6 +2525,51 @@ final class ReadSessionImage implements Command {
     'version': ?version,
     'offset': ?offset,
   };
+}
+
+final class ReadArtifactFile implements Command {
+  const ReadArtifactFile({required this.sessionId, required this.source, this.projectId, required this.path, this.version, this.offset});
+
+  factory ReadArtifactFile.fromJson(Object? json) {
+    final o = JsonObject(json, 'ReadArtifactFile');
+    return ReadArtifactFile(
+      sessionId: o.required('sessionId', asString),
+      source: o.required('source', ReadArtifactFileSource.fromJson),
+      projectId: o.optional('projectId', asString),
+      path: o.required('path', asString),
+      version: o.optional('version', asString),
+      offset: o.optional('offset', asInt),
+    );
+  }
+
+  final String sessionId;
+  final ReadArtifactFileSource source;
+  /// Domo 或话题负责的项目。省略时使用会话工作目录。
+  final String? projectId;
+  /// 相对根目录的文件路径。
+  final String path;
+  final String? version;
+  final int? offset;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ReadArtifactFile',
+    'sessionId': sessionId,
+    'source': source.value,
+    'projectId': ?projectId,
+    'path': path,
+    'version': ?version,
+    'offset': ?offset,
+  };
+}
+
+enum ReadArtifactFileSource {
+  file('file');
+
+  const ReadArtifactFileSource(this.value);
+  factory ReadArtifactFileSource.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
 }
 
 final class StopBackgroundTask implements Command {
@@ -5669,6 +5718,7 @@ sealed class CommandResult {
     'AttachmentUpload' => AttachmentUpload.fromJson(json),
     'AttachmentData' => AttachmentData.fromJson(json),
     'SessionImageData' => SessionImageData.fromJson(json),
+    'ArtifactFileData' => ArtifactFileData.fromJson(json),
     'AvatarData' => AvatarData.fromJson(json),
     'SessionInjections' => SessionInjections.fromJson(json),
     'GlobalDelegationTools' => GlobalDelegationTools.fromJson(json),
@@ -10090,6 +10140,37 @@ enum SessionImageDataMimeType {
   final String value;
 }
 
+final class ArtifactFileData implements CommandResult {
+  const ArtifactFileData({required this.version, required this.mimeType, required this.size, required this.offset, required this.data});
+
+  factory ArtifactFileData.fromJson(Object? json) {
+    final o = JsonObject(json, 'ArtifactFileData');
+    return ArtifactFileData(
+      version: o.required('version', asString),
+      mimeType: o.required('mimeType', asString),
+      size: o.required('size', asInt),
+      offset: o.required('offset', asInt),
+      data: o.required('data', asString),
+    );
+  }
+
+  final String version;
+  final String mimeType;
+  final int size;
+  final int offset;
+  final String data;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ArtifactFileData',
+    'version': version,
+    'mimeType': mimeType,
+    'size': size,
+    'offset': offset,
+    'data': data,
+  };
+}
+
 final class SessionInjections implements CommandResult {
   const SessionInjections({this.contextDetails, required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
@@ -12172,6 +12253,7 @@ sealed class PluginLink {
   factory PluginLink.fromJson(Object? json) => switch (tagOf(json)) {
     'session' => PluginSessionLink.fromJson(json),
     'file' => PluginFileLink.fromJson(json),
+    'artifactFile' => PluginArtifactFileLink.fromJson(json),
     'diff' => PluginDiffLink.fromJson(json),
     'url' => PluginUrlLink.fromJson(json),
     'request' => PluginRequestLink.fromJson(json),
@@ -12225,6 +12307,28 @@ final class PluginFileLink implements PluginLink {
     'type': 'file',
     'path': path,
     'line': ?line,
+  };
+}
+
+final class PluginArtifactFileLink implements PluginLink {
+  const PluginArtifactFileLink({required this.path, this.projectId});
+
+  factory PluginArtifactFileLink.fromJson(Object? json) {
+    final o = JsonObject(json, 'artifactFile');
+    return PluginArtifactFileLink(
+      path: o.required('path', asString),
+      projectId: o.optional('projectId', asString),
+    );
+  }
+
+  final String path;
+  final String? projectId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'artifactFile',
+    'path': path,
+    'projectId': ?projectId,
   };
 }
 

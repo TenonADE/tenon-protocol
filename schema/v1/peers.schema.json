@@ -30,6 +30,7 @@
         "remoteRun": {"type": "boolean"},
         "attachments": {"type": "boolean"},
         "sessionImages": {"type": "boolean"},
+        "artifactFiles": {"type": "boolean"},
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},

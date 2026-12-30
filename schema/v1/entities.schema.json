@@ -462,18 +462,9 @@
       "type": "object",
       "properties": {
         "deviceId": {"$ref": "#/definitions/WorkbenchId"},
-        "name": {"type": "string", "minLength": 1, "maxLength": 200},
-        "grant": {"$ref": "#/definitions/ResourceToken"}
+        "name": {"type": "string", "minLength": 1, "maxLength": 200}
       },
-      "required": ["deviceId", "name", "grant"]
-    },
-    "ResourceToken": {
-      "title": "ResourceToken",
-      "type": "string", "minLength": 1, "maxLength": 4096
-    },
-    "ResourceKind": {
-      "title": "ResourceKind",
-      "type": "string", "enum": ["todo", "note", "artifact"]
+      "required": ["deviceId", "name"]
     },
     "ResourceReference": {
       "title": "ResourceReference",
@@ -488,7 +479,7 @@
       },
       "required": ["pluginId", "kind", "id", "title"],
       "dependencies": {
-        "source": {"properties": {"pluginId": {"const": "workbench"}, "kind": {"$ref": "#/definitions/ResourceKind"}}}
+        "source": {"properties": {"pluginId": {"const": "workbench"}, "kind": {"enum": ["todo", "note", "artifact"]}}}
       },
       "if": {"required": ["start"], "properties": {"start": {"const": true}}},
       "then": {"properties": {"pluginId": {"const": "workbench"}, "kind": {"const": "todo"}}}

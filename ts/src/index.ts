@@ -12,5 +12,5 @@ export {
 export { negotiateVersion, PROTOCOL_VERSIONS } from "./version.js";
 export {
   appendRemoteReceipt, canResolveRemoteCallback, canUsePeerCommand, checkRemoteReceipt, commandResultTypes, negotiatePeerFeatures,
-  higherPermission, remoteApprovalFields, remotePermissionError, remoteReceiptOrder, resourceCommandTarget, supportsRemoteDelegation,
+  higherPermission, isSharedCommand, remoteApprovalFields, remotePermissionError, remoteReceiptOrder, supportsRemoteDelegation,
 } from "./peers.js";

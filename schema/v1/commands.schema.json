@@ -63,9 +63,12 @@
     {"$ref": "#/definitions/ListArtifacts"},
     {"$ref": "#/definitions/GetArtifact"},
     {"$ref": "#/definitions/DeleteArtifact"},
-    {"$ref": "#/definitions/GrantResource"},
-    {"$ref": "#/definitions/UseResource"},
-    {"$ref": "#/definitions/ResourceReply"},
+    {"$ref": "#/definitions/ReadPeerWorkbench"},
+    {"$ref": "#/definitions/StartTodo"},
+    {"$ref": "#/definitions/UseNote"},
+    {"$ref": "#/definitions/UploadArtifactFile"},
+    {"$ref": "#/definitions/PublishArtifactVersion"},
+    {"$ref": "#/definitions/PeerReply"},
     {"$ref": "#/definitions/ListTodos"},
     {"$ref": "#/definitions/GetTodo"},
     {"$ref": "#/definitions/ImportTodo"},
@@ -1763,98 +1766,46 @@
       },
       "required": ["type", "version", "mimeType", "size", "offset", "data"]
     },
-    "GrantResource": {
-      "title": "GrantResource",
-      "type": "object",
-      "properties": {
-        "type": {"const": "GrantResource"},
-        "kind": {"$ref": "entities.schema.json#/definitions/ResourceKind"},
-        "id": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
-        "deviceId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
-      },
-      "required": ["type", "kind", "id", "deviceId"]
-    },
-    "ResourceGranted": {
-      "title": "ResourceGranted",
-      "type": "object",
-      "properties": {
-        "type": {"const": "ResourceGranted"},
-        "source": {"$ref": "entities.schema.json#/definitions/ResourceSource"}
-      },
-      "required": ["type", "source"]
-    },
-    "UseResource": {
-      "title": "UseResource",
-      "type": "object",
-      "properties": {
-        "type": {"const": "UseResource"},
-        "grant": {"$ref": "entities.schema.json#/definitions/ResourceToken"},
-        "command": {"$ref": "#/definitions/ResourceCommand"}
-      },
-      "required": ["type", "grant", "command"]
-    },
-    "ResourceCommand": {
-      "title": "ResourceCommand",
-      "if": {"type": "object", "properties": {"type": {"const": "UpdateTodo"}}},
-      "then": {"type": "object", "properties": {"projectId": false, "noteId": false}},
-      "else": {
-        "if": {"type": "object", "properties": {"type": {"const": "ReadArtifactFile"}}},
-        "then": {
-          "type": "object",
-          "properties": {"source": {"enum": ["note", "artifact"]}, "draftId": false, "sessionId": false, "projectId": false},
-          "if": {"properties": {"source": {"const": "note"}}},
-          "then": {"properties": {"artifactId": false, "artifactVersion": false}},
-          "else": {"properties": {"noteId": false}}
-        }
-      },
+    "SharedCommand": {
+      "title": "SharedCommand",
       "oneOf": [
-        {"$ref": "#/definitions/GetTodo"},
+        {"$ref": "#/definitions/ReadPeerWorkbench"},
         {"$ref": "#/definitions/UpdateTodo"},
         {"$ref": "#/definitions/StartTodo"},
-        {"$ref": "#/definitions/GetNote"},
         {"$ref": "#/definitions/UseNote"},
-        {"$ref": "#/definitions/GetArtifact"},
-        {"$ref": "#/definitions/ReadArtifactFile"},
         {"$ref": "#/definitions/UploadArtifactFile"},
-        {"$ref": "#/definitions/PublishArtifactVersion"}
+        {"$ref": "#/definitions/PublishArtifactVersion"},
+        {"$ref": "peers.schema.json#/definitions/ReadPeerSession"}
       ]
     },
-    "ResourceResult": {
-      "title": "ResourceResult",
+    "ReadPeerWorkbench": {
+      "title": "ReadPeerWorkbench",
       "type": "object",
       "properties": {
-        "type": {"const": "ResourceResult"},
-        "result": {"$ref": "#/definitions/ResourceCommandResult"}
+        "type": {"const": "ReadPeerWorkbench"},
+        "tool": {"type": "string", "enum": ["list_todos", "list_notes", "read_note", "list_artifacts", "read_artifact"]},
+        "arguments": {"$ref": "plugins.schema.json#/definitions/PluginToolArguments"}
       },
-      "required": ["type", "result"]
+      "required": ["type", "tool", "arguments"]
     },
-    "ResourceCommandResult": {
-      "title": "ResourceCommandResult",
-      "oneOf": [
-        {"$ref": "#/definitions/TodoResult"},
-        {"$ref": "#/definitions/NoteDetailResult"},
-        {"$ref": "#/definitions/ArtifactDetailResult"},
-        {"$ref": "#/definitions/ArtifactFileData"},
-        {"$ref": "#/definitions/ArtifactPublished"},
-        {"$ref": "#/definitions/Ok"}
-      ]
-    },
-    "ResourceReply": {
-      "title": "ResourceReply",
+    "PeerReply": {
+      "title": "PeerReply",
       "type": "object",
       "properties": {
-        "type": {"const": "ResourceReply"},
+        "type": {"const": "PeerReply"},
         "callId": {"type": "string", "minLength": 1, "maxLength": 128},
-        "data": {"$ref": "#/definitions/ResourceReplyData"}
+        "result": {
+          "oneOf": [
+            {"$ref": "plugins.schema.json#/definitions/PluginToolResult"},
+            {"$ref": "#/definitions/TodoResult"},
+            {"$ref": "#/definitions/Ok"},
+            {"$ref": "#/definitions/ArtifactPublished"},
+            {"$ref": "#/definitions/HistoryPage"},
+            {"$ref": "transport.schema.json#/definitions/CommandError"}
+          ]
+        }
       },
-      "required": ["type", "callId", "data"]
-    },
-    "ResourceReplyData": {
-      "title": "ResourceReplyData",
-      "oneOf": [
-        {"$ref": "#/definitions/ResourceResult"},
-        {"$ref": "transport.schema.json#/definitions/CommandError"}
-      ]
+      "required": ["type", "callId", "result"]
     },
     "StartTodo": {
       "title": "StartTodo",
@@ -2059,6 +2010,7 @@
     },
     "TodoResult": {
       "title": "TodoResult",
+      "description": "UpdateTodo 必返修改前的状态 previousStatus。",
       "type": "object",
       "properties": {
         "type": {"const": "TodoResult"},
@@ -2231,8 +2183,7 @@
         {"$ref": "#/definitions/ArtifactList"},
         {"$ref": "#/definitions/ArtifactDetailResult"},
         {"$ref": "#/definitions/TodoList"},
-        {"$ref": "#/definitions/ResourceGranted"},
-        {"$ref": "#/definitions/ResourceResult"},
+        {"$ref": "#/definitions/ArtifactPublished"},
         {"$ref": "#/definitions/TodoResult"},
         {"$ref": "#/definitions/NoteList"},
         {"$ref": "#/definitions/NoteDetailResult"},

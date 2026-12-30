@@ -106,22 +106,11 @@ void main() {
       expect(event.seq, 7);
     });
 
-    test('跨电脑引用保留来源，待办导入不丢失笔记所在电脑', () {
-      final source = ResourceSource(deviceId: 'A', name: '书房电脑', grant: 'g');
-      final ref = ResourceReference(pluginId: 'workbench', kind: 'todo', id: 't', title: '首页', start: true, source: source);
-      final send = SendTurn(sessionId: 's', text: '', resourceReferences: [ref]);
-      final decoded = decodeCommand(send.toJson()) as SendTurn;
-      expect(decoded.resourceReferences!.single.source!.toJson(), source.toJson());
-      final command = {
-        'type': 'ImportTodo',
-        'todo': {
-          'id': 't', 'title': '首页', 'status': 'pending', 'sessions': [], 'createdAt': 1, 'updatedAt': 1,
-          'note': {'id': 'n', 'title': '说明', 'deviceId': 'A'},
-        },
-      };
-      final imported = decodeCommand(command) as ImportTodo;
-      expect(imported.todo.note!.deviceId, 'A');
-      expect(imported.toJson(), command);
+    test('反向调用只接受共享命令', () {
+      final call = {'type': 'PeerCall', 'callId': 'c'};
+      final update = {'type': 'UpdateTodo', 'todoId': 't', 'projectId': 'p', 'noteId': 'n'};
+      expect((decodeMessage({...call, 'command': update}) as PeerCall).command.toJson(), update);
+      expect(decodeMessage({...call, 'command': {'type': 'DeleteTodo', 'todoId': 't'}}), isNull);
     });
 
     test('资源引用支持其他插件，旧消息可省略引用', () {

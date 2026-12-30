@@ -63,8 +63,8 @@
 
 `resourceAccess` 用于[跨电脑使用工作台](v4.md#跨电脑使用工作台)。按连接取交集，缺省关闭，独立于本机工作台开关。MCP 和基础中继（`ordinary`）不开放。
 
-- 本机或已配对的用户客户端可以申请 `GrantResource` 和发送带 `source` 的引用。App 与来源电脑、对话电脑都要协商成功。对话电脑无需开启工作台。用户直接操作待办的 `GetTodo`、`ImportTodo` 还需 `workbench`。
-- 已认证的 daemon 间只开放 `UseResource`、`ResourceCall` 推送和 `ResourceReply`，不要求 `workbench`、`artifacts`、`artifactFiles` 或 `remoteRun`。内部命令不单独对 peer 开放。
+- 本机或已配对的用户客户端可向对话电脑发送带 `source` 的引用，用 `ListRemoteProjects { linked: true }` 列出已连接的电脑。旧 daemon 忽略 `linked`。用户直接操作待办的 `GetTodo`、`ImportTodo` 还需 `workbench`。
+- 已认证的 daemon 间，正向直接发 `SharedCommand`，反向用 `PeerCall` 推送、`PeerReply` 答复。不要求 `workbench`、`artifacts`、`artifactFiles` 或 `remoteRun`。正向 `ReadPeerSession` 仍只需 `remoteProjects`，反向按 `resourceAccess` 协商。
 - 未协商时客户端不试发。daemon 向旧端返回轮次、回放、快照和实时事件时，省略带 `source` 的整条引用和 `deviceId` 指向别处的待办或产物卡片。混合列表保留本机项，引用数组为空就省略字段，卡片全被过滤的事件用 `unknown-event` 保留序号。过滤前取“开始做”的待办标题补齐空的 `Turn.text` 和 `userMessage.text`。待办摘要关联了别处的笔记时省略整个 `note`。不能只去掉来源让旧端按本机 ID 打开。
 
 ### v4 读取日志
@@ -235,7 +235,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 `remoteProjects` 按连接分别取交集。
 
 - 客户端、CLI 和会话工具到 daemon：`ListRemoteProjects`、`SessionPlugin.remoteProjects`、`SendTurn.remoteReferences` 和 `ListDelegationTargets.projectId`。
-- A 的 daemon 到 B：`ListPeerProjects`、`ListPeerSessions`、`ReadPeerSession` 和 `ResolveDelegationTarget.head`。B 不支持时，A 返回 `PeerUnsupported` 并指明要升级的电脑。
+- A 的 daemon 主动连接 B 时使用 `ListPeerProjects`、`ListPeerSessions`、`ReadPeerSession` 和 `ResolveDelegationTarget.head`。B 不支持时，A 返回 `PeerUnsupported` 并指明要升级的电脑。
 
 `Turn` 和 `userMessage` 的 `remoteReferences` 是可忽略的可选字段。规则见[其他电脑的项目和会话](v4.md#15-其他电脑的项目和会话)。
 
@@ -332,7 +332,10 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ReadSessionImage | SessionImageData |
 | ReadArtifactFile | ArtifactFileData |
 | ListArtifacts / GetArtifact / DeleteArtifact | ArtifactList / ArtifactDetailResult / Ok |
-| GrantResource / UseResource / ResourceReply | ResourceGranted / ResourceResult / Ok |
+| ReadPeerWorkbench | PluginToolResult |
+| StartTodo | TodoResult |
+| UseNote / UploadArtifactFile / PeerReply | Ok |
+| PublishArtifactVersion | ArtifactPublished |
 | ListTodos / DeleteTodo | TodoList / Ok |
 | GetTodo / CreateTodo / UpdateTodo / ImportTodo | TodoResult |
 | ListNotes / GetNote / FetchNote | NoteList / NoteDetailResult / NotePreview |

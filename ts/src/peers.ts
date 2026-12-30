@@ -1,7 +1,8 @@
 import type {
   ApprovalItem, AttentionRef, Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
-  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ResourceCommand, ResourceKind, ToolItem,
+  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, SharedCommand, ToolItem,
 } from "./generated/protocol.js";
+import { commands } from "./schemas.js";
 import { appendReceiptText } from "./items.js";
 import { isValidQuestionAnswer } from "./validation.js";
 
@@ -67,9 +68,12 @@ export const commandResultTypes = {
   ListArtifacts: "ArtifactList",
   GetArtifact: "ArtifactDetailResult",
   DeleteArtifact: "Ok",
-  GrantResource: "ResourceGranted",
-  UseResource: "ResourceResult",
-  ResourceReply: "Ok",
+  ReadPeerWorkbench: "PluginToolResult",
+  StartTodo: "TodoResult",
+  UseNote: "Ok",
+  UploadArtifactFile: "Ok",
+  PublishArtifactVersion: "ArtifactPublished",
+  PeerReply: "Ok",
   ListTodos: "TodoList",
   GetTodo: "TodoResult",
   ImportTodo: "TodoResult",
@@ -280,36 +284,20 @@ export function checkProjectGrants(overrides: ProjectGrant[]) {
   }
 }
 
-// 从已解码的命令取验签目标。只允许访问这一条，不跟随项目、关联笔记或草稿。
-export function resourceCommandTarget(command: Command | ResourceCommand): { kind: ResourceKind; id: string } | undefined {
-  switch (command.type) {
-    case "UpdateTodo":
-      if (command.projectId !== undefined || command.noteId !== undefined) return;
-      return { kind: "todo", id: command.todoId };
-    case "GetTodo": case "StartTodo":
-      return { kind: "todo", id: command.todoId };
-    case "GetNote": case "UseNote":
-      return { kind: "note", id: command.noteId };
-    case "GetArtifact": case "UploadArtifactFile": case "PublishArtifactVersion":
-      return { kind: "artifact", id: command.artifactId };
-    case "ReadArtifactFile":
-      if (command.sessionId !== undefined || command.projectId !== undefined || command.draftId !== undefined) return;
-      if (command.source === "note" && command.noteId && command.artifactId === undefined && command.artifactVersion === undefined) {
-        return { kind: "note", id: command.noteId };
-      }
-      if (command.source === "artifact" && command.artifactId && command.artifactVersion && command.noteId === undefined) {
-        return { kind: "artifact", id: command.artifactId };
-      }
-  }
+// 命令定义名与 type 相同，正反向共用 schema 中的清单。
+const sharedCommands = new Set(commands.definitions.SharedCommand.oneOf.map(({ $ref }) => $ref.split("/").at(-1)));
+
+export function isSharedCommand(command: Command): command is SharedCommand {
+  return sharedCommands.has(command.type);
 }
 
 // 只判断已认证且启用的 daemon 可用的命令。资源归属由持久记录决定。
 export function canUsePeerCommand(command: Command): boolean {
+  if (isSharedCommand(command)) return true;
   switch (command.type) {
-    case "UseResource": return resourceCommandTarget(command.command) !== undefined;
-    case "ResourceReply":
+    case "PeerReply":
     case "ListRemoteCommands": case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
-    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
+    case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ListPeerGroups":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree": case "ResolveDelegationTarget":
     case "AckRemoteReceipt": case "CancelRemoteDelegation": case "DecideRemoteApproval": case "SendRemoteMessage":
       return true;

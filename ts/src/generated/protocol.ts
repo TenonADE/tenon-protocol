@@ -24,7 +24,7 @@ export type Message =
   | Ping
   | Pong
   | RemoteHostCall
-  | ResourceCall
+  | PeerCall
   | PeerUpdated
   | PeerStreamData
   | PluginUpdated
@@ -93,9 +93,12 @@ export type Command =
   | ListArtifacts
   | GetArtifact
   | DeleteArtifact
-  | GrantResource
-  | UseResource
-  | ResourceReply
+  | ReadPeerWorkbench
+  | StartTodo
+  | UseNote
+  | UploadArtifactFile
+  | PublishArtifactVersion
+  | PeerReply
   | ListTodos
   | GetTodo
   | ImportTodo
@@ -249,7 +252,6 @@ export type RemoteSessionReferences = [
  */
 export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
 export type WorkbenchId = string;
-export type ResourceToken = string;
 /**
  * 用户在这条消息里 @ 的本机搭档。
  *
@@ -322,34 +324,28 @@ export type ReadArtifactFile = {
   offset?: number;
 };
 export type ArtifactId = string;
-export type ResourceKind = "todo" | "note" | "artifact";
-export type ResourceCommand =
-  | GetTodo
-  | UpdateTodo
-  | StartTodo
-  | GetNote
-  | UseNote
-  | GetArtifact
-  | ReadArtifactFile
-  | UploadArtifactFile
-  | PublishArtifactVersion;
-export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | {
+      [k: string]: JsonValue;
+    };
 export type TodoStatus = "pending" | "inProgress" | "completed";
-export type ResourceReplyData = ResourceResult | CommandError;
-export type ResourceCommandResult =
-  TodoResult | NoteDetailResult | ArtifactDetailResult | ArtifactFileData | ArtifactPublished | Ok;
+export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
 /**
  * @maxItems 128
  */
 export type WorkbenchSessions = WorkbenchSession[];
-export type NoteKind = "article" | "markdown" | "url";
+export type ArtifactKind = "html" | "canvas";
 export type NoteUrl = string;
+export type NoteFetchMethod = "local" | "firecrawl";
 /**
  * @maxItems 64
  */
 export type NoteProjects = WorkbenchProject[];
-export type ArtifactKind = "html" | "canvas";
-export type NoteFetchMethod = "local" | "firecrawl";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -367,15 +363,6 @@ export type DelegationPermissionMode =
 export type RemoteHostData = HostChunk | HostReady | HostExit | HostDone | HostError;
 export type ExecutionStatus = "running" | "completed" | "failed" | "cancelled";
 export type PluginViewId = string;
-export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | {
-      [k: string]: JsonValue;
-    };
 export type CommandResult =
   | DaemonStatus
   | LogStatus
@@ -413,8 +400,7 @@ export type CommandResult =
   | ArtifactList
   | ArtifactDetailResult
   | TodoList
-  | ResourceGranted
-  | ResourceResult
+  | ArtifactPublished
   | TodoResult
   | NoteList
   | NoteDetailResult
@@ -611,6 +597,7 @@ export type ApprovalItem = {
 };
 export type RequestStatus = "pending" | "answered" | "expired";
 export type McpElicitation = McpForm | McpUrl;
+export type NoteKind = "article" | "markdown" | "url";
 export type LocalizedText =
   | string
   | {
@@ -737,6 +724,8 @@ export type RemoteHostInput =
   | HostStdin
   | HostCancel
   | HostProject;
+export type SharedCommand =
+  ReadPeerWorkbench | UpdateTodo | StartTodo | UseNote | UploadArtifactFile | PublishArtifactVersion | ReadPeerSession;
 export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
@@ -1259,7 +1248,6 @@ export interface ResourceReference {
 export interface ResourceSource {
   deviceId: WorkbenchId;
   name: string;
-  grant: ResourceToken;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。
@@ -1519,31 +1507,13 @@ export interface DeleteArtifact {
   type: "DeleteArtifact";
   artifactId: ArtifactId;
 }
-export interface GrantResource {
-  type: "GrantResource";
-  kind: ResourceKind;
-  id: WorkbenchId;
-  deviceId: WorkbenchId;
+export interface ReadPeerWorkbench {
+  type: "ReadPeerWorkbench";
+  tool: "list_todos" | "list_notes" | "read_note" | "list_artifacts" | "read_artifact";
+  arguments: PluginToolArguments;
 }
-export interface UseResource {
-  type: "UseResource";
-  grant: ResourceToken;
-  command: ResourceCommand;
-}
-export interface GetTodo {
-  type: "GetTodo";
-  todoId: WorkbenchId;
-}
-export interface UpdateTodo {
-  type: "UpdateTodo";
-  todoId: WorkbenchId;
-  title?: string;
-  description?: string | null;
-  projectId?: string | null;
-  quadrant?: TodoQuadrant | null;
-  dueDate?: string | null;
-  noteId?: WorkbenchId | null;
-  status?: TodoStatus;
+export interface PluginToolArguments {
+  [k: string]: JsonValue;
 }
 export interface StartTodo {
   type: "StartTodo";
@@ -1555,10 +1525,6 @@ export interface WorkbenchSession {
   sessionId: string;
   title: string;
   usedAt: number;
-}
-export interface GetNote {
-  type: "GetNote";
-  noteId: WorkbenchId;
 }
 export interface UseNote {
   type: "UseNote";
@@ -1587,15 +1553,18 @@ export interface PublishArtifactVersion {
   entry: string;
   title?: string;
 }
-export interface ResourceReply {
-  type: "ResourceReply";
+export interface PeerReply {
+  type: "PeerReply";
   callId: string;
-  data: ResourceReplyData;
+  result: PluginToolResult | TodoResult | Ok | ArtifactPublished | HistoryPage | CommandError;
 }
-export interface ResourceResult {
-  type: "ResourceResult";
-  result: ResourceCommandResult;
+export interface PluginToolResult {
+  type: "PluginToolResult";
+  text: string;
 }
+/**
+ * UpdateTodo 必返修改前的状态 previousStatus。
+ */
 export interface TodoResult {
   type: "TodoResult";
   previousStatus?: TodoStatus;
@@ -1620,70 +1589,8 @@ export interface TodoNote {
   id: WorkbenchId;
   title: string;
 }
-export interface NoteDetailResult {
-  type: "NoteDetailResult";
-  note: NoteDetail;
-}
-export interface NoteDetail {
-  id: WorkbenchId;
-  title: string;
-  kind: NoteKind;
-  url?: NoteUrl;
-  site?: string;
-  author?: string;
-  publishedDate?: string;
-  summary?: string;
-  coverPath?: string;
-  imageCount: number;
-  totalBytes: number;
-  projects: NoteProjects;
-  sessions: WorkbenchSessions;
-  createdAt: number;
-  updatedAt: number;
-  markdown: string;
-}
-export interface ArtifactDetailResult {
-  type: "ArtifactDetailResult";
-  artifact: ArtifactDetail;
-}
-export interface ArtifactDetail {
-  id: ArtifactId;
-  title: string;
-  kind: ArtifactKind;
-  latestVersion: number;
-  entry: string;
-  fileCount: number;
-  totalBytes: number;
-  sourceSessionId?: string;
-  projectId?: string;
-  createdAt: number;
-  updatedAt: number;
-  versions: ArtifactVersionInfo[];
-  /**
-   * @minItems 1
-   * @maxItems 256
-   */
-  files?: [ArtifactFileInfo, ...ArtifactFileInfo[]];
-}
-export interface ArtifactVersionInfo {
-  version: number;
-  entry: string;
-  fileCount: number;
-  totalBytes: number;
-  createdAt: number;
-}
-export interface ArtifactFileInfo {
-  path: string;
-  mimeType: string;
-  size: number;
-}
-export interface ArtifactFileData {
-  type: "ArtifactFileData";
-  version: string;
-  mimeType: string;
-  size: number;
-  offset: number;
-  data: string;
+export interface Ok {
+  type: "Ok";
 }
 export interface ArtifactPublished {
   type: "ArtifactPublished";
@@ -1702,8 +1609,16 @@ export interface ArtifactSummary {
   createdAt: number;
   updatedAt: number;
 }
-export interface Ok {
-  type: "Ok";
+export interface HistoryPage {
+  type: "HistoryPage";
+  sessionId: string;
+  messages: HistoryMessage[];
+  nextCursor?: string;
+}
+export interface HistoryMessage {
+  itemId: string;
+  role: "user" | "assistant";
+  text: string;
 }
 export interface CommandError {
   type: "CommandError";
@@ -1717,6 +1632,10 @@ export interface CommandError {
 export interface ListTodos {
   type: "ListTodos";
   cursor?: string;
+}
+export interface GetTodo {
+  type: "GetTodo";
+  todoId: WorkbenchId;
 }
 export interface ImportTodo {
   type: "ImportTodo";
@@ -1732,6 +1651,17 @@ export interface CreateTodo {
   dueDate?: string;
   noteId?: WorkbenchId;
 }
+export interface UpdateTodo {
+  type: "UpdateTodo";
+  todoId: WorkbenchId;
+  title?: string;
+  description?: string | null;
+  projectId?: string | null;
+  quadrant?: TodoQuadrant | null;
+  dueDate?: string | null;
+  noteId?: WorkbenchId | null;
+  status?: TodoStatus;
+}
 export interface DeleteTodo {
   type: "DeleteTodo";
   todoId: WorkbenchId;
@@ -1739,6 +1669,10 @@ export interface DeleteTodo {
 export interface ListNotes {
   type: "ListNotes";
   cursor?: string;
+}
+export interface GetNote {
+  type: "GetNote";
+  noteId: WorkbenchId;
 }
 export interface FetchNote {
   type: "FetchNote";
@@ -2161,6 +2095,10 @@ export interface ListDelegationTargets {
 export interface ListRemoteProjects {
   type: "ListRemoteProjects";
   /**
+   * 为 true 时只列当前连接的电脑，包括入站连接，不查询项目。
+   */
+  linked?: boolean;
+  /**
    * 同时列出这个 Super Agent 已选但当前不可用的项目。
    */
   sessionId?: string;
@@ -2177,7 +2115,7 @@ export interface ReadPeerSession {
   type: "ReadPeerSession";
   sessionId: string;
   /**
-   * 会话须属于其中一个项目。用户明确引用的会话省略此项。
+   * 会话须属于其中一个项目。用户明确引用时省略，也可读未移除的无项目会话。
    *
    * @minItems 1
    */
@@ -2567,9 +2505,6 @@ export interface CallPluginTool {
   type: "CallPluginTool";
   name: string;
   arguments: PluginToolArguments;
-}
-export interface PluginToolArguments {
-  [k: string]: JsonValue;
 }
 export interface Response {
   type: "Response";
@@ -3734,17 +3669,6 @@ export interface DelegationPage {
   nextCursor?: string;
   note?: string;
 }
-export interface HistoryPage {
-  type: "HistoryPage";
-  sessionId: string;
-  messages: HistoryMessage[];
-  nextCursor?: string;
-}
-export interface HistoryMessage {
-  itemId: string;
-  role: "user" | "assistant";
-  text: string;
-}
 export interface HandoffPreview {
   type: "HandoffPreview";
   fromSessionId: string;
@@ -3770,9 +3694,52 @@ export interface SessionImageData {
   offset: number;
   data: string;
 }
+export interface ArtifactFileData {
+  type: "ArtifactFileData";
+  version: string;
+  mimeType: string;
+  size: number;
+  offset: number;
+  data: string;
+}
 export interface ArtifactList {
   type: "ArtifactList";
   artifacts: ArtifactSummary[];
+}
+export interface ArtifactDetailResult {
+  type: "ArtifactDetailResult";
+  artifact: ArtifactDetail;
+}
+export interface ArtifactDetail {
+  id: ArtifactId;
+  title: string;
+  kind: ArtifactKind;
+  latestVersion: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  sourceSessionId?: string;
+  projectId?: string;
+  createdAt: number;
+  updatedAt: number;
+  versions: ArtifactVersionInfo[];
+  /**
+   * @minItems 1
+   * @maxItems 256
+   */
+  files?: [ArtifactFileInfo, ...ArtifactFileInfo[]];
+}
+export interface ArtifactVersionInfo {
+  version: number;
+  entry: string;
+  fileCount: number;
+  totalBytes: number;
+  createdAt: number;
+}
+export interface ArtifactFileInfo {
+  path: string;
+  mimeType: string;
+  size: number;
 }
 export interface TodoList {
   type: "TodoList";
@@ -3781,10 +3748,6 @@ export interface TodoList {
    */
   todos: TodoSummary[];
   nextCursor?: string;
-}
-export interface ResourceGranted {
-  type: "ResourceGranted";
-  source: ResourceSource;
 }
 export interface NoteList {
   type: "NoteList";
@@ -3810,6 +3773,28 @@ export interface NoteSummary {
   sessions: WorkbenchSessions;
   createdAt: number;
   updatedAt: number;
+}
+export interface NoteDetailResult {
+  type: "NoteDetailResult";
+  note: NoteDetail;
+}
+export interface NoteDetail {
+  id: WorkbenchId;
+  title: string;
+  kind: NoteKind;
+  url?: NoteUrl;
+  site?: string;
+  author?: string;
+  publishedDate?: string;
+  summary?: string;
+  coverPath?: string;
+  imageCount: number;
+  totalBytes: number;
+  projects: NoteProjects;
+  sessions: WorkbenchSessions;
+  createdAt: number;
+  updatedAt: number;
+  markdown: string;
 }
 export interface NotePreview {
   type: "NotePreview";
@@ -4424,10 +4409,6 @@ export interface PluginActionResult {
   type: "PluginActionResult";
   text: string;
 }
-export interface PluginToolResult {
-  type: "PluginToolResult";
-  text: string;
-}
 export interface Error {
   type: "Error";
   requestId: string;
@@ -4735,10 +4716,10 @@ export interface HostProject {
    */
   skillDirs: string[];
 }
-export interface ResourceCall {
-  type: "ResourceCall";
+export interface PeerCall {
+  type: "PeerCall";
   callId: string;
-  input: UseResource;
+  command: SharedCommand;
 }
 export interface PeerUpdated {
   type: "PeerUpdated";

@@ -172,7 +172,6 @@ export type RemoteSessionReferences = [
  */
 export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
 export type WorkbenchId = string;
-export type ResourceToken = string;
 /**
  * 用户在这条消息里 @ 的本机搭档。
  *
@@ -1105,7 +1104,6 @@ export interface ResourceReference {
 export interface ResourceSource {
   deviceId: WorkbenchId;
   name: string;
-  grant: ResourceToken;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。

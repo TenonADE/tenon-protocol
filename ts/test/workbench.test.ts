@@ -5,7 +5,7 @@ import {
 } from "../src/index.js";
 import { exchange } from "./fixtures.js";
 
-it("工作台独立协商，命令只供用户客户端使用", () => {
+it("工作台独立协商，列表命令只供用户客户端使用", () => {
   const feature = { workbench: true };
   expect(negotiatePeerFeatures(feature, feature)).toMatchObject({ workbench: true, artifacts: false, artifactFiles: false });
   expect(negotiatePeerFeatures(feature, { artifacts: true }).workbench).toBe(false);
@@ -22,7 +22,7 @@ it("回放预览、保存、离线重发、开始做、完成和撤销，推送 
   const errors: string[] = [];
   for (const frame of exchange("workbench")) {
     if (frame.type === "Request") {
-      expect(canUsePeerCommand(frame.command)).toBe(false);
+      expect(canUsePeerCommand(frame.command)).toBe(frame.command.type === "UpdateTodo");
       results.set(frame.requestId, commandResultTypes[frame.command.type]);
     }
     if (frame.type === "Response") expect(frame.result.type).toBe(results.get(frame.requestId));

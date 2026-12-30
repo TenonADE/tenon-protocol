@@ -238,10 +238,7 @@ function checkArtifactChunk({ data, offset, size, type }: ArtifactFileData | Upl
 }
 
 function checkCommand(command: Command) {
-  if (command.type === "UseResource" && command.command.type === "UploadArtifactFile") checkArtifactChunk(command.command);
-  if (command.type === "ResourceReply" && command.data.type === "ResourceResult" && command.data.result.type === "ArtifactFileData") {
-    checkArtifactChunk(command.data.result);
-  }
+  if (command.type === "UploadArtifactFile") checkArtifactChunk(command);
   if (command.type === "CreateSession" && command.worktree && !command.projectId) {
     throw new TypeError("A worktree requires a project");
   }
@@ -324,8 +321,7 @@ const readMessage = decoder<Message>(transport);
 
 export function decodeMessage(input: unknown): Message | undefined {
   const message = readMessage(input);
-  if (message?.type === "Request") checkCommand(message.command);
-  if (message?.type === "ResourceCall") checkCommand(message.input);
+  if (message?.type === "Request" || message?.type === "PeerCall") checkCommand(message.command);
   if (message?.type === "PeerStreamData") {
     const { event } = message;
     if (event.type === "RemoteRunEvent") checkRemoteRunEvent(event);
@@ -351,7 +347,6 @@ export function decodeMessage(input: unknown): Message | undefined {
   if (message?.type === "Response") {
     const { result } = message;
     if (result.type === "ArtifactFileData") checkArtifactChunk(result);
-    if (result.type === "ResourceResult" && result.result.type === "ArtifactFileData") checkArtifactChunk(result.result);
     if (result.type === "PluginList") checkIds(result.plugins.map(plugin => plugin.manifest));
     if (result.type === "ListRuntimesResult") result.runtimes.forEach(checkEntity);
     if (result.type === "RemoteRuntimes") result.runtimes.forEach(entry => checkEntity(entry.runtime));

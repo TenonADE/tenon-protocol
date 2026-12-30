@@ -95,6 +95,12 @@
     "streamId": "stream1"
   },
   {
+    "type": "ReadSessionImage",
+    "sessionId": "s",
+    "replyId": "reply",
+    "path": "/tmp/preview.png"
+  },
+  {
     "type": "GetSnapshot",
     "sessionId": "s1"
   },

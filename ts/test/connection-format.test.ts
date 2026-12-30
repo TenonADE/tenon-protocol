@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import vector from "../../fixtures/connection/tenon-v1.json" with { type: "json" };
 import {
   MDNS_SERVICE_TYPE, PairingOffer, decodeConnectionPayload, derivePairingPsk,
-  encodePairingLink, parseMdnsTxt, parsePairingLink,
+  encodePairingLink, parseMdnsTxt, parsePairingLink, sharePairingLink,
 } from "../src/connection/index.js";
 
 const { link, deviceId, addresses } = vector;
@@ -10,6 +10,15 @@ const fields = parsePairingLink(link);
 const pk = Buffer.from(fields.publicKey).toString("base64url");
 
 describe("配对链接", () => {
+  it("跨网分享只把邀请放在 HTTPS 片段，纯局域网保留原格式", () => {
+    const url = sharePairingLink(vector.relay.link);
+    expect(url.split("#")[0]).toBe("https://app.tenon.fans/pair");
+    expect(parsePairingLink(url)).toEqual(parsePairingLink(vector.relay.link));
+    expect(sharePairingLink(link)).toBe(link);
+    for (const wrong of [url.replace(".fans", ".fans.invalid"), url + "#again", link.replace("tenon://pair?", "https://app.tenon.fans/pair#")]) {
+      expect(() => parsePairingLink(wrong)).toThrow();
+    }
+  });
   it("编码固定链接并从 128 位秘密派生 PSK", () => {
     expect(fields).toEqual({
       deviceId, addresses,

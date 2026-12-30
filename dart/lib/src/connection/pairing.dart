@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'noise.dart';
 
 const _linkPrefix = 'tenon://pair?';
+const _webPrefix = 'https://app.tenon.fans/pair#';
 
 /// 主机所在的 relay 和它在那里的路由。
 final class PairingRelay {
@@ -24,6 +25,8 @@ final class PairingLink {
 
   /// 链接不合规范时抛出 [FormatException]。异常不带链接内容，避免密钥进入日志。
   factory PairingLink.parse(String link) {
+    final web = link.startsWith(_webPrefix);
+    if (web) link = _linkPrefix + link.substring(_webPrefix.length);
     if (!link.startsWith(_linkPrefix) || link.contains(RegExp(r'[#\s]'))) {
       throw const FormatException('invalid pairing link');
     }
@@ -35,6 +38,7 @@ final class PairingLink {
     }
     final addresses = query['addr'] ?? const [];
     final hasRelay = query.containsKey('relay');
+    if (web && !hasRelay) throw const FormatException('web pairing requires a relay');
     // 除 addr 外每个参数恰好出现一次，relay 和 route 一起出现或一起省略。
     String single(String key) => switch (query[key]) {
       [final value] => value,

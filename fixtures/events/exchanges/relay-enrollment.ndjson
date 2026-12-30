@@ -1,0 +1,8 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"relayControl":true,"relayService":true,"relayEnrollment":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"relayControl":true,"relayService":true,"relayEnrollment":true}}
+{"type":"Request","requestId":"auto","command":{"type":"SetRelay","enabled":true,"autoIssue":true}}
+{"type":"Response","requestId":"auto","result":{"type":"RelayStatus","enabled":true,"autoIssue":true,"state":"connecting"}}
+{"type":"Request","requestId":"claim","command":{"type":"SetRelay","enabled":true,"url":"wss://relay.example.com","claimCode":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+{"type":"Response","requestId":"claim","result":{"type":"RelayStatus","enabled":true,"full":true,"tier":"full","keyStatus":"valid"}}
+{"type":"Request","requestId":"backup","command":{"type":"ExportRelayKey"}}
+{"type":"Response","requestId":"backup","result":{"type":"RelayKeyBackup","url":"wss://relay.example.com","accessToken":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}

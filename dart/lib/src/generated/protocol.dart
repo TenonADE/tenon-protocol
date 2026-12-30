@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -148,6 +148,7 @@ final class PeerFeatures {
       sessionImport: o.optional('sessionImport', asBool),
       backgroundTasks: o.optional('backgroundTasks', asBool),
       sessionActivity: o.optional('sessionActivity', asBool),
+      sessionOverview: o.optional('sessionOverview', asBool),
       snapshotPaging: o.optional('snapshotPaging', asBool),
       heartbeat: o.optional('heartbeat', asBool),
       relayControl: o.optional('relayControl', asBool),
@@ -209,6 +210,7 @@ final class PeerFeatures {
   final bool? sessionImport;
   final bool? backgroundTasks;
   final bool? sessionActivity;
+  final bool? sessionOverview;
   final bool? snapshotPaging;
   final bool? heartbeat;
   final bool? relayControl;
@@ -269,6 +271,7 @@ final class PeerFeatures {
     'sessionImport': ?sessionImport,
     'backgroundTasks': ?backgroundTasks,
     'sessionActivity': ?sessionActivity,
+    'sessionOverview': ?sessionOverview,
     'snapshotPaging': ?snapshotPaging,
     'heartbeat': ?heartbeat,
     'relayControl': ?relayControl,
@@ -7015,7 +7018,7 @@ final class SessionWorkspace {
 
 /// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
 final class ActivitySummary {
-  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, required this.waitingCount, this.updatedAt, this.text});
+  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, this.delegating, this.lastRequestAt, this.cacheTtlSeconds, this.requestModel, required this.waitingCount, this.updatedAt, this.text});
 
   factory ActivitySummary.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -7023,6 +7026,10 @@ final class ActivitySummary {
       sessionId: o.required('sessionId', asString),
       status: o.optional('status', ExecutionStatus.fromJson),
       endedSeq: o.optional('endedSeq', asInt),
+      delegating: o.optional('delegating', asBool),
+      lastRequestAt: o.optional('lastRequestAt', asInt),
+      cacheTtlSeconds: o.optional('cacheTtlSeconds', asInt),
+      requestModel: o.optional('requestModel', asString),
       waitingCount: o.required('waitingCount', asInt),
       updatedAt: o.optional('updatedAt', asInt),
       text: o.optional('text', asString),
@@ -7033,6 +7040,11 @@ final class ActivitySummary {
   final ExecutionStatus? status;
   /// 最近一轮的 TurnEnded 会话事件序号。没有轮次、导入历史或运行中时省略。
   final int? endedSeq;
+  /// 本对话派出的任务仍在后台工作。
+  final bool? delegating;
+  final int? lastRequestAt;
+  final int? cacheTtlSeconds;
+  final String? requestModel;
   /// 这个会话里等用户处理的条目数，不含下级会话。
   final int waitingCount;
   /// 与 Session.updatedAt 相同，旧数据没有。
@@ -7044,6 +7056,10 @@ final class ActivitySummary {
     'sessionId': sessionId,
     if (status case final v?) 'status': v.value,
     'endedSeq': ?endedSeq,
+    'delegating': ?delegating,
+    'lastRequestAt': ?lastRequestAt,
+    'cacheTtlSeconds': ?cacheTtlSeconds,
+    'requestModel': ?requestModel,
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
     'text': ?text,
@@ -12391,21 +12407,45 @@ final class SessionsDeleted implements Message {
 }
 
 final class ActivityUpdated implements Message {
-  const ActivityUpdated({required this.activity});
+  const ActivityUpdated({required this.activity, this.notices});
 
   factory ActivityUpdated.fromJson(Object? json) {
     final o = JsonObject(json, 'ActivityUpdated');
     return ActivityUpdated(
       activity: o.required('activity', ActivitySummary.fromJson),
+      notices: o.optional('notices', listOf(ActivityNotice.fromJson)),
     );
   }
 
   final ActivitySummary activity;
+  final List<ActivityNotice>? notices;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'ActivityUpdated',
     'activity': activity.toJson(),
+    if (notices case final v?) 'notices': [for (final e in v) e.toJson()],
+  };
+}
+
+/// 本次连接中新到的待办或轮次结果。itemId 只在有新待办时给出。
+final class ActivityNotice {
+  const ActivityNotice({required this.seq, this.itemId});
+
+  factory ActivityNotice.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ActivityNotice(
+      seq: o.required('seq', asInt),
+      itemId: o.optional('itemId', asString),
+    );
+  }
+
+  final int seq;
+  final String? itemId;
+
+  Map<String, Object?> toJson() => {
+    'seq': seq,
+    'itemId': ?itemId,
   };
 }
 

@@ -59,6 +59,7 @@
         "sessionImport": {"type": "boolean"},
         "backgroundTasks": {"type": "boolean"},
         "sessionActivity": {"type": "boolean"},
+        "sessionOverview": {"type": "boolean"},
         "snapshotPaging": {"type": "boolean"},
         "heartbeat": {"type": "boolean"},
         "relayControl": {"type": "boolean"},

@@ -194,6 +194,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     sessionImport: local?.sessionImport === true && remote?.sessionImport === true,
     backgroundTasks: local?.backgroundTasks === true && remote?.backgroundTasks === true,
     sessionActivity: local?.sessionActivity === true && remote?.sessionActivity === true,
+    sessionOverview: local?.sessionOverview === true && remote?.sessionOverview === true,
     snapshotPaging: local?.snapshotPaging === true && remote?.snapshotPaging === true,
     heartbeat: local?.heartbeat === true && remote?.heartbeat === true,
     relayService: local?.relayService === true && remote?.relayService === true,

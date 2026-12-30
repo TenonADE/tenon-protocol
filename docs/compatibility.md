@@ -71,6 +71,10 @@
 
 `sessionActivity` 按连接取交集，本机和已配对的用户客户端均可用，不向 MCP 或 daemon 间的连接开放。协商后 `ListSessionsResult` 带 `activities`，`ListSessions.subscribe` 另推 `ActivityUpdated`。没有新命令和新参数。`subscribe` 仍要求 `sessionManagement`。未协商时响应不带 `activities`，也收不到这类推送。规则见[活动摘要](v4.md#活动摘要)。
 
+### v4 按需订阅
+
+`sessionOverview` 按连接取交集，同时具备 `sessionActivity` 时才使用。仅向本机和已配对的用户客户端开放。摘要会增加委派状态和模型缓存时间，活动推送可带实时提示。没有协商到时保持原来的订阅方式。见[活动摘要](v4.md#活动摘要)。
+
 ### v4 已读同步
 
 `readSync` 按连接取交集，本机和已配对的用户客户端均可用，包括普通中继。MCP 和 daemon 间的连接不开放。`UpdateSession` 带 `readSeq`（包括 `null`）须同时协商 `sessionManagement` 和 `readSync`，否则返回 `PeerUnsupported`。

@@ -71,6 +71,16 @@ it("活动摘要随列表和推送给出，要求双方都支持，读不懂的�
   expect(negotiatePeerFeatures(feature, { sessionManagement: true }).sessionActivity).toBe(false);
 });
 
+it("按需订阅的摘要和实时提示分别校验，旧端不启用", () => {
+  const supported = { sessionOverview: true };
+  expect(negotiatePeerFeatures(supported, supported).sessionOverview).toBe(true);
+  expect(negotiatePeerFeatures(supported, { sessionActivity: true }).sessionOverview).toBe(false);
+  const updates = exchange("session-activity").filter(frame => frame.type === "ActivityUpdated");
+  expect(updates[0]?.notices?.map(n => n.itemId)).toEqual(["ask1", "ask2"]);
+  expect(updates.at(-1)?.activity).toMatchObject({ cacheTtlSeconds: 300, requestModel: "model" });
+  expect(() => decodeMessage({ ...updates[0], notices: [{ seq: 0 }] })).toThrow();
+});
+
 it("跳过陌生列表的变化通知", () => {
   expect(decodeMessage({ type: "ListChanged", list: "projects" })).toBeDefined();
   expect(decodeMessage({ type: "ListChanged", list: "labels" })).toBeUndefined();

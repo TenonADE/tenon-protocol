@@ -225,6 +225,9 @@ function checkEvent(event: SessionEvent) {
 }
 
 function checkCommand(command: Command) {
+  if (command.type === "CreateSession" && command.worktree && !command.projectId) {
+    throw new TypeError("A worktree requires a project");
+  }
   if ((command.type === "SendTurn" || command.type === "SteerTurn") && command.references?.includes(command.sessionId)) {
     throw new TypeError("Cannot reference the current session");
   }

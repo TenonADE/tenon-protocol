@@ -103,7 +103,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.sessionManagement, this.lanControl, this.projectDirectories, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -166,6 +166,7 @@ final class PeerFeatures {
       favoriteModels: o.optional('favoriteModels', asBool),
       projectPlugins: o.optional('projectPlugins', asBool),
       proxySettings: o.optional('proxySettings', asBool),
+      sessionWorktree: o.optional('sessionWorktree', asBool),
       sessionDeletion: o.optional('sessionDeletion', asBool),
     );
   }
@@ -228,6 +229,7 @@ final class PeerFeatures {
   final bool? favoriteModels;
   final bool? projectPlugins;
   final bool? proxySettings;
+  final bool? sessionWorktree;
   final bool? sessionDeletion;
 
   Map<String, Object?> toJson() => {
@@ -289,6 +291,7 @@ final class PeerFeatures {
     'favoriteModels': ?favoriteModels,
     'projectPlugins': ?projectPlugins,
     'proxySettings': ?proxySettings,
+    'sessionWorktree': ?sessionWorktree,
     'sessionDeletion': ?sessionDeletion,
   };
 }
@@ -523,6 +526,7 @@ sealed class Command {
     'RefreshQuota' => RefreshQuota.fromJson(json),
     'CheckRuntimeUpdate' => CheckRuntimeUpdate.fromJson(json),
     'UpdateRuntime' => UpdateRuntime.fromJson(json),
+    'ListWorktreeBranches' => ListWorktreeBranches.fromJson(json),
     'CreateSession' => CreateSession.fromJson(json),
     'ForkSession' => ForkSession.fromJson(json),
     'OpenTopic' => OpenTopic.fromJson(json),
@@ -1388,13 +1392,33 @@ final class UpdateRuntime implements Command {
   };
 }
 
+final class ListWorktreeBranches implements Command {
+  const ListWorktreeBranches({required this.projectId});
+
+  factory ListWorktreeBranches.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListWorktreeBranches');
+    return ListWorktreeBranches(
+      projectId: o.required('projectId', asString),
+    );
+  }
+
+  final String projectId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListWorktreeBranches',
+    'projectId': projectId,
+  };
+}
+
 final class CreateSession implements Command {
-  const CreateSession({this.projectId, required this.runtimeId, this.canDelegate, this.delegationTools, this.unattended, this.remote, this.plugins, this.title, this.config});
+  const CreateSession({this.projectId, this.worktree, required this.runtimeId, this.canDelegate, this.delegationTools, this.unattended, this.remote, this.plugins, this.title, this.config});
 
   factory CreateSession.fromJson(Object? json) {
     final o = JsonObject(json, 'CreateSession');
     return CreateSession(
       projectId: o.optional('projectId', asString),
+      worktree: o.optional('worktree', SessionWorktreeOptions.fromJson),
       runtimeId: o.required('runtimeId', asString),
       canDelegate: o.optional('canDelegate', asBool),
       delegationTools: o.optional('delegationTools', asBool),
@@ -1407,6 +1431,7 @@ final class CreateSession implements Command {
   }
 
   final String? projectId;
+  final SessionWorktreeOptions? worktree;
   final String runtimeId;
   final bool? canDelegate;
   final bool? delegationTools;
@@ -1420,6 +1445,7 @@ final class CreateSession implements Command {
   Map<String, Object?> toJson() => {
     'type': 'CreateSession',
     'projectId': ?projectId,
+    if (worktree case final v?) 'worktree': v.toJson(),
     'runtimeId': runtimeId,
     'canDelegate': ?canDelegate,
     'delegationTools': ?delegationTools,
@@ -1428,6 +1454,27 @@ final class CreateSession implements Command {
     if (plugins case final v?) 'plugins': [for (final e in v) e.toJson()],
     'title': ?title,
     if (config case final v?) 'config': v.toJson(),
+  };
+}
+
+/// 新建独立工作树。省略 baseBranch 从当前提交开始，省略 branchName 不绑定分支。
+final class SessionWorktreeOptions {
+  const SessionWorktreeOptions({this.baseBranch, this.branchName});
+
+  factory SessionWorktreeOptions.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SessionWorktreeOptions(
+      baseBranch: o.optional('baseBranch', asString),
+      branchName: o.optional('branchName', asString),
+    );
+  }
+
+  final String? baseBranch;
+  final String? branchName;
+
+  Map<String, Object?> toJson() => {
+    'baseBranch': ?baseBranch,
+    'branchName': ?branchName,
   };
 }
 
@@ -5466,6 +5513,7 @@ sealed class CommandResult {
     'Runtime' => Runtime.fromJson(json),
     'RuntimeUpdateInfo' => RuntimeUpdateInfo.fromJson(json),
     'ListSessionsResult' => ListSessionsResult.fromJson(json),
+    'ListWorktreeBranchesResult' => ListWorktreeBranchesResult.fromJson(json),
     'ListImportableSessionsResult' => ListImportableSessionsResult.fromJson(json),
     'Subscribed' => Subscribed.fromJson(json),
     'Snapshot' => Snapshot.fromJson(json),
@@ -7075,6 +7123,28 @@ final class ActivitySummary {
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
     'text': ?text,
+  };
+}
+
+final class ListWorktreeBranchesResult implements CommandResult {
+  const ListWorktreeBranchesResult({required this.branches, this.current});
+
+  factory ListWorktreeBranchesResult.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListWorktreeBranchesResult');
+    return ListWorktreeBranchesResult(
+      branches: o.required('branches', listOf(asString)),
+      current: o.optional('current', asString),
+    );
+  }
+
+  final List<String> branches;
+  final String? current;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListWorktreeBranchesResult',
+    'branches': branches,
+    'current': ?current,
   };
 }
 

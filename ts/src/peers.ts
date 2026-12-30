@@ -40,6 +40,7 @@ export const commandResultTypes = {
   RefreshQuota: "Runtime",
   CheckRuntimeUpdate: "RuntimeUpdateInfo",
   UpdateRuntime: "Runtime",
+  ListWorktreeBranches: "ListWorktreeBranchesResult",
   CreateSession: "Session",
   ForkSession: "Session",
   OpenTopic: "Session",
@@ -212,6 +213,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     favoriteModels: local?.favoriteModels === true && remote?.favoriteModels === true,
     projectPlugins: local?.projectPlugins === true && remote?.projectPlugins === true,
     proxySettings: local?.proxySettings === true && remote?.proxySettings === true,
+    sessionWorktree: local?.sessionWorktree === true && remote?.sessionWorktree === true,
     sessionDeletion: local?.sessionDeletion === true && remote?.sessionDeletion === true,
   };
 }

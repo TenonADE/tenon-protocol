@@ -36,6 +36,7 @@
     {"$ref": "#/definitions/RefreshQuota"},
     {"$ref": "#/definitions/CheckRuntimeUpdate"},
     {"$ref": "#/definitions/UpdateRuntime"},
+    {"$ref": "#/definitions/ListWorktreeBranches"},
     {"$ref": "#/definitions/CreateSession"},
     {"$ref": "#/definitions/ForkSession"},
     {"$ref": "#/definitions/OpenTopic"},
@@ -545,12 +546,32 @@
       },
       "required": ["type", "runtimeId"]
     },
+    "ListWorktreeBranches": {
+      "title": "ListWorktreeBranches",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListWorktreeBranches"},
+        "projectId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "projectId"]
+    },
+    "SessionWorktreeOptions": {
+      "title": "SessionWorktreeOptions",
+      "description": "新建独立工作树。省略 baseBranch 从当前提交开始，省略 branchName 不绑定分支。",
+      "type": "object",
+      "properties": {
+        "baseBranch": {"type": "string", "minLength": 1},
+        "branchName": {"type": "string", "minLength": 1}
+      },
+      "required": []
+    },
     "CreateSession": {
       "title": "CreateSession",
       "type": "object",
       "properties": {
         "type": {"const": "CreateSession"},
         "projectId": {"type": "string", "minLength": 1},
+        "worktree": {"$ref": "#/definitions/SessionWorktreeOptions"},
         "runtimeId": {"type": "string", "minLength": 1},
         "canDelegate": {"type": "boolean", "default": true},
         "delegationTools": {"type": "boolean", "default": true},
@@ -1660,6 +1681,7 @@
         {"$ref": "entities.schema.json#/definitions/Runtime"},
         {"$ref": "#/definitions/RuntimeUpdateInfo"},
         {"$ref": "#/definitions/ListSessionsResult"},
+        {"$ref": "#/definitions/ListWorktreeBranchesResult"},
         {"$ref": "#/definitions/ListImportableSessionsResult"},
         {"$ref": "#/definitions/Subscribed"},
         {"$ref": "#/definitions/Snapshot"},
@@ -1968,6 +1990,16 @@
         "branch": {"type": "string", "minLength": 1}
       },
       "required": ["runtimeId", "nativeSessionId", "title", "updatedAt", "cwd", "worktree"]
+    },
+    "ListWorktreeBranchesResult": {
+      "title": "ListWorktreeBranchesResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListWorktreeBranchesResult"},
+        "branches": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "current": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "branches"]
     },
     "ListImportableSessionsResult": {
       "title": "ListImportableSessionsResult",

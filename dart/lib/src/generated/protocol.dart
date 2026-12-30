@@ -1214,11 +1214,12 @@ enum ProjectImageBackground {
 }
 
 final class UpdateProject implements Command {
-  const UpdateProject({this.avatarSource, this.letterColor, this.imageBackground, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
+  const UpdateProject({this.expectedAvatarId, this.avatarSource, this.letterColor, this.imageBackground, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
 
   factory UpdateProject.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateProject');
     return UpdateProject(
+      expectedAvatarId: o.optional('expectedAvatarId', asString),
       avatarSource: o.optional('avatarSource', asString),
       letterColor: o.optional('letterColor', nullable(ProjectLetterColor.fromJson)),
       imageBackground: o.optional('imageBackground', nullable(ProjectImageBackground.fromJson)),
@@ -1232,6 +1233,8 @@ final class UpdateProject implements Command {
     );
   }
 
+  /// 对已上传图片重新裁剪或换衬底时，核对原图仍是这一张。
+  final String? expectedAvatarId;
   final String? avatarSource;
   final Nullable<ProjectLetterColor>? letterColor;
   final Nullable<ProjectImageBackground>? imageBackground;
@@ -1247,6 +1250,7 @@ final class UpdateProject implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'UpdateProject',
+    'expectedAvatarId': ?expectedAvatarId,
     'avatarSource': ?avatarSource,
     if (letterColor case final v?) 'letterColor': switch (v.value) { final v? => v.value, _ => null },
     if (imageBackground case final v?) 'imageBackground': switch (v.value) { final v? => v.value, _ => null },

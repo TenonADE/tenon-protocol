@@ -418,6 +418,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "UpdateProject"},
+        "expectedAvatarId": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "对已上传图片重新裁剪或换衬底时，核对原图仍是这一张。"},
         "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024},
         "letterColor": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ProjectLetterColor"}, {"type": "null"}]},
         "imageBackground": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ProjectImageBackground"}, {"type": "null"}]},

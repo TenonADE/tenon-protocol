@@ -913,6 +913,10 @@ export interface AvatarUpload {
 }
 export interface UpdateProject {
   type: "UpdateProject";
+  /**
+   * 对已上传图片重新裁剪或换衬底时，核对原图仍是这一张。
+   */
+  expectedAvatarId?: string;
   avatarSource?: string;
   letterColor?: ProjectLetterColor | null;
   imageBackground?: ProjectImageBackground | null;

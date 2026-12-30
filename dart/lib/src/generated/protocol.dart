@@ -3158,11 +3158,12 @@ enum AssistModelMode {
 
 /// 从新到旧列出模型请求。since 含本刻，until 不含。
 final class ListUsageRequests implements Command {
-  const ListUsageRequests({this.sessionId, this.since, this.until, this.cursor, this.limit});
+  const ListUsageRequests({this.overview, this.sessionId, this.since, this.until, this.cursor, this.limit});
 
   factory ListUsageRequests.fromJson(Object? json) {
     final o = JsonObject(json, 'ListUsageRequests');
     return ListUsageRequests(
+      overview: o.optional('overview', asBool),
       sessionId: o.optional('sessionId', asString),
       since: o.optional('since', asInt),
       until: o.optional('until', asInt),
@@ -3171,6 +3172,8 @@ final class ListUsageRequests implements Command {
     );
   }
 
+  /// 单会话汇总及最近最多 12 次主线测速。需 sessionId，不带时间范围和游标。
+  final bool? overview;
   final String? sessionId;
   final int? since;
   final int? until;
@@ -3180,6 +3183,7 @@ final class ListUsageRequests implements Command {
   @override
   Map<String, Object?> toJson() => {
     'type': 'ListUsageRequests',
+    'overview': ?overview,
     'sessionId': ?sessionId,
     'since': ?since,
     'until': ?until,
@@ -3507,20 +3511,24 @@ final class ListCommands implements Command {
 }
 
 final class GetSessionInjections implements Command {
-  const GetSessionInjections({required this.sessionId});
+  const GetSessionInjections({this.includeContext, required this.sessionId});
 
   factory GetSessionInjections.fromJson(Object? json) {
     final o = JsonObject(json, 'GetSessionInjections');
     return GetSessionInjections(
+      includeContext: o.optional('includeContext', asBool),
       sessionId: o.required('sessionId', asString),
     );
   }
 
+  /// 桌面展开时按需附带当前 Agent 的分类明细或可加载的定义。
+  final bool? includeContext;
   final String sessionId;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'GetSessionInjections',
+    'includeContext': ?includeContext,
     'sessionId': sessionId,
   };
 }
@@ -9271,7 +9279,7 @@ final class QuestionItemSubmission {
 }
 
 final class UsageUpdated implements SessionEvent {
-  const UsageUpdated({required this.sessionId, required this.seq, required this.runId, required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds, this.lastRequestAt});
+  const UsageUpdated({required this.sessionId, required this.seq, required this.runId, required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.contextReserveTokens, this.contextAutoCompactTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds, this.lastRequestAt});
 
   factory UsageUpdated.fromJson(Object? json) {
     final o = JsonObject(json, 'UsageUpdated');
@@ -9283,6 +9291,8 @@ final class UsageUpdated implements SessionEvent {
       outputTokens: o.required('outputTokens', asInt),
       contextUsedTokens: o.optional('contextUsedTokens', asInt),
       contextLimitTokens: o.optional('contextLimitTokens', asInt),
+      contextReserveTokens: o.optional('contextReserveTokens', asInt),
+      contextAutoCompactTokens: o.optional('contextAutoCompactTokens', asInt),
       request: o.optional('request', UsageRequest.fromJson),
       context: o.optional('context', listOf(ContextCategory.fromJson)),
       costUsd: o.optional('costUsd', asNum),
@@ -9300,6 +9310,8 @@ final class UsageUpdated implements SessionEvent {
   final int outputTokens;
   final int? contextUsedTokens;
   final int? contextLimitTokens;
+  final int? contextReserveTokens;
+  final int? contextAutoCompactTokens;
   final UsageRequest? request;
   final List<ContextCategory>? context;
   final num? costUsd;
@@ -9316,6 +9328,8 @@ final class UsageUpdated implements SessionEvent {
     'outputTokens': outputTokens,
     'contextUsedTokens': ?contextUsedTokens,
     'contextLimitTokens': ?contextLimitTokens,
+    'contextReserveTokens': ?contextReserveTokens,
+    'contextAutoCompactTokens': ?contextAutoCompactTokens,
     if (request case final v?) 'request': v.toJson(),
     if (context case final v?) 'context': [for (final e in v) e.toJson()],
     'costUsd': ?costUsd,
@@ -9693,11 +9707,12 @@ enum AvatarDataMimeType {
 }
 
 final class SessionInjections implements CommandResult {
-  const SessionInjections({required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
+  const SessionInjections({this.contextDetails, required this.sessionId, required this.delegationToolsEnabled, this.partnerToolsEnabled, this.sessionDelegationTools, this.globalDelegationTools, required this.estimated, required this.items, required this.totalEstimatedTokens});
 
   factory SessionInjections.fromJson(Object? json) {
     final o = JsonObject(json, 'SessionInjections');
     return SessionInjections(
+      contextDetails: o.optional('contextDetails', ContextDetails.fromJson),
       sessionId: o.required('sessionId', asString),
       delegationToolsEnabled: o.required('delegationToolsEnabled', asBool),
       partnerToolsEnabled: o.optional('partnerToolsEnabled', asBool),
@@ -9709,6 +9724,7 @@ final class SessionInjections implements CommandResult {
     );
   }
 
+  final ContextDetails? contextDetails;
   final String sessionId;
   final bool delegationToolsEnabled;
   /// 委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。
@@ -9722,6 +9738,7 @@ final class SessionInjections implements CommandResult {
   @override
   Map<String, Object?> toJson() => {
     'type': 'SessionInjections',
+    if (contextDetails case final v?) 'contextDetails': v.toJson(),
     'sessionId': sessionId,
     'delegationToolsEnabled': delegationToolsEnabled,
     'partnerToolsEnabled': ?partnerToolsEnabled,
@@ -9730,6 +9747,53 @@ final class SessionInjections implements CommandResult {
     'estimated': estimated,
     'items': [for (final e in items) e.toJson()],
     'totalEstimatedTokens': totalEstimatedTokens,
+  };
+}
+
+final class ContextDetails {
+  const ContextDetails({this.usedTokens, this.categories, this.definitions});
+
+  factory ContextDetails.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ContextDetails(
+      usedTokens: o.optional('usedTokens', asInt),
+      categories: o.optional('categories', listOf(ContextGroup.fromJson)),
+      definitions: o.optional('definitions', listOf(ContextGroup.fromJson)),
+    );
+  }
+
+  final int? usedTokens;
+  final List<ContextGroup>? categories;
+  /// 可加载的定义估算，不能和实际占用相加。
+  final List<ContextGroup>? definitions;
+
+  Map<String, Object?> toJson() => {
+    'usedTokens': ?usedTokens,
+    if (categories case final v?) 'categories': [for (final e in v) e.toJson()],
+    if (definitions case final v?) 'definitions': [for (final e in v) e.toJson()],
+  };
+}
+
+final class ContextGroup {
+  const ContextGroup({required this.name, required this.items, this.partial});
+
+  factory ContextGroup.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return ContextGroup(
+      name: o.required('name', asString),
+      items: o.required('items', listOf(ContextCategory.fromJson)),
+      partial: o.optional('partial', asBool),
+    );
+  }
+
+  final String name;
+  final List<ContextCategory> items;
+  final bool? partial;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'items': [for (final e in items) e.toJson()],
+    'partial': ?partial,
   };
 }
 
@@ -10058,35 +10122,116 @@ final class SessionDeleted implements CommandResult {
 }
 
 final class UsageRequestPage implements CommandResult {
-  const UsageRequestPage({required this.requests, this.nextCursor});
+  const UsageRequestPage({this.overview, required this.requests, this.nextCursor});
 
   factory UsageRequestPage.fromJson(Object? json) {
     final o = JsonObject(json, 'UsageRequestPage');
     return UsageRequestPage(
+      overview: o.optional('overview', SessionUsageOverview.fromJson),
       requests: o.required('requests', listOf(UsageRecord.fromJson)),
       nextCursor: o.optional('nextCursor', asString),
     );
   }
 
+  final SessionUsageOverview? overview;
   final List<UsageRecord> requests;
   final String? nextCursor;
 
   @override
   Map<String, Object?> toJson() => {
     'type': 'UsageRequestPage',
+    if (overview case final v?) 'overview': v.toJson(),
     'requests': [for (final e in requests) e.toJson()],
     'nextCursor': ?nextCursor,
   };
 }
 
+final class SessionUsageOverview {
+  const SessionUsageOverview({this.total, this.turn, this.turnId, required this.limited});
+
+  factory SessionUsageOverview.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return SessionUsageOverview(
+      total: o.optional('total', UsageMetrics.fromJson),
+      turn: o.optional('turn', UsageMetrics.fromJson),
+      turnId: o.optional('turnId', asString),
+      limited: o.required('limited', asBool),
+    );
+  }
+
+  final UsageMetrics? total;
+  final UsageMetrics? turn;
+  final String? turnId;
+  final bool limited;
+
+  Map<String, Object?> toJson() => {
+    if (total case final v?) 'total': v.toJson(),
+    if (turn case final v?) 'turn': v.toJson(),
+    'turnId': ?turnId,
+    'limited': limited,
+  };
+}
+
+/// 输入含缓存读写，子 Agent 计入用量。首字取主线可测样本的中位数，速度按主线有效生成时间加权。
+final class UsageMetrics {
+  const UsageMetrics({required this.requests, this.subagentRequests, required this.input, required this.fresh, this.cached, this.output, this.hitRate, this.speed, this.firstTokenMs, this.timedRequests, this.waitRequests, required this.partialOutput});
+
+  factory UsageMetrics.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return UsageMetrics(
+      requests: o.required('requests', asInt),
+      subagentRequests: o.optional('subagentRequests', asInt),
+      input: o.required('input', asInt),
+      fresh: o.required('fresh', asInt),
+      cached: o.optional('cached', asInt),
+      output: o.optional('output', asInt),
+      hitRate: o.optional('hitRate', asNum),
+      speed: o.optional('speed', asNum),
+      firstTokenMs: o.optional('firstTokenMs', asNum),
+      timedRequests: o.optional('timedRequests', asInt),
+      waitRequests: o.optional('waitRequests', asInt),
+      partialOutput: o.required('partialOutput', asBool),
+    );
+  }
+
+  final int requests;
+  final int? subagentRequests;
+  final int input;
+  final int fresh;
+  final int? cached;
+  final int? output;
+  final num? hitRate;
+  final num? speed;
+  final num? firstTokenMs;
+  final int? timedRequests;
+  final int? waitRequests;
+  final bool partialOutput;
+
+  Map<String, Object?> toJson() => {
+    'requests': requests,
+    'subagentRequests': ?subagentRequests,
+    'input': input,
+    'fresh': fresh,
+    'cached': ?cached,
+    'output': ?output,
+    'hitRate': ?hitRate,
+    'speed': ?speed,
+    'firstTokenMs': ?firstTokenMs,
+    'timedRequests': ?timedRequests,
+    'waitRequests': ?waitRequests,
+    'partialOutput': partialOutput,
+  };
+}
+
 final class UsageRecord {
-  const UsageRecord({required this.sessionId, this.childSessionId, required this.runtimeId, required this.runId, this.turnId, this.nativeSessionId, this.projectPath, required this.request});
+  const UsageRecord({required this.sessionId, this.childSessionId, this.parentTurnId, required this.runtimeId, required this.runId, this.turnId, this.nativeSessionId, this.projectPath, required this.request});
 
   factory UsageRecord.fromJson(Object? json) {
     final o = JsonObject(json);
     return UsageRecord(
       sessionId: o.required('sessionId', asString),
       childSessionId: o.optional('childSessionId', asString),
+      parentTurnId: o.optional('parentTurnId', asString),
       runtimeId: o.required('runtimeId', asString),
       runId: o.required('runId', asString),
       turnId: o.optional('turnId', asString),
@@ -10098,6 +10243,8 @@ final class UsageRecord {
 
   final String sessionId;
   final String? childSessionId;
+  /// 原生子 Agent 在主对话中所属的轮次。turnId 仍为它自己的轮次。
+  final String? parentTurnId;
   final String runtimeId;
   final String runId;
   final String? turnId;
@@ -10110,6 +10257,7 @@ final class UsageRecord {
   Map<String, Object?> toJson() => {
     'sessionId': sessionId,
     'childSessionId': ?childSessionId,
+    'parentTurnId': ?parentTurnId,
     'runtimeId': runtimeId,
     'runId': runId,
     'turnId': ?turnId,
@@ -13432,7 +13580,7 @@ final class RemoteOutputChunk implements RemoteRunData {
 }
 
 final class RemoteUsageUpdated implements RemoteRunData {
-  const RemoteUsageUpdated({required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds});
+  const RemoteUsageUpdated({required this.inputTokens, required this.outputTokens, this.contextUsedTokens, this.contextLimitTokens, this.contextReserveTokens, this.contextAutoCompactTokens, this.request, this.context, this.costUsd, this.cacheTtlSeconds});
 
   factory RemoteUsageUpdated.fromJson(Object? json) {
     final o = JsonObject(json, 'UsageUpdated');
@@ -13441,6 +13589,8 @@ final class RemoteUsageUpdated implements RemoteRunData {
       outputTokens: o.required('outputTokens', asInt),
       contextUsedTokens: o.optional('contextUsedTokens', asInt),
       contextLimitTokens: o.optional('contextLimitTokens', asInt),
+      contextReserveTokens: o.optional('contextReserveTokens', asInt),
+      contextAutoCompactTokens: o.optional('contextAutoCompactTokens', asInt),
       request: o.optional('request', UsageRequest.fromJson),
       context: o.optional('context', listOf(ContextCategory.fromJson)),
       costUsd: o.optional('costUsd', asNum),
@@ -13452,6 +13602,8 @@ final class RemoteUsageUpdated implements RemoteRunData {
   final int outputTokens;
   final int? contextUsedTokens;
   final int? contextLimitTokens;
+  final int? contextReserveTokens;
+  final int? contextAutoCompactTokens;
   final UsageRequest? request;
   final List<ContextCategory>? context;
   final num? costUsd;
@@ -13464,6 +13616,8 @@ final class RemoteUsageUpdated implements RemoteRunData {
     'outputTokens': outputTokens,
     'contextUsedTokens': ?contextUsedTokens,
     'contextLimitTokens': ?contextLimitTokens,
+    'contextReserveTokens': ?contextReserveTokens,
+    'contextAutoCompactTokens': ?contextAutoCompactTokens,
     if (request case final v?) 'request': v.toJson(),
     if (context case final v?) 'context': [for (final e in v) e.toJson()],
     'costUsd': ?costUsd,

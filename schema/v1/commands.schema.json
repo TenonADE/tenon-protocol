@@ -1314,6 +1314,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "ListUsageRequests"},
+        "overview": {"type": "boolean", "description": "单会话汇总及最近最多 12 次主线测速。需 sessionId，不带时间范围和游标。"},
         "sessionId": {"type": "string", "minLength": 1},
         "since": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "until": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
@@ -1340,10 +1341,42 @@
       "type": "object",
       "properties": {
         "type": {"const": "UsageRequestPage"},
+        "overview": {"$ref": "#/definitions/SessionUsageOverview"},
         "requests": {"type": "array", "items": {"$ref": "#/definitions/UsageRecord"}},
         "nextCursor": {"type": "string", "minLength": 1}
       },
       "required": ["type", "requests"]
+    },
+    "SessionUsageOverview": {
+      "title": "SessionUsageOverview",
+      "type": "object",
+      "properties": {
+        "total": {"$ref": "#/definitions/UsageMetrics"},
+        "turn": {"$ref": "#/definitions/UsageMetrics"},
+        "turnId": {"type": "string", "minLength": 1},
+        "limited": {"type": "boolean"}
+      },
+      "required": ["limited"]
+    },
+    "UsageMetrics": {
+      "title": "UsageMetrics",
+      "description": "输入含缓存读写，子 Agent 计入用量。首字取主线可测样本的中位数，速度按主线有效生成时间加权。",
+      "type": "object",
+      "properties": {
+        "requests": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "subagentRequests": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "input": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "fresh": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "cached": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "output": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "hitRate": {"type": "number", "minimum": 0, "maximum": 1},
+        "speed": {"type": "number", "minimum": 0},
+        "firstTokenMs": {"type": "number", "minimum": 0},
+        "timedRequests": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "waitRequests": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "partialOutput": {"type": "boolean"}
+      },
+      "required": ["requests", "input", "fresh", "partialOutput"]
     },
     "UsageRecord": {
       "title": "UsageRecord",
@@ -1351,6 +1384,7 @@
       "properties": {
         "sessionId": {"type": "string", "minLength": 1},
         "childSessionId": {"type": "string", "minLength": 1},
+        "parentTurnId": {"type": "string", "minLength": 1, "description": "原生子 Agent 在主对话中所属的轮次。turnId 仍为它自己的轮次。"},
         "runtimeId": {"type": "string", "minLength": 1},
         "runId": {"type": "string", "minLength": 1},
         "turnId": {"type": "string", "minLength": 1},
@@ -1501,6 +1535,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "GetSessionInjections"},
+        "includeContext": {"type": "boolean", "description": "桌面展开时按需附带当前 Agent 的分类明细或可加载的定义。"},
         "sessionId": {"type": "string", "minLength": 1}
       },
       "required": ["type", "sessionId"]
@@ -2038,6 +2073,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "SessionInjections"},
+        "contextDetails": {"$ref": "#/definitions/ContextDetails"},
         "sessionId": {"type": "string", "minLength": 1},
         "delegationToolsEnabled": {"type": "boolean"},
         "partnerToolsEnabled": {"type": "boolean", "description": "委派工具只因用户 @ 搭档而注入，只能派给 @ 过的搭档。为 true 时 delegationToolsEnabled 是 false。"},
@@ -2048,6 +2084,25 @@
         "totalEstimatedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["type", "sessionId", "delegationToolsEnabled", "estimated", "items", "totalEstimatedTokens"]
+    },
+    "ContextDetails": {
+      "title": "ContextDetails",
+      "type": "object",
+      "properties": {
+        "usedTokens": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "categories": {"type": "array", "items": {"$ref": "#/definitions/ContextGroup"}},
+        "definitions": {"type": "array", "items": {"$ref": "#/definitions/ContextGroup"}, "description": "可加载的定义估算，不能和实际占用相加。"}
+      }
+    },
+    "ContextGroup": {
+      "title": "ContextGroup",
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "items": {"type": "array", "items": {"$ref": "events.schema.json#/definitions/ContextCategory"}},
+        "partial": {"type": "boolean"}
+      },
+      "required": ["name", "items"]
     },
     "Injection": {
       "title": "Injection",

@@ -1493,6 +1493,10 @@ export interface AssistModel {
  */
 export interface ListUsageRequests {
   type: "ListUsageRequests";
+  /**
+   * 单会话汇总及最近最多 12 次主线测速。需 sessionId，不带时间范围和游标。
+   */
+  overview?: boolean;
   sessionId?: string;
   since?: number;
   until?: number;
@@ -1584,6 +1588,10 @@ export interface ListCommands {
 }
 export interface GetSessionInjections {
   type: "GetSessionInjections";
+  /**
+   * 桌面展开时按需附带当前 Agent 的分类明细或可加载的定义。
+   */
+  includeContext?: boolean;
   sessionId: string;
 }
 export interface GetPeerIdentity {
@@ -3018,6 +3026,8 @@ export interface UsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  contextReserveTokens?: number;
+  contextAutoCompactTokens?: number;
   request?: UsageRequest;
   context?: ContextCategory[];
   costUsd?: number;
@@ -3116,6 +3126,7 @@ export interface AvatarData {
 }
 export interface SessionInjections {
   type: "SessionInjections";
+  contextDetails?: ContextDetails;
   sessionId: string;
   delegationToolsEnabled: boolean;
   /**
@@ -3127,6 +3138,19 @@ export interface SessionInjections {
   estimated: true;
   items: Injection[];
   totalEstimatedTokens: number;
+}
+export interface ContextDetails {
+  usedTokens?: number;
+  categories?: ContextGroup[];
+  /**
+   * 可加载的定义估算，不能和实际占用相加。
+   */
+  definitions?: ContextGroup[];
+}
+export interface ContextGroup {
+  name: string;
+  items: ContextCategory[];
+  partial?: boolean;
 }
 export interface Injection {
   kind: string;
@@ -3233,12 +3257,40 @@ export interface SessionDeleted {
 }
 export interface UsageRequestPage {
   type: "UsageRequestPage";
+  overview?: SessionUsageOverview;
   requests: UsageRecord[];
   nextCursor?: string;
+}
+export interface SessionUsageOverview {
+  total?: UsageMetrics;
+  turn?: UsageMetrics;
+  turnId?: string;
+  limited: boolean;
+}
+/**
+ * 输入含缓存读写，子 Agent 计入用量。首字取主线可测样本的中位数，速度按主线有效生成时间加权。
+ */
+export interface UsageMetrics {
+  requests: number;
+  subagentRequests?: number;
+  input: number;
+  fresh: number;
+  cached?: number;
+  output?: number;
+  hitRate?: number;
+  speed?: number;
+  firstTokenMs?: number;
+  timedRequests?: number;
+  waitRequests?: number;
+  partialOutput: boolean;
 }
 export interface UsageRecord {
   sessionId: string;
   childSessionId?: string;
+  /**
+   * 原生子 Agent 在主对话中所属的轮次。turnId 仍为它自己的轮次。
+   */
+  parentTurnId?: string;
   runtimeId: string;
   runId: string;
   turnId?: string;
@@ -4015,6 +4067,8 @@ export interface RemoteUsageUpdated {
   outputTokens: number;
   contextUsedTokens?: number;
   contextLimitTokens?: number;
+  contextReserveTokens?: number;
+  contextAutoCompactTokens?: number;
   request?: UsageRequest;
   context?: ContextCategory[];
   costUsd?: number;

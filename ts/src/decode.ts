@@ -233,6 +233,10 @@ function checkCommand(command: Command) {
   }
   const message = command.type === "OpenTopic" ? command.message : command.type === "SendTurn" || command.type === "SteerTurn" ? command : undefined;
   if (message?.partners) checkIds(message.partners);
+  const starts = message?.resourceReferences?.filter(ref => ref.start);
+  if (starts?.length && (starts.length > 1 || command.type === "SteerTurn")) {
+    throw new TypeError("Expected a single todo start on a new turn");
+  }
   if (command.type === "AskQuestions") {
     for (const { options } of command.questions) {
       if (new Set(options.map(option => option.label.trim())).size !== options.length) throw new TypeError("Duplicate option label");
@@ -317,6 +321,12 @@ export function decodeMessage(input: unknown): Message | undefined {
   }
   if (message?.type === "ArtifactUpdated" && message.artifact && message.artifact.id !== message.artifactId) {
     throw new TypeError("Artifact ID mismatch");
+  }
+  if (message?.type === "TodoUpdated" && message.todo && message.todo.id !== message.todoId) {
+    throw new TypeError("Todo ID mismatch");
+  }
+  if (message?.type === "NoteUpdated" && message.note && message.note.id !== message.noteId) {
+    throw new TypeError("Note ID mismatch");
   }
   if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);

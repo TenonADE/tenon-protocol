@@ -1,0 +1,14 @@
+[
+  {"type":"Request","requestId":"0","command":{"type":"CreateTodo","title":"缺 ID"}},
+  {"type":"Request","requestId":"1","command":{"type":"CreateTodo","todoId":"x"}},
+  {"type":"Request","requestId":"2","command":{"type":"CreateTodo","todoId":"x","title":"测试","dueDate":"2026-02-29"}},
+  {"type":"Request","requestId":"3","command":{"type":"SaveNote","url":"https://example.org/guide"}},
+  {"type":"Request","requestId":"4","command":{"type":"SaveNote","noteId":"n"}},
+  {"type":"Request","requestId":"5","command":{"type":"SaveNote","noteId":"n","draftId":"d","markdown":"正文"}},
+  {"type":"Request","requestId":"6","command":{"type":"SaveNote","noteId":"n","projects":[{"projectId":"p","name":"缺少电脑"}],"url":"https://example.org/guide"}},
+  {"type":"Request","requestId":"7","command":{"type":"ReadArtifactFile","source":"note","path":"images/cover.png"}},
+  {"type":"Request","requestId":"8","command":{"type":"ReadArtifactFile","source":"note","path":"images/cover.png","noteId":"n","draftId":"d"}},
+  {"type":"Request","requestId":"9","command":{"type":"UpdateTodo","todoId":"x","title":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}},
+  {"type":"Response","requestId":"bad-count","result":{"type":"NotePreview","draftId":"d","title":"离线指南","method":"local","imageCount":257}},
+  {"type":"StreamData","streamId":"live","event":{"type":"ItemAdded","sessionId":"s1","seq":1,"item":{"type":"todoCompleted","id":"c","status":"completed","todo":{"todoId":"todo1","title":"缺原状态"}}}}
+]

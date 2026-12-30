@@ -55,6 +55,12 @@
 
 `artifacts` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用 [全局产物](v4.md#全局产物) 的 `ListArtifacts`、`GetArtifact`、`DeleteArtifact`、`ArtifactUpdated` 和产物资源引用。读取 `source: "artifact"` 的文件还需协商 `artifactFiles`。只有 `artifactFiles` 的旧端继续按会话读取实时文件。旧端遇到陌生的 `artifact` 条目时沿用未知条目的处理规则。
 
+### v4 工作台
+
+`workbench` 按连接取交集，仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用[待办和笔记](v4.md#工作台)的命令、`TodoUpdated`、`NoteUpdated` 和对应的资源引用。读取 `source: "note"` 的图片另需 `artifactFiles`。产物仍按 `artifacts` 协商，插件 ID 统一为 `workbench`。
+
+未协商时不试发引用，也不把“开始做”降级成普通提及。给旧端回放和快照时省略待办和笔记引用，空文开始的 `userMessage.text` 用待办标题补齐。旧端按未知条目规则跳过新卡片。
+
 ### v4 读取日志
 
 `logExport` 按连接取交集，独立于 `logManagement`。仅本机和已配对的用户客户端可用，MCP 和 daemon 间的连接不开放。日志已脱敏且有大小上限，普通中继（`ordinary`）也允许。协商后才能发送无参数的 `ReadLogs`，未协商时跳过该机日志。返回单帧 `LogData`，详见[日志](v4.md#日志)和[交互样例](../fixtures/events/exchanges/desktop.ndjson)。
@@ -320,6 +326,9 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ReadSessionImage | SessionImageData |
 | ReadArtifactFile | ArtifactFileData |
 | ListArtifacts / GetArtifact / DeleteArtifact | ArtifactList / ArtifactDetailResult / Ok |
+| ListTodos / CreateTodo / UpdateTodo / DeleteTodo | TodoList / TodoResult / TodoResult / Ok |
+| ListNotes / GetNote / FetchNote | NoteList / NoteDetailResult / NotePreview |
+| SaveNote / UpdateNote / DeleteNote | NoteResult / NoteResult / Ok |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |

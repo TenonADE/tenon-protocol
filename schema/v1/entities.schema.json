@@ -463,15 +463,171 @@
         "pluginId": {"type": "string", "minLength": 1, "maxLength": 64},
         "kind": {"type": "string", "minLength": 1, "maxLength": 32},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
-        "title": {"type": "string", "minLength": 1, "maxLength": 200}
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "start": {"type": "boolean", "description": "仅工作台待办可传 true，表示开始做。"}
       },
-      "required": ["pluginId", "kind", "id", "title"]
+      "required": ["pluginId", "kind", "id", "title"],
+      "if": {"required": ["start"], "properties": {"start": {"const": true}}},
+      "then": {"properties": {"pluginId": {"const": "workbench"}, "kind": {"const": "todo"}}}
     },
     "ResourceReferences": {
       "title": "ResourceReferences",
       "type": "array",
       "items": {"$ref": "#/definitions/ResourceReference"},
       "minItems": 1, "maxItems": 20
+    },
+    "StartsTodo": {
+      "type": "object",
+      "required": ["resourceReferences"],
+      "properties": {
+        "resourceReferences": {"type": "array", "contains": {"type": "object", "required": ["start"], "properties": {"start": {"const": true}}}}
+      }
+    },
+    "WorkbenchId": {
+      "title": "WorkbenchId",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "WorkbenchSession": {
+      "title": "WorkbenchSession",
+      "type": "object",
+      "properties": {
+        "deviceId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "sessionId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "usedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["deviceId", "sessionId", "title", "usedAt"]
+    },
+    "WorkbenchSessions": {
+      "title": "WorkbenchSessions",
+      "type": "array",
+      "items": {"$ref": "#/definitions/WorkbenchSession"},
+      "maxItems": 128
+    },
+    "WorkbenchProject": {
+      "title": "WorkbenchProject",
+      "type": "object",
+      "properties": {
+        "deviceId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "projectId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "name": {"type": "string", "minLength": 1, "maxLength": 200}
+      },
+      "required": ["deviceId", "projectId", "name"]
+    },
+    "TodoQuadrant": {
+      "title": "TodoQuadrant",
+      "type": "string",
+      "enum": ["importantUrgent", "importantNotUrgent", "notImportantUrgent", "notImportantNotUrgent"]
+    },
+    "TodoStatus": {
+      "title": "TodoStatus",
+      "type": "string",
+      "enum": ["pending", "inProgress", "completed"]
+    },
+    "TodoNote": {
+      "title": "TodoNote",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200}
+      },
+      "required": ["id", "title"]
+    },
+    "TodoSummary": {
+      "title": "TodoSummary",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "description": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "projectId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "quadrant": {"$ref": "#/definitions/TodoQuadrant"},
+        "dueDate": {"type": "string", "format": "date", "maxLength": 10},
+        "status": {"$ref": "#/definitions/TodoStatus"},
+        "note": {"$ref": "#/definitions/TodoNote"},
+        "sessions": {"$ref": "#/definitions/WorkbenchSessions"},
+        "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "completedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["id", "title", "status", "sessions", "createdAt", "updatedAt"],
+      "if": {"properties": {"status": {"const": "completed"}}},
+      "then": {"required": ["completedAt"]},
+      "else": {"properties": {"completedAt": false}}
+    },
+    "NoteKind": {
+      "title": "NoteKind",
+      "type": "string",
+      "enum": ["article", "markdown", "url"]
+    },
+    "NoteUrl": {
+      "title": "NoteUrl",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^\\s/]+[^\\s]*$"
+    },
+    "NoteProjects": {
+      "title": "NoteProjects",
+      "type": "array",
+      "items": {"$ref": "#/definitions/WorkbenchProject"},
+      "maxItems": 64
+    },
+    "NoteFetchMethod": {
+      "title": "NoteFetchMethod",
+      "type": "string",
+      "enum": ["local", "firecrawl"]
+    },
+    "NoteSummary": {
+      "title": "NoteSummary",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "kind": {"$ref": "#/definitions/NoteKind"},
+        "url": {"$ref": "#/definitions/NoteUrl"},
+        "site": {"type": "string", "minLength": 1, "maxLength": 200},
+        "author": {"type": "string", "minLength": 1, "maxLength": 200},
+        "publishedDate": {"type": "string", "format": "date", "maxLength": 10},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "coverPath": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "imageCount": {"type": "integer", "minimum": 0, "maximum": 256},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 67108864},
+        "projects": {"$ref": "#/definitions/NoteProjects"},
+        "sessions": {"$ref": "#/definitions/WorkbenchSessions"},
+        "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      },
+      "required": ["id", "title", "kind", "imageCount", "totalBytes", "projects", "sessions", "createdAt", "updatedAt"],
+      "if": {"properties": {"kind": {"enum": ["article", "url"]}}},
+      "then": {"required": ["url"]}
+    },
+    "NoteDetail": {
+      "title": "NoteDetail",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "kind": {"$ref": "#/definitions/NoteKind"},
+        "url": {"$ref": "#/definitions/NoteUrl"},
+        "site": {"type": "string", "minLength": 1, "maxLength": 200},
+        "author": {"type": "string", "minLength": 1, "maxLength": 200},
+        "publishedDate": {"type": "string", "format": "date", "maxLength": 10},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "coverPath": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "imageCount": {"type": "integer", "minimum": 0, "maximum": 256},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 67108864},
+        "projects": {"$ref": "#/definitions/NoteProjects"},
+        "sessions": {"$ref": "#/definitions/WorkbenchSessions"},
+        "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "markdown": {"type": "string", "maxLength": 131072}
+      },
+      "required": ["id", "title", "kind", "imageCount", "totalBytes", "projects", "sessions", "createdAt", "updatedAt", "markdown"],
+      "if": {"properties": {"kind": {"enum": ["article", "url"]}}},
+      "then": {"required": ["url"]}
     },
     "AttachmentId": {
       "title": "AttachmentId",

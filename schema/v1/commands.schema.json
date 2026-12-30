@@ -63,6 +63,16 @@
     {"$ref": "#/definitions/ListArtifacts"},
     {"$ref": "#/definitions/GetArtifact"},
     {"$ref": "#/definitions/DeleteArtifact"},
+    {"$ref": "#/definitions/ListTodos"},
+    {"$ref": "#/definitions/CreateTodo"},
+    {"$ref": "#/definitions/UpdateTodo"},
+    {"$ref": "#/definitions/DeleteTodo"},
+    {"$ref": "#/definitions/ListNotes"},
+    {"$ref": "#/definitions/GetNote"},
+    {"$ref": "#/definitions/FetchNote"},
+    {"$ref": "#/definitions/SaveNote"},
+    {"$ref": "#/definitions/UpdateNote"},
+    {"$ref": "#/definitions/DeleteNote"},
     {"$ref": "#/definitions/StopBackgroundTask"},
     {"$ref": "#/definitions/CancelTurn"},
     {"$ref": "#/definitions/CancelSession"},
@@ -726,7 +736,7 @@
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"}
       },
       "required": ["text"],
-      "if": {"not": {"required": ["attachments"]}},
+      "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"$ref": "entities.schema.json#/definitions/StartsTodo"}]}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "ProposeTopics": {
@@ -912,7 +922,7 @@
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
       "required": ["type", "sessionId", "text"],
-      "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"required": ["answers"]}]}},
+      "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"required": ["answers"]}, {"$ref": "entities.schema.json#/definitions/StartsTodo"}]}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "ReadReference": {
@@ -1717,7 +1727,9 @@
       "properties": {
         "type": {"const": "ReadArtifactFile"},
         "sessionId": {"type": "string", "minLength": 1},
-        "source": {"type": "string", "enum": ["file", "artifact"]},
+        "source": {"type": "string", "enum": ["file", "artifact", "note"]},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "draftId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
         "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
         "artifactVersion": {"type": "integer", "minimum": 1},
         "projectId": {"description": "Domo 或话题负责的项目。省略时使用会话工作目录。", "type": "string", "minLength": 1},
@@ -1729,6 +1741,7 @@
       "allOf": [
         {"if": {"properties": {"source": {"const": "file"}}}, "then": {"required": ["sessionId"]}},
         {"if": {"properties": {"source": {"const": "artifact"}}}, "then": {"required": ["artifactId", "artifactVersion"]}},
+        {"if": {"properties": {"source": {"const": "note"}}}, "then": {"oneOf": [{"required": ["noteId"]}, {"required": ["draftId"]}]}},
         {"if": {"required": ["offset"]}, "then": {"required": ["version"]}}
       ]
     },
@@ -1744,6 +1757,187 @@
         "data": {"type": "string", "minLength": 0, "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
       },
       "required": ["type", "version", "mimeType", "size", "offset", "data"]
+    },
+    "ListTodos": {
+      "title": "ListTodos",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListTodos"},
+        "cursor": {"type": "string", "minLength": 1, "maxLength": 512}
+      },
+      "required": ["type"]
+    },
+    "CreateTodo": {
+      "title": "CreateTodo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "CreateTodo"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "description": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "projectId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "quadrant": {"$ref": "entities.schema.json#/definitions/TodoQuadrant"},
+        "dueDate": {"type": "string", "format": "date", "maxLength": 10},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
+      },
+      "required": ["type", "todoId", "title"]
+    },
+    "UpdateTodo": {
+      "title": "UpdateTodo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateTodo"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "description": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 4000}, {"type": "null"}]},
+        "projectId": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 128}, {"type": "null"}]},
+        "quadrant": {"anyOf": [{"$ref": "entities.schema.json#/definitions/TodoQuadrant"}, {"type": "null"}]},
+        "dueDate": {"anyOf": [{"type": "string", "format": "date", "maxLength": 10}, {"type": "null"}]},
+        "noteId": {"anyOf": [{"$ref": "entities.schema.json#/definitions/WorkbenchId"}, {"type": "null"}]},
+        "status": {"$ref": "entities.schema.json#/definitions/TodoStatus"}
+      },
+      "required": ["type", "todoId"],
+      "minProperties": 3
+    },
+    "DeleteTodo": {
+      "title": "DeleteTodo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DeleteTodo"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
+      },
+      "required": ["type", "todoId"]
+    },
+    "ListNotes": {
+      "title": "ListNotes",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ListNotes"},
+        "cursor": {"type": "string", "minLength": 1, "maxLength": 512}
+      },
+      "required": ["type"]
+    },
+    "GetNote": {
+      "title": "GetNote",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetNote"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
+      },
+      "required": ["type", "noteId"]
+    },
+    "FetchNote": {
+      "title": "FetchNote",
+      "type": "object",
+      "properties": {
+        "type": {"const": "FetchNote"},
+        "url": {"$ref": "entities.schema.json#/definitions/NoteUrl"},
+        "method": {"$ref": "entities.schema.json#/definitions/NoteFetchMethod"}
+      },
+      "required": ["type", "url"]
+    },
+    "SaveNote": {
+      "title": "SaveNote",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SaveNote"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "draftId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "markdown": {"type": "string", "minLength": 1, "maxLength": 131072},
+        "url": {"$ref": "entities.schema.json#/definitions/NoteUrl"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "projects": {"$ref": "entities.schema.json#/definitions/NoteProjects"}
+      },
+      "required": ["type", "noteId"],
+      "if": {"required": ["draftId"]},
+      "then": {"properties": {"markdown": false, "url": false}},
+      "else": {"anyOf": [{"required": ["markdown"]}, {"required": ["url"]}]}
+    },
+    "UpdateNote": {
+      "title": "UpdateNote",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UpdateNote"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "markdown": {"type": "string", "minLength": 1, "maxLength": 131072},
+        "projects": {"$ref": "entities.schema.json#/definitions/NoteProjects"}
+      },
+      "required": ["type", "noteId"],
+      "minProperties": 3
+    },
+    "DeleteNote": {
+      "title": "DeleteNote",
+      "type": "object",
+      "properties": {
+        "type": {"const": "DeleteNote"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
+      },
+      "required": ["type", "noteId"]
+    },
+    "TodoList": {
+      "title": "TodoList",
+      "type": "object",
+      "properties": {
+        "type": {"const": "TodoList"},
+        "todos": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/TodoSummary"}, "maxItems": 200},
+        "nextCursor": {"type": "string", "minLength": 1, "maxLength": 512}
+      },
+      "required": ["type", "todos"]
+    },
+    "TodoResult": {
+      "title": "TodoResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "TodoResult"},
+        "todo": {"$ref": "entities.schema.json#/definitions/TodoSummary"}
+      },
+      "required": ["type", "todo"]
+    },
+    "NoteList": {
+      "title": "NoteList",
+      "type": "object",
+      "properties": {
+        "type": {"const": "NoteList"},
+        "notes": {"type": "array", "items": {"$ref": "entities.schema.json#/definitions/NoteSummary"}, "maxItems": 200},
+        "nextCursor": {"type": "string", "minLength": 1, "maxLength": 512}
+      },
+      "required": ["type", "notes"]
+    },
+    "NoteDetailResult": {
+      "title": "NoteDetailResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "NoteDetailResult"},
+        "note": {"$ref": "entities.schema.json#/definitions/NoteDetail"}
+      },
+      "required": ["type", "note"]
+    },
+    "NotePreview": {
+      "title": "NotePreview",
+      "type": "object",
+      "properties": {
+        "type": {"const": "NotePreview"},
+        "draftId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "site": {"type": "string", "minLength": 1, "maxLength": 200},
+        "author": {"type": "string", "minLength": 1, "maxLength": 200},
+        "publishedDate": {"type": "string", "format": "date", "maxLength": 10},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "coverPath": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "imageCount": {"type": "integer", "minimum": 0, "maximum": 256},
+        "method": {"$ref": "entities.schema.json#/definitions/NoteFetchMethod"}
+      },
+      "required": ["type", "draftId", "title", "imageCount", "method"]
+    },
+    "NoteResult": {
+      "title": "NoteResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "NoteResult"},
+        "note": {"$ref": "entities.schema.json#/definitions/NoteSummary"}
+      },
+      "required": ["type", "note"]
     },
     "ListArtifacts": {
       "title": "ListArtifacts",
@@ -1862,6 +2056,12 @@
         {"$ref": "#/definitions/ArtifactFileData"},
         {"$ref": "#/definitions/ArtifactList"},
         {"$ref": "#/definitions/ArtifactDetailResult"},
+        {"$ref": "#/definitions/TodoList"},
+        {"$ref": "#/definitions/TodoResult"},
+        {"$ref": "#/definitions/NoteList"},
+        {"$ref": "#/definitions/NoteDetailResult"},
+        {"$ref": "#/definitions/NotePreview"},
+        {"$ref": "#/definitions/NoteResult"},
         {"$ref": "#/definitions/AvatarData"},
         {"$ref": "#/definitions/SessionInjections"},
         {"$ref": "#/definitions/GlobalDelegationTools"},

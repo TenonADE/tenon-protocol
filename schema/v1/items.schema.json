@@ -17,6 +17,9 @@
     {"$ref": "#/definitions/TopicProposalItem"},
     {"$ref": "#/definitions/TopicResultItem"},
     {"$ref": "#/definitions/ArtifactItem"},
+    {"$ref": "#/definitions/TodosCreatedItem"},
+    {"$ref": "#/definitions/TodoCompletedItem"},
+    {"$ref": "#/definitions/NoteSavedItem"},
     {"$ref": "#/definitions/QuestionBatchItem"},
     {"$ref": "#/definitions/CompactionItem"},
     {"$ref": "#/definitions/ErrorItem"},
@@ -75,7 +78,7 @@
         "text": {"type": "string"}
       },
       "required": ["type", "id", "turnId", "status", "text"],
-      "if": {"not": {"required": ["attachments"]}},
+      "if": {"not": {"anyOf": [{"required": ["attachments"]}, {"$ref": "entities.schema.json#/definitions/StartsTodo"}]}},
       "then": {"properties": {"text": {"type": "string", "minLength": 1}}}
     },
     "AnswersTo": {
@@ -506,6 +509,66 @@
         "text": {"type": "string", "pattern": "\\S", "maxLength": 2000}
       },
       "not": {"required": ["option", "text"]}
+    },
+    "TodoCard": {
+      "title": "TodoCard",
+      "type": "object",
+      "properties": {
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "project": {"$ref": "entities.schema.json#/definitions/WorkbenchProject"},
+        "quadrant": {"$ref": "entities.schema.json#/definitions/TodoQuadrant"}
+      },
+      "required": ["todoId", "title"]
+    },
+    "TodosCreatedItem": {
+      "title": "TodosCreatedItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "todosCreated"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "todos": {"type": "array", "items": {"$ref": "#/definitions/TodoCard"}, "minItems": 1, "maxItems": 50}
+      },
+      "required": ["type", "id", "status", "todos"]
+    },
+    "TodoCompletedItem": {
+      "title": "TodoCompletedItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "todoCompleted"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "todo": {"$ref": "#/definitions/TodoCard"},
+        "previousStatus": {"$ref": "entities.schema.json#/definitions/TodoStatus"}
+      },
+      "required": ["type", "id", "status", "todo", "previousStatus"],
+      "not": {"properties": {"previousStatus": {"const": "completed"}}}
+    },
+    "NoteSavedItem": {
+      "title": "NoteSavedItem",
+      "type": "object",
+      "properties": {
+        "type": {"const": "noteSaved"},
+        "id": {"type": "string", "minLength": 1},
+        "turnId": {"type": "string", "minLength": 1},
+        "parentItemId": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "status": {"const": "completed"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "projects": {"$ref": "entities.schema.json#/definitions/NoteProjects"}
+      },
+      "required": ["type", "id", "status", "noteId", "title", "projects"]
     },
     "ArtifactItem": {
       "title": "ArtifactItem",

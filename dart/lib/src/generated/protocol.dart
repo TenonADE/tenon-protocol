@@ -16,6 +16,8 @@ sealed class Message {
     'DeviceUpdated' => DeviceUpdated.fromJson(json),
     'PartnersUpdated' => PartnersUpdated.fromJson(json),
     'ArtifactUpdated' => ArtifactUpdated.fromJson(json),
+    'TodoUpdated' => TodoUpdated.fromJson(json),
+    'NoteUpdated' => NoteUpdated.fromJson(json),
     'HostRoutes' => HostRoutes.fromJson(json),
     'RuntimeUpdated' => RuntimeUpdated.fromJson(json),
     'ListChanged' => ListChanged.fromJson(json),
@@ -104,7 +106,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.artifacts, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.relayEnrollment, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.artifacts, this.workbench, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.relayEnrollment, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -122,6 +124,7 @@ final class PeerFeatures {
       sessionImages: o.optional('sessionImages', asBool),
       artifactFiles: o.optional('artifactFiles', asBool),
       artifacts: o.optional('artifacts', asBool),
+      workbench: o.optional('workbench', asBool),
       sessionManagement: o.optional('sessionManagement', asBool),
       lanControl: o.optional('lanControl', asBool),
       projectDirectories: o.optional('projectDirectories', asBool),
@@ -189,6 +192,7 @@ final class PeerFeatures {
   final bool? sessionImages;
   final bool? artifactFiles;
   final bool? artifacts;
+  final bool? workbench;
   final bool? sessionManagement;
   final bool? lanControl;
   final bool? projectDirectories;
@@ -255,6 +259,7 @@ final class PeerFeatures {
     'sessionImages': ?sessionImages,
     'artifactFiles': ?artifactFiles,
     'artifacts': ?artifacts,
+    'workbench': ?workbench,
     'sessionManagement': ?sessionManagement,
     'lanControl': ?lanControl,
     'projectDirectories': ?projectDirectories,
@@ -566,6 +571,16 @@ sealed class Command {
     'ListArtifacts' => ListArtifacts.fromJson(json),
     'GetArtifact' => GetArtifact.fromJson(json),
     'DeleteArtifact' => DeleteArtifact.fromJson(json),
+    'ListTodos' => ListTodos.fromJson(json),
+    'CreateTodo' => CreateTodo.fromJson(json),
+    'UpdateTodo' => UpdateTodo.fromJson(json),
+    'DeleteTodo' => DeleteTodo.fromJson(json),
+    'ListNotes' => ListNotes.fromJson(json),
+    'GetNote' => GetNote.fromJson(json),
+    'FetchNote' => FetchNote.fromJson(json),
+    'SaveNote' => SaveNote.fromJson(json),
+    'UpdateNote' => UpdateNote.fromJson(json),
+    'DeleteNote' => DeleteNote.fromJson(json),
     'StopBackgroundTask' => StopBackgroundTask.fromJson(json),
     'CancelTurn' => CancelTurn.fromJson(json),
     'CancelSession' => CancelSession.fromJson(json),
@@ -1956,7 +1971,7 @@ final class RemoteSessionReferencesItem {
 }
 
 final class ResourceReference {
-  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title});
+  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title, this.start});
 
   factory ResourceReference.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1965,6 +1980,7 @@ final class ResourceReference {
       kind: o.required('kind', asString),
       id: o.required('id', asString),
       title: o.required('title', asString),
+      start: o.optional('start', asBool),
     );
   }
 
@@ -1972,12 +1988,15 @@ final class ResourceReference {
   final String kind;
   final String id;
   final String title;
+  /// 仅工作台待办可传 true，表示开始做。
+  final bool? start;
 
   Map<String, Object?> toJson() => {
     'pluginId': pluginId,
     'kind': kind,
     'id': id,
     'title': title,
+    'start': ?start,
   };
 }
 
@@ -2626,13 +2645,15 @@ final class ReadSessionImage implements Command {
 }
 
 final class ReadArtifactFile implements Command {
-  const ReadArtifactFile({this.sessionId, required this.source, this.artifactId, this.artifactVersion, this.projectId, required this.path, this.version, this.offset});
+  const ReadArtifactFile({this.sessionId, required this.source, this.noteId, this.draftId, this.artifactId, this.artifactVersion, this.projectId, required this.path, this.version, this.offset});
 
   factory ReadArtifactFile.fromJson(Object? json) {
     final o = JsonObject(json, 'ReadArtifactFile');
     return ReadArtifactFile(
       sessionId: o.optional('sessionId', asString),
       source: o.required('source', ReadArtifactFileSource.fromJson),
+      noteId: o.optional('noteId', asString),
+      draftId: o.optional('draftId', asString),
       artifactId: o.optional('artifactId', asString),
       artifactVersion: o.optional('artifactVersion', asInt),
       projectId: o.optional('projectId', asString),
@@ -2644,6 +2665,8 @@ final class ReadArtifactFile implements Command {
 
   final String? sessionId;
   final ReadArtifactFileSource source;
+  final String? noteId;
+  final String? draftId;
   final String? artifactId;
   final int? artifactVersion;
   /// Domo 或话题负责的项目。省略时使用会话工作目录。
@@ -2658,6 +2681,8 @@ final class ReadArtifactFile implements Command {
     'type': 'ReadArtifactFile',
     'sessionId': ?sessionId,
     'source': source.value,
+    'noteId': ?noteId,
+    'draftId': ?draftId,
     'artifactId': ?artifactId,
     'artifactVersion': ?artifactVersion,
     'projectId': ?projectId,
@@ -2669,7 +2694,8 @@ final class ReadArtifactFile implements Command {
 
 enum ReadArtifactFileSource {
   file('file'),
-  artifact('artifact');
+  artifact('artifact'),
+  note('note');
 
   const ReadArtifactFileSource(this.value);
   factory ReadArtifactFileSource.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
@@ -2740,6 +2766,318 @@ final class DeleteArtifact implements Command {
   Map<String, Object?> toJson() => {
     'type': 'DeleteArtifact',
     'artifactId': artifactId,
+  };
+}
+
+final class ListTodos implements Command {
+  const ListTodos({this.cursor});
+
+  factory ListTodos.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListTodos');
+    return ListTodos(
+      cursor: o.optional('cursor', asString),
+    );
+  }
+
+  final String? cursor;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListTodos',
+    'cursor': ?cursor,
+  };
+}
+
+final class CreateTodo implements Command {
+  const CreateTodo({required this.todoId, required this.title, this.description, this.projectId, this.quadrant, this.dueDate, this.noteId});
+
+  factory CreateTodo.fromJson(Object? json) {
+    final o = JsonObject(json, 'CreateTodo');
+    return CreateTodo(
+      todoId: o.required('todoId', asString),
+      title: o.required('title', asString),
+      description: o.optional('description', asString),
+      projectId: o.optional('projectId', asString),
+      quadrant: o.optional('quadrant', TodoQuadrant.fromJson),
+      dueDate: o.optional('dueDate', asString),
+      noteId: o.optional('noteId', asString),
+    );
+  }
+
+  final String todoId;
+  final String title;
+  final String? description;
+  final String? projectId;
+  final TodoQuadrant? quadrant;
+  final String? dueDate;
+  final String? noteId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'CreateTodo',
+    'todoId': todoId,
+    'title': title,
+    'description': ?description,
+    'projectId': ?projectId,
+    if (quadrant case final v?) 'quadrant': v.value,
+    'dueDate': ?dueDate,
+    'noteId': ?noteId,
+  };
+}
+
+enum TodoQuadrant {
+  importantUrgent('importantUrgent'),
+  importantNotUrgent('importantNotUrgent'),
+  notImportantUrgent('notImportantUrgent'),
+  notImportantNotUrgent('notImportantNotUrgent');
+
+  const TodoQuadrant(this.value);
+  factory TodoQuadrant.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class UpdateTodo implements Command {
+  const UpdateTodo({required this.todoId, this.title, this.description, this.projectId, this.quadrant, this.dueDate, this.noteId, this.status});
+
+  factory UpdateTodo.fromJson(Object? json) {
+    final o = JsonObject(json, 'UpdateTodo');
+    return UpdateTodo(
+      todoId: o.required('todoId', asString),
+      title: o.optional('title', asString),
+      description: o.optional('description', nullable(asString)),
+      projectId: o.optional('projectId', nullable(asString)),
+      quadrant: o.optional('quadrant', nullable(TodoQuadrant.fromJson)),
+      dueDate: o.optional('dueDate', nullable(asString)),
+      noteId: o.optional('noteId', nullable(asString)),
+      status: o.optional('status', TodoStatus.fromJson),
+    );
+  }
+
+  final String todoId;
+  final String? title;
+  final Nullable<String>? description;
+  final Nullable<String>? projectId;
+  final Nullable<TodoQuadrant>? quadrant;
+  final Nullable<String>? dueDate;
+  final Nullable<String>? noteId;
+  final TodoStatus? status;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'UpdateTodo',
+    'todoId': todoId,
+    'title': ?title,
+    if (description case final v?) 'description': v.value,
+    if (projectId case final v?) 'projectId': v.value,
+    if (quadrant case final v?) 'quadrant': switch (v.value) { final v? => v.value, _ => null },
+    if (dueDate case final v?) 'dueDate': v.value,
+    if (noteId case final v?) 'noteId': v.value,
+    if (status case final v?) 'status': v.value,
+  };
+}
+
+enum TodoStatus {
+  pending('pending'),
+  inProgress('inProgress'),
+  completed('completed');
+
+  const TodoStatus(this.value);
+  factory TodoStatus.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class DeleteTodo implements Command {
+  const DeleteTodo({required this.todoId});
+
+  factory DeleteTodo.fromJson(Object? json) {
+    final o = JsonObject(json, 'DeleteTodo');
+    return DeleteTodo(
+      todoId: o.required('todoId', asString),
+    );
+  }
+
+  final String todoId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DeleteTodo',
+    'todoId': todoId,
+  };
+}
+
+final class ListNotes implements Command {
+  const ListNotes({this.cursor});
+
+  factory ListNotes.fromJson(Object? json) {
+    final o = JsonObject(json, 'ListNotes');
+    return ListNotes(
+      cursor: o.optional('cursor', asString),
+    );
+  }
+
+  final String? cursor;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ListNotes',
+    'cursor': ?cursor,
+  };
+}
+
+final class GetNote implements Command {
+  const GetNote({required this.noteId});
+
+  factory GetNote.fromJson(Object? json) {
+    final o = JsonObject(json, 'GetNote');
+    return GetNote(
+      noteId: o.required('noteId', asString),
+    );
+  }
+
+  final String noteId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'GetNote',
+    'noteId': noteId,
+  };
+}
+
+final class FetchNote implements Command {
+  const FetchNote({required this.url, this.method});
+
+  factory FetchNote.fromJson(Object? json) {
+    final o = JsonObject(json, 'FetchNote');
+    return FetchNote(
+      url: o.required('url', asString),
+      method: o.optional('method', NoteFetchMethod.fromJson),
+    );
+  }
+
+  final String url;
+  final NoteFetchMethod? method;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'FetchNote',
+    'url': url,
+    if (method case final v?) 'method': v.value,
+  };
+}
+
+enum NoteFetchMethod {
+  local('local'),
+  firecrawl('firecrawl');
+
+  const NoteFetchMethod(this.value);
+  factory NoteFetchMethod.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class SaveNote implements Command {
+  const SaveNote({required this.noteId, this.draftId, this.markdown, this.url, this.title, this.projects});
+
+  factory SaveNote.fromJson(Object? json) {
+    final o = JsonObject(json, 'SaveNote');
+    return SaveNote(
+      noteId: o.required('noteId', asString),
+      draftId: o.optional('draftId', asString),
+      markdown: o.optional('markdown', asString),
+      url: o.optional('url', asString),
+      title: o.optional('title', asString),
+      projects: o.optional('projects', listOf(WorkbenchProject.fromJson)),
+    );
+  }
+
+  final String noteId;
+  final String? draftId;
+  final String? markdown;
+  final String? url;
+  final String? title;
+  final List<WorkbenchProject>? projects;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'SaveNote',
+    'noteId': noteId,
+    'draftId': ?draftId,
+    'markdown': ?markdown,
+    'url': ?url,
+    'title': ?title,
+    if (projects case final v?) 'projects': [for (final e in v) e.toJson()],
+  };
+}
+
+final class WorkbenchProject {
+  const WorkbenchProject({required this.deviceId, required this.projectId, required this.name});
+
+  factory WorkbenchProject.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return WorkbenchProject(
+      deviceId: o.required('deviceId', asString),
+      projectId: o.required('projectId', asString),
+      name: o.required('name', asString),
+    );
+  }
+
+  final String deviceId;
+  final String projectId;
+  final String name;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'projectId': projectId,
+    'name': name,
+  };
+}
+
+final class UpdateNote implements Command {
+  const UpdateNote({required this.noteId, this.title, this.markdown, this.projects});
+
+  factory UpdateNote.fromJson(Object? json) {
+    final o = JsonObject(json, 'UpdateNote');
+    return UpdateNote(
+      noteId: o.required('noteId', asString),
+      title: o.optional('title', asString),
+      markdown: o.optional('markdown', asString),
+      projects: o.optional('projects', listOf(WorkbenchProject.fromJson)),
+    );
+  }
+
+  final String noteId;
+  final String? title;
+  final String? markdown;
+  final List<WorkbenchProject>? projects;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'UpdateNote',
+    'noteId': noteId,
+    'title': ?title,
+    'markdown': ?markdown,
+    if (projects case final v?) 'projects': [for (final e in v) e.toJson()],
+  };
+}
+
+final class DeleteNote implements Command {
+  const DeleteNote({required this.noteId});
+
+  factory DeleteNote.fromJson(Object? json) {
+    final o = JsonObject(json, 'DeleteNote');
+    return DeleteNote(
+      noteId: o.required('noteId', asString),
+    );
+  }
+
+  final String noteId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'DeleteNote',
+    'noteId': noteId,
   };
 }
 
@@ -5896,6 +6234,12 @@ sealed class CommandResult {
     'ArtifactFileData' => ArtifactFileData.fromJson(json),
     'ArtifactList' => ArtifactList.fromJson(json),
     'ArtifactDetailResult' => ArtifactDetailResult.fromJson(json),
+    'TodoList' => TodoList.fromJson(json),
+    'TodoResult' => TodoResult.fromJson(json),
+    'NoteList' => NoteList.fromJson(json),
+    'NoteDetailResult' => NoteDetailResult.fromJson(json),
+    'NotePreview' => NotePreview.fromJson(json),
+    'NoteResult' => NoteResult.fromJson(json),
     'AvatarData' => AvatarData.fromJson(json),
     'SessionInjections' => SessionInjections.fromJson(json),
     'GlobalDelegationTools' => GlobalDelegationTools.fromJson(json),
@@ -8000,6 +8344,9 @@ sealed class SessionItem {
     'topicProposal' => TopicProposalItem.fromJson(json),
     'topicResult' => TopicResultItem.fromJson(json),
     'artifact' => ArtifactItem.fromJson(json),
+    'todosCreated' => TodosCreatedItem.fromJson(json),
+    'todoCompleted' => TodoCompletedItem.fromJson(json),
+    'noteSaved' => NoteSavedItem.fromJson(json),
     'questionBatch' => QuestionBatchItem.fromJson(json),
     'compaction' => CompactionItem.fromJson(json),
     'error' => ErrorItem.fromJson(json),
@@ -9396,6 +9743,167 @@ enum ArtifactKind {
   final String value;
 }
 
+final class TodosCreatedItem implements SessionItem {
+  const TodosCreatedItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.todos});
+
+  factory TodosCreatedItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'todosCreated');
+    return TodosCreatedItem(
+      id: o.required('id', asString),
+      turnId: o.optional('turnId', asString),
+      parentItemId: o.optional('parentItemId', asString),
+      startedAt: o.optional('startedAt', asInt),
+      endedAt: o.optional('endedAt', asInt),
+      status: o.required('status', asString),
+      todos: o.required('todos', listOf(TodoCard.fromJson)),
+    );
+  }
+
+  @override
+  final String id;
+  @override
+  final String? turnId;
+  @override
+  final String? parentItemId;
+  @override
+  final int? startedAt;
+  @override
+  final int? endedAt;
+  final String status;
+  final List<TodoCard> todos;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'todosCreated',
+    'id': id,
+    'turnId': ?turnId,
+    'parentItemId': ?parentItemId,
+    'startedAt': ?startedAt,
+    'endedAt': ?endedAt,
+    'status': status,
+    'todos': [for (final e in todos) e.toJson()],
+  };
+}
+
+final class TodoCard {
+  const TodoCard({required this.todoId, required this.title, this.project, this.quadrant});
+
+  factory TodoCard.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return TodoCard(
+      todoId: o.required('todoId', asString),
+      title: o.required('title', asString),
+      project: o.optional('project', WorkbenchProject.fromJson),
+      quadrant: o.optional('quadrant', TodoQuadrant.fromJson),
+    );
+  }
+
+  final String todoId;
+  final String title;
+  final WorkbenchProject? project;
+  final TodoQuadrant? quadrant;
+
+  Map<String, Object?> toJson() => {
+    'todoId': todoId,
+    'title': title,
+    if (project case final v?) 'project': v.toJson(),
+    if (quadrant case final v?) 'quadrant': v.value,
+  };
+}
+
+final class TodoCompletedItem implements SessionItem {
+  const TodoCompletedItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.todo, required this.previousStatus});
+
+  factory TodoCompletedItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'todoCompleted');
+    return TodoCompletedItem(
+      id: o.required('id', asString),
+      turnId: o.optional('turnId', asString),
+      parentItemId: o.optional('parentItemId', asString),
+      startedAt: o.optional('startedAt', asInt),
+      endedAt: o.optional('endedAt', asInt),
+      status: o.required('status', asString),
+      todo: o.required('todo', TodoCard.fromJson),
+      previousStatus: o.required('previousStatus', TodoStatus.fromJson),
+    );
+  }
+
+  @override
+  final String id;
+  @override
+  final String? turnId;
+  @override
+  final String? parentItemId;
+  @override
+  final int? startedAt;
+  @override
+  final int? endedAt;
+  final String status;
+  final TodoCard todo;
+  final TodoStatus previousStatus;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'todoCompleted',
+    'id': id,
+    'turnId': ?turnId,
+    'parentItemId': ?parentItemId,
+    'startedAt': ?startedAt,
+    'endedAt': ?endedAt,
+    'status': status,
+    'todo': todo.toJson(),
+    'previousStatus': previousStatus.value,
+  };
+}
+
+final class NoteSavedItem implements SessionItem {
+  const NoteSavedItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.noteId, required this.title, required this.projects});
+
+  factory NoteSavedItem.fromJson(Object? json) {
+    final o = JsonObject(json, 'noteSaved');
+    return NoteSavedItem(
+      id: o.required('id', asString),
+      turnId: o.optional('turnId', asString),
+      parentItemId: o.optional('parentItemId', asString),
+      startedAt: o.optional('startedAt', asInt),
+      endedAt: o.optional('endedAt', asInt),
+      status: o.required('status', asString),
+      noteId: o.required('noteId', asString),
+      title: o.required('title', asString),
+      projects: o.required('projects', listOf(WorkbenchProject.fromJson)),
+    );
+  }
+
+  @override
+  final String id;
+  @override
+  final String? turnId;
+  @override
+  final String? parentItemId;
+  @override
+  final int? startedAt;
+  @override
+  final int? endedAt;
+  final String status;
+  final String noteId;
+  final String title;
+  final List<WorkbenchProject> projects;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'noteSaved',
+    'id': id,
+    'turnId': ?turnId,
+    'parentItemId': ?parentItemId,
+    'startedAt': ?startedAt,
+    'endedAt': ?endedAt,
+    'status': status,
+    'noteId': noteId,
+    'title': title,
+    'projects': [for (final e in projects) e.toJson()],
+  };
+}
+
 /// 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
 final class QuestionBatchItem implements SessionItem {
   const QuestionBatchItem({required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.questions, this.results});
@@ -10625,6 +11133,378 @@ final class ArtifactVersionInfo {
     'fileCount': fileCount,
     'totalBytes': totalBytes,
     'createdAt': createdAt,
+  };
+}
+
+final class TodoList implements CommandResult {
+  const TodoList({required this.todos, this.nextCursor});
+
+  factory TodoList.fromJson(Object? json) {
+    final o = JsonObject(json, 'TodoList');
+    return TodoList(
+      todos: o.required('todos', listOf(TodoSummary.fromJson)),
+      nextCursor: o.optional('nextCursor', asString),
+    );
+  }
+
+  final List<TodoSummary> todos;
+  final String? nextCursor;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'TodoList',
+    'todos': [for (final e in todos) e.toJson()],
+    'nextCursor': ?nextCursor,
+  };
+}
+
+final class TodoSummary {
+  const TodoSummary({required this.id, required this.title, this.description, this.projectId, this.quadrant, this.dueDate, required this.status, this.note, required this.sessions, required this.createdAt, required this.updatedAt, this.completedAt});
+
+  factory TodoSummary.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return TodoSummary(
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+      description: o.optional('description', asString),
+      projectId: o.optional('projectId', asString),
+      quadrant: o.optional('quadrant', TodoQuadrant.fromJson),
+      dueDate: o.optional('dueDate', asString),
+      status: o.required('status', TodoStatus.fromJson),
+      note: o.optional('note', TodoNote.fromJson),
+      sessions: o.required('sessions', listOf(WorkbenchSession.fromJson)),
+      createdAt: o.required('createdAt', asInt),
+      updatedAt: o.required('updatedAt', asInt),
+      completedAt: o.optional('completedAt', asInt),
+    );
+  }
+
+  final String id;
+  final String title;
+  final String? description;
+  final String? projectId;
+  final TodoQuadrant? quadrant;
+  final String? dueDate;
+  final TodoStatus status;
+  final TodoNote? note;
+  final List<WorkbenchSession> sessions;
+  final int createdAt;
+  final int updatedAt;
+  final int? completedAt;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'description': ?description,
+    'projectId': ?projectId,
+    if (quadrant case final v?) 'quadrant': v.value,
+    'dueDate': ?dueDate,
+    'status': status.value,
+    if (note case final v?) 'note': v.toJson(),
+    'sessions': [for (final e in sessions) e.toJson()],
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'completedAt': ?completedAt,
+  };
+}
+
+final class TodoNote {
+  const TodoNote({required this.id, required this.title});
+
+  factory TodoNote.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return TodoNote(
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+    );
+  }
+
+  final String id;
+  final String title;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+  };
+}
+
+final class WorkbenchSession {
+  const WorkbenchSession({required this.deviceId, required this.sessionId, required this.title, required this.usedAt});
+
+  factory WorkbenchSession.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return WorkbenchSession(
+      deviceId: o.required('deviceId', asString),
+      sessionId: o.required('sessionId', asString),
+      title: o.required('title', asString),
+      usedAt: o.required('usedAt', asInt),
+    );
+  }
+
+  final String deviceId;
+  final String sessionId;
+  final String title;
+  final int usedAt;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'sessionId': sessionId,
+    'title': title,
+    'usedAt': usedAt,
+  };
+}
+
+final class TodoResult implements CommandResult {
+  const TodoResult({required this.todo});
+
+  factory TodoResult.fromJson(Object? json) {
+    final o = JsonObject(json, 'TodoResult');
+    return TodoResult(
+      todo: o.required('todo', TodoSummary.fromJson),
+    );
+  }
+
+  final TodoSummary todo;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'TodoResult',
+    'todo': todo.toJson(),
+  };
+}
+
+final class NoteList implements CommandResult {
+  const NoteList({required this.notes, this.nextCursor});
+
+  factory NoteList.fromJson(Object? json) {
+    final o = JsonObject(json, 'NoteList');
+    return NoteList(
+      notes: o.required('notes', listOf(NoteSummary.fromJson)),
+      nextCursor: o.optional('nextCursor', asString),
+    );
+  }
+
+  final List<NoteSummary> notes;
+  final String? nextCursor;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'NoteList',
+    'notes': [for (final e in notes) e.toJson()],
+    'nextCursor': ?nextCursor,
+  };
+}
+
+final class NoteSummary {
+  const NoteSummary({required this.id, required this.title, required this.kind, this.url, this.site, this.author, this.publishedDate, this.summary, this.coverPath, required this.imageCount, required this.totalBytes, required this.projects, required this.sessions, required this.createdAt, required this.updatedAt});
+
+  factory NoteSummary.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return NoteSummary(
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+      kind: o.required('kind', NoteKind.fromJson),
+      url: o.optional('url', asString),
+      site: o.optional('site', asString),
+      author: o.optional('author', asString),
+      publishedDate: o.optional('publishedDate', asString),
+      summary: o.optional('summary', asString),
+      coverPath: o.optional('coverPath', asString),
+      imageCount: o.required('imageCount', asInt),
+      totalBytes: o.required('totalBytes', asInt),
+      projects: o.required('projects', listOf(WorkbenchProject.fromJson)),
+      sessions: o.required('sessions', listOf(WorkbenchSession.fromJson)),
+      createdAt: o.required('createdAt', asInt),
+      updatedAt: o.required('updatedAt', asInt),
+    );
+  }
+
+  final String id;
+  final String title;
+  final NoteKind kind;
+  final String? url;
+  final String? site;
+  final String? author;
+  final String? publishedDate;
+  final String? summary;
+  final String? coverPath;
+  final int imageCount;
+  final int totalBytes;
+  final List<WorkbenchProject> projects;
+  final List<WorkbenchSession> sessions;
+  final int createdAt;
+  final int updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'kind': kind.value,
+    'url': ?url,
+    'site': ?site,
+    'author': ?author,
+    'publishedDate': ?publishedDate,
+    'summary': ?summary,
+    'coverPath': ?coverPath,
+    'imageCount': imageCount,
+    'totalBytes': totalBytes,
+    'projects': [for (final e in projects) e.toJson()],
+    'sessions': [for (final e in sessions) e.toJson()],
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
+}
+
+enum NoteKind {
+  article('article'),
+  markdown('markdown'),
+  url('url');
+
+  const NoteKind(this.value);
+  factory NoteKind.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
+
+  final String value;
+}
+
+final class NoteDetailResult implements CommandResult {
+  const NoteDetailResult({required this.note});
+
+  factory NoteDetailResult.fromJson(Object? json) {
+    final o = JsonObject(json, 'NoteDetailResult');
+    return NoteDetailResult(
+      note: o.required('note', NoteDetail.fromJson),
+    );
+  }
+
+  final NoteDetail note;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'NoteDetailResult',
+    'note': note.toJson(),
+  };
+}
+
+final class NoteDetail {
+  const NoteDetail({required this.id, required this.title, required this.kind, this.url, this.site, this.author, this.publishedDate, this.summary, this.coverPath, required this.imageCount, required this.totalBytes, required this.projects, required this.sessions, required this.createdAt, required this.updatedAt, required this.markdown});
+
+  factory NoteDetail.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return NoteDetail(
+      id: o.required('id', asString),
+      title: o.required('title', asString),
+      kind: o.required('kind', NoteKind.fromJson),
+      url: o.optional('url', asString),
+      site: o.optional('site', asString),
+      author: o.optional('author', asString),
+      publishedDate: o.optional('publishedDate', asString),
+      summary: o.optional('summary', asString),
+      coverPath: o.optional('coverPath', asString),
+      imageCount: o.required('imageCount', asInt),
+      totalBytes: o.required('totalBytes', asInt),
+      projects: o.required('projects', listOf(WorkbenchProject.fromJson)),
+      sessions: o.required('sessions', listOf(WorkbenchSession.fromJson)),
+      createdAt: o.required('createdAt', asInt),
+      updatedAt: o.required('updatedAt', asInt),
+      markdown: o.required('markdown', asString),
+    );
+  }
+
+  final String id;
+  final String title;
+  final NoteKind kind;
+  final String? url;
+  final String? site;
+  final String? author;
+  final String? publishedDate;
+  final String? summary;
+  final String? coverPath;
+  final int imageCount;
+  final int totalBytes;
+  final List<WorkbenchProject> projects;
+  final List<WorkbenchSession> sessions;
+  final int createdAt;
+  final int updatedAt;
+  final String markdown;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'kind': kind.value,
+    'url': ?url,
+    'site': ?site,
+    'author': ?author,
+    'publishedDate': ?publishedDate,
+    'summary': ?summary,
+    'coverPath': ?coverPath,
+    'imageCount': imageCount,
+    'totalBytes': totalBytes,
+    'projects': [for (final e in projects) e.toJson()],
+    'sessions': [for (final e in sessions) e.toJson()],
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'markdown': markdown,
+  };
+}
+
+final class NotePreview implements CommandResult {
+  const NotePreview({required this.draftId, required this.title, this.site, this.author, this.publishedDate, this.summary, this.coverPath, required this.imageCount, required this.method});
+
+  factory NotePreview.fromJson(Object? json) {
+    final o = JsonObject(json, 'NotePreview');
+    return NotePreview(
+      draftId: o.required('draftId', asString),
+      title: o.required('title', asString),
+      site: o.optional('site', asString),
+      author: o.optional('author', asString),
+      publishedDate: o.optional('publishedDate', asString),
+      summary: o.optional('summary', asString),
+      coverPath: o.optional('coverPath', asString),
+      imageCount: o.required('imageCount', asInt),
+      method: o.required('method', NoteFetchMethod.fromJson),
+    );
+  }
+
+  final String draftId;
+  final String title;
+  final String? site;
+  final String? author;
+  final String? publishedDate;
+  final String? summary;
+  final String? coverPath;
+  final int imageCount;
+  final NoteFetchMethod method;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'NotePreview',
+    'draftId': draftId,
+    'title': title,
+    'site': ?site,
+    'author': ?author,
+    'publishedDate': ?publishedDate,
+    'summary': ?summary,
+    'coverPath': ?coverPath,
+    'imageCount': imageCount,
+    'method': method.value,
+  };
+}
+
+final class NoteResult implements CommandResult {
+  const NoteResult({required this.note});
+
+  factory NoteResult.fromJson(Object? json) {
+    final o = JsonObject(json, 'NoteResult');
+    return NoteResult(
+      note: o.required('note', NoteSummary.fromJson),
+    );
+  }
+
+  final NoteSummary note;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'NoteResult',
+    'note': note.toJson(),
   };
 }
 
@@ -13299,6 +14179,50 @@ final class ArtifactUpdated implements Message {
     'type': 'ArtifactUpdated',
     'artifactId': artifactId,
     if (artifact case final v?) 'artifact': v.toJson(),
+  };
+}
+
+final class TodoUpdated implements Message {
+  const TodoUpdated({required this.todoId, this.todo});
+
+  factory TodoUpdated.fromJson(Object? json) {
+    final o = JsonObject(json, 'TodoUpdated');
+    return TodoUpdated(
+      todoId: o.required('todoId', asString),
+      todo: o.optional('todo', TodoSummary.fromJson),
+    );
+  }
+
+  final String todoId;
+  final TodoSummary? todo;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'TodoUpdated',
+    'todoId': todoId,
+    if (todo case final v?) 'todo': v.toJson(),
+  };
+}
+
+final class NoteUpdated implements Message {
+  const NoteUpdated({required this.noteId, this.note});
+
+  factory NoteUpdated.fromJson(Object? json) {
+    final o = JsonObject(json, 'NoteUpdated');
+    return NoteUpdated(
+      noteId: o.required('noteId', asString),
+      note: o.optional('note', NoteSummary.fromJson),
+    );
+  }
+
+  final String noteId;
+  final NoteSummary? note;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'NoteUpdated',
+    'noteId': noteId,
+    if (note case final v?) 'note': v.toJson(),
   };
 }
 

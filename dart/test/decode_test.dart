@@ -80,6 +80,32 @@ void main() {
       expect(event.seq, 3);
     });
 
+    test('工作台区分省略与清空，缺少客户端 ID 拒绝解码', () {
+      final json = {'type': 'UpdateTodo', 'todoId': 't', 'dueDate': null, 'quadrant': null};
+      final update = decodeCommand(json) as UpdateTodo;
+      expect(update.projectId, isNull);
+      expect(update.quadrant!.value, isNull);
+      expect(update.toJson(), json);
+      expect(() => decodeCommand({'type': 'CreateTodo', 'title': '测试'}), throwsFormatException);
+      expect(() => decodeCommand({'type': 'SaveNote', 'markdown': '摘录'}), throwsFormatException);
+    });
+
+    test('工作台保留开始做和撤销所需的状态，未知状态保留事件序号', () {
+      final ref = {'pluginId': 'workbench', 'kind': 'todo', 'id': 't', 'title': '测试', 'start': true};
+      final send = decodeCommand({'type': 'SendTurn', 'sessionId': 's', 'text': '', 'resourceReferences': [ref]}) as SendTurn;
+      expect(send.resourceReferences!.single.start, isTrue);
+      final item = {
+        'type': 'todoCompleted', 'id': 'c', 'status': 'completed',
+        'todo': {'todoId': 't', 'title': '测试'}, 'previousStatus': 'inProgress',
+      };
+      expect((SessionItem.fromJson(item) as TodoCompletedItem).previousStatus, TodoStatus.inProgress);
+      final event = decodeEvent({
+        'type': 'ItemAdded', 'sessionId': 's', 'seq': 7, 'item': {...item, 'previousStatus': 'future'},
+      });
+      expect(event, isA<UnknownEvent>());
+      expect(event.seq, 7);
+    });
+
     test('资源引用支持其他插件，旧消息可省略引用', () {
       final send = {'type': 'SendTurn', 'sessionId': 's', 'text': '@需求'};
       expect((decodeCommand(send) as SendTurn).resourceReferences, isNull);

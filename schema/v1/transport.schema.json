@@ -13,6 +13,8 @@
     {"$ref": "#/definitions/DeviceUpdated"},
     {"$ref": "#/definitions/PartnersUpdated"},
     {"$ref": "#/definitions/ArtifactUpdated"},
+    {"$ref": "#/definitions/TodoUpdated"},
+    {"$ref": "#/definitions/NoteUpdated"},
     {"$ref": "#/definitions/HostRoutes"},
     {"$ref": "#/definitions/RuntimeUpdated"},
     {"$ref": "#/definitions/ListChanged"},
@@ -136,6 +138,26 @@
         "device": {"$ref": "entities.schema.json#/definitions/Device"}
       },
       "required": ["type", "device"]
+    },
+    "TodoUpdated": {
+      "title": "TodoUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "TodoUpdated"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "todo": {"$ref": "entities.schema.json#/definitions/TodoSummary"}
+      },
+      "required": ["type", "todoId"]
+    },
+    "NoteUpdated": {
+      "title": "NoteUpdated",
+      "type": "object",
+      "properties": {
+        "type": {"const": "NoteUpdated"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "note": {"$ref": "entities.schema.json#/definitions/NoteSummary"}
+      },
+      "required": ["type", "noteId"]
     },
     "ArtifactUpdated": {
       "title": "ArtifactUpdated",

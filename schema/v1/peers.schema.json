@@ -32,6 +32,7 @@
         "sessionImages": {"type": "boolean"},
         "artifactFiles": {"type": "boolean"},
         "artifacts": {"type": "boolean"},
+        "workbench": {"type": "boolean"},
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},

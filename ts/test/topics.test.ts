@@ -126,10 +126,10 @@ describe("话题", () => {
       expect(() => decodeCommand({ ...propose, topics })).toThrow(TypeError);
     }
     const submit = { type: "SubmitTopic", sessionId: "topic", conclusion: text(4000), evidence: Array(20).fill(text(1000)),
-      openIssues: Array(5).fill(text(200)), files: Array.from({ length: 50 }, (_, i) => `docs/${i}.md`) };
+      tasks: Array(10).fill({ title: text(80), request: text(1000), decision: text(300) }), files: Array.from({ length: 50 }, (_, i) => `docs/${i}.md`) };
     expect(decodeCommand(submit)).toStrictEqual(submit);
     for (const fields of [{ conclusion: text(4001) }, { evidence: Array(21).fill("x") }, { evidence: [text(1001)] }, { evidence: [] },
-      { openIssues: Array(6).fill("x") }, { files: ["a", "a"] }, { files: [text(1025)] }]) {
+      { tasks: Array(11).fill({ title: "x", request: "x" }) }, { tasks: [{ title: "x" }] }, { tasks: [{ title: text(81), request: "x" }] }, { files: ["a", "a"] }, { files: [text(1025)] }]) {
       expect(() => decodeCommand({ ...submit, ...fields })).toThrow(TypeError);
     }
   });

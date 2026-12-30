@@ -1986,7 +1986,7 @@ final class TopicDraft {
 
 /// 仅限 MCP。话题在当前活跃轮次交回结论，可以多次交回。
 final class SubmitTopic implements Command {
-  const SubmitTopic({required this.sessionId, required this.conclusion, this.evidence, this.noEvidenceReason, this.openIssues, this.files});
+  const SubmitTopic({required this.sessionId, required this.conclusion, this.evidence, this.noEvidenceReason, this.tasks, this.files});
 
   factory SubmitTopic.fromJson(Object? json) {
     final o = JsonObject(json, 'SubmitTopic');
@@ -1995,7 +1995,7 @@ final class SubmitTopic implements Command {
       conclusion: o.required('conclusion', asString),
       evidence: o.optional('evidence', listOf(asString)),
       noEvidenceReason: o.optional('noEvidenceReason', asString),
-      openIssues: o.optional('openIssues', listOf(asString)),
+      tasks: o.optional('tasks', listOf(TopicTask.fromJson)),
       files: o.optional('files', listOf(asString)),
     );
   }
@@ -2004,7 +2004,8 @@ final class SubmitTopic implements Command {
   final String conclusion;
   final List<String>? evidence;
   final String? noEvidenceReason;
-  final List<String>? openIssues;
+  /// 聊清楚后还要做的事，没有时为空数组。工具要求必填。
+  final List<TopicTask>? tasks;
   final List<String>? files;
 
   @override
@@ -2014,8 +2015,33 @@ final class SubmitTopic implements Command {
     'conclusion': conclusion,
     'evidence': ?evidence,
     'noEvidenceReason': ?noEvidenceReason,
-    'openIssues': ?openIssues,
+    if (tasks case final v?) 'tasks': [for (final e in v) e.toJson()],
     'files': ?files,
+  };
+}
+
+/// 话题交回的一件后续任务。
+final class TopicTask {
+  const TopicTask({required this.title, required this.request, this.decision});
+
+  factory TopicTask.fromJson(Object? json) {
+    final o = JsonObject(json);
+    return TopicTask(
+      title: o.required('title', asString),
+      request: o.required('request', asString),
+      decision: o.optional('decision', asString),
+    );
+  }
+
+  final String title;
+  final String request;
+  /// 还要用户决定的事。
+  final String? decision;
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'request': request,
+    'decision': ?decision,
   };
 }
 
@@ -9032,7 +9058,7 @@ enum ProposedTopicFirstMessageStatus {
 
 /// 话题的一次交回，在话题和主对话里各写一条。
 final class TopicResultItem implements SessionItem {
-  const TopicResultItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.topicSessionId, required this.mainSessionId, required this.revision, required this.conclusion, this.evidence, this.noEvidenceReason, this.openIssues, this.files, required this.recordPath, this.deliveredToTurnId});
+  const TopicResultItem({required this.id, this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, required this.topicSessionId, required this.mainSessionId, required this.revision, required this.conclusion, this.evidence, this.noEvidenceReason, this.openIssues, this.tasks, this.files, required this.recordPath, this.deliveredToTurnId});
 
   factory TopicResultItem.fromJson(Object? json) {
     final o = JsonObject(json, 'topicResult');
@@ -9050,6 +9076,7 @@ final class TopicResultItem implements SessionItem {
       evidence: o.optional('evidence', listOf(asString)),
       noEvidenceReason: o.optional('noEvidenceReason', asString),
       openIssues: o.optional('openIssues', listOf(asString)),
+      tasks: o.optional('tasks', listOf(TopicTask.fromJson)),
       files: o.optional('files', listOf(asString)),
       recordPath: o.required('recordPath', asString),
       deliveredToTurnId: o.optional('deliveredToTurnId', asString),
@@ -9074,7 +9101,9 @@ final class TopicResultItem implements SessionItem {
   final String conclusion;
   final List<String>? evidence;
   final String? noEvidenceReason;
+  /// 旧版本交回的遗留问题，新的交回改用 tasks。
   final List<String>? openIssues;
+  final List<TopicTask>? tasks;
   final List<String>? files;
   /// 话题记录目录的绝对路径。
   final String recordPath;
@@ -9097,6 +9126,7 @@ final class TopicResultItem implements SessionItem {
     'evidence': ?evidence,
     'noEvidenceReason': ?noEvidenceReason,
     'openIssues': ?openIssues,
+    if (tasks case final v?) 'tasks': [for (final e in v) e.toJson()],
     'files': ?files,
     'recordPath': recordPath,
     'deliveredToTurnId': ?deliveredToTurnId,

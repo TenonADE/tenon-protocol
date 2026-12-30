@@ -505,6 +505,17 @@
       },
       "not": {"required": ["option", "text"]}
     },
+    "TopicTask": {
+      "title": "TopicTask",
+      "description": "话题交回的一件后续任务。",
+      "type": "object",
+      "properties": {
+        "title": {"type": "string", "pattern": "\\S", "maxLength": 80},
+        "request": {"type": "string", "pattern": "\\S", "maxLength": 1000},
+        "decision": {"type": "string", "pattern": "\\S", "maxLength": 300, "description": "还要用户决定的事。"}
+      },
+      "required": ["title", "request"]
+    },
     "TopicResultItem": {
       "title": "TopicResultItem",
       "description": "话题的一次交回，在话题和主对话里各写一条。",
@@ -527,9 +538,10 @@
         },
         "noEvidenceReason": {"type": "string", "pattern": "\\S", "maxLength": 300},
         "openIssues": {
-          "type": "array", "maxItems": 5,
+          "type": "array", "maxItems": 5, "description": "旧版本交回的遗留问题，新的交回改用 tasks。",
           "items": {"type": "string", "pattern": "\\S", "maxLength": 200}
         },
+        "tasks": {"type": "array", "maxItems": 10, "items": {"$ref": "#/definitions/TopicTask"}},
         "files": {
           "type": "array", "maxItems": 50, "uniqueItems": true,
           "items": {"type": "string", "pattern": "\\S", "maxLength": 1024}

@@ -62,6 +62,7 @@
     {"$ref": "#/definitions/DecideAgentApproval"},
     {"$ref": "#/definitions/SubmitResult"},
     {"$ref": "#/definitions/AnswerQuestion"},
+    {"$ref": "#/definitions/SkipQuestion"},
     {"$ref": "#/definitions/Handoff"},
     {"$ref": "#/definitions/PreviewHandoff"},
     {"$ref": "#/definitions/ReadDelegation"},
@@ -801,6 +802,10 @@
           "uniqueItems": true, "minItems": 1, "maxItems": 20
         },
         "answers": {"$ref": "#/definitions/QuestionBatchAnswers"},
+        "skipQuestions": {
+          "description": "发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。",
+          "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+        },
         "text": {"type": "string"},
         "config": {"$ref": "capabilities.schema.json#/definitions/SessionConfig"}
       },
@@ -845,6 +850,10 @@
           "uniqueItems": true, "minItems": 1, "maxItems": 20
         },
         "answers": {"$ref": "#/definitions/QuestionBatchAnswers"},
+        "skipQuestions": {
+          "description": "发送时已看到的待答问题 ID，空数组表示不跳过任何问题。仅限本对话。",
+          "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+        },
         "text": {"type": "string"}
       },
       "required": ["type", "sessionId", "turnId", "text"],
@@ -920,6 +929,17 @@
         "decision": {"type": "string", "pattern": "\\S", "maxLength": 300}
       },
       "required": ["type", "sessionId", "outcome", "summary"]
+    },
+    "SkipQuestion": {
+      "title": "SkipQuestion",
+      "description": "用户跳过一张普通问题或提问卡，不选择任何选项。",
+      "type": "object",
+      "properties": {
+        "type": {"const": "SkipQuestion"},
+        "sessionId": {"type": "string", "minLength": 1},
+        "questionId": {"type": "string", "minLength": 1}
+      },
+      "required": ["type", "sessionId", "questionId"]
     },
     "AnswerQuestion": {
       "title": "AnswerQuestion",

@@ -28,6 +28,15 @@ describe("远端 Run", () => {
     }
   });
 
+  it("首条输入和插话入队分开确认，子路由不能代替主轮确认", () => {
+    const inputs = events.flatMap(e => e.data.type === "InputAccepted" ? [e.data] : []);
+    expect(inputs.map(input => input.steerId)).toEqual([undefined, "s1"]);
+    const event = { type: "RemoteRunEvent", runId: "run-b", turnId: "t", data: inputs[1] };
+    const frame = { type: "PeerStreamData", streamId: "watch" };
+    expect(() => decodeMessage({ ...frame, event: { ...event, route: "child" } })).toThrow(TypeError);
+    expect(() => decodeMessage({ ...frame, event: { ...event, data: { ...event.data, accepted: false } } })).toThrow(TypeError);
+  });
+
   it("进程启动不带程序和权限，标准输入按块限长，ready 可在同一调用内返回", () => {
     const frame = { type: "RemoteHostCall", runId: "r", callId: "c" };
     const start = { ...frame, input: { type: "process" } };
@@ -116,6 +125,12 @@ describe("远端 Run", () => {
       expect(canResolveRemoteCallback(event, { ...cmd, callbackId: "other" })).toBe(false);
       expect(canResolveRemoteCallback(event, { ...cmd, result: { type: "approval", decision: "allowAlways" } })).toBe(false);
       expect(canResolveRemoteCallback(event, { ...cmd, result: { type: "question", answer: { selected: ["unknown"], text: "" } } })).toBe(false);
+      const skip = { ...cmd, result: { type: "questionSkipped" } as const };
+      expect(canResolveRemoteCallback(event, skip)).toBe(false);
+      if (event.data.type === "Callback" && event.data.request.type === "question") {
+        const request = { ...event.data.request, secret: false, elicitation: undefined, canSkip: true };
+        expect(canResolveRemoteCallback({ ...event, data: { ...event.data, request } }, skip)).toBe(true);
+      }
       pending.delete(cmd.callbackId);
     }
     expect(pending.size).toBe(0);

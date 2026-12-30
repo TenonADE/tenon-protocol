@@ -2656,7 +2656,7 @@ final class ReadSessionImage implements Command {
   final String sessionId;
   /// 工作目录内的图片路径。带 replyId 时，目录外的绝对路径仅用于匹配已有读图记录。
   final String? path;
-  /// 包含图片的 Agent 回复条目 ID，限定读图记录所在的轮次与位置。
+  /// 包含图片的 Agent 回复条目 ID。只匹配同一对话中这条回复之前的读图记录，目录外的原图可跨轮复用。
   final String? replyId;
   /// 已成功的读图工具条目。路径由 daemon 查证，不接受客户端指定。
   final String? itemId;

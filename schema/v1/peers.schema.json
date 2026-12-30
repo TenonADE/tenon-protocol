@@ -33,6 +33,7 @@
         "artifactFiles": {"type": "boolean"},
         "artifacts": {"type": "boolean"},
         "workbench": {"type": "boolean"},
+        "resourceAccess": {"type": "boolean"},
         "sessionManagement": {"type": "boolean"},
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},

@@ -171,6 +171,8 @@ export type RemoteSessionReferences = [
  * @maxItems 20
  */
 export type ResourceReferences = [ResourceReference, ...ResourceReference[]];
+export type WorkbenchId = string;
+export type ResourceToken = string;
 /**
  * 用户在这条消息里 @ 的本机搭档。
  *
@@ -278,7 +280,6 @@ export type ResultOutcome = "done" | "partial" | "blocked";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ArtifactId = string;
 export type ArtifactKind = "html" | "canvas";
-export type WorkbenchId = string;
 export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
 export type TodoStatus = "pending" | "inProgress" | "completed";
 /**
@@ -832,6 +833,7 @@ export interface SavedGroup {
 }
 export interface ProjectRepository {
   id: string;
+  repositoryKey?: string;
   root: string;
   branch?: string;
   worktree: boolean;
@@ -1094,10 +1096,16 @@ export interface ResourceReference {
   kind: string;
   id: string;
   title: string;
+  source?: ResourceSource;
   /**
    * 仅工作台待办可传 true，表示开始做。
    */
   start?: boolean;
+}
+export interface ResourceSource {
+  deviceId: WorkbenchId;
+  name: string;
+  grant: ResourceToken;
 }
 /**
  * 派活或 @ 时的搭档。之后改名或删除，这里不变。
@@ -1539,6 +1547,7 @@ export interface ArtifactItem {
   startedAt?: number;
   endedAt?: number;
   status: "completed";
+  deviceId?: WorkbenchId;
   artifactId: ArtifactId;
   version: number;
   action: "created" | "updated";
@@ -1563,6 +1572,7 @@ export interface TodosCreatedItem {
   todos: [TodoCard, ...TodoCard[]];
 }
 export interface TodoCard {
+  deviceId?: WorkbenchId;
   todoId: WorkbenchId;
   title: string;
   project?: WorkbenchProject;

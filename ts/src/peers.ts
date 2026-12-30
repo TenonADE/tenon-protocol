@@ -1,6 +1,6 @@
 import type {
   ApprovalItem, AttentionRef, Command, CommandError, CommandResult, DelegationBase, DelegationNotification, DelegationPermissionMode,
-  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ToolItem,
+  PeerFeatures, PermissionMode, ProjectGrant, RemoteReceipt, RemoteRunEvent, ResolveRemoteCallback, ResourceCommand, ResourceKind, ToolItem,
 } from "./generated/protocol.js";
 import { appendReceiptText } from "./items.js";
 import { isValidQuestionAnswer } from "./validation.js";
@@ -67,7 +67,12 @@ export const commandResultTypes = {
   ListArtifacts: "ArtifactList",
   GetArtifact: "ArtifactDetailResult",
   DeleteArtifact: "Ok",
+  GrantResource: "ResourceGranted",
+  UseResource: "ResourceResult",
+  ResourceReply: "Ok",
   ListTodos: "TodoList",
+  GetTodo: "TodoResult",
+  ImportTodo: "TodoResult",
   CreateTodo: "TodoResult",
   UpdateTodo: "TodoResult",
   DeleteTodo: "Ok",
@@ -186,6 +191,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     artifactFiles: local?.artifactFiles === true && remote?.artifactFiles === true,
     artifacts: local?.artifacts === true && remote?.artifacts === true,
     workbench: local?.workbench === true && remote?.workbench === true,
+    resourceAccess: local?.resourceAccess === true && remote?.resourceAccess === true,
     sessionManagement: local?.sessionManagement === true && remote?.sessionManagement === true,
     lanControl: local?.lanControl === true && remote?.lanControl === true,
     projectSetup: local?.projectSetup === true && remote?.projectSetup === true,
@@ -274,9 +280,34 @@ export function checkProjectGrants(overrides: ProjectGrant[]) {
   }
 }
 
+// 从已解码的命令取验签目标。只允许访问这一条，不跟随项目、关联笔记或草稿。
+export function resourceCommandTarget(command: Command | ResourceCommand): { kind: ResourceKind; id: string } | undefined {
+  switch (command.type) {
+    case "UpdateTodo":
+      if (command.projectId !== undefined || command.noteId !== undefined) return;
+      return { kind: "todo", id: command.todoId };
+    case "GetTodo": case "StartTodo":
+      return { kind: "todo", id: command.todoId };
+    case "GetNote": case "UseNote":
+      return { kind: "note", id: command.noteId };
+    case "GetArtifact": case "UploadArtifactFile": case "PublishArtifactVersion":
+      return { kind: "artifact", id: command.artifactId };
+    case "ReadArtifactFile":
+      if (command.sessionId !== undefined || command.projectId !== undefined || command.draftId !== undefined) return;
+      if (command.source === "note" && command.noteId && command.artifactId === undefined && command.artifactVersion === undefined) {
+        return { kind: "note", id: command.noteId };
+      }
+      if (command.source === "artifact" && command.artifactId && command.artifactVersion && command.noteId === undefined) {
+        return { kind: "artifact", id: command.artifactId };
+      }
+  }
+}
+
 // 只判断已认证且启用的 daemon 可用的命令。资源归属由持久记录决定。
 export function canUsePeerCommand(command: Command): boolean {
   switch (command.type) {
+    case "UseResource": return resourceCommandTarget(command.command) !== undefined;
+    case "ResourceReply":
     case "ListRemoteCommands": case "OpenRemoteRun": case "RemoteHostReply": case "RemoteRunInput": case "WatchRemoteRun": case "ResolveRemoteCallback":
     case "ListRemoteRuntimes": case "ListPeerProjects": case "ListPeerSessions": case "ReadPeerSession": case "ListPeerGroups":
     case "GetRemoteDelegation": case "WatchRemoteDelegation": case "GetRemoteDelegationTree": case "ResolveDelegationTarget":

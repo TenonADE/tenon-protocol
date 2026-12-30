@@ -63,7 +63,12 @@
     {"$ref": "#/definitions/ListArtifacts"},
     {"$ref": "#/definitions/GetArtifact"},
     {"$ref": "#/definitions/DeleteArtifact"},
+    {"$ref": "#/definitions/GrantResource"},
+    {"$ref": "#/definitions/UseResource"},
+    {"$ref": "#/definitions/ResourceReply"},
     {"$ref": "#/definitions/ListTodos"},
+    {"$ref": "#/definitions/GetTodo"},
+    {"$ref": "#/definitions/ImportTodo"},
     {"$ref": "#/definitions/CreateTodo"},
     {"$ref": "#/definitions/UpdateTodo"},
     {"$ref": "#/definitions/DeleteTodo"},
@@ -1758,6 +1763,173 @@
       },
       "required": ["type", "version", "mimeType", "size", "offset", "data"]
     },
+    "GrantResource": {
+      "title": "GrantResource",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GrantResource"},
+        "kind": {"$ref": "entities.schema.json#/definitions/ResourceKind"},
+        "id": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "deviceId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
+      },
+      "required": ["type", "kind", "id", "deviceId"]
+    },
+    "ResourceGranted": {
+      "title": "ResourceGranted",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResourceGranted"},
+        "source": {"$ref": "entities.schema.json#/definitions/ResourceSource"}
+      },
+      "required": ["type", "source"]
+    },
+    "UseResource": {
+      "title": "UseResource",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UseResource"},
+        "grant": {"$ref": "entities.schema.json#/definitions/ResourceToken"},
+        "command": {"$ref": "#/definitions/ResourceCommand"}
+      },
+      "required": ["type", "grant", "command"]
+    },
+    "ResourceCommand": {
+      "title": "ResourceCommand",
+      "if": {"type": "object", "properties": {"type": {"const": "UpdateTodo"}}},
+      "then": {"type": "object", "properties": {"projectId": false, "noteId": false}},
+      "else": {
+        "if": {"type": "object", "properties": {"type": {"const": "ReadArtifactFile"}}},
+        "then": {
+          "type": "object",
+          "properties": {"source": {"enum": ["note", "artifact"]}, "draftId": false, "sessionId": false, "projectId": false},
+          "if": {"properties": {"source": {"const": "note"}}},
+          "then": {"properties": {"artifactId": false, "artifactVersion": false}},
+          "else": {"properties": {"noteId": false}}
+        }
+      },
+      "oneOf": [
+        {"$ref": "#/definitions/GetTodo"},
+        {"$ref": "#/definitions/UpdateTodo"},
+        {"$ref": "#/definitions/StartTodo"},
+        {"$ref": "#/definitions/GetNote"},
+        {"$ref": "#/definitions/UseNote"},
+        {"$ref": "#/definitions/GetArtifact"},
+        {"$ref": "#/definitions/ReadArtifactFile"},
+        {"$ref": "#/definitions/UploadArtifactFile"},
+        {"$ref": "#/definitions/PublishArtifactVersion"}
+      ]
+    },
+    "ResourceResult": {
+      "title": "ResourceResult",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResourceResult"},
+        "result": {"$ref": "#/definitions/ResourceCommandResult"}
+      },
+      "required": ["type", "result"]
+    },
+    "ResourceCommandResult": {
+      "title": "ResourceCommandResult",
+      "oneOf": [
+        {"$ref": "#/definitions/TodoResult"},
+        {"$ref": "#/definitions/NoteDetailResult"},
+        {"$ref": "#/definitions/ArtifactDetailResult"},
+        {"$ref": "#/definitions/ArtifactFileData"},
+        {"$ref": "#/definitions/ArtifactPublished"},
+        {"$ref": "#/definitions/Ok"}
+      ]
+    },
+    "ResourceReply": {
+      "title": "ResourceReply",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResourceReply"},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "data": {"$ref": "#/definitions/ResourceReplyData"}
+      },
+      "required": ["type", "callId", "data"]
+    },
+    "ResourceReplyData": {
+      "title": "ResourceReplyData",
+      "oneOf": [
+        {"$ref": "#/definitions/ResourceResult"},
+        {"$ref": "transport.schema.json#/definitions/CommandError"}
+      ]
+    },
+    "StartTodo": {
+      "title": "StartTodo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "StartTodo"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "session": {"$ref": "entities.schema.json#/definitions/WorkbenchSession"}
+      },
+      "required": ["type", "todoId", "session"]
+    },
+    "UseNote": {
+      "title": "UseNote",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UseNote"},
+        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "session": {"$ref": "entities.schema.json#/definitions/WorkbenchSession"},
+        "project": {"$ref": "entities.schema.json#/definitions/WorkbenchProject"}
+      },
+      "required": ["type", "noteId", "session"]
+    },
+    "UploadArtifactFile": {
+      "title": "UploadArtifactFile",
+      "type": "object",
+      "properties": {
+        "type": {"const": "UploadArtifactFile"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "uploadId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "size": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "offset": {"type": "integer", "minimum": 0, "maximum": 20971520},
+        "data": {"type": "string", "maxLength": 699052, "pattern": "^[A-Za-z0-9+/]*={0,2}$"}
+      },
+      "required": ["type", "artifactId", "uploadId", "path", "size", "offset", "data"]
+    },
+    "PublishArtifactVersion": {
+      "title": "PublishArtifactVersion",
+      "type": "object",
+      "properties": {
+        "type": {"const": "PublishArtifactVersion"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "uploadId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "entry": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200}
+      },
+      "required": ["type", "artifactId", "uploadId", "entry"]
+    },
+    "ArtifactPublished": {
+      "title": "ArtifactPublished",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ArtifactPublished"},
+        "artifact": {"$ref": "entities.schema.json#/definitions/ArtifactSummary"}
+      },
+      "required": ["type", "artifact"]
+    },
+    "GetTodo": {
+      "title": "GetTodo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "GetTodo"},
+        "todoId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"}
+      },
+      "required": ["type", "todoId"]
+    },
+    "ImportTodo": {
+      "title": "ImportTodo",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ImportTodo"},
+        "todo": {"$ref": "entities.schema.json#/definitions/TodoSummary"}
+      },
+      "required": ["type", "todo"]
+    },
     "ListTodos": {
       "title": "ListTodos",
       "type": "object",
@@ -1890,6 +2062,7 @@
       "type": "object",
       "properties": {
         "type": {"const": "TodoResult"},
+        "previousStatus": {"$ref": "entities.schema.json#/definitions/TodoStatus"},
         "todo": {"$ref": "entities.schema.json#/definitions/TodoSummary"}
       },
       "required": ["type", "todo"]
@@ -2057,6 +2230,8 @@
         {"$ref": "#/definitions/ArtifactList"},
         {"$ref": "#/definitions/ArtifactDetailResult"},
         {"$ref": "#/definitions/TodoList"},
+        {"$ref": "#/definitions/ResourceGranted"},
+        {"$ref": "#/definitions/ResourceResult"},
         {"$ref": "#/definitions/TodoResult"},
         {"$ref": "#/definitions/NoteList"},
         {"$ref": "#/definitions/NoteDetailResult"},

@@ -26,6 +26,7 @@
     {"$ref": "#/definitions/Ping"},
     {"$ref": "#/definitions/Pong"},
     {"$ref": "remote-run.schema.json#/definitions/RemoteHostCall"},
+    {"$ref": "#/definitions/ResourceCall"},
     {"$ref": "peers.schema.json#/definitions/PeerUpdated"},
     {"$ref": "peers.schema.json#/definitions/PeerStreamData"},
     {"$ref": "plugins.schema.json#/definitions/PluginUpdated"},
@@ -33,6 +34,16 @@
     {"$ref": "plugins.schema.json#/definitions/PluginPanelData"}
   ],
   "definitions": {
+    "ResourceCall": {
+      "title": "ResourceCall",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ResourceCall"},
+        "callId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "input": {"$ref": "commands.schema.json#/definitions/UseResource"}
+      },
+      "required": ["type", "callId", "input"]
+    },
     "Hello": {
       "title": "Hello",
       "type": "object",

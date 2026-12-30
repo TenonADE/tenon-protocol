@@ -14,6 +14,7 @@
 
 授权开启时可用：
 
+- [工作台](v4.md#跨电脑使用工作台)协商 `resourceAccess` 后可用 `UseResource` 和 `ResourceReply`。前者逐条验签，后者只接受原连接待答的反向调用。
 - 查询：ResolveDelegationTarget、ListPeerProjects、ListPeerSessions、ReadPeerSession、ListPeerGroups、GetRemoteDelegation、WatchRemoteDelegation、GetRemoteDelegationTree
 - 写入：显式拉取、AcceptRemoteDelegation、CancelRemoteDelegation、AckRemoteReceipt、DecideRemoteApproval、SendRemoteMessage，以及[远端 Run](plugins.md#远端-run) 的命令
 

@@ -148,6 +148,7 @@
       "type": "object",
       "properties": {
         "id": {"type": "string", "minLength": 1},
+        "repositoryKey": {"type": "string", "minLength": 1},
         "root": {"type": "string", "minLength": 1},
         "branch": {"type": "string", "minLength": 1},
         "worktree": {"type": "boolean"}
@@ -456,6 +457,24 @@
       "uniqueItems": true,
       "minItems": 1
     },
+    "ResourceSource": {
+      "title": "ResourceSource",
+      "type": "object",
+      "properties": {
+        "deviceId": {"$ref": "#/definitions/WorkbenchId"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 200},
+        "grant": {"$ref": "#/definitions/ResourceToken"}
+      },
+      "required": ["deviceId", "name", "grant"]
+    },
+    "ResourceToken": {
+      "title": "ResourceToken",
+      "type": "string", "minLength": 1, "maxLength": 4096
+    },
+    "ResourceKind": {
+      "title": "ResourceKind",
+      "type": "string", "enum": ["todo", "note", "artifact"]
+    },
     "ResourceReference": {
       "title": "ResourceReference",
       "type": "object",
@@ -464,9 +483,13 @@
         "kind": {"type": "string", "minLength": 1, "maxLength": 32},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "source": {"$ref": "#/definitions/ResourceSource"},
         "start": {"type": "boolean", "description": "仅工作台待办可传 true，表示开始做。"}
       },
       "required": ["pluginId", "kind", "id", "title"],
+      "dependencies": {
+        "source": {"properties": {"pluginId": {"const": "workbench"}, "kind": {"$ref": "#/definitions/ResourceKind"}}}
+      },
       "if": {"required": ["start"], "properties": {"start": {"const": true}}},
       "then": {"properties": {"pluginId": {"const": "workbench"}, "kind": {"const": "todo"}}}
     },
@@ -530,6 +553,7 @@
       "title": "TodoNote",
       "type": "object",
       "properties": {
+        "deviceId": {"$ref": "#/definitions/WorkbenchId"},
         "id": {"$ref": "#/definitions/WorkbenchId"},
         "title": {"type": "string", "minLength": 1, "maxLength": 200}
       },
@@ -663,8 +687,8 @@
         "kind": {"$ref": "#/definitions/ArtifactKind"},
         "latestVersion": {"type": "integer", "minimum": 1},
         "entry": {"type": "string", "minLength": 1, "maxLength": 4096},
-        "fileCount": {"type": "integer", "minimum": 1},
-        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "fileCount": {"type": "integer", "minimum": 1, "maximum": 256},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 67108864},
         "sourceSessionId": {"type": "string", "minLength": 1},
         "projectId": {"type": "string", "minLength": 1},
         "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
@@ -678,8 +702,8 @@
       "properties": {
         "version": {"type": "integer", "minimum": 1},
         "entry": {"type": "string", "minLength": 1, "maxLength": 4096},
-        "fileCount": {"type": "integer", "minimum": 1},
-        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "fileCount": {"type": "integer", "minimum": 1, "maximum": 256},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 67108864},
         "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       },
       "required": ["version", "entry", "fileCount", "totalBytes", "createdAt"]
@@ -693,8 +717,8 @@
         "kind": {"$ref": "#/definitions/ArtifactKind"},
         "latestVersion": {"type": "integer", "minimum": 1},
         "entry": {"type": "string", "minLength": 1, "maxLength": 4096},
-        "fileCount": {"type": "integer", "minimum": 1},
-        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "fileCount": {"type": "integer", "minimum": 1, "maximum": 256},
+        "totalBytes": {"type": "integer", "minimum": 0, "maximum": 67108864},
         "sourceSessionId": {"type": "string", "minLength": 1},
         "projectId": {"type": "string", "minLength": 1},
         "createdAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},

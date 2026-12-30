@@ -53,13 +53,19 @@
 
 ### v4 全局产物
 
-`artifacts` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用 [全局产物](v4.md#全局产物) 的 `ListArtifacts`、`GetArtifact`、`DeleteArtifact`、`ArtifactUpdated` 和产物资源引用。读取 `source: "artifact"` 的文件还需协商 `artifactFiles`。只有 `artifactFiles` 的旧端继续按会话读取实时文件。旧端遇到陌生的 `artifact` 条目时沿用未知条目的处理规则。
+`artifacts` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用 [全局产物](v4.md#全局产物) 的 `ListArtifacts`、`GetArtifact`、`DeleteArtifact`、`ArtifactUpdated` 和不带 `source` 的产物资源引用。读取 `source: "artifact"` 的文件还需协商 `artifactFiles`。只有 `artifactFiles` 的旧端继续按会话读取实时文件。旧端遇到陌生的 `artifact` 条目时沿用未知条目的处理规则。
 
 ### v4 工作台
 
-`workbench` 按连接取交集，仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用[待办和笔记](v4.md#工作台)的命令、`TodoUpdated`、`NoteUpdated` 和对应的资源引用。读取 `source: "note"` 的图片另需 `artifactFiles`。产物仍按 `artifacts` 协商，插件 ID 统一为 `workbench`。
+`workbench` 按连接取交集，仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用[待办和笔记](v4.md#工作台)的命令、`TodoUpdated`、`NoteUpdated` 和对应的不带 `source` 的资源引用。读取 `source: "note"` 的图片另需 `artifactFiles`。产物仍按 `artifacts` 协商，插件 ID 统一为 `workbench`。
 
-未协商时不试发引用，也不把“开始做”降级成普通提及。给旧端回放和快照时省略待办和笔记引用，空文开始的 `userMessage.text` 用待办标题补齐。旧端按未知条目规则跳过新卡片。
+未协商 `workbench` 时不试发本机待办和笔记引用，也不把“开始做”降级成普通提及。给旧端回放和快照时省略本机待办和笔记引用，空文开始的 `userMessage.text` 用待办标题补齐。旧端按未知条目规则跳过新卡片。
+
+`resourceAccess` 用于[跨电脑使用工作台](v4.md#跨电脑使用工作台)。按连接取交集，缺省关闭，独立于本机工作台开关。MCP 和基础中继（`ordinary`）不开放。
+
+- 本机或已配对的用户客户端可以申请 `GrantResource` 和发送带 `source` 的引用。App 与来源电脑、对话电脑都要协商成功。对话电脑无需开启工作台。用户直接操作待办的 `GetTodo`、`ImportTodo` 还需 `workbench`。
+- 已认证的 daemon 间只开放 `UseResource`、`ResourceCall` 推送和 `ResourceReply`，不要求 `workbench`、`artifacts`、`artifactFiles` 或 `remoteRun`。内部命令不单独对 peer 开放。
+- 未协商时客户端不试发。daemon 向旧端返回轮次、回放、快照和实时事件时，省略带 `source` 的整条引用和 `deviceId` 指向别处的待办或产物卡片。混合列表保留本机项，引用数组为空就省略字段，卡片全被过滤的事件用 `unknown-event` 保留序号。过滤前取“开始做”的待办标题补齐空的 `Turn.text` 和 `userMessage.text`。待办摘要关联了别处的笔记时省略整个 `note`。不能只去掉来源让旧端按本机 ID 打开。
 
 ### v4 读取日志
 
@@ -326,7 +332,9 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ReadSessionImage | SessionImageData |
 | ReadArtifactFile | ArtifactFileData |
 | ListArtifacts / GetArtifact / DeleteArtifact | ArtifactList / ArtifactDetailResult / Ok |
-| ListTodos / CreateTodo / UpdateTodo / DeleteTodo | TodoList / TodoResult / TodoResult / Ok |
+| GrantResource / UseResource / ResourceReply | ResourceGranted / ResourceResult / Ok |
+| ListTodos / DeleteTodo | TodoList / Ok |
+| GetTodo / CreateTodo / UpdateTodo / ImportTodo | TodoResult |
 | ListNotes / GetNote / FetchNote | NoteList / NoteDetailResult / NotePreview |
 | SaveNote / UpdateNote / DeleteNote | NoteResult / NoteResult / Ok |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |

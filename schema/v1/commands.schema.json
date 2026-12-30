@@ -397,6 +397,8 @@
         "icon": {"$ref": "#/definitions/DisplayIconUpdate"},
         "avatar": {"anyOf": [{"$ref": "#/definitions/ProjectAvatarUpdate"}, {"type": "null"}]},
         "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "letterColor": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ProjectLetterColor"}, {"type": "null"}]},
+        "imageBackground": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ProjectImageBackground"}, {"type": "null"}]},
         "pluginIds": {"type": "array", "items": {"type": "string", "minLength": 1}}
       }
     },
@@ -416,6 +418,8 @@
       "properties": {
         "type": {"const": "UpdateProject"},
         "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "letterColor": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ProjectLetterColor"}, {"type": "null"}]},
+        "imageBackground": {"anyOf": [{"$ref": "entities.schema.json#/definitions/ProjectImageBackground"}, {"type": "null"}]},
         "projectId": {"type": "string", "minLength": 1},
         "name": {"$ref": "#/definitions/DisplayNameUpdate"},
         "icon": {"$ref": "#/definitions/DisplayIconUpdate"},

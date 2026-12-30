@@ -181,6 +181,14 @@ export type UpdateComponent = "daemon" | "app";
  */
 export type ReleaseVersion = string;
 export type ProjectAvatarUpdate = TextAvatar | AvatarUpload;
+/**
+ * 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
+ */
+export type ProjectLetterColor = "blue" | "indigo" | "pink" | "violet" | "teal" | "green" | "olive" | "slate";
+/**
+ * 手动上传图片的衬底。省略时保留透明。
+ */
+export type ProjectImageBackground = "light" | "dark";
 export type GroupUpdate = Group | null;
 export type PeerId = string;
 export type PluginId = string;
@@ -882,6 +890,8 @@ export interface ProjectSettings {
   icon?: DisplayIconUpdate;
   avatar?: ProjectAvatarUpdate | null;
   avatarSource?: string;
+  letterColor?: ProjectLetterColor | null;
+  imageBackground?: ProjectImageBackground | null;
   pluginIds?: string[];
 }
 export interface TextAvatar {
@@ -901,6 +911,8 @@ export interface AvatarUpload {
 export interface UpdateProject {
   type: "UpdateProject";
   avatarSource?: string;
+  letterColor?: ProjectLetterColor | null;
+  imageBackground?: ProjectImageBackground | null;
   projectId: string;
   name?: DisplayNameUpdate;
   icon?: DisplayIconUpdate;
@@ -2220,8 +2232,10 @@ export interface Project {
    * auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
    */
   avatarSource?: string;
+  letterColor?: ProjectLetterColor;
+  imageBackground?: ProjectImageBackground;
   /**
-   * 头像的背景色名。省略时由客户端自动分配。
+   * 旧版颜色数据，保留但不显示。
    */
   color?: string;
   path: string;

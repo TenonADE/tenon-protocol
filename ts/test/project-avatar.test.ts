@@ -44,3 +44,15 @@ it("双方都支持项目设置才能用新命令，拒绝空目录和空来源"
   expect(() => decodeCommand({ type: "PreviewProject", path: "" })).toThrow();
   expect(() => decodeCommand({ type: "AddProject", path: "/p", settings: { avatarSource: "" } })).toThrow();
 });
+
+it("首次登记与编辑都能设置和清除背景，只接受约定的颜色", () => {
+  const add = (settings: object) => ({ type: "AddProject", path: "/p", settings });
+  const update = (change: object) => ({ type: "UpdateProject", projectId: "p", ...change });
+  for (const command of [add, update]) {
+    for (const settings of [{ letterColor: "violet", imageBackground: "dark" }, { letterColor: null, imageBackground: null }]) {
+      expect(decodeCommand(command(settings))).toEqual(command(settings));
+    }
+    expect(decodeCommand(command({ letterColor: "red" }))).toBeUndefined();
+    expect(decodeCommand(command({ imageBackground: "violet" }))).toBeUndefined();
+  }
+});

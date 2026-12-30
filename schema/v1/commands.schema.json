@@ -762,9 +762,9 @@
           "items": {"type": "string", "pattern": "\\S", "maxLength": 1000}
         },
         "noEvidenceReason": {"type": "string", "pattern": "\\S", "maxLength": 300},
-        "openIssues": {
-          "type": "array", "maxItems": 5,
-          "items": {"type": "string", "pattern": "\\S", "maxLength": 200}
+        "tasks": {
+          "type": "array", "maxItems": 10, "items": {"$ref": "items.schema.json#/definitions/TopicTask"},
+          "description": "聊清楚后还要做的事，没有时为空数组。工具要求必填。"
         },
         "files": {
           "type": "array", "maxItems": 50, "uniqueItems": true,

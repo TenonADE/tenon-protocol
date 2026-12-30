@@ -6,7 +6,7 @@
 {"type":"TurnEnded","sessionId":"t-login","seq":6,"turnId":"login-1","status":"completed"}
 {"type":"TurnStarted","sessionId":"t-login","seq":7,"turn":{"type":"Turn","id":"login-2","runId":"run-login","text":"可以，就用系统浏览器。","config":{"permissionMode":"auto"},"status":"running"}}
 {"type":"ItemAdded","sessionId":"t-login","seq":8,"item":{"type":"userMessage","id":"u2","turnId":"login-2","status":"completed","text":"可以，就用系统浏览器。"}}
-{"type":"ItemAdded","sessionId":"t-login","seq":9,"item":{"type":"topicResult","id":"h1","turnId":"login-2","status":"completed","topicSessionId":"t-login","mainSessionId":"lead","revision":1,"conclusion":"采用系统浏览器登录。","evidence":["src/auth.ts:42 已支持回调地址"],"openIssues":["过期后是否自动重试"],"files":["notes/login.md"],"recordPath":"/tenon/agents/lead/topics/2026-12-23-登录方案"}}
+{"type":"ItemAdded","sessionId":"t-login","seq":9,"item":{"type":"topicResult","id":"h1","turnId":"login-2","status":"completed","topicSessionId":"t-login","mainSessionId":"lead","revision":1,"conclusion":"采用系统浏览器登录。","evidence":["src/auth.ts:42 已支持回调地址"],"tasks":[{"title":"登录过期自动重试","request":"登录过期后自动重试一次，失败再提示用户。","decision":"过期后是否自动重试"}],"files":["notes/login.md"],"recordPath":"/tenon/agents/lead/topics/2026-12-23-登录方案"}}
 {"type":"ItemAdded","sessionId":"t-login","seq":10,"item":{"type":"agentMessage","id":"m2","turnId":"login-2","status":"completed","text":"已交回。"}}
 {"type":"TurnEnded","sessionId":"t-login","seq":11,"turnId":"login-2","status":"completed"}
 {"type":"TurnStarted","sessionId":"t-login","seq":12,"turn":{"type":"Turn","id":"login-3","runId":"run-login","text":"过期后重试一次。","config":{"permissionMode":"auto"},"status":"running"}}

@@ -104,7 +104,7 @@
 | `handoffTo` | `toSessionId` | `completed`。原会话每交接一次追加一条 |
 | `contextRefresh` | `trigger`、`sections[]`、`estimatedTokens`、`reason?` | `completed / failed`。同一会话换了全新的原生会话，见[更换上下文](v4.md#14-用量记录和更换上下文)。也是用 `at` 或 `continueFrom` [开的话题](topics.md#开话题)的第一个条目。失败时必带 `reason`，旧的原生会话继续使用 |
 | `topicProposal` | `topics[]`，每项 `id`、`title`、`message`、`toDecide`、`topicSessionId?` | `completed`。每项以有无 `topicSessionId` 区分是否已开始，见[提议话题](topics.md#提议话题) |
-| `topicResult` | `topicSessionId`、`mainSessionId`、`revision`、`conclusion`、`evidence[]?`、`noEvidenceReason?`、`openIssues[]?`、`files[]?`、`recordPath`、`deliveredToTurnId?` | `completed`。话题和主对话各一条，见[交回结论](topics.md#交回结论) |
+| `topicResult` | `topicSessionId`、`mainSessionId`、`revision`、`conclusion`、`evidence[]?`、`noEvidenceReason?`、`tasks[]?`、`openIssues[]?`（仅旧记录）、`files[]?`、`recordPath`、`deliveredToTurnId?` | `completed`。话题和主对话各一条，见[交回结论](topics.md#交回结论) |
 | `questionBatch` | `questions[]`，每项 `question`、`title`、`options[]`，`results[]?` | `pending / answered / skipped`。独立于发起轮次，仅已回答时带 `results`，见[提问卡](topics.md#提问卡) |
 | `compaction` | `summary?`、`beforeTokens?`、`afterTokens?` | 一般状态。只填写原生端提供的摘要和压缩前后 token 数，未知字段省略 |
 | `error` | `message`、`retryable` | `failed`。可重试只描述能力，不自动重试 |

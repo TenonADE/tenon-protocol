@@ -9,7 +9,7 @@ Tenon 的跨端消息以 JSON Schema Draft-07 为准。[业务协议 v4](docs/v4
 | 路径 | 内容 |
 | --- | --- |
 | `schema/v1/` | 保留原目录名。`transport` 定义消息外层，`items` 和 `events` 定义 v2 会话内容，`connection` 定义 Noise 握手载荷 |
-| `tools/generate.mjs` | 分别从业务、连接、Relay、反馈、插件清单和插件 RPC 入口解析引用，生成或检查 TypeScript 类型，并调用 `tools/generate-dart.mjs` 生成 Dart 类型 |
+| `tools/generate.mjs` | 分别从业务、连接、Relay、反馈、画布、插件清单和插件 RPC 入口解析引用，生成或检查 TypeScript 类型，并调用 `tools/generate-dart.mjs` 生成 Dart 类型 |
 | `ts/src/generated/` | 随仓库提交的生成类型 |
 | `ts/src/index.ts` | `@tenonade/protocol` 的入口，导出类型、Ajv 解码器、版本和委派函数 |
 | `ts/src/connection/index.ts` | `@tenonade/protocol/connection` 的入口，提供配对、发现格式、握手及安全通道 |
@@ -96,6 +96,10 @@ send(Hello(versions: protocolVersions, features: features));
 - 配对后主机的地址和 relay 由 `HostRoutes` 更新，保存规则见[更新主机地址](docs/connection.md#更新主机地址)。
 - 经 relay 连上后可用 `OpenDirectChannel` 协商 WebRTC 直连。DataChannel 上的每条消息先用 `splitRecord` 切片，收到后交给 `RecordAssembler` 拼回，见 [WebRTC 直连](docs/connection.md#webrtc-直连)。
 - Dart 包只实现客户端一侧，不签发邀请，也不解析 mDNS。
+
+## 读取画布
+
+[画布清单](docs/v4.md#画布清单)使用 `CanvasLayout` 和 `CanvasPage`。将 `canvas.json` 解析成 JSON 值后，TypeScript 调用 `decodeCanvasLayout(value)`，Dart 调用 `CanvasLayout.fromJson(value)`。两端都检查字段、类型和范围，遇到未知字段或不合规的值分别抛出 `TypeError`、`FormatException`。跨页约束和文件存在性由 daemon 生成快照时检查。
 
 ## 会话事件 v2
 

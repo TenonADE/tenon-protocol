@@ -1,0 +1,17 @@
+[
+  {"version": 2, "pages": [{"title": "A", "path": "a.html"}]},
+  {"version": 1, "pages": []},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html"}], "extra": true},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "extra": true}]},
+  {"version": 1, "pages": [{"title": "A"}]},
+  {"version": 1, "pages": [{"title": "", "path": "a.html"}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.svg"}]},
+  {"version": 1, "pages": [{"title": "A", "path": "dir/../a.html"}]},
+  {"version": 1, "pages": [{"title": "A", "path": "/a.html"}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "width": 159}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "height": 4097}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "height": 200.5}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "x": -100001, "y": 0}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "x": 0, "y": 100001}]},
+  {"version": 1, "pages": [{"title": "A", "path": "a.html", "x": null, "y": null}]}
+]

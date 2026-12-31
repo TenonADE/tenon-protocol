@@ -706,6 +706,7 @@
           "description": "这个会话里等用户处理的条目数，不含下级会话。"
         },
         "updatedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "与 Session.updatedAt 相同，旧数据没有。"},
+        "lastUserMessageAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "用户最近一次在 Domo 主对话发送消息或插话的时间。没有用户消息时省略。"},
         "text": {"type": "string", "minLength": 1, "maxLength": 120, "description": "Super Agent 等用户决定的事，没有时是正在做什么、最近一条回复的开头或出错原因。单行纯文本。"}
       },
       "required": ["sessionId", "waitingCount"]

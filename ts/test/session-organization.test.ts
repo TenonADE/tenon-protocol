@@ -65,6 +65,14 @@ it("头像可以是内置形象或图片，列表只带图片的内容标识", (
   }
 });
 
+it("Domo 活动摘要保留最近用户发言时间，回复和失败不推进", () => {
+  const frames = exchange("super-agent-avatar");
+  const list = frames.flatMap(f => f.type === "Response" && f.result.type === "ListSessionsResult" ? f.result.activities ?? [] : []);
+  expect(list[0]?.lastUserMessageAt).toBe(900);
+  expect(frames.flatMap(f => f.type === "ActivityUpdated" ? [f.activity.lastUserMessageAt] : [])).toEqual([2000, 2000, 2000, 2000, 2000]);
+  expect(() => decodeMessage({ type: "ActivityUpdated", activity: { sessionId: "root", waitingCount: 0, lastUserMessageAt: -1 } })).toThrow();
+});
+
 it("总管等用户处理时，短文字是要决定的事，处理完或出错后换掉", () => {
   const texts = exchange("super-agent-avatar").flatMap(frame => frame.type === "ActivityUpdated" ? [[frame.activity.waitingCount, frame.activity.text]] : []);
   expect(texts).toEqual([[0, undefined], [0, "git log --oneline -5"], [0, "我先核对安装包签名。"], [1, "git push origin release"], [0, "Weekly limit reached"]]);

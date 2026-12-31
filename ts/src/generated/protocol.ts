@@ -2966,6 +2966,10 @@ export interface ActivitySummary {
    */
   updatedAt?: number;
   /**
+   * 用户最近一次在 Domo 主对话发送消息或插话的时间。没有用户消息时省略。
+   */
+  lastUserMessageAt?: number;
+  /**
    * Super Agent 等用户决定的事，没有时是正在做什么、最近一条回复的开头或出错原因。单行纯文本。
    */
   text?: string;

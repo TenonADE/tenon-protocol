@@ -105,6 +105,7 @@ export type Command =
   | UpdateTodo
   | DeleteTodo
   | FetchNote
+  | ImportArtifact
   | SaveNote
   | UpdateArtifact
   | StopBackgroundTask
@@ -1676,6 +1677,15 @@ export interface FetchNote {
   type: "FetchNote";
   url: WebUrl;
   method?: NoteFetchMethod;
+}
+export interface ImportArtifact {
+  type: "ImportArtifact";
+  url?: WebUrl;
+  artifactId: ArtifactId;
+  uploadId: WorkbenchId;
+  entry: string;
+  title: string;
+  projectId?: string;
 }
 /**
  * 新建笔记产物。ID 由客户端生成，重发时返回已有的那份。

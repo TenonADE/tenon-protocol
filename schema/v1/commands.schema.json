@@ -76,6 +76,7 @@
     {"$ref": "#/definitions/UpdateTodo"},
     {"$ref": "#/definitions/DeleteTodo"},
     {"$ref": "#/definitions/FetchNote"},
+    {"$ref": "#/definitions/ImportArtifact"},
     {"$ref": "#/definitions/SaveNote"},
     {"$ref": "#/definitions/UpdateArtifact"},
     {"$ref": "#/definitions/StopBackgroundTask"},
@@ -1840,6 +1841,20 @@
         "title": {"type": "string", "minLength": 1, "maxLength": 200}
       },
       "required": ["type", "artifactId", "uploadId", "entry"]
+    },
+    "ImportArtifact": {
+      "title": "ImportArtifact",
+      "type": "object",
+      "properties": {
+        "type": {"const": "ImportArtifact"},
+        "url": {"$ref": "entities.schema.json#/definitions/WebUrl"},
+        "artifactId": {"$ref": "entities.schema.json#/definitions/ArtifactId"},
+        "uploadId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
+        "entry": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+        "projectId": {"type": "string", "minLength": 1, "maxLength": 128}
+      },
+      "required": ["type", "artifactId", "uploadId", "entry", "title"]
     },
     "ArtifactPublished": {
       "title": "ArtifactPublished",

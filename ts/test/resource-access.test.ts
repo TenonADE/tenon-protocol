@@ -21,16 +21,21 @@ it("回放跨电脑引用、发布和会话回看，正反向共用七条命令"
     }
   }
   expect(shared).toEqual(new Set([
-    "ReadPeerWorkbench", "UpdateTodo", "StartTodo", "UseNote", "UploadArtifactFile", "PublishArtifactVersion", "ReadPeerSession",
+    "ReadPeerWorkbench", "UpdateTodo", "StartTodo", "UseArtifact", "UploadArtifactFile", "PublishArtifactVersion", "ReadPeerSession",
   ]));
 });
 
 it("允许修改来源电脑上的关联，只转发只读工具", () => {
-  const update = { type: "UpdateTodo", todoId: "t", projectId: "p", noteId: "n" };
+  const update = { type: "UpdateTodo", todoId: "t", projectId: "p", artifactId: "n" };
   expect(decodeMessage(call(update))).toEqual(call(update));
-  const read = { type: "ReadPeerWorkbench", tool: "delete_todo", arguments: {} };
-  expect(decodeCommand(read)).toBeUndefined();
-  expect(decodeMessage(call(read))).toBeUndefined();
+  const publish = { type: "PublishArtifactVersion", artifactId: "n", uploadId: "u", entry: "note.md", url: "https://example.org" };
+  expect(decodeMessage(call(publish))).toEqual(call(publish));
+  const read = { type: "ReadPeerWorkbench", tool: "read_artifact", arguments: { artifactId: "n" } };
+  expect(decodeMessage(call(read))).toEqual(call(read));
+  for (const tool of ["delete_todo", "read_note", "list_notes"]) {
+    expect(decodeCommand({ ...read, tool })).toBeUndefined();
+    expect(decodeMessage(call({ ...read, tool }))).toBeUndefined();
+  }
 });
 
 it("反向调用拒收派任务、答复和本机命令", () => {
@@ -38,6 +43,7 @@ it("反向调用拒收派任务、答复和本机命令", () => {
   if (accept?.type !== "Request") throw new Error("缺少委派样本");
   for (const command of [
     accept.command, { type: "PeerReply", callId: "c", result: { type: "Ok" } },
+    { type: "UpdateArtifact", artifactId: "n", markdown: "正文" },
     { type: "ListRemoteProjects", linked: true }, { type: "GetTodo", todoId: "t" }, { type: "DeleteTodo", todoId: "t" },
   ] as const) {
     expect(isSharedCommand(command)).toBe(false);

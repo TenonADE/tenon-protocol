@@ -19,7 +19,6 @@
     {"$ref": "#/definitions/ArtifactItem"},
     {"$ref": "#/definitions/TodosCreatedItem"},
     {"$ref": "#/definitions/TodoCompletedItem"},
-    {"$ref": "#/definitions/NoteSavedItem"},
     {"$ref": "#/definitions/QuestionBatchItem"},
     {"$ref": "#/definitions/CompactionItem"},
     {"$ref": "#/definitions/ErrorItem"},
@@ -554,23 +553,6 @@
       "required": ["type", "id", "status", "todo", "previousStatus"],
       "not": {"properties": {"previousStatus": {"const": "completed"}}}
     },
-    "NoteSavedItem": {
-      "title": "NoteSavedItem",
-      "type": "object",
-      "properties": {
-        "type": {"const": "noteSaved"},
-        "id": {"type": "string", "minLength": 1},
-        "turnId": {"type": "string", "minLength": 1},
-        "parentItemId": {"type": "string", "minLength": 1},
-        "startedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "endedAt": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-        "status": {"const": "completed"},
-        "noteId": {"$ref": "entities.schema.json#/definitions/WorkbenchId"},
-        "title": {"type": "string", "minLength": 1, "maxLength": 200},
-        "projects": {"$ref": "entities.schema.json#/definitions/NoteProjects"}
-      },
-      "required": ["type", "id", "status", "noteId", "title", "projects"]
-    },
     "ArtifactItem": {
       "title": "ArtifactItem",
       "type": "object",
@@ -592,7 +574,9 @@
         "fileCount": {"type": "integer", "minimum": 1, "maximum": 256},
         "totalBytes": {"type": "integer", "minimum": 0, "maximum": 67108864}
       },
-      "required": ["type", "id", "status", "artifactId", "version", "action", "title", "kind", "entry", "fileCount", "totalBytes"]
+      "required": ["type", "id", "status", "artifactId", "version", "action", "title", "kind", "entry", "fileCount", "totalBytes"],
+      "if": {"properties": {"kind": {"const": "note"}}},
+      "then": {"properties": {"entry": {"const": "note.md"}, "fileCount": {"const": 1}}}
     },
     "TopicTask": {
       "title": "TopicTask",

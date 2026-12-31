@@ -44,7 +44,7 @@ it("引用是用户输入的结构化字段，来源只能由宿主写入", () =
   }
 });
 
-it("本机引用标题按 ID 保存在消息上，兼容只传 ID 的客户端，标题不能增加引用", () => {
+it("本机引用标题按 ID 保存在消息上，标题不能增加引用", () => {
   const ref = { text: "继续 @标题 A", references: ["a"], referenceTitles: { a: "标题 A" } };
   const send = { type: "SendTurn", sessionId: "s", ...ref };
   const steer = { ...send, type: "SteerTurn", turnId: "t" };

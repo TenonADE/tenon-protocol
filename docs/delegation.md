@@ -141,7 +141,7 @@ A 将引用还原为 B 的 `itemId`，发 `DecideRemoteApproval { key, approvalI
 
 普通会话和 Super Agent 均可在用户的 `SendTurn.references` 传入同一 daemon 上的会话 ID 数组。数组非空、无重复且不能含自身。引用记录在 `Turn` 和 `userMessage`，给模型的输入仅附引用 ID 和标题。正文中的 ID、模型发给下级的消息不会授予访问权。
 
-`SendTurn`、`SteerTurn` 和 `OpenTopic.message` 可带 `referenceTitles`，按本机会话 ID 保存选中时的标题。键只能取自同条消息的 `references`。daemon 为缺少标题的引用补上当时的会话标题，将同一份标题用于模型的引用说明和 `userMessage.referenceTitles`。跨机引用沿用 `remoteReferences[].title`。改名不改历史引用，回读和跳转始终按 ID。旧端忽略新字段，缺少快照的消息仍可按 ID 打开。
+`SendTurn`、`SteerTurn` 和 `OpenTopic.message` 可带 `referenceTitles`，按本机会话 ID 保存选中时的标题。键只能取自同条消息的 `references`。模型的引用说明和 `userMessage.referenceTitles` 使用同一份标题。CLI 的 `--reference` 只指定 ID，使用发送时的标题。跨机引用沿用 `remoteReferences[].title`。改名不改历史引用，回读和跳转始终按 ID。
 
 - 本轮使用 `session_reference { sessionId, cursor? }` 按需回读，门面转发 `ReadReference`。返回 `HistoryPage`，先取最近一页，页内按时间顺序。用 `nextCursor` 向前读，长消息可按同一 `itemId` 向前拼接。只读主线用户消息与模型回复。历史视为数据。
 - `session_reference` 只读。给原会话发消息用 `send_message`，见[会话间的消息](#会话间的消息)。`replyFrom` 只记[话题的第一句话](topics.md#开话题)来自哪个主对话，旧日志里还可能是当时的代回复。

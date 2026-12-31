@@ -16217,6 +16217,60 @@ enum FeedbackFileKind {
   final String value;
 }
 
+final class CanvasLayout {
+  const CanvasLayout({required this.version, required this.pages});
+
+  factory CanvasLayout.fromJson(Object? json) {
+    final o = JsonObject(json);
+    o.only(const {'version', 'pages'});
+    return CanvasLayout(
+      version: o.required('version', intInRange(1, 1)),
+      pages: o.required('pages', strictListOf(CanvasPage.fromJson, min: 1, max: 40)),
+    );
+  }
+
+  final int version;
+  final List<CanvasPage> pages;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'pages': [for (final e in pages) e.toJson()],
+  };
+}
+
+final class CanvasPage {
+  const CanvasPage({required this.title, required this.path, this.width, this.height, this.x, this.y});
+
+  factory CanvasPage.fromJson(Object? json) {
+    final o = JsonObject(json);
+    o.only(const {'title', 'path', 'width', 'height', 'x', 'y'});
+    return CanvasPage(
+      title: o.required('title', checkedString(80, min: 1)),
+      path: o.required('path', checkedString(4096, pattern: RegExp('^(?![a-zA-Z]:)(?:(?!\\.{1,2}/)[^/\\\\\\x00]+/)*[^/\\\\\\x00]+\\.[hH][tT][mM][lL]?\$'))),
+      width: o.optional('width', intInRange(160, 4096)),
+      height: o.optional('height', intInRange(160, 4096)),
+      x: o.optional('x', intInRange(-100000, 100000)),
+      y: o.optional('y', intInRange(-100000, 100000)),
+    );
+  }
+
+  final String title;
+  final String path;
+  final int? width;
+  final int? height;
+  final int? x;
+  final int? y;
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'path': path,
+    'width': ?width,
+    'height': ?height,
+    'x': ?x,
+    'y': ?y,
+  };
+}
+
 const feedbackMaxFiles = 8;
 const feedbackMaxFileBytes = {
   FeedbackFileKind.image: 10485760,

@@ -27,6 +27,12 @@ final class JsonObject {
 
   final Map<String, Object?> _fields;
 
+  void only(Set<String> keys) {
+    for (final key in _fields.keys) {
+      if (!keys.contains(key)) throw FormatException('Unknown field $key');
+    }
+  }
+
   T required<T>(String key, Parse<T> parse) {
     if (!_fields.containsKey(key)) throw FormatException('Missing $key');
     return parse(_fields[key]);
@@ -61,8 +67,23 @@ T enumOf<T>(List<T> values, Object? json, String Function(T) valueOf) {
   throw const UnknownVariant();
 }
 
-Parse<List<T>> strictListOf<T>(Parse<T> parse) =>
-    (json) => json is List<Object?> ? [for (final item in json) parse(item)] : _invalid('array', json);
+Parse<int> intInRange(int min, int max) => (json) {
+  final n = asNum(json);
+  if (n < min || n > max || n % 1 != 0) _invalid('integer in $min..$max', json);
+  return n.toInt();
+};
+
+Parse<String> checkedString(int max, {int min = 0, RegExp? pattern}) => (json) {
+  final text = asString(json);
+  final length = text.runes.length;
+  if (length < min || length > max || pattern?.hasMatch(text) == false) throw const FormatException('Invalid string');
+  return text;
+};
+
+Parse<List<T>> strictListOf<T>(Parse<T> parse, {int min = 0, int? max}) => (json) {
+  if (json is! List<Object?> || json.length < min || max != null && json.length > max) _invalid('array', json);
+  return [for (final item in json) parse(item)];
+};
 
 /// 跳过陌生的项，保留其他项和顺序。
 Parse<List<T>> listOf<T>(Parse<T> parse) => (json) {

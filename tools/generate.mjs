@@ -22,7 +22,7 @@ const maxFiles = feedback.properties.files.maxItems;
 const fileBytes = feedback.definitions.FeedbackFile.allOf.map(rule =>
   [rule.if.properties.kind.const, rule.then.properties.size.maximum]);
 
-for (const entry of ["transport", "connection", "relay", "feedback", "plugin-manifest", "plugin-rpc"]) {
+for (const entry of ["transport", "connection", "relay", "feedback", "canvas", "plugin-manifest", "plugin-rpc"]) {
   const name = entry === "transport" ? "protocol" : entry;
   let content = await compileFromFile(`schema/v1/${entry}.schema.json`, {
     additionalProperties: false,

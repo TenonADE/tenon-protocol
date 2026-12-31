@@ -88,9 +88,14 @@ void main() {
     });
 
     test('笔记使用产物版本和文件，旧笔记卡片保留序号', () {
-      final json = {'type': 'UpdateArtifact', 'artifactId': 'n', 'projectId': null, 'markdown': '正文'};
+      final json = {'type': 'UpdateArtifact', 'artifactId': 'n', 'projectId': null, 'expectedVersion': 1, 'markdown': '正文'};
       final update = decodeCommand(json) as UpdateArtifact;
       expect(update.projectId!.value, isNull);
+      expect(update.expectedVersion, 1);
+      final rename = {'type': 'UpdateArtifact', 'artifactId': 'n', 'title': '新标题'};
+      expect((decodeCommand(rename) as UpdateArtifact).expectedVersion, isNull);
+      expect(decodeCommand(rename)!.toJson(), rename);
+      expect(() => decodeCommand({...json, 'expectedVersion': '1'}), throwsFormatException);
       expect(update.toJson(), json);
       expect(() => decodeCommand({'type': 'SaveNote', 'artifactId': 'n'}), throwsFormatException);
       expect(decodeCommand({'type': 'ReadArtifactFile', 'source': 'note', 'path': 'image.png'}), isNull);

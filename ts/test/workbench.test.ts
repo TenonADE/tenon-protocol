@@ -38,7 +38,9 @@ it("回放预览、保存、离线重发、开始做、完成和撤销，推送 
       expect(() => decodeMessage({ ...frame, todoId: "other" })).toThrow("Todo ID mismatch");
     }
     if (frame.type === "Request" && (frame.command.type === "SaveNote" || frame.command.type === "UpdateArtifact")) {
-      markdown = frame.command.markdown ?? markdown;
+      if (frame.command.type === "SaveNote" || frame.command.expectedVersion === versions.at(-1)) {
+        markdown = frame.command.markdown ?? markdown;
+      }
     }
     if (frame.type === "Response" && frame.result.type === "ArtifactFileData") {
       expect(Buffer.from(frame.result.data, "base64")).toEqual(Buffer.from(markdown));
@@ -51,7 +53,7 @@ it("回放预览、保存、离线重发、开始做、完成和撤销，推送 
   }
   expect(versions).toEqual([1, 2, 2]);
   expect(states).toEqual(["pending", "inProgress", "completed", "inProgress"]);
-  expect(errors).toEqual(["NoteLoginRequired", "NoteNoContent", "NoteUnreachable", "FirecrawlNotConfigured"]);
+  expect(errors).toEqual(["ArtifactChanged", "NoteLoginRequired", "NoteNoContent", "NoteUnreachable", "FirecrawlNotConfigured"]);
 });
 
 it.each(invalid)("拒绝缺字段、越界或来源网址无效的工作台消息 %#", frame => {
@@ -75,11 +77,13 @@ it("笔记保存必须有正文，来源网址可选，改项目可以传 null",
   const update = { type: "UpdateArtifact", artifactId: "n" };
   for (const command of [
     { ...save, markdown: "# 标题" }, { ...save, markdown: "摘录", url, projectId: "p" },
-    { ...update, projectId: null }, { ...update, markdown: "正文" },
+    { ...update, projectId: null }, { ...update, title: "标题", expectedVersion: 1 },
+    { ...update, markdown: "正文", expectedVersion: 2 },
   ]) expect(decodeCommand(command)).toStrictEqual(command);
   for (const command of [
     { ...save, url }, { ...save, draftId: "d" }, { ...save, markdown: "x".repeat(131073) },
-    { ...update, title: "" }, { ...update, markdown: "" }, { type: "FetchNote", url: "file:///tmp/file" },
+    { ...update, expectedVersion: 1 }, { ...update, markdown: "正文" }, { ...update, markdown: "正文", expectedVersion: 0 },
+    { ...update, title: "标题", expectedVersion: 1.5 }, { ...update, title: "" }, { ...update, markdown: "", expectedVersion: 2 }, { type: "FetchNote", url: "file:///tmp/file" },
   ]) expect(() => decodeCommand(command)).toThrow(TypeError);
 });
 

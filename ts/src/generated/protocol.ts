@@ -1676,12 +1676,13 @@ export interface SaveNote {
   projectId?: string;
 }
 /**
- * markdown 只用于笔记，每次保存成新版本。
+ * 保存笔记正文必须传 expectedVersion，版本一致才生成新版本。
  */
 export interface UpdateArtifact {
   type: "UpdateArtifact";
   artifactId: ArtifactId;
   title?: string;
+  expectedVersion?: number;
   markdown?: string;
   projectId?: string | null;
 }

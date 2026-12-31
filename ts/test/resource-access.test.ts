@@ -43,7 +43,7 @@ it("反向调用拒收派任务、答复和本机命令", () => {
   if (accept?.type !== "Request") throw new Error("缺少委派样本");
   for (const command of [
     accept.command, { type: "PeerReply", callId: "c", result: { type: "Ok" } },
-    { type: "UpdateArtifact", artifactId: "n", markdown: "正文" },
+    { type: "UpdateArtifact", artifactId: "n", expectedVersion: 1, markdown: "正文" },
     { type: "ListRemoteProjects", linked: true }, { type: "GetTodo", todoId: "t" }, { type: "DeleteTodo", todoId: "t" },
   ] as const) {
     expect(isSharedCommand(command)).toBe(false);

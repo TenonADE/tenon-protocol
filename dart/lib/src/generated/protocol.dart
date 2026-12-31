@@ -3544,15 +3544,16 @@ final class SaveNote implements Command {
   };
 }
 
-/// markdown 只用于笔记，每次保存成新版本。
+/// 保存笔记正文必须传 expectedVersion，版本一致才生成新版本。
 final class UpdateArtifact implements Command {
-  const UpdateArtifact({required this.artifactId, this.title, this.markdown, this.projectId});
+  const UpdateArtifact({required this.artifactId, this.title, this.expectedVersion, this.markdown, this.projectId});
 
   factory UpdateArtifact.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateArtifact');
     return UpdateArtifact(
       artifactId: o.required('artifactId', asString),
       title: o.optional('title', asString),
+      expectedVersion: o.optional('expectedVersion', asInt),
       markdown: o.optional('markdown', asString),
       projectId: o.optional('projectId', nullable(asString)),
     );
@@ -3560,6 +3561,7 @@ final class UpdateArtifact implements Command {
 
   final String artifactId;
   final String? title;
+  final int? expectedVersion;
   final String? markdown;
   final Nullable<String>? projectId;
 
@@ -3568,6 +3570,7 @@ final class UpdateArtifact implements Command {
     'type': 'UpdateArtifact',
     'artifactId': artifactId,
     'title': ?title,
+    'expectedVersion': ?expectedVersion,
     'markdown': ?markdown,
     if (projectId case final v?) 'projectId': v.value,
   };

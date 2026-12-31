@@ -6,6 +6,8 @@
   {"type":"Request","requestId":"4","command":{"type":"SaveNote","artifactId":"n"}},
   {"type":"Request","requestId":"5","command":{"type":"SaveNote","artifactId":"n","markdown":"正文","url":"file:///tmp/a"}},
   {"type":"Request","requestId":"6","command":{"type":"UpdateArtifact","artifactId":"n"}},
+  {"type":"Request","requestId":"missing-version","command":{"type":"UpdateArtifact","artifactId":"n","markdown":"正文"}},
+  {"type":"Request","requestId":"zero-version","command":{"type":"UpdateArtifact","artifactId":"n","expectedVersion":0,"markdown":"正文"}},
   {"type":"Response","requestId":"7","result":{"type":"NotePreview","title":"离线指南","method":"local"}},
   {"type":"Request","requestId":"8","command":{"type":"UpdateTodo","todoId":"x","title":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}},
   {"type":"StreamData","streamId":"live","event":{"type":"ItemAdded","sessionId":"s1","seq":1,"item":{"type":"todoCompleted","id":"c","status":"completed","todo":{"todoId":"todo1","title":"缺原状态"}}}}

@@ -78,6 +78,9 @@ it("只有从一条工作台待办开始做可免填文本，普通提及和引�
   expect(decodeCommand(send)).toStrictEqual(send);
   expect(decodeCommand({ ...send, text: "@测试", resourceReferences: [ref] })).toBeDefined();
   const note = { ...ref, kind: "note" };
+  const card = { ...send, text: "总结这篇 @测试", resourceReferences: [{ ...note, card: true }] };
+  expect(decodeCommand(card)).toStrictEqual(card);
+  expect(() => decodeCommand({ ...card, text: "" })).toThrow();
   const steer = { ...send, type: "SteerTurn", turnId: "t", text: "@测试", resourceReferences: [note] };
   expect(decodeCommand(steer)).toStrictEqual(steer);
   for (const refs of [[ref], [start, start], [{ ...start, kind: "note" }], [{ ...start, pluginId: "other" }]]) {

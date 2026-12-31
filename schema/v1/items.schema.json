@@ -59,6 +59,7 @@
           }
         },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "referenceTitles": {"$ref": "entities.schema.json#/definitions/ReferenceTitles"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},

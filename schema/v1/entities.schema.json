@@ -442,6 +442,13 @@
       "uniqueItems": true,
       "minItems": 1
     },
+    "ReferenceTitles": {
+      "title": "ReferenceTitles",
+      "description": "本机对话 ID 对应的原始引用标题。仅用于显示和解释正文，引用与授权仍以 references 为准。",
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1},
+      "minProperties": 1
+    },
     "RemoteSessionReferences": {
       "title": "RemoteSessionReferences",
       "type": "array",
@@ -475,6 +482,7 @@
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "title": {"type": "string", "minLength": 1, "maxLength": 200},
         "source": {"$ref": "#/definitions/ResourceSource"},
+        "card": {"type": "boolean", "description": "从工作台直接带入的独立卡片，不在正文中匹配同名文字。"},
         "start": {"type": "boolean", "description": "仅工作台待办可传 true，表示开始做。"}
       },
       "required": ["pluginId", "kind", "id", "title"],

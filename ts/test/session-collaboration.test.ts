@@ -44,6 +44,18 @@ it("引用是用户输入的结构化字段，来源只能由宿主写入", () =
   }
 });
 
+it("本机引用标题按 ID 保存在消息上，标题不能增加引用", () => {
+  const ref = { text: "继续 @标题 A", references: ["a"], referenceTitles: { a: "标题 A" } };
+  const send = { type: "SendTurn", sessionId: "s", ...ref };
+  const steer = { ...send, type: "SteerTurn", turnId: "t" };
+  const topic = { type: "OpenTopic", sessionId: "s", message: ref };
+  for (const command of [send, steer, topic]) expect(decodeCommand(command)).toEqual(command);
+  const item = { type: "userMessage", id: "i", turnId: "t", status: "completed", ...ref };
+  expect(decodeItem(item)).toEqual(item);
+  expect(() => decodeCommand({ ...send, referenceTitles: { other: "标题 B" } })).toThrow();
+  expect(() => decodeCommand({ ...steer, referenceTitles: { a: "" } })).toThrow();
+});
+
 it("内置插件接收宿主提供的项目范围，原工具输入保持兼容", () => {
   const params = { sessionId: "s", projectRoot: "/work", arguments: {}, name: "memory_list" };
   const request = { jsonrpc: "2.0", id: 1, method: "tool.call", params };

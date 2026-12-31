@@ -1928,7 +1928,7 @@ final class TopicProposalRef {
 
 /// 话题的第一条消息，各字段含义同 SendTurn。
 final class TopicMessage {
-  const TopicMessage({required this.text, this.attachments, this.references, this.remoteReferences, this.resourceReferences, this.partners});
+  const TopicMessage({required this.text, this.attachments, this.references, this.referenceTitles, this.remoteReferences, this.resourceReferences, this.partners});
 
   factory TopicMessage.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1936,6 +1936,7 @@ final class TopicMessage {
       text: o.required('text', asString),
       attachments: o.optional('attachments', listOf(asString)),
       references: o.optional('references', listOf(asString)),
+      referenceTitles: o.optional('referenceTitles', mapOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
       resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
@@ -1945,6 +1946,7 @@ final class TopicMessage {
   final String text;
   final List<String>? attachments;
   final List<String>? references;
+  final Map<String, String>? referenceTitles;
   final List<RemoteSessionReferencesItem>? remoteReferences;
   final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
@@ -1953,6 +1955,7 @@ final class TopicMessage {
     'text': text,
     'attachments': ?attachments,
     'references': ?references,
+    'referenceTitles': ?referenceTitles,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
     if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
@@ -1983,7 +1986,7 @@ final class RemoteSessionReferencesItem {
 }
 
 final class ResourceReference {
-  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title, this.source, this.start});
+  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title, this.source, this.card, this.start});
 
   factory ResourceReference.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1993,6 +1996,7 @@ final class ResourceReference {
       id: o.required('id', asString),
       title: o.required('title', asString),
       source: o.optional('source', ResourceSource.fromJson),
+      card: o.optional('card', asBool),
       start: o.optional('start', asBool),
     );
   }
@@ -2002,6 +2006,8 @@ final class ResourceReference {
   final String id;
   final String title;
   final ResourceSource? source;
+  /// 从工作台直接带入的独立卡片，不在正文中匹配同名文字。
+  final bool? card;
   /// 仅工作台待办可传 true，表示开始做。
   final bool? start;
 
@@ -2011,6 +2017,7 @@ final class ResourceReference {
     'id': id,
     'title': title,
     if (source case final v?) 'source': v.toJson(),
+    'card': ?card,
     'start': ?start,
   };
 }
@@ -2402,12 +2409,13 @@ final class DeleteSession implements Command {
 }
 
 final class SendTurn implements Command {
-  const SendTurn({this.references, this.remoteReferences, this.resourceReferences, this.partners, required this.sessionId, this.attachments, this.answers, this.skipQuestions, required this.text, this.config});
+  const SendTurn({this.references, this.referenceTitles, this.remoteReferences, this.resourceReferences, this.partners, required this.sessionId, this.attachments, this.answers, this.skipQuestions, required this.text, this.config});
 
   factory SendTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SendTurn');
     return SendTurn(
       references: o.optional('references', listOf(asString)),
+      referenceTitles: o.optional('referenceTitles', mapOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
       resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
@@ -2421,6 +2429,7 @@ final class SendTurn implements Command {
   }
 
   final List<String>? references;
+  final Map<String, String>? referenceTitles;
   final List<RemoteSessionReferencesItem>? remoteReferences;
   final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
@@ -2436,6 +2445,7 @@ final class SendTurn implements Command {
   Map<String, Object?> toJson() => {
     'type': 'SendTurn',
     'references': ?references,
+    'referenceTitles': ?referenceTitles,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
     if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
@@ -2538,12 +2548,13 @@ final class SendSessionMessage implements Command {
 }
 
 final class SteerTurn implements Command {
-  const SteerTurn({this.references, this.remoteReferences, this.resourceReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, this.skipQuestions, required this.text});
+  const SteerTurn({this.references, this.referenceTitles, this.remoteReferences, this.resourceReferences, this.partners, required this.sessionId, required this.turnId, this.attachments, this.answers, this.skipQuestions, required this.text});
 
   factory SteerTurn.fromJson(Object? json) {
     final o = JsonObject(json, 'SteerTurn');
     return SteerTurn(
       references: o.optional('references', listOf(asString)),
+      referenceTitles: o.optional('referenceTitles', mapOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
       resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
@@ -2557,6 +2568,7 @@ final class SteerTurn implements Command {
   }
 
   final List<String>? references;
+  final Map<String, String>? referenceTitles;
   final List<RemoteSessionReferencesItem>? remoteReferences;
   final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
@@ -2572,6 +2584,7 @@ final class SteerTurn implements Command {
   Map<String, Object?> toJson() => {
     'type': 'SteerTurn',
     'references': ?references,
+    'referenceTitles': ?referenceTitles,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
     if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],
@@ -8945,13 +8958,14 @@ sealed class SessionItem {
 }
 
 final class UserMessageItem implements SessionItem {
-  const UserMessageItem({this.origin, this.references, this.remoteReferences, this.resourceReferences, this.partners, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
+  const UserMessageItem({this.origin, this.references, this.referenceTitles, this.remoteReferences, this.resourceReferences, this.partners, this.replyFrom, required this.id, required this.turnId, this.parentItemId, this.startedAt, this.endedAt, required this.status, this.attachments, this.answersTo, required this.text});
 
   factory UserMessageItem.fromJson(Object? json) {
     final o = JsonObject(json, 'userMessage');
     return UserMessageItem(
       origin: o.optional('origin', UserMessageItemOrigin.fromJson),
       references: o.optional('references', listOf(asString)),
+      referenceTitles: o.optional('referenceTitles', mapOf(asString)),
       remoteReferences: o.optional('remoteReferences', listOf(RemoteSessionReferencesItem.fromJson)),
       resourceReferences: o.optional('resourceReferences', listOf(ResourceReference.fromJson)),
       partners: o.optional('partners', listOf(PartnerRef.fromJson)),
@@ -8971,6 +8985,7 @@ final class UserMessageItem implements SessionItem {
   /// 插入本轮的非用户消息。整轮由插件唤醒时仍用 Turn.origin。
   final UserMessageItemOrigin? origin;
   final List<String>? references;
+  final Map<String, String>? referenceTitles;
   final List<RemoteSessionReferencesItem>? remoteReferences;
   final List<ResourceReference>? resourceReferences;
   final List<PartnerRef>? partners;
@@ -8995,6 +9010,7 @@ final class UserMessageItem implements SessionItem {
     'type': 'userMessage',
     if (origin case final v?) 'origin': v.toJson(),
     'references': ?references,
+    'referenceTitles': ?referenceTitles,
     if (remoteReferences case final v?) 'remoteReferences': [for (final e in v) e.toJson()],
     if (resourceReferences case final v?) 'resourceReferences': [for (final e in v) e.toJson()],
     if (partners case final v?) 'partners': [for (final e in v) e.toJson()],

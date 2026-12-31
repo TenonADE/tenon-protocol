@@ -1,0 +1,11 @@
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"unifiedWorkbench":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"unifiedWorkbench":true}}
+{"type":"Request","requestId":"upload","command":{"type":"UploadArtifactFile","artifactId":"a","uploadId":"u","path":"note.md","size":3,"offset":0,"data":"IyBB"}}
+{"type":"Response","requestId":"upload","result":{"type":"Ok"}}
+{"type":"Request","requestId":"import","command":{"type":"ImportArtifact","artifactId":"a","uploadId":"u","entry":"note.md","title":"A","projectId":"p","url":"https://example.org/"}}
+{"type":"ArtifactUpdated","artifactId":"a","artifact":{"id":"a","title":"A","kind":"note","latestVersion":1,"entry":"note.md","fileCount":1,"totalBytes":3,"projectId":"p","url":"https://example.org/","sessions":[],"createdAt":100,"updatedAt":100}}
+{"type":"Response","requestId":"import","result":{"type":"ArtifactPublished","artifact":{"id":"a","title":"A","kind":"note","latestVersion":1,"entry":"note.md","fileCount":1,"totalBytes":3,"projectId":"p","url":"https://example.org/","sessions":[],"createdAt":100,"updatedAt":100}}}
+{"type":"Request","requestId":"retry","command":{"type":"ImportArtifact","artifactId":"a","uploadId":"u","entry":"note.md","title":"A","projectId":"p","url":"https://example.org/"}}
+{"type":"Response","requestId":"retry","result":{"type":"ArtifactPublished","artifact":{"id":"a","title":"A","kind":"note","latestVersion":1,"entry":"note.md","fileCount":1,"totalBytes":3,"projectId":"p","url":"https://example.org/","sessions":[],"createdAt":100,"updatedAt":100}}}
+{"type":"Request","requestId":"conflict","command":{"type":"ImportArtifact","artifactId":"a","uploadId":"other","entry":"note.md","title":"A","projectId":"p","url":"https://example.org/"}}
+{"type":"Error","requestId":"conflict","error":{"type":"CommandError","code":"ArtifactExists","message":"Artifact already exists"}}

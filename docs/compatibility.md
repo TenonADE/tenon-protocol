@@ -56,6 +56,7 @@
 `unifiedWorkbench` 是[待办和产物](v4.md#工作台)共用的协议能力，按连接取交集，缺省关闭。它只表示实现支持，工作台插件仍由存放内容的电脑控制。旧位 `workbench`、`artifacts` 不能代替它。MCP 和基础中继（`ordinary`）不开放这项能力。
 
 - 本机或已配对的用户客户端协商成功后才能使用待办和产物管理命令、笔记预览和保存、`TodoUpdated`、`ArtifactUpdated` 和工作台引用。读取 `source: "artifact"` 的快照还须协商 `artifactFiles`。只协商到 `artifactFiles` 时仍可读取 `source: "file"` 的实时文件。
+- 有控制权的 App 通过 `UploadArtifactFile` 和 `ImportArtifact` 导入新产物，只需协商 `unifiedWorkbench`。daemon 间的 `UploadArtifactFile` 只用于给已有产物发布版本，仍须同时协商 `resourceAccess`。正反向共享命令都不含 `ImportArtifact`。
 - [跨电脑使用工作台](v4.md#跨电脑使用工作台)的每段连接都要同时协商 `unifiedWorkbench` 和 `resourceAccess`。包括客户端发送带 `source` 的工作台引用、`GetTodo`、`ImportTodo`，以及已认证 daemon 间正向的工作台共享命令和反向的 `PeerCall`、`PeerReply`。daemon 间只开放共享命令，不开放客户端管理命令。旧端可能忽略 `UpdateTodo.artifactId`，也不理解 `UseArtifact`。能力不足时不试发，不把“开始做”降级成普通提及。
 - `resourceAccess` 独立于工作台插件开关，MCP 和基础中继不开放。`ListRemoteProjects { linked: true }` 和反向 `ReadPeerSession` 只需 `resourceAccess`，正向 `ReadPeerSession` 只需 `remoteProjects`。
 
@@ -331,7 +332,7 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ReadPeerWorkbench | PluginToolResult |
 | StartTodo | TodoResult |
 | UseArtifact / UploadArtifactFile / PeerReply | Ok |
-| PublishArtifactVersion / SaveNote / UpdateArtifact | ArtifactPublished |
+| PublishArtifactVersion / ImportArtifact / SaveNote / UpdateArtifact | ArtifactPublished |
 | ListTodos / DeleteTodo | TodoList / Ok |
 | GetTodo / CreateTodo / UpdateTodo / ImportTodo | TodoResult |
 | FetchNote | NotePreview |

@@ -584,6 +584,7 @@ sealed class Command {
     'UpdateTodo' => UpdateTodo.fromJson(json),
     'DeleteTodo' => DeleteTodo.fromJson(json),
     'FetchNote' => FetchNote.fromJson(json),
+    'ImportArtifact' => ImportArtifact.fromJson(json),
     'SaveNote' => SaveNote.fromJson(json),
     'UpdateArtifact' => UpdateArtifact.fromJson(json),
     'StopBackgroundTask' => StopBackgroundTask.fromJson(json),
@@ -3523,6 +3524,40 @@ enum NoteFetchMethod {
   factory NoteFetchMethod.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
 
   final String value;
+}
+
+final class ImportArtifact implements Command {
+  const ImportArtifact({this.url, required this.artifactId, required this.uploadId, required this.entry, required this.title, this.projectId});
+
+  factory ImportArtifact.fromJson(Object? json) {
+    final o = JsonObject(json, 'ImportArtifact');
+    return ImportArtifact(
+      url: o.optional('url', asString),
+      artifactId: o.required('artifactId', asString),
+      uploadId: o.required('uploadId', asString),
+      entry: o.required('entry', asString),
+      title: o.required('title', asString),
+      projectId: o.optional('projectId', asString),
+    );
+  }
+
+  final String? url;
+  final String artifactId;
+  final String uploadId;
+  final String entry;
+  final String title;
+  final String? projectId;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ImportArtifact',
+    'url': ?url,
+    'artifactId': artifactId,
+    'uploadId': uploadId,
+    'entry': entry,
+    'title': title,
+    'projectId': ?projectId,
+  };
 }
 
 /// 新建笔记产物。ID 由客户端生成，重发时返回已有的那份。

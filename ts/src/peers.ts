@@ -81,6 +81,7 @@ export const commandResultTypes = {
   UpdateTodo: "TodoResult",
   DeleteTodo: "Ok",
   FetchNote: "NotePreview",
+  ImportArtifact: "ArtifactPublished",
   SaveNote: "ArtifactPublished",
   UpdateArtifact: "ArtifactPublished",
   StopBackgroundTask: "Ok",

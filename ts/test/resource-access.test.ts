@@ -52,6 +52,20 @@ it("反向调用拒收派任务、答复和本机命令", () => {
   }
 });
 
+it("App 能导入和重试，导入命令不向其他 daemon 开放", () => {
+  const responses = exchange("artifact-import").filter(frame => frame.type === "Response");
+  expect(responses.map(frame => frame.result.type)).toEqual(["Ok", commandResultTypes.ImportArtifact, "ArtifactPublished"]);
+  expect(responses[1]!.result).toEqual(responses[2]!.result);
+  const command = { type: "ImportArtifact", artifactId: "a", uploadId: "u", entry: "note.md", title: "A" } as const;
+  expect(decodeCommand(command)).toEqual(command);
+  expect(isSharedCommand(command)).toBe(false);
+  expect(canUsePeerCommand(command)).toBe(false);
+  expect(decodeMessage(call(command))).toBeUndefined();
+  for (const field of ["artifactId", "uploadId", "entry", "title"]) {
+    expect(() => decodeCommand({ ...command, [field]: "" })).toThrow(TypeError);
+  }
+});
+
 it("正反向上传都按实际字节检查分片", () => {
   const upload = { type: "UploadArtifactFile", artifactId: "a", uploadId: "u", path: "a", size: 20 * 1024 * 1024, offset: 0 };
   const data = Buffer.alloc(512 * 1024).toString("base64");

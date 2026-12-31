@@ -246,6 +246,9 @@ function checkCommand(command: Command) {
     throw new TypeError("Cannot reference the current session");
   }
   const message = command.type === "OpenTopic" ? command.message : command.type === "SendTurn" || command.type === "SteerTurn" ? command : undefined;
+  if (message?.referenceTitles && Object.keys(message.referenceTitles).some(id => !message.references?.includes(id))) {
+    throw new TypeError("Unexpected session reference title");
+  }
   if (message?.partners) checkIds(message.partners);
   const starts = message?.resourceReferences?.filter(ref => ref.start);
   if (starts?.length && (starts.length > 1 || command.type === "SteerTurn")) {

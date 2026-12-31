@@ -739,6 +739,7 @@
           "uniqueItems": true, "minItems": 1, "maxItems": 20
         },
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "referenceTitles": {"$ref": "entities.schema.json#/definitions/ReferenceTitles"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"}
@@ -912,6 +913,7 @@
       "properties": {
         "type": {"const": "SendTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "referenceTitles": {"$ref": "entities.schema.json#/definitions/ReferenceTitles"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},
@@ -960,6 +962,7 @@
       "properties": {
         "type": {"const": "SteerTurn"},
         "references": {"$ref": "entities.schema.json#/definitions/SessionReferences"},
+        "referenceTitles": {"$ref": "entities.schema.json#/definitions/ReferenceTitles"},
         "remoteReferences": {"$ref": "entities.schema.json#/definitions/RemoteSessionReferences"},
         "resourceReferences": {"$ref": "entities.schema.json#/definitions/ResourceReferences"},
         "partners": {"$ref": "entities.schema.json#/definitions/PartnerMentions"},

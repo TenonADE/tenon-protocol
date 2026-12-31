@@ -442,6 +442,13 @@
       "uniqueItems": true,
       "minItems": 1
     },
+    "ReferenceTitles": {
+      "title": "ReferenceTitles",
+      "description": "本机对话 ID 对应的原始引用标题。仅用于显示和解释正文，引用与授权仍以 references 为准。",
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1},
+      "minProperties": 1
+    },
     "RemoteSessionReferences": {
       "title": "RemoteSessionReferences",
       "type": "array",

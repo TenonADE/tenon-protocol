@@ -49,7 +49,7 @@ Super Agent 的主对话负责派活和跟进，需要单独聊清楚的事开�
 | 开始一项提议 | `proposal { itemId, topicId }` | 空，随即发出提议的第一句话 |
 
 1. `at`、`continueFrom` 和 `proposal` 最多给一项。`archivePrevious` 只能和 `continueFrom` 一起用。`proposal` 不能带 `title` 和 `message`。违反时请求解码失败。
-2. `message { text, attachments?, references?, remoteReferences?, partners? }` 是第一条消息，各字段规则和所需能力同 `SendTurn`。省略时只创建，不开始轮次。
+2. `message { text, attachments?, references?, referenceTitles?, remoteReferences?, resourceReferences?, partners? }` 是第一条消息，各字段规则和所需能力同 `SendTurn`。省略时只创建，不开始轮次。
 3. 省略 `runtimeId` 时沿用主对话的 Runtime 和 `remote`。指定时在本机的这个 Runtime 上运行。
 4. 省略 `config` 时，同一 Runtime 沿用主对话的整份配置，换 Runtime 只带主对话的 `permissionMode`。传入时整份采用。Runtime 不支持所选配置时按 [`sessionConfigError`](events.md#配置随新一轮生效) 报错，不自动换档。
 5. 话题的权限可以高于主对话，包括开始提议（`proposal`）时。没给 `config` 时沿用主对话的配置，换了 Agent 只带对方支持的档位，不支持就用它的默认档。`unattended` 总是从 false 开始。

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../schema/v1/", import.meta.url);
-const files = ["transport", "connection", "commands", "entities", "events", "items", "capabilities", "peers", "plugins", "plugin-manifest", "remote-run", "feedback"];
+const files = ["transport", "connection", "commands", "entities", "events", "items", "capabilities", "peers", "plugins", "plugin-manifest", "remote-run", "feedback", "canvas"];
 const documents = new Map(await Promise.all(files.map(async (name) =>
   [`${name}.schema.json`, JSON.parse(await readFile(new URL(`${name}.schema.json`, root), "utf8"))])));
 
@@ -14,7 +14,7 @@ function identifier(text) {
 const quote = (text) => `'${text.replace(/[\\'$]/g, "\\$&")}'`;
 const comment = (text, indent = "") => text ? `${indent}/// ${text}\n` : "";
 
-/** 从 transport、connection 和 feedback 出发，把用到的定义生成到同一个 Dart 库，sealed class 要求子类同库。 */
+/** 从 transport、connection、feedback 和 canvas 出发，把用到的定义生成到同一个 Dart 库，sealed class 要求子类同库。 */
 export function generateDart() {
   /** 名字 → 生成好的声明。先占位再生成，支持递归引用。 */
   const declarations = new Map();
@@ -61,6 +61,15 @@ export function generateDart() {
       declare(name, schema, () => enumeration(name, schema));
       return { type: name, parse: `${name}.fromJson`, encode: (value) => `${value}.value` };
     }
+    // 画布文件独立于消息，解码时就要检查取值范围。
+    const canvas = file === "canvas.schema.json";
+    if (canvas && schema.type === "integer") {
+      return { type: "int", parse: `intInRange(${schema.const ?? schema.minimum}, ${schema.const ?? schema.maximum})` };
+    }
+    if (canvas && schema.type === "string") {
+      const rule = schema.pattern ? `pattern: RegExp(${quote(schema.pattern)})` : `min: ${schema.minLength}`;
+      return { type: "String", parse: `checkedString(${schema.maxLength}, ${rule})` };
+    }
     switch (schema.const === undefined ? schema.type : typeof schema.const) {
       case "string": return { type: "String", parse: "asString" };
       case "integer": return { type: "int", parse: "asInt" };
@@ -69,8 +78,9 @@ export function generateDart() {
       case "array": {
         const { type, parse, encode } = typeOf(schema.items, file, `${name}Item`);
         // 丢掉未知的项目限制可能扩大权限，整条消息一起跳过。
-        const strict = schema.items.$ref === "#/definitions/ProjectGrant";
-        return { type: `List<${type}>`, parse: `${strict ? "strictListOf" : "listOf"}(${parse})`,
+        const strict = canvas || schema.items.$ref === "#/definitions/ProjectGrant";
+        const bounds = canvas ? `, min: ${schema.minItems}, max: ${schema.maxItems}` : "";
+        return { type: `List<${type}>`, parse: `${strict ? "strictListOf" : "listOf"}(${parse}${bounds})`,
           encode: encode && ((value) => `[for (final e in ${value}) ${encode("e")}]`) };
       }
       case "object":
@@ -112,6 +122,7 @@ export function generateDart() {
         `  const ${name}(${parameters ? `{${parameters}}` : ""});\n\n` +
         `  factory ${name}.fromJson(Object? json) {\n` +
         `    ${fields.length ? "final o = " : ""}JsonObject(json${tag ? `, ${quote(tag)}` : ""});\n` +
+        (file === "canvas.schema.json" && schema.additionalProperties === false ? `    o.only(const {${fields.map(f => quote(f.key)).join(", ")}});\n` : "") +
         `    return ${fields.length ? `${name}(\n${read}    )` : `const ${name}()`};\n  }\n\n` +
         fields.map((field) => comment(field.description, "  ") + (inherited.has(field.id) ? "  @override\n" : "") +
           `  final ${optional(field)} ${field.id};\n`).join("") + (fields.length ? "\n" : "") +
@@ -147,7 +158,7 @@ export function generateDart() {
       `  const ${name}(this.value);\n  factory ${name}.fromJson(Object? json) => enumOf(values, json, (e) => e.value);\n\n  final String value;\n}\n`;
   }
 
-  for (const file of ["transport.schema.json", "connection.schema.json", "feedback.schema.json"]) {
+  for (const file of ["transport.schema.json", "connection.schema.json", "feedback.schema.json", "canvas.schema.json"]) {
     const { title } = documents.get(file);
     typeOf(documents.get(file), file, title);
   }

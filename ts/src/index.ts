@@ -1,4 +1,6 @@
 export type * from "./generated/protocol.js";
+export type * from "./generated/canvas.js";
+export { decodeCanvasLayout } from "./canvas.js";
 export * from "./generated/feedback.js";
 export type { RelayControlMessage } from "./generated/relay.js";
 export { decodeCommand, decodeEntity, decodeEvent, decodeItem, decodeMessage } from "./decode.js";

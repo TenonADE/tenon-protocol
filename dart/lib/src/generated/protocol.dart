@@ -1986,7 +1986,7 @@ final class RemoteSessionReferencesItem {
 }
 
 final class ResourceReference {
-  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title, this.source, this.start});
+  const ResourceReference({required this.pluginId, required this.kind, required this.id, required this.title, this.source, this.card, this.start});
 
   factory ResourceReference.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1996,6 +1996,7 @@ final class ResourceReference {
       id: o.required('id', asString),
       title: o.required('title', asString),
       source: o.optional('source', ResourceSource.fromJson),
+      card: o.optional('card', asBool),
       start: o.optional('start', asBool),
     );
   }
@@ -2005,6 +2006,8 @@ final class ResourceReference {
   final String id;
   final String title;
   final ResourceSource? source;
+  /// 从工作台直接带入的独立卡片，不在正文中匹配同名文字。
+  final bool? card;
   /// 仅工作台待办可传 true，表示开始做。
   final bool? start;
 
@@ -2014,6 +2017,7 @@ final class ResourceReference {
     'id': id,
     'title': title,
     if (source case final v?) 'source': v.toJson(),
+    'card': ?card,
     'start': ?start,
   };
 }

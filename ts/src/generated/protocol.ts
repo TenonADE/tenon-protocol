@@ -1248,6 +1248,10 @@ export interface ResourceReference {
   title: string;
   source?: ResourceSource;
   /**
+   * 从工作台直接带入的独立卡片，不在正文中匹配同名文字。
+   */
+  card?: boolean;
+  /**
    * 仅工作台待办可传 true，表示开始做。
    */
   start?: boolean;

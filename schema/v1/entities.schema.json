@@ -482,6 +482,7 @@
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "title": {"type": "string", "minLength": 1, "maxLength": 200},
         "source": {"$ref": "#/definitions/ResourceSource"},
+        "card": {"type": "boolean", "description": "从工作台直接带入的独立卡片，不在正文中匹配同名文字。"},
         "start": {"type": "boolean", "description": "仅工作台待办可传 true，表示开始做。"}
       },
       "required": ["pluginId", "kind", "id", "title"],

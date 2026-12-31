@@ -8469,7 +8469,7 @@ final class SessionWorkspace {
 
 /// 会话列表和角标用的活动摘要。status 是最近一轮的状态，还没有轮次，或最近一轮是导入的历史时省略。
 final class ActivitySummary {
-  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, this.delegating, this.lastRequestAt, this.cacheTtlSeconds, this.requestModel, required this.waitingCount, this.updatedAt, this.text});
+  const ActivitySummary({required this.sessionId, this.status, this.endedSeq, this.delegating, this.lastRequestAt, this.cacheTtlSeconds, this.requestModel, required this.waitingCount, this.updatedAt, this.lastUserMessageAt, this.text});
 
   factory ActivitySummary.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -8483,6 +8483,7 @@ final class ActivitySummary {
       requestModel: o.optional('requestModel', asString),
       waitingCount: o.required('waitingCount', asInt),
       updatedAt: o.optional('updatedAt', asInt),
+      lastUserMessageAt: o.optional('lastUserMessageAt', asInt),
       text: o.optional('text', asString),
     );
   }
@@ -8500,6 +8501,8 @@ final class ActivitySummary {
   final int waitingCount;
   /// 与 Session.updatedAt 相同，旧数据没有。
   final int? updatedAt;
+  /// 用户最近一次在 Domo 主对话发送消息或插话的时间。没有用户消息时省略。
+  final int? lastUserMessageAt;
   /// Super Agent 等用户决定的事，没有时是正在做什么、最近一条回复的开头或出错原因。单行纯文本。
   final String? text;
 
@@ -8513,6 +8516,7 @@ final class ActivitySummary {
     'requestModel': ?requestModel,
     'waitingCount': waitingCount,
     'updatedAt': ?updatedAt,
+    'lastUserMessageAt': ?lastUserMessageAt,
     'text': ?text,
   };
 }

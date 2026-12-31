@@ -51,21 +51,17 @@
 
 `artifactFiles` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方都显式开启后，客户端才能发送 [`ReadArtifactFile`](v4.md#按需读取-html-和资源文件) 读取 `source: "file"`。旧端缺省关闭，保留静态文件预览，不发送 [`artifactFile` 链接](plugin-panels.md#运行-html)。
 
-### v4 全局产物
-
-`artifacts` 仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用 [全局产物](v4.md#全局产物) 的 `ListArtifacts`、`GetArtifact`、`DeleteArtifact`、`ArtifactUpdated` 和不带 `source` 的产物资源引用。读取 `source: "artifact"` 的文件还需协商 `artifactFiles`。只有 `artifactFiles` 的旧端继续按会话读取实时文件。旧端遇到陌生的 `artifact` 条目时沿用未知条目的处理规则。
-
 ### v4 工作台
 
-`workbench` 按连接取交集，仅对本机或已配对的用户客户端开放。MCP、daemon 间连接和基础中继（`ordinary`）不开放。双方显式开启后才能使用[待办和笔记](v4.md#工作台)的命令、`TodoUpdated`、`NoteUpdated` 和对应的不带 `source` 的资源引用。读取 `source: "note"` 的图片另需 `artifactFiles`。产物仍按 `artifacts` 协商，插件 ID 统一为 `workbench`。
+`unifiedWorkbench` 是[待办和产物](v4.md#工作台)共用的协议能力，按连接取交集，缺省关闭。它只表示实现支持，工作台插件仍由存放内容的电脑控制。旧位 `workbench`、`artifacts` 不能代替它。MCP 和基础中继（`ordinary`）不开放这项能力。
 
-未协商 `workbench` 时不试发本机待办和笔记引用，也不把“开始做”降级成普通提及。给旧端回放和快照时省略本机待办和笔记引用，空文开始的 `userMessage.text` 用待办标题补齐。旧端按未知条目规则跳过新卡片。
+- 本机或已配对的用户客户端协商成功后才能使用待办和产物管理命令、笔记预览和保存、`TodoUpdated`、`ArtifactUpdated` 和工作台引用。读取 `source: "artifact"` 的快照还须协商 `artifactFiles`。只协商到 `artifactFiles` 时仍可读取 `source: "file"` 的实时文件。
+- [跨电脑使用工作台](v4.md#跨电脑使用工作台)的每段连接都要同时协商 `unifiedWorkbench` 和 `resourceAccess`。包括客户端发送带 `source` 的工作台引用、`GetTodo`、`ImportTodo`，以及已认证 daemon 间正向的工作台共享命令和反向的 `PeerCall`、`PeerReply`。daemon 间只开放共享命令，不开放客户端管理命令。旧端可能忽略 `UpdateTodo.artifactId`，也不理解 `UseArtifact`。能力不足时不试发，不把“开始做”降级成普通提及。
+- `resourceAccess` 独立于工作台插件开关，MCP 和基础中继不开放。`ListRemoteProjects { linked: true }` 和反向 `ReadPeerSession` 只需 `resourceAccess`，正向 `ReadPeerSession` 只需 `remoteProjects`。
 
-`resourceAccess` 用于[跨电脑使用工作台](v4.md#跨电脑使用工作台)。按连接取交集，缺省关闭，独立于本机工作台开关。MCP 和基础中继（`ordinary`）不开放。
+给旧端返回轮次、回放、快照和实时事件时，未协商 `unifiedWorkbench` 就省略工作台引用，未协商 `resourceAccess` 就省略带 `source` 的引用。保留其他引用，数组为空就省略字段。过滤前用“开始做”的待办标题补齐空的 `Turn.text` 和 `userMessage.text`。跨机工作台不可用时，省略指向其他电脑的待办或产物卡片。待办关联的产物在其他电脑上时，省略整个 `TodoSummary.artifact`，不能只去掉来源让旧端按本机 ID 打开。卡片全被过滤的事件用 `unknown-event` 保留序号。
 
-- 本机或已配对的用户客户端可向对话电脑发送带 `source` 的引用，用 `ListRemoteProjects { linked: true }` 列出已连接的电脑。旧 daemon 忽略 `linked`。用户直接操作待办的 `GetTodo`、`ImportTodo` 还需 `workbench`。
-- 已认证的 daemon 间，正向直接发 `SharedCommand`，反向用 `PeerCall` 推送、`PeerReply` 答复。不要求 `workbench`、`artifacts`、`artifactFiles` 或 `remoteRun`。正向 `ReadPeerSession` 仍只需 `remoteProjects`，反向按 `resourceAccess` 协商。
-- 未协商时客户端不试发。daemon 向旧端返回轮次、回放、快照和实时事件时，省略带 `source` 的整条引用和 `deviceId` 指向别处的待办或产物卡片。混合列表保留本机项，引用数组为空就省略字段，卡片全被过滤的事件用 `unknown-event` 保留序号。过滤前取“开始做”的待办标题补齐空的 `Turn.text` 和 `userMessage.text`。待办摘要关联了别处的笔记时省略整个 `note`。不能只去掉来源让旧端按本机 ID 打开。
+历史消息仍可解码旧笔记引用，保留正文，不把旧笔记 ID 当作产物 ID。新请求的工作台引用只接受 `todo` 和 `artifact`。旧页面卡片仍用 `html`，不认识的卡片按未知条目规则处理。
 
 ### v4 读取日志
 
@@ -334,12 +330,11 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 | ListArtifacts / GetArtifact / DeleteArtifact | ArtifactList / ArtifactDetailResult / Ok |
 | ReadPeerWorkbench | PluginToolResult |
 | StartTodo | TodoResult |
-| UseNote / UploadArtifactFile / PeerReply | Ok |
-| PublishArtifactVersion | ArtifactPublished |
+| UseArtifact / UploadArtifactFile / PeerReply | Ok |
+| PublishArtifactVersion / SaveNote / UpdateArtifact | ArtifactPublished |
 | ListTodos / DeleteTodo | TodoList / Ok |
 | GetTodo / CreateTodo / UpdateTodo / ImportTodo | TodoResult |
-| ListNotes / GetNote / FetchNote | NoteList / NoteDetailResult / NotePreview |
-| SaveNote / UpdateNote / DeleteNote | NoteResult / NoteResult / Ok |
+| FetchNote | NotePreview |
 | Subscribe / GetSnapshot | Subscribed / Snapshot |
 | Delegate / DecideDelegation | Delegation |
 | GetDelegationTree | DelegationTree |

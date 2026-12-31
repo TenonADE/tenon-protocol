@@ -1,7 +1,7 @@
-{"type":"Hello","versions":{"min":4,"max":4},"features":{"artifactFiles":true,"artifacts":true}}
-{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"artifactFiles":true,"artifacts":true}}
-{"type":"Request","requestId":"list","command":{"type":"ListArtifacts","projectId":"p1","sessionId":"s1","query":"首页","limit":10}}
-{"type":"Response","requestId":"list","result":{"type":"ArtifactList","artifacts":[{"id":"a1","title":"首页","kind":"html","latestVersion":1,"entry":"index.html","fileCount":1,"totalBytes":8,"sourceSessionId":"s1","projectId":"p1","createdAt":100,"updatedAt":100}]}}
+{"type":"Hello","versions":{"min":4,"max":4},"features":{"artifactFiles":true,"unifiedWorkbench":true}}
+{"type":"Welcome","versions":{"min":4,"max":4},"version":4,"features":{"artifactFiles":true,"unifiedWorkbench":true}}
+{"type":"Request","requestId":"list","command":{"type":"ListArtifacts","projectId":"p1","sessionId":"s1","kind":"html","query":"首页","limit":10}}
+{"type":"Response","requestId":"list","result":{"type":"ArtifactList","artifacts":[{"id":"a1","title":"首页","kind":"html","latestVersion":1,"entry":"index.html","fileCount":1,"totalBytes":8,"sourceSessionId":"s1","projectId":"p1","createdAt":100,"updatedAt":100,"sessions":[]}]}}
 {"type":"Request","requestId":"watch","command":{"type":"Subscribe","sessionId":"s2","cursor":5}}
 {"type":"Response","requestId":"watch","result":{"type":"Subscribed","highWater":5,"streamId":"stream"}}
 {"type":"Request","requestId":"send","command":{"type":"SendTurn","sessionId":"s2","text":"更新 @首页","resourceReferences":[{"pluginId":"workbench","kind":"artifact","id":"a1","title":"首页"}]}}
@@ -9,9 +9,9 @@
 {"type":"StreamData","streamId":"stream","event":{"type":"TurnStarted","sessionId":"s2","seq":6,"turn":{"type":"Turn","id":"t2","runId":"r2","text":"更新 @首页","config":{},"status":"running","resourceReferences":[{"pluginId":"workbench","kind":"artifact","id":"a1","title":"首页"}]}}}
 {"type":"StreamData","streamId":"stream","event":{"type":"ItemAdded","sessionId":"s2","seq":7,"item":{"type":"userMessage","id":"m2","turnId":"t2","status":"completed","text":"更新 @首页","resourceReferences":[{"pluginId":"workbench","kind":"artifact","id":"a1","title":"首页"}]}}}
 {"type":"StreamData","streamId":"stream","event":{"type":"ItemAdded","sessionId":"s2","seq":8,"item":{"type":"artifact","id":"card","turnId":"t2","status":"completed","artifactId":"a1","version":2,"action":"updated","title":"首页","kind":"html","entry":"index.html","fileCount":2,"totalBytes":38,"startedAt":200}}}
-{"type":"ArtifactUpdated","artifactId":"a1","artifact":{"id":"a1","title":"首页","kind":"html","latestVersion":2,"entry":"index.html","fileCount":2,"totalBytes":38,"sourceSessionId":"s1","projectId":"p1","createdAt":100,"updatedAt":200}}
+{"type":"ArtifactUpdated","artifactId":"a1","artifact":{"id":"a1","title":"首页","kind":"html","latestVersion":2,"entry":"index.html","fileCount":2,"totalBytes":38,"sourceSessionId":"s1","projectId":"p1","createdAt":100,"updatedAt":200,"sessions":[{"deviceId":"mac","sessionId":"s2","title":"更新首页","usedAt":200}]}}
 {"type":"Request","requestId":"detail","command":{"type":"GetArtifact","artifactId":"a1"}}
-{"type":"Response","requestId":"detail","result":{"type":"ArtifactDetailResult","artifact":{"id":"a1","title":"首页","kind":"html","latestVersion":2,"entry":"index.html","fileCount":2,"totalBytes":38,"sourceSessionId":"s1","projectId":"p1","createdAt":100,"updatedAt":200,"versions":[{"version":1,"entry":"index.html","fileCount":1,"totalBytes":8,"createdAt":100},{"version":2,"entry":"index.html","fileCount":2,"totalBytes":38,"createdAt":200}]}}}
+{"type":"Response","requestId":"detail","result":{"type":"ArtifactDetailResult","artifact":{"id":"a1","title":"首页","kind":"html","latestVersion":2,"entry":"index.html","fileCount":2,"totalBytes":38,"sourceSessionId":"s1","projectId":"p1","createdAt":100,"updatedAt":200,"versions":[{"version":1,"entry":"index.html","fileCount":1,"totalBytes":8,"createdAt":100},{"version":2,"entry":"index.html","fileCount":2,"totalBytes":38,"createdAt":200}],"sessions":[{"deviceId":"mac","sessionId":"s2","title":"更新首页","usedAt":200}]}}}
 {"type":"Request","requestId":"snapshot","command":{"type":"ReadArtifactFile","source":"artifact","artifactId":"a1","artifactVersion":1,"path":"index.html"}}
 {"type":"Response","requestId":"snapshot","result":{"type":"ArtifactFileData","version":"fp1","mimeType":"text/html","size":8,"offset":0,"data":"PHA+eDwvcD4="}}
 {"type":"Request","requestId":"delete","command":{"type":"DeleteArtifact","artifactId":"a1"}}

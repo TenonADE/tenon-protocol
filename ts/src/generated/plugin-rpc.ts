@@ -233,7 +233,6 @@ export type SessionItem =
   | ArtifactItem
   | TodosCreatedItem
   | TodoCompletedItem
-  | NoteSavedItem
   | QuestionBatchItem
   | CompactionItem
   | ErrorItem
@@ -278,13 +277,9 @@ export type DelegationNotification = "after_turn" | "steer" | "none";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ArtifactId = string;
-export type ArtifactKind = "html" | "canvas";
+export type ArtifactKind = "html" | "canvas" | "note";
 export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
 export type TodoStatus = "pending" | "inProgress" | "completed";
-/**
- * @maxItems 64
- */
-export type NoteProjects = WorkbenchProject[];
 /**
  * @minItems 1
  * @maxItems 4
@@ -1602,18 +1597,6 @@ export interface TodoCompletedItem {
   status: "completed";
   todo: TodoCard;
   previousStatus: TodoStatus;
-}
-export interface NoteSavedItem {
-  type: "noteSaved";
-  id: string;
-  turnId?: string;
-  parentItemId?: string;
-  startedAt?: number;
-  endedAt?: number;
-  status: "completed";
-  noteId: WorkbenchId;
-  title: string;
-  projects: NoteProjects;
 }
 /**
  * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。

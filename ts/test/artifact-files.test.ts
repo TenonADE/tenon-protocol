@@ -65,11 +65,7 @@ it("按来源检查会话和产物版本，产物版本不能代替文件指纹"
   }
 });
 
-it("全局产物独立协商，管理命令与响应配对，daemon 间不开放", () => {
-  const feature = { artifacts: true };
-  expect(negotiatePeerFeatures(feature, feature)).toMatchObject({ artifacts: true, artifactFiles: false });
-  expect(negotiatePeerFeatures(feature, { artifactFiles: true }).artifacts).toBe(false);
-  expect(negotiatePeerFeatures({ artifacts: false }, feature).artifacts).toBe(false);
+it("产物管理命令与响应配对，daemon 间不开放", () => {
   const results = new Map<string, string>();
   for (const frame of exchange("artifacts")) {
     if (frame.type === "Request") {
@@ -82,8 +78,26 @@ it("全局产物独立协商，管理命令与响应配对，daemon 间不开放
     }
   }
   expect(decodeCommand({ type: "ListArtifacts" })).toStrictEqual({ type: "ListArtifacts" });
-  for (const invalid of [{ type: "ListArtifacts", limit: 0 }, { type: "GetArtifact" }, { type: "DeleteArtifact", artifactId: "" }]) {
+  const page = { type: "ListArtifacts", kind: "note", projectId: "p", query: "指南", limit: 10, cursor: "next" };
+  expect(decodeCommand(page)).toStrictEqual(page);
+  expect(decodeCommand({ ...command, source: "note" })).toBeUndefined();
+  for (const invalid of [
+    { ...page, limit: 0 }, { ...page, cursor: "" }, { ...page, cursor: "x".repeat(513) },
+    { type: "GetArtifact" }, { type: "DeleteArtifact", artifactId: "" },
+  ]) {
     expect(() => decodeCommand(invalid)).toThrow(TypeError);
+  }
+});
+
+it("笔记的摘要、详情和卡片都限定为单文件 note.md", () => {
+  const note = { id: "n", kind: "note", title: "摘录", entry: "note.md", fileCount: 1, totalBytes: 6 };
+  for (const fields of [{ entry: "index.html" }, { fileCount: 2 }]) {
+    const artifact = { ...note, ...fields, latestVersion: 1, sessions: [], createdAt: 1, updatedAt: 1 };
+    expect(() => decodeMessage({ type: "ArtifactUpdated", artifactId: "n", artifact })).toThrow(TypeError);
+    const result = { type: "ArtifactDetailResult", artifact: { ...artifact, versions: [] } };
+    expect(() => decodeMessage({ type: "Response", requestId: "r", result })).toThrow(TypeError);
+    expect(() => decodeItem({ ...note, ...fields, type: "artifact", status: "completed",
+      artifactId: "n", version: 1, action: "created" })).toThrow(TypeError);
   }
 });
 

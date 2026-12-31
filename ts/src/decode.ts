@@ -250,6 +250,12 @@ function checkCommand(command: Command) {
     throw new TypeError("Unexpected session reference title");
   }
   if (message?.partners) checkIds(message.partners);
+  // 历史消息保留原引用，新请求只接受当前工作台的两种资源。
+  const refs = command.type === "RemoteRunInput" && command.input.type === "send"
+    ? command.input.turn.resourceReferences : message?.resourceReferences;
+  if (refs?.some(ref => ref.pluginId === "workbench" && ref.kind !== "todo" && ref.kind !== "artifact")) {
+    throw new TypeError("Invalid workbench reference");
+  }
   const starts = message?.resourceReferences?.filter(ref => ref.start);
   if (starts?.length && (starts.length > 1 || command.type === "SteerTurn")) {
     throw new TypeError("Expected a single todo start on a new turn");
@@ -341,9 +347,6 @@ export function decodeMessage(input: unknown): Message | undefined {
   }
   if (message?.type === "TodoUpdated" && message.todo && message.todo.id !== message.todoId) {
     throw new TypeError("Todo ID mismatch");
-  }
-  if (message?.type === "NoteUpdated" && message.note && message.note.id !== message.noteId) {
-    throw new TypeError("Note ID mismatch");
   }
   if (message?.type === "RuntimeUpdated") checkEntity(message.runtime);
   if (message?.type === "StreamData") checkEvent(message.event);

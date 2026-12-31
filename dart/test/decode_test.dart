@@ -80,11 +80,38 @@ void main() {
       expect(event.seq, 3);
     });
 
+    test('工作台只识别统一能力，跨机访问独立协商', () {
+      final old = PeerFeatures.fromJson({'workbench': true, 'artifacts': true, 'resourceAccess': true});
+      expect(old.unifiedWorkbench, isNull);
+      expect(old.toJson(), {'resourceAccess': true});
+      expect(PeerFeatures.fromJson({'unifiedWorkbench': true}).unifiedWorkbench, isTrue);
+    });
+
+    test('笔记使用产物版本和文件，旧笔记卡片保留序号', () {
+      final json = {'type': 'UpdateArtifact', 'artifactId': 'n', 'projectId': null, 'expectedVersion': 1, 'markdown': '正文'};
+      final update = decodeCommand(json) as UpdateArtifact;
+      expect(update.projectId!.value, isNull);
+      expect(update.expectedVersion, 1);
+      final rename = {'type': 'UpdateArtifact', 'artifactId': 'n', 'title': '新标题'};
+      expect((decodeCommand(rename) as UpdateArtifact).expectedVersion, isNull);
+      expect(decodeCommand(rename)!.toJson(), rename);
+      expect(() => decodeCommand({...json, 'expectedVersion': '1'}), throwsFormatException);
+      expect(update.toJson(), json);
+      expect(() => decodeCommand({'type': 'SaveNote', 'artifactId': 'n'}), throwsFormatException);
+      expect(decodeCommand({'type': 'ReadArtifactFile', 'source': 'note', 'path': 'image.png'}), isNull);
+      final event = decodeEvent({
+        'type': 'ItemAdded', 'sessionId': 's', 'seq': 4, 'item': {'type': 'noteSaved'},
+      });
+      expect(event, isA<UnknownEvent>());
+      expect(event.seq, 4);
+    });
+
     test('工作台区分省略与清空，缺少客户端 ID 拒绝解码', () {
-      final json = {'type': 'UpdateTodo', 'todoId': 't', 'dueDate': null, 'quadrant': null};
+      final json = {'type': 'UpdateTodo', 'todoId': 't', 'dueDate': null, 'quadrant': null, 'artifactId': null};
       final update = decodeCommand(json) as UpdateTodo;
       expect(update.projectId, isNull);
       expect(update.quadrant!.value, isNull);
+      expect(update.artifactId!.value, isNull);
       expect(update.toJson(), json);
       expect(() => decodeCommand({'type': 'CreateTodo', 'title': '测试'}), throwsFormatException);
       expect(() => decodeCommand({'type': 'SaveNote', 'markdown': '摘录'}), throwsFormatException);
@@ -108,7 +135,7 @@ void main() {
 
     test('反向调用只接受共享命令', () {
       final call = {'type': 'PeerCall', 'callId': 'c'};
-      final update = {'type': 'UpdateTodo', 'todoId': 't', 'projectId': 'p', 'noteId': 'n'};
+      final update = {'type': 'UpdateTodo', 'todoId': 't', 'projectId': 'p', 'artifactId': 'n'};
       expect((decodeMessage({...call, 'command': update}) as PeerCall).command.toJson(), update);
       expect(decodeMessage({...call, 'command': {'type': 'DeleteTodo', 'todoId': 't'}}), isNull);
     });

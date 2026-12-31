@@ -12,7 +12,6 @@ export type Message =
   | PartnersUpdated
   | ArtifactUpdated
   | TodoUpdated
-  | NoteUpdated
   | HostRoutes
   | RuntimeUpdated
   | ListChanged
@@ -95,7 +94,7 @@ export type Command =
   | DeleteArtifact
   | ReadPeerWorkbench
   | StartTodo
-  | UseNote
+  | UseArtifact
   | UploadArtifactFile
   | PublishArtifactVersion
   | PeerReply
@@ -105,12 +104,9 @@ export type Command =
   | CreateTodo
   | UpdateTodo
   | DeleteTodo
-  | ListNotes
-  | GetNote
   | FetchNote
   | SaveNote
-  | UpdateNote
-  | DeleteNote
+  | UpdateArtifact
   | StopBackgroundTask
   | CancelTurn
   | CancelSession
@@ -307,9 +303,7 @@ export type ReadSessionImage = {
 export type ReadArtifactFile = {
   type: "ReadArtifactFile";
   sessionId?: string;
-  source: "file" | "artifact" | "note";
-  noteId?: WorkbenchId;
-  draftId?: WorkbenchId;
+  source: "file" | "artifact";
   artifactId?: ArtifactId;
   artifactVersion?: number;
   /**
@@ -324,6 +318,7 @@ export type ReadArtifactFile = {
   offset?: number;
 };
 export type ArtifactId = string;
+export type ArtifactKind = "html" | "canvas" | "note";
 export type JsonValue =
   | string
   | number
@@ -333,19 +328,14 @@ export type JsonValue =
   | {
       [k: string]: JsonValue;
     };
+export type WebUrl = string;
 export type TodoStatus = "pending" | "inProgress" | "completed";
 export type TodoQuadrant = "importantUrgent" | "importantNotUrgent" | "notImportantUrgent" | "notImportantNotUrgent";
 /**
  * @maxItems 128
  */
 export type WorkbenchSessions = WorkbenchSession[];
-export type ArtifactKind = "html" | "canvas";
-export type NoteUrl = string;
 export type NoteFetchMethod = "local" | "firecrawl";
-/**
- * @maxItems 64
- */
-export type NoteProjects = WorkbenchProject[];
 export type ApprovalDecision = "allowOnce" | "allowSession" | "allowAlways" | "deny" | "cancel";
 export type ResultOutcome = "done" | "partial" | "blocked";
 export type McpFormValue = string | number | boolean | string[];
@@ -402,10 +392,7 @@ export type CommandResult =
   | TodoList
   | ArtifactPublished
   | TodoResult
-  | NoteList
-  | NoteDetailResult
   | NotePreview
-  | NoteResult
   | AvatarData
   | SessionInjections
   | GlobalDelegationTools
@@ -528,7 +515,6 @@ export type SessionItem =
   | ArtifactItem
   | TodosCreatedItem
   | TodoCompletedItem
-  | NoteSavedItem
   | QuestionBatchItem
   | CompactionItem
   | ErrorItem
@@ -597,7 +583,6 @@ export type ApprovalItem = {
 };
 export type RequestStatus = "pending" | "answered" | "expired";
 export type McpElicitation = McpForm | McpUrl;
-export type NoteKind = "article" | "markdown" | "url";
 export type LocalizedText =
   | string
   | {
@@ -725,7 +710,13 @@ export type RemoteHostInput =
   | HostCancel
   | HostProject;
 export type SharedCommand =
-  ReadPeerWorkbench | UpdateTodo | StartTodo | UseNote | UploadArtifactFile | PublishArtifactVersion | ReadPeerSession;
+  | ReadPeerWorkbench
+  | UpdateTodo
+  | StartTodo
+  | UseArtifact
+  | UploadArtifactFile
+  | PublishArtifactVersion
+  | ReadPeerSession;
 export type PeerEvent = RemoteDelegationChanged | RemoteReceipt | RemoteTreeChanged | RemoteRunEvent;
 export type RemoteDelegationChanged = {
   type: "RemoteDelegationChanged";
@@ -784,8 +775,7 @@ export interface PeerFeatures {
   attachments?: boolean;
   sessionImages?: boolean;
   artifactFiles?: boolean;
-  artifacts?: boolean;
-  workbench?: boolean;
+  unifiedWorkbench?: boolean;
   resourceAccess?: boolean;
   sessionManagement?: boolean;
   lanControl?: boolean;
@@ -1508,8 +1498,10 @@ export interface ListArtifacts {
   type: "ListArtifacts";
   projectId?: string;
   sessionId?: string;
+  kind?: ArtifactKind;
   query?: string;
   limit?: number;
+  cursor?: string;
 }
 export interface GetArtifact {
   type: "GetArtifact";
@@ -1522,7 +1514,7 @@ export interface DeleteArtifact {
 }
 export interface ReadPeerWorkbench {
   type: "ReadPeerWorkbench";
-  tool: "list_todos" | "list_notes" | "read_note" | "list_artifacts" | "read_artifact";
+  tool: "list_todos" | "list_artifacts" | "read_artifact";
   arguments: PluginToolArguments;
 }
 export interface PluginToolArguments {
@@ -1539,16 +1531,10 @@ export interface WorkbenchSession {
   title: string;
   usedAt: number;
 }
-export interface UseNote {
-  type: "UseNote";
-  noteId: WorkbenchId;
+export interface UseArtifact {
+  type: "UseArtifact";
+  artifactId: ArtifactId;
   session: WorkbenchSession;
-  project?: WorkbenchProject;
-}
-export interface WorkbenchProject {
-  deviceId: string;
-  projectId: string;
-  name: string;
 }
 export interface UploadArtifactFile {
   type: "UploadArtifactFile";
@@ -1561,6 +1547,7 @@ export interface UploadArtifactFile {
 }
 export interface PublishArtifactVersion {
   type: "PublishArtifactVersion";
+  url?: WebUrl;
   artifactId: ArtifactId;
   uploadId: WorkbenchId;
   entry: string;
@@ -1591,15 +1578,15 @@ export interface TodoSummary {
   quadrant?: TodoQuadrant;
   dueDate?: string;
   status: TodoStatus;
-  note?: TodoNote;
+  artifact?: TodoArtifact;
   sessions: WorkbenchSessions;
   createdAt: number;
   updatedAt: number;
   completedAt?: number;
 }
-export interface TodoNote {
+export interface TodoArtifact {
   deviceId?: WorkbenchId;
-  id: WorkbenchId;
+  id: ArtifactId;
   title: string;
 }
 export interface Ok {
@@ -1619,6 +1606,9 @@ export interface ArtifactSummary {
   totalBytes: number;
   sourceSessionId?: string;
   projectId?: string;
+  url?: WebUrl;
+  summary?: string;
+  sessions: WorkbenchSessions;
   createdAt: number;
   updatedAt: number;
 }
@@ -1662,7 +1652,7 @@ export interface CreateTodo {
   projectId?: string;
   quadrant?: TodoQuadrant;
   dueDate?: string;
-  noteId?: WorkbenchId;
+  artifactId?: ArtifactId;
 }
 export interface UpdateTodo {
   type: "UpdateTodo";
@@ -1672,45 +1662,42 @@ export interface UpdateTodo {
   projectId?: string | null;
   quadrant?: TodoQuadrant | null;
   dueDate?: string | null;
-  noteId?: WorkbenchId | null;
+  artifactId?: ArtifactId | null;
   status?: TodoStatus;
 }
 export interface DeleteTodo {
   type: "DeleteTodo";
   todoId: WorkbenchId;
 }
-export interface ListNotes {
-  type: "ListNotes";
-  cursor?: string;
-}
-export interface GetNote {
-  type: "GetNote";
-  noteId: WorkbenchId;
-}
+/**
+ * 抓取网页正文，只返回预览，不保存。
+ */
 export interface FetchNote {
   type: "FetchNote";
-  url: NoteUrl;
+  url: WebUrl;
   method?: NoteFetchMethod;
 }
+/**
+ * 新建笔记产物。ID 由客户端生成，重发时返回已有的那份。
+ */
 export interface SaveNote {
   type: "SaveNote";
-  noteId: WorkbenchId;
-  draftId?: WorkbenchId;
-  markdown?: string;
-  url?: NoteUrl;
+  artifactId: ArtifactId;
   title?: string;
-  projects?: NoteProjects;
+  markdown: string;
+  url?: WebUrl;
+  projectId?: string;
 }
-export interface UpdateNote {
-  type: "UpdateNote";
-  noteId: WorkbenchId;
+/**
+ * 保存笔记正文必须传 expectedVersion，版本一致才生成新版本。
+ */
+export interface UpdateArtifact {
+  type: "UpdateArtifact";
+  artifactId: ArtifactId;
   title?: string;
+  expectedVersion?: number;
   markdown?: string;
-  projects?: NoteProjects;
-}
-export interface DeleteNote {
-  type: "DeleteNote";
-  noteId: WorkbenchId;
+  projectId?: string | null;
 }
 export interface StopBackgroundTask {
   type: "StopBackgroundTask";
@@ -3460,6 +3447,11 @@ export interface TodoCard {
   project?: WorkbenchProject;
   quadrant?: TodoQuadrant;
 }
+export interface WorkbenchProject {
+  deviceId: string;
+  projectId: string;
+  name: string;
+}
 export interface TodoCompletedItem {
   type: "todoCompleted";
   id: string;
@@ -3470,18 +3462,6 @@ export interface TodoCompletedItem {
   status: "completed";
   todo: TodoCard;
   previousStatus: TodoStatus;
-}
-export interface NoteSavedItem {
-  type: "noteSaved";
-  id: string;
-  turnId?: string;
-  parentItemId?: string;
-  startedAt?: number;
-  endedAt?: number;
-  status: "completed";
-  noteId: WorkbenchId;
-  title: string;
-  projects: NoteProjects;
 }
 /**
  * 一批互不依赖的决策问题。不阻塞轮次，由用户的下一条消息回答或跳过。
@@ -3718,7 +3698,11 @@ export interface ArtifactFileData {
 }
 export interface ArtifactList {
   type: "ArtifactList";
+  /**
+   * @maxItems 200
+   */
   artifacts: ArtifactSummary[];
+  nextCursor?: string;
 }
 export interface ArtifactDetailResult {
   type: "ArtifactDetailResult";
@@ -3734,6 +3718,9 @@ export interface ArtifactDetail {
   totalBytes: number;
   sourceSessionId?: string;
   projectId?: string;
+  url?: WebUrl;
+  summary?: string;
+  sessions: WorkbenchSessions;
   createdAt: number;
   updatedAt: number;
   versions: ArtifactVersionInfo[];
@@ -3763,68 +3750,11 @@ export interface TodoList {
   todos: TodoSummary[];
   nextCursor?: string;
 }
-export interface NoteList {
-  type: "NoteList";
-  /**
-   * @maxItems 200
-   */
-  notes: NoteSummary[];
-  nextCursor?: string;
-}
-export interface NoteSummary {
-  id: WorkbenchId;
-  title: string;
-  kind: NoteKind;
-  url?: NoteUrl;
-  site?: string;
-  author?: string;
-  publishedDate?: string;
-  summary?: string;
-  coverPath?: string;
-  imageCount: number;
-  totalBytes: number;
-  projects: NoteProjects;
-  sessions: WorkbenchSessions;
-  createdAt: number;
-  updatedAt: number;
-}
-export interface NoteDetailResult {
-  type: "NoteDetailResult";
-  note: NoteDetail;
-}
-export interface NoteDetail {
-  id: WorkbenchId;
-  title: string;
-  kind: NoteKind;
-  url?: NoteUrl;
-  site?: string;
-  author?: string;
-  publishedDate?: string;
-  summary?: string;
-  coverPath?: string;
-  imageCount: number;
-  totalBytes: number;
-  projects: NoteProjects;
-  sessions: WorkbenchSessions;
-  createdAt: number;
-  updatedAt: number;
-  markdown: string;
-}
 export interface NotePreview {
   type: "NotePreview";
-  draftId: WorkbenchId;
   title: string;
-  site?: string;
-  author?: string;
-  publishedDate?: string;
-  summary?: string;
-  coverPath?: string;
-  imageCount: number;
+  markdown: string;
   method: NoteFetchMethod;
-}
-export interface NoteResult {
-  type: "NoteResult";
-  note: NoteSummary;
 }
 export interface SessionInjections {
   type: "SessionInjections";
@@ -4471,11 +4401,6 @@ export interface TodoUpdated {
   type: "TodoUpdated";
   todoId: WorkbenchId;
   todo?: TodoSummary;
-}
-export interface NoteUpdated {
-  type: "NoteUpdated";
-  noteId: WorkbenchId;
-  note?: NoteSummary;
 }
 /**
  * 主机当前的全部地址和 relay。客户端整体替换已保存的内容，两者都为空时不替换。

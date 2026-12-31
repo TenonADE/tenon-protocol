@@ -1220,9 +1220,16 @@ export interface TopicMessage {
    */
   attachments?: [AttachmentId, ...AttachmentId[]];
   references?: SessionReferences;
+  referenceTitles?: ReferenceTitles;
   remoteReferences?: RemoteSessionReferences;
   resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
+}
+/**
+ * 本机对话 ID 对应的原始引用标题。仅用于显示和解释正文，引用与授权仍以 references 为准。
+ */
+export interface ReferenceTitles {
+  [k: string]: string;
 }
 export interface ResourceReference {
   pluginId: string;
@@ -1230,6 +1237,10 @@ export interface ResourceReference {
   id: string;
   title: string;
   source?: ResourceSource;
+  /**
+   * 从工作台直接带入的独立卡片，不在正文中匹配同名文字。
+   */
+  card?: boolean;
   /**
    * 仅工作台待办可传 true，表示开始做。
    */
@@ -1398,6 +1409,7 @@ export interface DeleteSession {
 export interface SendTurn {
   type: "SendTurn";
   references?: SessionReferences;
+  referenceTitles?: ReferenceTitles;
   remoteReferences?: RemoteSessionReferences;
   resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
@@ -1451,6 +1463,7 @@ export interface SendSessionMessage {
 export interface SteerTurn {
   type: "SteerTurn";
   references?: SessionReferences;
+  referenceTitles?: ReferenceTitles;
   remoteReferences?: RemoteSessionReferences;
   resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;
@@ -3036,6 +3049,7 @@ export interface UserMessageItem {
     remote?: boolean;
   };
   references?: SessionReferences;
+  referenceTitles?: ReferenceTitles;
   remoteReferences?: RemoteSessionReferences;
   resourceReferences?: ResourceReferences;
   partners?: PartnerMentions;

@@ -93,7 +93,7 @@
 
 | 条目 | 内容 | 状态与约束 |
 | --- | --- | --- |
-| `userMessage` | `text`、`attachments?`、`answersTo?`、[`resourceReferences?`](v4.md#跨项目资源引用) | `completed`。初始输入和确认送达的引导各写一次。有附件或从待办开始做时 `text` 可为空。`answersTo` 表示带着[提问卡的回答](topics.md#用户消息)，气泡只显示其中的 `text` |
+| `userMessage` | `text`、`attachments?`、`answersTo?`、[`references?`、`referenceTitles?`、`remoteReferences?`](delegation.md#引用已有会话)、[`resourceReferences?`](v4.md#跨项目资源引用) | `completed`。初始输入和确认送达的引导各写一次。有附件或从待办开始做时 `text` 可为空。`answersTo` 表示带着[提问卡的回答](topics.md#用户消息)，气泡只显示其中的 `text` |
 | `agentMessage` | `text` | 一般状态，支持流式回复 |
 | `reasoning` | `text` | 一般状态，只记录 harness 提供的可展示思考 |
 | `plan` | `text?`、`steps[]` | 一般状态。每步有 `text` 和 `status`。正文计划可用空步骤列表，待办变更替换整组步骤 |
@@ -172,7 +172,7 @@
 
 `userMessage.attachments` 保存元数据，供历史显示。`Turn` 不重复记录。未知或未传完的 ID 报 `AttachmentNotFound`，整条消息不发送。上传后 7 天仍未发送的附件会在 daemon 启动时清理，已发送的一直保留。
 
-daemon 在提示末尾为每个附件加一行英文，写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远程执行时 agent 经 A 读取附件和图片。
+daemon 在事件之后、用户正文之前为每个附件加一行英文（原生斜杠命令保留在最前），写明文件名和本机保存路径，不写入 `userMessage.text`。Runtime 支持 `imageInput` 时，PNG、JPEG、GIF、WebP 且不超过 3.75 MiB 的附件另作原生图片发送。客户端应在上传前把更大的图片缩小。不支持时只给路径，不拒绝发送。交接、分叉和引用回放只带文件名和路径。远程执行时 agent 经 A 读取附件和图片。
 
 ## 会话、轮次与能力
 

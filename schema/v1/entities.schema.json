@@ -110,9 +110,9 @@
     },
     "ProjectAvatarShape": {
       "title": "ProjectAvatarShape",
-      "description": "项目图标和文字的背景形状，默认圆形。图片不使用。",
+      "description": "项目图标和文字的背景形状，默认圆形。none 为无背景，仅用于内置图标和技术栈图标；图片不使用。",
       "type": "string",
-      "enum": ["circle", "roundedSquare", "octagon"]
+      "enum": ["circle", "roundedSquare", "octagon", "none"]
     },
     "ProjectLetterColor": {
       "title": "ProjectLetterColor",

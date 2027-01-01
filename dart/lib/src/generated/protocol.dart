@@ -1254,11 +1254,12 @@ final class AvatarUpload implements ProjectAvatarUpdate, AvatarUpdate {
   };
 }
 
-/// 项目图标和文字的背景形状，默认圆形。图片不使用。
+/// 项目图标和文字的背景形状，默认圆形。none 为无背景，仅用于内置图标和技术栈图标；图片不使用。
 enum ProjectAvatarShape {
   circle('circle'),
   roundedSquare('roundedSquare'),
-  octagon('octagon');
+  octagon('octagon'),
+  none('none');
 
   const ProjectAvatarShape(this.value);
   factory ProjectAvatarShape.fromJson(Object? json) => enumOf(values, json, (e) => e.value);

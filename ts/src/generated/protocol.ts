@@ -208,9 +208,9 @@ export type UpdateComponent = "daemon" | "app";
 export type ReleaseVersion = string;
 export type ProjectAvatarUpdate = TextAvatar | AvatarUpload;
 /**
- * 项目图标和文字的背景形状，默认圆形。图片不使用。
+ * 项目图标和文字的背景形状，默认圆形。none 为无背景，仅用于内置图标和技术栈图标；图片不使用。
  */
-export type ProjectAvatarShape = "circle" | "roundedSquare" | "octagon";
+export type ProjectAvatarShape = "circle" | "roundedSquare" | "octagon" | "none";
 /**
  * 首字母和自定义文字共用的渐变。省略时按文件夹名分配。
  */

@@ -98,6 +98,7 @@
         "avatar": {"$ref": "#/definitions/ProjectAvatar"},
         "avatarSource": {"type": "string", "minLength": 1, "maxLength": 1024, "description": "auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。"},
         "avatarShape": {"$ref": "#/definitions/ProjectAvatarShape"},
+        "avatarNoBackground": {"type": "boolean", "description": "内置图标和技术栈图标不画背景和描边。文字、图片和旧表情不使用。"},
         "letterColor": {"$ref": "#/definitions/ProjectLetterColor"},
         "imageBackground": {"$ref": "#/definitions/ProjectImageBackground"},
         "color": {"$ref": "#/definitions/ColorName", "description": "旧版颜色数据，保留但不显示。"},

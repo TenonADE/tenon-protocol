@@ -196,6 +196,7 @@ export function negotiatePeerFeatures(local?: PeerFeatures, remote?: PeerFeature
     sessionManagement: local?.sessionManagement === true && remote?.sessionManagement === true,
     lanControl: local?.lanControl === true && remote?.lanControl === true,
     projectSetup: local?.projectSetup === true && remote?.projectSetup === true,
+    avatarNoBackground: local?.avatarNoBackground === true && remote?.avatarNoBackground === true,
     projectDirectories: local?.projectDirectories === true && remote?.projectDirectories === true,
     assistSettings: local?.assistSettings === true && remote?.assistSettings === true,
     inputSuggestions: local?.inputSuggestions === true && remote?.inputSuggestions === true,

@@ -37,6 +37,7 @@
         "lanControl": {"type": "boolean"},
         "projectDirectories": {"type": "boolean"},
         "projectSetup": {"type": "boolean"},
+        "avatarNoBackground": {"type": "boolean"},
         "assistSettings": {"type": "boolean"},
         "inputSuggestions": {"type": "boolean"},
         "builtinPlugins": {"type": "boolean"},

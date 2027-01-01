@@ -782,6 +782,7 @@ export interface PeerFeatures {
   lanControl?: boolean;
   projectDirectories?: boolean;
   projectSetup?: boolean;
+  avatarNoBackground?: boolean;
   assistSettings?: boolean;
   inputSuggestions?: boolean;
   builtinPlugins?: boolean;
@@ -995,6 +996,7 @@ export interface ProjectSettings {
   avatar?: ProjectAvatarUpdate | null;
   avatarSource?: string;
   avatarShape?: ProjectAvatarShape;
+  avatarNoBackground?: boolean;
   letterColor?: ProjectLetterColor | null;
   imageBackground?: ProjectImageBackground | null;
   pluginIds?: string[];
@@ -1021,6 +1023,7 @@ export interface UpdateProject {
   expectedAvatarId?: string;
   avatarSource?: string;
   avatarShape?: ProjectAvatarShape;
+  avatarNoBackground?: boolean;
   letterColor?: ProjectLetterColor | null;
   imageBackground?: ProjectImageBackground | null;
   projectId: string;
@@ -2661,6 +2664,10 @@ export interface Project {
    */
   avatarSource?: string;
   avatarShape?: ProjectAvatarShape;
+  /**
+   * 内置图标和技术栈图标不画背景和描边。文字、图片和旧表情不使用。
+   */
+  avatarNoBackground?: boolean;
   letterColor?: ProjectLetterColor;
   imageBackground?: ProjectImageBackground;
   /**

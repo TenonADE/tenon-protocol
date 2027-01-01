@@ -58,12 +58,21 @@ it("首次登记与编辑都能设置和清除背景，只接受约定的颜色"
   }
 });
 
-it("项目形状可在添加时指定或单独修改，支持无背景与恢复圆形并拒绝未知形状", () => {
-  const add = (avatarShape: string) => ({ type: "AddProject", path: "/p", settings: { avatarShape } });
-  const edit = (avatarShape: string) => ({ type: "UpdateProject", projectId: "p", avatarShape });
-  for (const avatarShape of ["circle", "roundedSquare", "octagon", "none"]) {
+it("项目形状与无背景可独立设置，形状枚举保持封闭以兼容旧端", () => {
+  const add = (settings: object) => ({ type: "AddProject", path: "/p", settings });
+  const edit = (change: object) => ({ type: "UpdateProject", projectId: "p", ...change });
+  for (const avatarShape of ["circle", "roundedSquare", "octagon"]) {
     expect(decodeEntity({ ...project, avatarShape })).toEqual({ ...project, avatarShape });
-    for (const command of [add, edit]) expect(decodeCommand(command(avatarShape))).toEqual(command(avatarShape));
+    for (const command of [add, edit]) expect(decodeCommand(command({ avatarShape }))).toEqual(command({ avatarShape }));
   }
-  for (const command of [add, edit]) expect(decodeCommand(command("triangle"))).toBeUndefined();
+  for (const command of [add, edit]) {
+    for (const avatarShape of ["triangle", "none"]) expect(decodeCommand(command({ avatarShape }))).toBeUndefined();
+    for (const avatarNoBackground of [true, false]) {
+      expect(decodeCommand(command({ avatarNoBackground }))).toEqual(command({ avatarNoBackground }));
+    }
+  }
+  expect(decodeEntity({ ...project, avatarNoBackground: true })).toEqual({ ...project, avatarNoBackground: true });
+  const feature = { avatarNoBackground: true };
+  expect(negotiatePeerFeatures(feature, feature).avatarNoBackground).toBe(true);
+  expect(negotiatePeerFeatures(feature, {}).avatarNoBackground).toBe(false);
 });

@@ -106,7 +106,7 @@ final class VersionRange {
 }
 
 final class PeerFeatures {
-  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.unifiedWorkbench, this.resourceAccess, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.relayEnrollment, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
+  const PeerFeatures({this.peerBinding, this.remoteDelegation, this.delegationSync, this.remoteAttention, this.agentApproval, this.superAgentSettings, this.sessionCollaboration, this.plugins, this.remoteRun, this.attachments, this.sessionImages, this.artifactFiles, this.unifiedWorkbench, this.resourceAccess, this.sessionManagement, this.lanControl, this.projectDirectories, this.projectSetup, this.avatarNoBackground, this.assistSettings, this.inputSuggestions, this.builtinPlugins, this.resultSubmission, this.inputCommands, this.fileSearch, this.messageSearch, this.projectRemoval, this.daemonControl, this.logManagement, this.logExport, this.displaySettings, this.pluginPanels, this.usageHistory, this.contextRefresh, this.remoteProjects, this.instructionSettings, this.questionCards, this.steerReferences, this.topics, this.remoteMessages, this.questionBatches, this.questionSkipping, this.sessionImport, this.backgroundTasks, this.sessionActivity, this.sessionOverview, this.snapshotPaging, this.heartbeat, this.relayControl, this.relayService, this.relayEnrollment, this.hostRoutes, this.directChannel, this.directAssist, this.remoteUpdate, this.peerRelay, this.sessionOrganization, this.readSync, this.delegationGroups, this.projectAvatars, this.partners, this.favoriteModels, this.projectPlugins, this.proxySettings, this.sessionWorktree, this.sessionDeletion});
 
   factory PeerFeatures.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -129,6 +129,7 @@ final class PeerFeatures {
       lanControl: o.optional('lanControl', asBool),
       projectDirectories: o.optional('projectDirectories', asBool),
       projectSetup: o.optional('projectSetup', asBool),
+      avatarNoBackground: o.optional('avatarNoBackground', asBool),
       assistSettings: o.optional('assistSettings', asBool),
       inputSuggestions: o.optional('inputSuggestions', asBool),
       builtinPlugins: o.optional('builtinPlugins', asBool),
@@ -197,6 +198,7 @@ final class PeerFeatures {
   final bool? lanControl;
   final bool? projectDirectories;
   final bool? projectSetup;
+  final bool? avatarNoBackground;
   final bool? assistSettings;
   final bool? inputSuggestions;
   final bool? builtinPlugins;
@@ -264,6 +266,7 @@ final class PeerFeatures {
     'lanControl': ?lanControl,
     'projectDirectories': ?projectDirectories,
     'projectSetup': ?projectSetup,
+    'avatarNoBackground': ?avatarNoBackground,
     'assistSettings': ?assistSettings,
     'inputSuggestions': ?inputSuggestions,
     'builtinPlugins': ?builtinPlugins,
@@ -1167,7 +1170,7 @@ final class AddProject implements Command {
 }
 
 final class ProjectSettings {
-  const ProjectSettings({this.name, this.icon, this.avatar, this.avatarSource, this.avatarShape, this.letterColor, this.imageBackground, this.pluginIds});
+  const ProjectSettings({this.name, this.icon, this.avatar, this.avatarSource, this.avatarShape, this.avatarNoBackground, this.letterColor, this.imageBackground, this.pluginIds});
 
   factory ProjectSettings.fromJson(Object? json) {
     final o = JsonObject(json);
@@ -1177,6 +1180,7 @@ final class ProjectSettings {
       avatar: o.optional('avatar', nullable(ProjectAvatarUpdate.fromJson)),
       avatarSource: o.optional('avatarSource', asString),
       avatarShape: o.optional('avatarShape', ProjectAvatarShape.fromJson),
+      avatarNoBackground: o.optional('avatarNoBackground', asBool),
       letterColor: o.optional('letterColor', nullable(ProjectLetterColor.fromJson)),
       imageBackground: o.optional('imageBackground', nullable(ProjectImageBackground.fromJson)),
       pluginIds: o.optional('pluginIds', listOf(asString)),
@@ -1188,6 +1192,7 @@ final class ProjectSettings {
   final Nullable<ProjectAvatarUpdate>? avatar;
   final String? avatarSource;
   final ProjectAvatarShape? avatarShape;
+  final bool? avatarNoBackground;
   final Nullable<ProjectLetterColor>? letterColor;
   final Nullable<ProjectImageBackground>? imageBackground;
   final List<String>? pluginIds;
@@ -1198,6 +1203,7 @@ final class ProjectSettings {
     if (avatar case final v?) 'avatar': switch (v.value) { final v? => v.toJson(), _ => null },
     'avatarSource': ?avatarSource,
     if (avatarShape case final v?) 'avatarShape': v.value,
+    'avatarNoBackground': ?avatarNoBackground,
     if (letterColor case final v?) 'letterColor': switch (v.value) { final v? => v.value, _ => null },
     if (imageBackground case final v?) 'imageBackground': switch (v.value) { final v? => v.value, _ => null },
     'pluginIds': ?pluginIds,
@@ -1254,12 +1260,11 @@ final class AvatarUpload implements ProjectAvatarUpdate, AvatarUpdate {
   };
 }
 
-/// 项目图标和文字的背景形状，默认圆形。none 为无背景，仅用于内置图标和技术栈图标；图片不使用。
+/// 项目图标和文字的背景形状，默认圆形。图片不使用。
 enum ProjectAvatarShape {
   circle('circle'),
   roundedSquare('roundedSquare'),
-  octagon('octagon'),
-  none('none');
+  octagon('octagon');
 
   const ProjectAvatarShape(this.value);
   factory ProjectAvatarShape.fromJson(Object? json) => enumOf(values, json, (e) => e.value);
@@ -1296,7 +1301,7 @@ enum ProjectImageBackground {
 }
 
 final class UpdateProject implements Command {
-  const UpdateProject({this.expectedAvatarId, this.avatarSource, this.avatarShape, this.letterColor, this.imageBackground, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
+  const UpdateProject({this.expectedAvatarId, this.avatarSource, this.avatarShape, this.avatarNoBackground, this.letterColor, this.imageBackground, required this.projectId, this.name, this.icon, this.avatar, this.color, this.group, this.pluginIds});
 
   factory UpdateProject.fromJson(Object? json) {
     final o = JsonObject(json, 'UpdateProject');
@@ -1304,6 +1309,7 @@ final class UpdateProject implements Command {
       expectedAvatarId: o.optional('expectedAvatarId', asString),
       avatarSource: o.optional('avatarSource', asString),
       avatarShape: o.optional('avatarShape', ProjectAvatarShape.fromJson),
+      avatarNoBackground: o.optional('avatarNoBackground', asBool),
       letterColor: o.optional('letterColor', nullable(ProjectLetterColor.fromJson)),
       imageBackground: o.optional('imageBackground', nullable(ProjectImageBackground.fromJson)),
       projectId: o.required('projectId', asString),
@@ -1320,6 +1326,7 @@ final class UpdateProject implements Command {
   final String? expectedAvatarId;
   final String? avatarSource;
   final ProjectAvatarShape? avatarShape;
+  final bool? avatarNoBackground;
   final Nullable<ProjectLetterColor>? letterColor;
   final Nullable<ProjectImageBackground>? imageBackground;
   final String projectId;
@@ -1337,6 +1344,7 @@ final class UpdateProject implements Command {
     'expectedAvatarId': ?expectedAvatarId,
     'avatarSource': ?avatarSource,
     if (avatarShape case final v?) 'avatarShape': v.value,
+    'avatarNoBackground': ?avatarNoBackground,
     if (letterColor case final v?) 'letterColor': switch (v.value) { final v? => v.value, _ => null },
     if (imageBackground case final v?) 'imageBackground': switch (v.value) { final v? => v.value, _ => null },
     'projectId': projectId,
@@ -7329,7 +7337,7 @@ final class ListProjectsResult implements CommandResult {
 }
 
 final class Project implements CommandResult, Entity {
-  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.avatarSource, this.avatarShape, this.letterColor, this.imageBackground, this.color, required this.path, this.group, this.pluginIds, this.repository});
+  const Project({this.kind, required this.id, required this.deviceId, required this.name, this.icon, this.avatar, this.avatarSource, this.avatarShape, this.avatarNoBackground, this.letterColor, this.imageBackground, this.color, required this.path, this.group, this.pluginIds, this.repository});
 
   factory Project.fromJson(Object? json) {
     final o = JsonObject(json, 'Project');
@@ -7342,6 +7350,7 @@ final class Project implements CommandResult, Entity {
       avatar: o.optional('avatar', ProjectAvatar.fromJson),
       avatarSource: o.optional('avatarSource', asString),
       avatarShape: o.optional('avatarShape', ProjectAvatarShape.fromJson),
+      avatarNoBackground: o.optional('avatarNoBackground', asBool),
       letterColor: o.optional('letterColor', ProjectLetterColor.fromJson),
       imageBackground: o.optional('imageBackground', ProjectImageBackground.fromJson),
       color: o.optional('color', asString),
@@ -7362,6 +7371,8 @@ final class Project implements CommandResult, Entity {
   /// auto 跟随推荐，initials 固定首字母，其他值来自识别候选。手动头像不带此项。
   final String? avatarSource;
   final ProjectAvatarShape? avatarShape;
+  /// 内置图标和技术栈图标不画背景和描边。文字、图片和旧表情不使用。
+  final bool? avatarNoBackground;
   final ProjectLetterColor? letterColor;
   final ProjectImageBackground? imageBackground;
   /// 旧版颜色数据，保留但不显示。
@@ -7383,6 +7394,7 @@ final class Project implements CommandResult, Entity {
     if (avatar case final v?) 'avatar': v.toJson(),
     'avatarSource': ?avatarSource,
     if (avatarShape case final v?) 'avatarShape': v.value,
+    'avatarNoBackground': ?avatarNoBackground,
     if (letterColor case final v?) 'letterColor': v.value,
     if (imageBackground case final v?) 'imageBackground': v.value,
     'color': ?color,

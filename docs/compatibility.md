@@ -197,7 +197,8 @@ daemon 之间不看这一位，用 `hostRoutes` 和 `heartbeat`。各版本混�
 每条连接分别协商以下能力。已存在的 `Project` 和 `Session` 新增的只读字段均可省略，读取它们无需新能力。见[桌面端交互样例](../fixtures/events/exchanges/desktop.ndjson)。
 
 - `lanControl` 允许在本机 Unix socket 使用 `SetLanEnabled`，其余 LAN 管理命令维持原调用条件。
-- `projectSetup` 按连接取交集，仅本机和已配对用户连接可协商，基础中继、MCP 和委派连接禁用。创建目录和预览还要求 `projectDirectories`。首次登记携带设置和更新头像来源、背景形状、文字渐变或图片衬底分别沿用显示、头像、项目插件的授权要求。读取可选的 `Project.avatarShape`、`Project.letterColor` 和 `Project.imageBackground` 无需协商。未协商时不得发送新增命令或设置，仍可按旧方式添加单个目录和读取头像。
+- `projectSetup` 按连接取交集，仅本机和已配对用户连接可协商，基础中继、MCP 和委派连接禁用。创建目录和预览还要求 `projectDirectories`。首次登记携带设置和更新头像来源、背景形状、文字渐变或图片衬底分别沿用显示、头像、项目插件的授权要求。读取可选的 `Project.avatarShape`、`Project.avatarNoBackground`、`Project.letterColor` 和 `Project.imageBackground` 无需协商。未协商时不得发送新增命令或设置，仍可按旧方式添加单个目录和读取头像。
+- `avatarNoBackground` 按连接取交集，开放范围同 `projectSetup`，且要求同时协商 `projectSetup`、`projectDirectories`、`projectAvatars` 和 `displaySettings`。协商后才在 `AddProject.settings` 和 `UpdateProject` 中发送 `avatarNoBackground`。旧端忽略 `Project.avatarNoBackground`，仍按 `avatarShape` 显示。
 - `projectDirectories` 支持用户客户端用 `ListDirectory` 选择文件夹。远端 `AddProject` 同时要求此位及 `sessionManagement`，本机添加仍只要求后者。
 - `assistSettings` 支持用户客户端读写所连 daemon 的自动命名设置。
 - `inputSuggestions` 支持用户客户端拉取 `SuggestInput`。读写 `suggestion` 还要求 `assistSettings`。未协商到 `inputSuggestions` 时只读写 `title`，不能向旧端发送只含 `suggestion` 的设置命令。
